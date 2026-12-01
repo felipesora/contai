@@ -27,3 +27,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0012](0012-ci-cd-github-actions-ghcr.md) | CI/CD com GitHub Actions, GHCR e deploy via Tailscale | Aceita |
 | [0013](0013-backup-pg-dump-criptografado.md) | Backup com `pg_dump` criptografado fora da VPS | Aceita |
 | [0014](0014-fluxo-git-develop-main.md) | Fluxo Git com `develop` padrão e `main` em produção | Aceita |
+| [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
