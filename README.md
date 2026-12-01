@@ -9,6 +9,7 @@ App de controle financeiro pessoal multiusuário.
 ## Pré-requisitos
 
 - Docker e Docker Compose
+- Java 21 (o Maven vem pelo wrapper `mvnw`)
 - Git
 
 ## Rodando localmente
@@ -22,6 +23,11 @@ App de controle financeiro pessoal multiusuário.
    ```
 
 2. Preencha as senhas no `.env` (`POSTGRES_PASSWORD` e `DB_APP_PASSWORD`, com valores diferentes).
+   Preencha também a `DB_URL`, usando a mesma porta de `DB_PORT`:
+
+   ```dotenv
+   DB_URL=jdbc:postgresql://localhost:5432/financeiro
+   ```
 
 3. Suba o banco:
 
@@ -35,12 +41,50 @@ App de controle financeiro pessoal multiusuário.
    docker compose -f infra/docker-compose.yml ps
    ```
 
+## Rodando o backend
+
+Com o banco no ar e a `DB_URL` preenchida no `.env`, carregue as variáveis no terminal e suba a API.
+O Quarkus roda em `backend/` e não lê o `.env` da raiz, por isso as variáveis precisam ser carregadas antes.
+Execute a partir da raiz do repositório.
+
+Linux, macOS ou Git Bash:
+
+```bash
+set -a; source .env; set +a
+cd backend
+./mvnw quarkus:dev
+```
+
+Windows (PowerShell):
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\s*[^#\s].*=' } | ForEach-Object {
+  $k, $v = $_ -split '=', 2
+  Set-Item "env:$($k.Trim())" $v.Trim()
+}
+cd backend
+.\mvnw.cmd quarkus:dev
+```
+
+As migrations do Flyway são aplicadas ao subir. Em dev, também é criado um usuário fixo (`db/dev`).
+
+- Health: http://localhost:8080/q/health
+- Swagger UI (não disponível em produção): http://localhost:8080/q/swagger-ui
+
+### Testes
+
+Precisam do Docker em execução, pois usam um Postgres descartável. Na pasta `backend`:
+
+```bash
+./mvnw verify        # no PowerShell: .\mvnw.cmd verify
+```
+
 ## Estrutura
 
 ```
 contai/
 ├── infra/        # docker-compose e scripts de inicialização do banco
-├── backend/      # API Quarkus (em breve)
+├── backend/      # API Quarkus
 └── frontend/     # React + Vite (em breve)
 ```
 
