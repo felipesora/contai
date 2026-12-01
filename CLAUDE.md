@@ -1,7 +1,7 @@
 # CLAUDE.md — ContAI
 
 App de controle financeiro pessoal multiusuário. Projeto de portfólio de duas pessoas.
-Roadmap e decisões de arquitetura ficam fora do repositório; em dúvida sobre escopo, pergunte.
+Decisões de arquitetura ficam em `docs/adr/`; o trabalho a fazer fica nas issues do GitHub.
 
 ## Stack
 
@@ -9,6 +9,20 @@ Roadmap e decisões de arquitetura ficam fora do repositório; em dúvida sobre 
 - Frontend: React + TypeScript, Vite — `/frontend`
 - Banco: PostgreSQL 17 + pgvector — `/infra`
 - Docker Compose local em `infra/docker-compose.yml`
+
+## Decisões e tarefas
+
+- Antes de mudar algo estrutural (stack, banco, auth, infra, fluxo Git), leia o ADR relacionado em `docs/adr/`.
+  Não contrarie um ADR aceito: se achar que ele está errado, diga e proponha um novo ADR.
+- Decisão nova e cara de mudar → proponha um ADR usando `docs/adr/template.md` com o próximo número.
+- Trabalhe sempre a partir de uma issue. Consulte com o `gh`:
+  ```bash
+  gh issue view <n>                    # detalhes e checklist
+  gh issue list --label etapa-1        # issues da etapa
+  gh issue list --assignee @me         # minhas issues
+  ```
+- Pode comentar na issue e marcar itens do checklist que concluiu. Não feche nem crie issues sem pedir.
+- PR referencia a issue com `Closes #<n>` no corpo.
 
 ## Comandos
 
