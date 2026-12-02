@@ -1,5 +1,7 @@
 # ContAI
 
+[![CI](https://github.com/felipesora/contai/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/felipesora/contai/actions/workflows/ci.yml)
+
 App de controle financeiro pessoal multiusuário.
 
 **Stack:** Quarkus (Java 21) · React + TypeScript · PostgreSQL 17 + pgvector · Docker
