@@ -1,6 +1,6 @@
 # 0007 — Cloudflare + Nginx Proxy Manager na borda, Tailscale na administração
 
-**Status:** Aceita · 2026-12-01
+**Status:** Substituída por [0016](0016-cloudflare-tunnel-na-borda.md) · 2026-12-01
 
 ## Contexto
 O app é público (qualquer pessoa pode solicitar acesso), mas a VPS precisa expor o mínimo possível.
