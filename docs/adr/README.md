@@ -29,4 +29,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0014](0014-fluxo-git-develop-main.md) | Fluxo Git com `develop` padrão e `main` em produção | Aceita |
 | [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
 | [0016](0016-cloudflare-tunnel-na-borda.md) | Cloudflare Tunnel na borda, sem portas públicas na VPS | Aceita |
-| [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Proposta |
+| [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Aceita |

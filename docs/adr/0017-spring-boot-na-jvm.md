@@ -1,6 +1,6 @@
 # 0017 — Backend em Spring Boot na JVM
 
-**Status:** Proposta · 2026-12-04 · Substitui a [0003](0003-quarkus-na-jvm.md)
+**Status:** Aceita · 2026-12-04 · Substitui a [0003](0003-quarkus-na-jvm.md)
 
 ## Contexto
 A 0003 escolheu Quarkus por memória e tempo de startup. Na prática, esse ganho pesa pouco aqui:
