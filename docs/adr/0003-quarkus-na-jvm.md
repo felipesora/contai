@@ -1,6 +1,6 @@
 # 0003 — Backend em Quarkus na JVM
 
-**Status:** Aceita · 2026-12-01
+**Status:** Substituída por [0017](0017-spring-boot-na-jvm.md) · 2026-12-01
 
 ## Contexto
 O backend roda numa VPS que também hospedará outros sistemas, então memória e tempo de startup

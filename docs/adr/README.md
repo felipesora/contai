@@ -15,7 +15,7 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 |---|---------|--------|
 | [0001](0001-registrar-decisoes-com-adr.md) | Registrar decisões com ADRs | Aceita |
 | [0002](0002-monolito-modular-em-monorepo.md) | Monólito modular em monorepo | Aceita |
-| [0003](0003-quarkus-na-jvm.md) | Backend em Quarkus na JVM | Aceita |
+| [0003](0003-quarkus-na-jvm.md) | Backend em Quarkus na JVM | Substituída por 0017 |
 | [0004](0004-react-spa-estatica.md) | Frontend React + TypeScript servido como estático | Aceita |
 | [0005](0005-postgres-pgvector-role-por-app.md) | PostgreSQL + pgvector, com database e role por aplicação | Aceita |
 | [0006](0006-vps-com-docker-compose.md) | Hospedagem em VPS com Docker Compose | Aceita |
@@ -29,3 +29,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0014](0014-fluxo-git-develop-main.md) | Fluxo Git com `develop` padrão e `main` em produção | Aceita |
 | [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
 | [0016](0016-cloudflare-tunnel-na-borda.md) | Cloudflare Tunnel na borda, sem portas públicas na VPS | Aceita |
+| [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Proposta |
