@@ -1,16 +1,40 @@
 package br.com.contai;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.is;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import io.quarkus.test.junit.QuarkusTest;
+import br.com.contai.application.shared.CurrentUser;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@QuarkusTest
+/** Sobe a aplicação inteira contra o Postgres do Testcontainers (migrations aplicadas no startup). */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
 class HealthTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    CurrentUser currentUser;
 
     @Test
     void healthRespondeUp() {
-        given().when().get("/q/health").then().statusCode(200).body("status", is("UP"));
+        assertThat(mvc.get().uri("/actuator/health"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("UP");
+    }
+
+    @Test
+    void currentUserRetornaUsuarioFixo() {
+        assertThat(currentUser.id()).hasToString("00000000-0000-0000-0000-000000000001");
     }
 }

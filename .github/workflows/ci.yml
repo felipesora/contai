@@ -47,7 +47,7 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      # Os testes sobem um Postgres via Dev Services (Docker já existe no runner)
+      # Os testes sobem um Postgres via Testcontainers (Docker já existe no runner)
       - run: ./mvnw -B verify
 
   frontend:

@@ -5,7 +5,7 @@ Decisões de arquitetura ficam em `docs/adr/`; o trabalho a fazer fica nas issue
 
 ## Stack
 
-- Backend: Quarkus, Java 21, Maven, Hibernate ORM Panache, Flyway — `/backend`
+- Backend: Spring Boot, Java 21, Maven, Spring Data JPA, Flyway, Actuator — `/backend` (ADR 0017)
 - Frontend: React + TypeScript, Vite — `/frontend`
 - Banco: PostgreSQL 17 + pgvector — `/infra`
 - Docker Compose local em `infra/docker-compose.yml`
@@ -28,8 +28,8 @@ Decisões de arquitetura ficam em `docs/adr/`; o trabalho a fazer fica nas issue
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d   # banco local
-cd backend && ./mvnw quarkus:dev                                   # API
-cd backend && ./mvnw verify                                        # testes backend
+cd backend && ./mvnw spring-boot:run                              # API (perfil dev)
+cd backend && ./mvnw verify                                        # testes backend (precisa de Docker: Testcontainers)
 cd frontend && npm run dev                                         # frontend
 cd frontend && npm run lint && npm run build                       # checagem frontend
 ```
@@ -52,7 +52,7 @@ cd frontend && npm run lint && npm run build                       # checagem fr
 
 - Pacotes do backend: `br.com.contai.<camada>.<modulo>` (ADR 0015). Camadas: `domain`, `application`, `infra`, `api`; dependências apontam para dentro (`api` não acessa `infra`; `domain` é Java puro).
 - Módulos: `conta`, `categoria`, `lancamento`, `cartao`, `fatura`, `recorrencia`, `usuario`, `shared`.
-- Erros da API passam pelo ExceptionMapper global, com resposta JSON padrão.
+- Erros da API passam pelo `GlobalExceptionHandler` (`@RestControllerAdvice`), com resposta JSON padrão.
 - Frontend: TanStack Query para requisições, React Hook Form + Zod para formulários.
 - Toda tela trata os estados de carregando, vazio e erro.
 - Nomes de domínio em português (`lancamento`, `fatura`); termos técnicos em inglês (`Repository`, `Service`).

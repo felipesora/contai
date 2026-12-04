@@ -9,7 +9,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:8080',
-      '/q': 'http://localhost:8080',
+      '/actuator': 'http://localhost:8080',
     },
   },
   test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'] },
