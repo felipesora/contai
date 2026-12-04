@@ -1,12 +1,13 @@
 package br.com.contai.infra.shared;
 
 import br.com.contai.application.shared.CurrentUser;
-import io.quarkus.arc.profile.IfBuildProfile;
-import jakarta.enterprise.context.ApplicationScoped;
 import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
-@IfBuildProfile(anyOf = {"dev", "test"})
+/** Usuário fixo enquanto o login não existe. Só é criado nos perfis dev e test. */
+@Component
+@Profile({"dev", "test"})
 public class CurrentUserFixo implements CurrentUser {
 
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");

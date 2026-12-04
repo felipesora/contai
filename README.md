@@ -4,7 +4,7 @@
 
 App de controle financeiro pessoal multiusuário.
 
-**Stack:** Quarkus (Java 21) · React + TypeScript · PostgreSQL 17 + pgvector · Docker
+**Stack:** Spring Boot (Java 21) · React + TypeScript · PostgreSQL 17 + pgvector · Docker
 
 > 🚧 Em desenvolvimento — veja o roadmap no GitHub Projects.
 
@@ -46,33 +46,18 @@ App de controle financeiro pessoal multiusuário.
 
 ## Rodando o backend
 
-Com o banco no ar e a `DB_URL` preenchida no `.env`, carregue as variáveis no terminal e suba a API.
-O Quarkus roda em `backend/` e não lê o `.env` da raiz, por isso as variáveis precisam ser carregadas antes.
-Execute a partir da raiz do repositório.
-
-Linux, macOS ou Git Bash:
+Com o banco no ar e a `DB_URL` preenchida no `.env`, suba a API pela pasta `backend`.
+O perfil `dev` é o padrão e lê o `.env` da raiz sozinho, então não precisa exportar as variáveis.
 
 ```bash
-set -a; source .env; set +a
 cd backend
-./mvnw quarkus:dev
-```
-
-Windows (PowerShell):
-
-```powershell
-Get-Content .env | Where-Object { $_ -match '^\s*[^#\s].*=' } | ForEach-Object {
-  $k, $v = $_ -split '=', 2
-  Set-Item "env:$($k.Trim())" $v.Trim()
-}
-cd backend
-.\mvnw.cmd quarkus:dev
+./mvnw spring-boot:run        # no PowerShell: .\mvnw.cmd spring-boot:run
 ```
 
 As migrations do Flyway são aplicadas ao subir. Em dev, também é criado um usuário fixo (`db/dev`).
 
-- Health: http://localhost:8080/q/health
-- Swagger UI (não disponível em produção): http://localhost:8080/q/swagger-ui
+- Health: http://localhost:8080/actuator/health
+- Swagger UI (não disponível em produção): http://localhost:8080/swagger-ui.html
 
 ### Testes
 
@@ -139,7 +124,7 @@ Imports usam o alias `@/` para `src/` (ex.: `@/lib/queryClient`).
 ```
 contai/
 ├── infra/        # docker-compose e scripts de inicialização do banco
-├── backend/      # API Quarkus
+├── backend/      # API Spring Boot
 └── frontend/     # SPA React + Vite
 ```
 

@@ -7,15 +7,13 @@
 *.p12
 *.jks
 
-# ===== Java / Maven / Quarkus (backend) =====
+# ===== Java / Maven (backend) =====
 target/
 !.mvn/wrapper/maven-wrapper.jar
 *.class
 *.log
 hs_err_pid*
 replay_pid*
-quarkus.log*
-.quarkus/
 
 # ===== Gradle (caso use) =====
 .gradle/
