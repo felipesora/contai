@@ -15,6 +15,9 @@ Login padrão `admin@example.com` / `changeme` — o NPM obriga a trocar na hora
 - **Advanced** (cola o bloco abaixo):
 
 ```nginx
+# IP real do cliente: a Cloudflare manda no CF-Connecting-IP (o http_top.conf define em quem confiar)
+real_ip_header CF-Connecting-IP;
+
 # Rate limit (zonas definidas em infra/npm/http_top.conf)
 limit_req zone=contai_geral burst=40 nodelay;
 
