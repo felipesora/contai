@@ -33,7 +33,7 @@ services:
     volumes:
       - npm_data:/data
       - npm_letsencrypt:/etc/letsencrypt
-      - ./npm/http_top.conf:/data/nginx/custom/http_top.conf:ro
+      - ./npm/http_top.conf:/data/nginx/custom/http_top.conf
     networks: [borda, app]
     logging: *logging
 
@@ -56,7 +56,7 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
       DB_APP_USER: ${DB_APP_USER}
-      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?defina DB_APP_PASSWORD no .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
