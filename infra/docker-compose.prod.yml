@@ -1,11 +1,9 @@
 name: contai-prod
 
-# Produção na VPS (ADR 0016). Rodar da raiz do repositório:
-#   docker compose -f infra/docker-compose.prod.yml --env-file .env up -d --build
+# Produção na VPS. Rodar da raiz do repositório:
+# docker compose -f infra/docker-compose.prod.yml --env-file .env up -d --build
 #
-# Regra de ouro: nenhum serviço publica porta para a internet. O Docker escreve as próprias
-# regras no iptables e ignora o UFW, então uma linha "ports: 80:80" deixaria a porta aberta
-# mesmo com o UFW negando tudo. O único "ports:" daqui é o painel do NPM, preso ao IP do Tailscale.
+# Regra de ouro: nenhum serviço publica porta para a internet (o Docker ignora o UFW em portas publicadas).
 #
 # Caminho de um pedido: Cloudflare -> túnel (cloudflared) -> npm:80 -> frontend:8080 ou api:8080
 
@@ -19,10 +17,9 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    # O token vem do .env; o hostname público e o destino (http://npm:80) são configurados no painel da Cloudflare
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?defina CLOUDFLARE_TUNNEL_TOKEN no .env}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
     networks: [borda]
     depends_on: [npm]
     logging: *logging
@@ -31,29 +28,25 @@ services:
     image: jc21/nginx-proxy-manager:latest
     restart: unless-stopped
     ports:
-      # Painel de administração só pela VPN. Nunca "81:81" (= 0.0.0.0, aberto para a internet)
-      - "${TAILSCALE_IP:?defina TAILSCALE_IP no .env}:81:81"
+      # Só no IP do Tailscale. Nunca "81:81" (abre o painel para a internet)
+      - "${TAILSCALE_IP:?}:81:81"
     volumes:
       - npm_data:/data
       - npm_letsencrypt:/etc/letsencrypt
-      # IP real do cliente (CF-Connecting-IP) e zona de rate limit; ver o arquivo
       - ./npm/http_top.conf:/data/nginx/custom/http_top.conf:ro
     networks: [borda, app]
     logging: *logging
 
   frontend:
-    # Dockerfile da issue #32 (PR #42): frontend/Dockerfile
     build:
       context: ../frontend
       dockerfile: Dockerfile
     image: contai-frontend:local
     restart: unless-stopped
-    # Sem "ports": só o NPM enxerga, pela rede interna
     networks: [app]
     logging: *logging
 
   api:
-    # Dockerfile da issue #32 (PR #42): backend/Dockerfile
     build:
       context: ../backend
       dockerfile: Dockerfile
@@ -66,7 +59,6 @@ services:
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?defina DB_APP_PASSWORD no .env}
     depends_on:
       postgres:
-        # Só sobe com o banco aceitando conexões; senão o Flyway falha na largada
         condition: service_healthy
     networks: [app, dados]
     logging: *logging
@@ -76,9 +68,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-      # Usadas pelo init/01-init.sh para criar a role da aplicação (só no primeiro boot do volume)
       DB_NAME: ${DB_NAME}
       DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
@@ -90,13 +81,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    # Rede "dados" só tem api e postgres: nem o NPM nem o cloudflared alcançam o banco
     networks: [dados]
     logging: *logging
 
 networks:
   borda:
-    # Faixa fixa para o NPM confiar no CF-Connecting-IP só quando vier do cloudflared (http_top.conf)
     ipam:
       config:
         - subnet: 172.30.0.0/24
