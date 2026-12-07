@@ -16,5 +16,5 @@ export function StatusApi() {
     );
   }
 
-  return <p className="rounded-md bg-emerald-50 p-3 text-emerald-700">API ok ✅</p>;
+  return <p className="rounded-md bg-emerald-50 p-3 text-emerald-700">API ok ✅ (v2)</p>;
 }

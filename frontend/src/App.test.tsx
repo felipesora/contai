@@ -15,7 +15,7 @@ describe('App', () => {
     renderComApp(<App />);
 
     expect(screen.getByText('Verificando API…')).toBeInTheDocument();
-    expect(await screen.findByText('API ok ✅')).toBeInTheDocument();
+    expect(await screen.findByText('API ok ✅ (v2)')).toBeInTheDocument();
   });
 
   it('mostra erro, sem quebrar, quando o backend está fora do ar', async () => {
