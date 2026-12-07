@@ -1,0 +1,147 @@
+name: Deploy
+
+# Deploy contínuo (ADR 0012). Ver docs/deploy.md.
+#  - push na main: testa, publica as imagens no GHCR com a tag do SHA e faz o deploy
+#  - manual (Actions > Deploy > Run workflow): faz deploy de um SHA já publicado = rollback
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "SHA completo (40 caracteres) de um commit da main já publicado"
+        required: true
+
+# Nunca dois deploys ao mesmo tempo; um novo espera o anterior terminar (não cancela no meio)
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  backend-test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - run: ./mvnw -B verify
+
+  frontend-test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  build-push:
+    needs: [backend-test, frontend-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publicar no GHCR com o GITHUB_TOKEN, sem token pessoal
+    strategy:
+      matrix:
+        include:
+          - name: api
+            context: backend
+          - name: frontend
+            context: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          # Só a tag do SHA: "latest" não diz qual versão está no ar e atrapalha o rollback
+          tags: ${{ env.REGISTRY }}/contai-${{ matrix.name }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: [build-push]
+    # No rollback (manual) os jobs anteriores são pulados de propósito; no push, só segue se publicou
+    if: always() && (needs.build-push.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    # Secrets de deploy ficam no environment, liberado só para a main
+    environment: production
+    steps:
+      - name: Define o SHA do deploy
+        env:
+          # Input passa por variável de ambiente, nunca direto no script (evita injeção de comando)
+          INPUT_SHA: ${{ inputs.sha }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          SHA="${INPUT_SHA:-$PUSH_SHA}"
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "SHA inválido: precisa ter 40 caracteres hexadecimais"; exit 1
+          fi
+          echo "DEPLOY_SHA=$SHA" >> "$GITHUB_ENV"
+
+      - name: Conecta no Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Configura SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # known_hosts fixo: o SSH recusa se o servidor do outro lado não for a VPS
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy na VPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "deploy@$DEPLOY_HOST" \
+            "bash -s -- $DEPLOY_SHA" <<'EOF'
+          set -euo pipefail
+          SHA="$1"
+          cd /opt/contai
+          # Compose e arquivos de infra na mesma versão das imagens
+          git fetch --quiet origin
+          git checkout --quiet --detach "$SHA"
+          export IMAGE_TAG="$SHA"
+          COMPOSE="docker compose -f infra/docker-compose.prod.yml --env-file .env"
+          $COMPOSE pull
+          $COMPOSE up -d --remove-orphans
+          # Imagens sem uso há mais de 7 dias; as versões antigas continuam no GHCR para rollback
+          docker image prune -af --filter "until=168h"
+          echo "No ar: $SHA"
+          EOF
