@@ -1,0 +1,32 @@
+# Architecture Decision Records
+
+Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: contexto, decisão e consequências.
+
+## Regras
+
+- Um ADR por decisão, curto (meia página).
+- ADR aceito não é reescrito. Mudou de ideia? Crie um novo ADR e marque o antigo como `Substituída por NNNN`.
+- Só decisões caras de mudar: framework, banco, autenticação, modelo de dados central, infra, fluxo de trabalho.
+- Novo ADR: copie `template.md`, use o próximo número e abra um PR `docs/adr-NNNN-titulo`.
+
+## Índice
+
+| # | Decisão | Status |
+|---|---------|--------|
+| [0001](0001-registrar-decisoes-com-adr.md) | Registrar decisões com ADRs | Aceita |
+| [0002](0002-monolito-modular-em-monorepo.md) | Monólito modular em monorepo | Aceita |
+| [0003](0003-quarkus-na-jvm.md) | Backend em Quarkus na JVM | Substituída por 0017 |
+| [0004](0004-react-spa-estatica.md) | Frontend React + TypeScript servido como estático | Aceita |
+| [0005](0005-postgres-pgvector-role-por-app.md) | PostgreSQL + pgvector, com database e role por aplicação | Aceita |
+| [0006](0006-vps-com-docker-compose.md) | Hospedagem em VPS com Docker Compose | Aceita |
+| [0007](0007-borda-cloudflare-npm-tailscale.md) | Cloudflare + Nginx Proxy Manager na borda, Tailscale na administração | Substituída por 0016 |
+| [0008](0008-login-google-jwt-em-cookie.md) | Login com Google e JWT em cookie HttpOnly | Aceita |
+| [0009](0009-acesso-por-solicitacao-aprovada.md) | Acesso por solicitação aprovada pelo ADMIN | Aceita |
+| [0010](0010-isolamento-por-user-id.md) | Isolamento entre usuários por `user_id` | Aceita |
+| [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md) | Dinheiro em `BigDecimal` e saldo calculado | Aceita |
+| [0012](0012-ci-cd-github-actions-ghcr.md) | CI/CD com GitHub Actions, GHCR e deploy via Tailscale | Aceita |
+| [0013](0013-backup-pg-dump-criptografado.md) | Backup com `pg_dump` criptografado fora da VPS | Aceita |
+| [0014](0014-fluxo-git-develop-main.md) | Fluxo Git com `develop` padrão e `main` em produção | Aceita |
+| [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
+| [0016](0016-cloudflare-tunnel-na-borda.md) | Cloudflare Tunnel na borda, sem portas públicas na VPS | Aceita |
+| [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Aceita |
