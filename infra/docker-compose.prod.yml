@@ -1,7 +1,8 @@
 name: contai-prod
 
 # Produção na VPS. Rodar da raiz do repositório:
-# docker compose -f infra/docker-compose.prod.yml --env-file .env up -d --build
+# IMAGE_TAG=<sha> docker compose -f infra/docker-compose.prod.yml --env-file .env up -d
+# Normalmente quem roda é o .github/workflows/deploy.yml (ver docs/deploy.md).
 #
 # Regra de ouro: nenhum serviço publica porta para a internet (o Docker ignora o UFW em portas publicadas).
 #
@@ -38,19 +39,14 @@ services:
     logging: *logging
 
   frontend:
-    build:
-      context: ../frontend
-      dockerfile: Dockerfile
-    image: contai-frontend:local
+    # Imagem publicada pelo deploy.yml no GHCR; IMAGE_TAG = SHA do commit (o workflow passa no deploy)
+    image: ghcr.io/felipesora/contai-frontend:${IMAGE_TAG:?}
     restart: unless-stopped
     networks: [app]
     logging: *logging
 
   api:
-    build:
-      context: ../backend
-      dockerfile: Dockerfile
-    image: contai-api:local
+    image: ghcr.io/felipesora/contai-api:${IMAGE_TAG:?}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
