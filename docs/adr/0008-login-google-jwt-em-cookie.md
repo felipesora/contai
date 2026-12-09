@@ -1,6 +1,6 @@
 # 0008 — Login com Google e JWT em cookie HttpOnly
 
-**Status:** Aceita · 2026-12-01
+**Status:** Substituída por [0018](0018-autenticacao-google-senha-e-aprovacao.md) · 2026-12-01
 
 ## Contexto
 O app é multiusuário e guarda dados financeiros. Não queremos armazenar senhas, e o acesso precisa
