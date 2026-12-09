@@ -20,8 +20,8 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0005](0005-postgres-pgvector-role-por-app.md) | PostgreSQL + pgvector, com database e role por aplicação | Aceita |
 | [0006](0006-vps-com-docker-compose.md) | Hospedagem em VPS com Docker Compose | Aceita |
 | [0007](0007-borda-cloudflare-npm-tailscale.md) | Cloudflare + Nginx Proxy Manager na borda, Tailscale na administração | Substituída por 0016 |
-| [0008](0008-login-google-jwt-em-cookie.md) | Login com Google e JWT em cookie HttpOnly | Aceita |
-| [0009](0009-acesso-por-solicitacao-aprovada.md) | Acesso por solicitação aprovada pelo ADMIN | Aceita |
+| [0008](0008-login-google-jwt-em-cookie.md) | Login com Google e JWT em cookie HttpOnly | Substituída por 0018 |
+| [0009](0009-acesso-por-solicitacao-aprovada.md) | Acesso por solicitação aprovada pelo ADMIN | Substituída por 0018 |
 | [0010](0010-isolamento-por-user-id.md) | Isolamento entre usuários por `user_id` | Aceita |
 | [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md) | Dinheiro em `BigDecimal` e saldo calculado | Aceita |
 | [0012](0012-ci-cd-github-actions-ghcr.md) | CI/CD com GitHub Actions, GHCR e deploy via Tailscale | Aceita |
@@ -30,3 +30,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
 | [0016](0016-cloudflare-tunnel-na-borda.md) | Cloudflare Tunnel na borda, sem portas públicas na VPS | Aceita |
 | [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Aceita |
+| [0018](0018-autenticacao-google-senha-e-aprovacao.md) | Login com Google ou e-mail e senha, JWT + refresh token e aprovação no usuário | Aceita |
