@@ -42,7 +42,7 @@ O perfil decide qual `application-<perfil>.properties` é carregado por cima do 
 
 | Perfil | Quando fica ativo | Banco |
 |---|---|---|
-| `dev` | `./mvnw spring-boot:run` (o `spring-boot-maven-plugin` ativa o `dev`) ou IDE configurada como abaixo | Postgres do compose, lido do `.env` da raiz; roda também `db/dev` |
+| `dev` | `./mvnw spring-boot:run` (o `spring-boot-maven-plugin` ativa o `dev`) ou IDE configurada como abaixo | Postgres do compose, lido do `.env.develop` da raiz; roda também `db/dev` |
 | `test` | `./mvnw verify` (`@ActiveProfiles("test")` nos testes) | Container descartável `pgvector/pgvector:pg17` via Testcontainers (precisa de Docker) |
 | `prod` (padrão) | Quando nenhum perfil é informado (`spring.profiles.default=prod`), como no `java -jar` da imagem | `DB_URL`, `DB_APP_USER`, `DB_APP_PASSWORD` do ambiente |
 
@@ -53,7 +53,7 @@ O padrão é `prod` de propósito (falha fechada): se a aplicação subir sem pe
 O botão de rodar da IDE chama o `main` direto, sem passar pelo plugin do Maven, então sobe em `prod` e falha com `DB_URL` não resolvido. Na run configuration da `ContaiApplication` (IntelliJ: *Edit Configurations…*):
 
 - **Active profiles:** `dev` (na edição Community, use *Environment variables* com `SPRING_PROFILES_ACTIVE=dev`)
-- **Working directory:** a pasta `backend/` (ex.: `$PROJECT_DIR$/backend`), porque o `application-dev.properties` lê o `.env` pelo caminho relativo `../.env`
+- **Working directory:** a pasta `backend/` (ex.: `$PROJECT_DIR$/backend`), porque o `application-dev.properties` lê o `.env.develop` pelo caminho relativo `../.env.develop`
 
 Ao subir, o log deve mostrar `The following 1 profile is active: "dev"`.
 
