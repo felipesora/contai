@@ -40,9 +40,25 @@ Todas as rotas de autenticação ficam em `/api/auth/*`. E-mail é guardado em m
 - CSRF com `CookieCsrfTokenRepository` na configuração para SPA; o React manda `X-XSRF-TOKEN`.
 
 **Aprovação.** O status fica no próprio usuário: `PENDING`, `APPROVED`, `REJECTED`, `BLOCKED`.
-Todo usuário novo nasce `PENDING`; o ADMIN aprova, rejeita ou bloqueia. Fora de `/api/auth`, tudo exige
-`APPROVED`; `GET /api/auth/me` responde também a `PENDING`. O primeiro ADMIN vem da variável `ADMIN_EMAIL`,
+Fora de `/api/auth`, tudo exige `APPROVED`. O primeiro ADMIN vem da variável `ADMIN_EMAIL`,
 promovido **só** no login com Google com e-mail verificado; cadastro com senha nunca promove a ADMIN.
+
+| De | Para | Quem | Como |
+|---|---|---|---|
+| (novo) | `PENDING` | sistema | primeiro login com Google ou cadastro |
+| `PENDING` | `APPROVED` | ADMIN | aprovar |
+| `PENDING` | `REJECTED` | ADMIN | rejeitar |
+| `REJECTED` | `PENDING` | o próprio usuário | `POST /api/auth/solicitar-acesso`, ação explícita na tela de recusa |
+| `PENDING`, `APPROVED`, `REJECTED` | `BLOCKED` | ADMIN | bloquear |
+| `BLOCKED` | `APPROVED` | ADMIN | desbloquear |
+
+- `REJECTED` entra normalmente e `GET /api/auth/me` mostra o status, para o frontend exibir a recusa e o botão
+  de pedir de novo. Voltar a `PENDING` exige o clique; entrar de novo não basta.
+- `BLOCKED` não abre sessão: o login responde 403 "Acesso bloqueado" e nenhum token é emitido.
+  Bloquear incrementa o `tokenVersion` e revoga os refresh tokens, então quem está logado cai na hora.
+- Quem pede acesso repetidamente depois de recusado é bloqueado pelo ADMIN; bloqueio não tem volta pelo usuário.
+- O ADMIN não pode bloquear nem rejeitar a si mesmo, para não ficar sem administrador.
+- Transição fora da tabela lança `RegraDeNegocioException` (422).
 
 **Contas com o mesmo e-mail.** Login com Google num e-mail que já tem conta com senha une as contas,
 apaga a senha e derruba as sessões antigas; a conta mantém o status. Cadastro com senha num e-mail que já
@@ -50,10 +66,6 @@ tem conta Google é recusado. Na aprovação, o ADMIN vê como a conta foi criad
 
 **Esqueci minha senha.** Sem envio de e-mail: o ADMIN gera uma senha temporária aleatória, mostrada uma vez.
 Com `senhaTemporaria = true`, só `POST /api/auth/trocar-senha`, `GET /api/auth/me` e logout funcionam.
-
-**Em aberto** (decidir antes de implementar as transições de status):
-- Um usuário `REJECTED` pode pedir acesso de novo?
-- O ADMIN pode desbloquear um usuário `BLOCKED`?
 
 ## Alternativas consideradas
 - Só Google (0008): mais simples e sem senha guardada, mas exclui quem não quer usar Google.
@@ -73,5 +85,6 @@ Com `senhaTemporaria = true`, só `POST /api/auth/trocar-senha`, `GET /api/auth/
 - (−) O cadastro revela se um e-mail já tem conta Google. Aceito.
 - (−) Qualquer pessoa consegue travar por 15 minutos o login por senha de outra. Aceito: poucos usuários
   e o Google como alternativa.
+- (−) Um recusado pode reabrir o pedido quantas vezes quiser; o ADMIN resolve bloqueando.
 - (−) Uma consulta ao banco por requisição para checar status e `tokenVersion`.
 - O isolamento por `user_id` (0010) continua valendo: autenticação não substitui o filtro por usuário.
