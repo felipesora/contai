@@ -1,6 +1,6 @@
 # 0018 — Login com Google ou e-mail e senha, sessão com JWT + refresh token e aprovação no próprio usuário
 
-**Status:** Aceita · 2026-12-09 · Substitui a [0008](0008-login-google-jwt-em-cookie.md) e a [0009](0009-acesso-por-solicitacao-aprovada.md)
+**Status:** Aceita · 2026-12-09 · Substitui a [0008](0008-login-google-jwt-em-cookie.md) e a [0009](0009-acesso-por-solicitacao-aprovada.md) · Nomes de tabela, coluna e valores ajustados pela [0019](0019-nomes-em-portugues.md)
 
 ## Contexto
 A 0008 previa só login com Google pelo fluxo Authorization Code no backend e nenhuma senha guardada.
