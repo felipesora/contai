@@ -49,12 +49,16 @@ Fora de `/api/auth`, tudo exige `APROVADO`.
 | `PENDENTE` | `RECUSADO` | ADMIN | recusar |
 | `RECUSADO` | `PENDENTE` | o próprio usuário | `POST /api/auth/solicitar-acesso`, ação explícita na tela de recusa |
 | `PENDENTE`, `APROVADO`, `RECUSADO` | `BLOQUEADO` | ADMIN | bloquear |
-| `BLOQUEADO` | `APROVADO` | ADMIN | desbloquear |
+| `BLOQUEADO` | `APROVADO`, se já foi aprovado; senão `PENDENTE` | ADMIN | desbloquear |
 
 - `PENDENTE` e `RECUSADO` entram e `GET /api/auth/me` mostra a situação, para o frontend exibir a tela
   de espera ou a de recusa. Voltar de `RECUSADO` para `PENDENTE` exige o clique.
 - `BLOQUEADO` não abre sessão: o login responde 403 "Acesso bloqueado", sem tokens.
 - O ADMIN não pode bloquear nem recusar a si mesmo.
+- Desbloquear não pula a aprovação: volta a `APROVADO` só quem já tinha sido aprovado (`aprovado_em`
+  preenchido); quem foi bloqueado antes de ser aprovado volta a `PENDENTE` e precisa ser aprovado.
+  Por isso desbloquear não altera `aprovado_em` nem `aprovado_por`, e o primeiro ADMIN nasce com
+  `aprovado_em` preenchido.
 - Transição fora da tabela lança `RegraDeNegocioException` (422).
 - "Desbloquear" muda a situação `BLOQUEADO`; "liberar login" zera o travamento por erros de senha.
   São ações diferentes, com endpoints diferentes.
