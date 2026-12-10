@@ -1,0 +1,55 @@
+package br.com.contai.application.usuario;
+
+import br.com.contai.domain.shared.RegraDeNegocioException;
+import br.com.contai.domain.usuario.RegrasSenha;
+import br.com.contai.domain.usuario.Usuario;
+import br.com.contai.domain.usuario.UsuarioRepository;
+import java.time.Clock;
+
+/**
+ * Cria o primeiro ADMIN na inicialização, se ainda não existe nenhum (ADR 0018). Quem lê ADMIN_EMAIL
+ * e ADMIN_INITIAL_PASSWORD e chama este caso de uso é a infra. Falha com IllegalStateException,
+ * impedindo a aplicação de subir, se não há ADMIN e as variáveis estão vazias ou inválidas, ou se o
+ * e-mail já é de um usuário comum: essa conta nunca é promovida. As mensagens não trazem o e-mail
+ * nem a senha, porque vão para o log.
+ */
+public class CriarAdminInicial {
+
+    private final UsuarioRepository usuarioRepository;
+    private final CodificadorSenha codificadorSenha;
+    private final Clock clock;
+
+    public CriarAdminInicial(UsuarioRepository usuarioRepository, CodificadorSenha codificadorSenha, Clock clock) {
+        this.usuarioRepository = usuarioRepository;
+        this.codificadorSenha = codificadorSenha;
+        this.clock = clock;
+    }
+
+    public void executar(String email, String senhaInicial) {
+        if (usuarioRepository.existeAdmin()) {
+            return; // depois do primeiro boot, as variáveis podem até ser apagadas
+        }
+
+        if (email == null || email.isBlank() || senhaInicial == null || senhaInicial.isBlank()) {
+            throw new IllegalStateException(
+                    "Não existe nenhum ADMIN e ADMIN_EMAIL ou ADMIN_INITIAL_PASSWORD está vazio: "
+                            + "sem ADMIN, ninguém consegue aprovar cadastros.");
+        }
+
+        String emailNormalizado = Usuario.normalizarEmail(email);
+        if (usuarioRepository.existePorEmail(emailNormalizado)) {
+            throw new IllegalStateException(
+                    "ADMIN_EMAIL pertence a um usuário que não é ADMIN. A conta não é promovida "
+                            + "(alguém pode ter se cadastrado com esse e-mail); use outro ADMIN_EMAIL.");
+        }
+
+        try {
+            RegrasSenha.validar(senhaInicial);
+        } catch (RegraDeNegocioException e) {
+            throw new IllegalStateException("ADMIN_INITIAL_PASSWORD inválida: " + e.getMessage(), e);
+        }
+
+        Usuario admin = Usuario.criarAdminInicial(emailNormalizado, codificadorSenha.codificar(senhaInicial), clock);
+        usuarioRepository.salvar(admin);
+    }
+}

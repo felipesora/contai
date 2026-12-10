@@ -1,0 +1,42 @@
+package br.com.contai.application.usuario;
+
+import br.com.contai.domain.usuario.TokenRenovacaoRepository;
+import br.com.contai.domain.usuario.Usuario;
+import br.com.contai.domain.usuario.UsuarioRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Qualquer situação → BLOQUEADO (ADR 0018). O bloqueado perde o acesso na hora: bloquear incrementa
+ * a versaoToken (o access token atual deixa de valer) e todos os refresh tokens são revogados.
+ * O ADMIN não pode bloquear a si mesmo (regra no domínio, 422).
+ */
+public class BloquearUsuario {
+
+    private final UsuarioRepository usuarioRepository;
+    private final TokenRenovacaoRepository tokenRenovacaoRepository;
+    private final AcessoAdmin acessoAdmin;
+    private final Clock clock;
+
+    public BloquearUsuario(
+            UsuarioRepository usuarioRepository,
+            TokenRenovacaoRepository tokenRenovacaoRepository,
+            AcessoAdmin acessoAdmin,
+            Clock clock) {
+        this.usuarioRepository = usuarioRepository;
+        this.tokenRenovacaoRepository = tokenRenovacaoRepository;
+        this.acessoAdmin = acessoAdmin;
+        this.clock = clock;
+    }
+
+    public UsuarioView executar(UUID idUsuario) {
+        UUID idAdmin = acessoAdmin.exigirAdmin();
+        Usuario usuario = acessoAdmin.buscarUsuario(idUsuario);
+
+        usuario.bloquear(idAdmin); // versaoToken + 1
+        tokenRenovacaoRepository.revogarTodosDoUsuario(usuario.getId(), Instant.now(clock));
+        usuarioRepository.salvar(usuario);
+        return UsuarioView.de(usuario);
+    }
+}
