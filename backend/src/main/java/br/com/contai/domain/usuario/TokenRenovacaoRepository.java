@@ -10,6 +10,13 @@ public interface TokenRenovacaoRepository {
     /** Busca pelo SHA-256 do valor do cookie (veja {@link TokenRenovacao#hashDe(String)}), nunca pelo valor. */
     Optional<TokenRenovacao> buscarPorHash(String hashToken);
 
+    /**
+     * Como buscarPorHash, mas trava o token até o fim da transação (SELECT ... FOR UPDATE). Usado na
+     * renovação: duas requisições com o mesmo token não podem rotacioná-lo ao mesmo tempo; a segunda
+     * espera e encontra o token já substituído (ADR 0018, revogação atômica).
+     */
+    Optional<TokenRenovacao> buscarPorHashParaRenovar(String hashToken);
+
     /** Cria o token, se ainda não existe, ou atualiza todos os campos. */
     void salvar(TokenRenovacao token);
 
