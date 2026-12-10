@@ -1,22 +1,28 @@
--- Usuários: colunas de login (Google e senha) e aprovação.
+-- Usuários: login com e-mail e senha, aprovação e controle de sessão (ADR 0018).
 ALTER TABLE usuario
     ADD COLUMN url_foto          VARCHAR(500),
-    ADD COLUMN google_sub        VARCHAR(255),
     ADD COLUMN hash_senha        VARCHAR(255),
     ADD COLUMN senha_temporaria  BOOLEAN     NOT NULL DEFAULT false,
     ADD COLUMN tentativas_falhas INT         NOT NULL DEFAULT 0,
-    ADD COLUMN bloqueado_ate     TIMESTAMPTZ,
+    ADD COLUMN bloqueado_ate     TIMESTAMPTZ,              -- login travado por erros de senha até esta hora
     ADD COLUMN papel             VARCHAR(20) NOT NULL DEFAULT 'USUARIO',
     ADD COLUMN situacao          VARCHAR(20) NOT NULL DEFAULT 'PENDENTE',
     ADD COLUMN versao_token      INT         NOT NULL DEFAULT 0,
     ADD COLUMN aprovado_em       TIMESTAMPTZ,
     ADD COLUMN aprovado_por      UUID REFERENCES usuario (id) ON DELETE SET NULL;
 
+-- Linhas criadas antes desta migration (só o usuário fixo do perfil dev) recebem uma senha aleatória
+-- que ninguém conhece, para o NOT NULL valer; o seed de dev (db/dev) define a senha conhecida depois.
+UPDATE usuario
+SET hash_senha = '{noop}' || gen_random_uuid()
+WHERE hash_senha IS NULL;
+
 ALTER TABLE usuario
-    ADD CONSTRAINT usuario_google_sub_key UNIQUE (google_sub),
+    ALTER COLUMN hash_senha SET NOT NULL;
+
+ALTER TABLE usuario
     ADD CONSTRAINT usuario_papel_check    CHECK (papel IN ('USUARIO', 'ADMIN')),
-    ADD CONSTRAINT usuario_situacao_check CHECK (situacao IN ('PENDENTE', 'APROVADO', 'RECUSADO', 'BLOQUEADO')),
-    ADD CONSTRAINT usuario_credencial_check CHECK (google_sub IS NOT NULL OR hash_senha IS NOT NULL);
+    ADD CONSTRAINT usuario_situacao_check CHECK (situacao IN ('PENDENTE', 'APROVADO', 'RECUSADO', 'BLOQUEADO'));
 
 -- E-mail único sem diferenciar maiúsculas; substitui o UNIQUE da V1
 ALTER TABLE usuario DROP CONSTRAINT usuario_email_key;

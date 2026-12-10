@@ -1,6 +1,7 @@
-INSERT INTO usuario (id, email, nome, google_sub, situacao, aprovado_em)
+-- Usuário fixo do perfil dev (CurrentUserFixo). Senha de desenvolvimento: contai-dev-123
+INSERT INTO usuario (id, email, nome, hash_senha, situacao, aprovado_em)
 VALUES ('00000000-0000-0000-0000-000000000001', 'dev@contai.local', 'Usuário Dev',
-        'dev-local', 'APROVADO', now())
+        '{bcrypt}$2a$10$RhWDLQG6po4X/hO0Mh3V1O51QYg0JjUGSNlRKTAovxcIwMHFaj3EK', 'APROVADO', now())
 ON CONFLICT (id) DO UPDATE
-    SET google_sub = EXCLUDED.google_sub,
-    situacao   = EXCLUDED.situacao;
+    SET hash_senha = EXCLUDED.hash_senha,
+        situacao   = EXCLUDED.situacao;
