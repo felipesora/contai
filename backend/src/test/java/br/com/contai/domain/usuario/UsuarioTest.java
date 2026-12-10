@@ -80,6 +80,65 @@ class UsuarioTest {
     }
 
     @Nested
+    class CriarAdminInicial {
+
+        private Usuario admin() {
+            return Usuario.criarAdminInicial(" Admin@Contai.com ", "hash", clock);
+        }
+
+        @Test
+        void nasceAdminAprovadoComSenhaTemporaria() {
+            Usuario u = admin();
+
+            assertThat(u.getPapel()).isEqualTo(Papel.ADMIN);
+            assertThat(u.getSituacao()).isEqualTo(Situacao.APROVADO);
+            assertThat(u.isSenhaTemporaria()).isTrue();
+        }
+
+        @Test
+        void guardaEmailEmMinusculasESemEspacos() {
+            assertThat(admin().getEmail()).isEqualTo("admin@contai.com");
+        }
+
+        @Test
+        void preencheIdNomeHashECriadoEm() {
+            Usuario u = admin();
+
+            assertThat(u.getId()).isNotNull();
+            assertThat(u.getNome()).isEqualTo("Administrador");
+            assertThat(u.getHashSenha()).isEqualTo("hash");
+            assertThat(u.getCriadoEm()).isEqualTo(AGORA);
+        }
+
+        @Test
+        void nasceComAprovadoEmPreenchidoESemAprovadoPor() {
+            Usuario u = admin();
+
+            assertThat(u.getAprovadoEm()).isEqualTo(AGORA);
+            assertThat(u.getAprovadoPor()).isNull();
+        }
+
+        @Test
+        void comecaSemTravamentoENaVersaoZero() {
+            Usuario u = admin();
+
+            assertThat(u.getTentativasFalhas()).isZero();
+            assertThat(u.getBloqueadoAte()).isNull();
+            assertThat(u.getVersaoToken()).isZero();
+        }
+
+        @Test
+        void desbloqueadoVoltaParaAprovado() {
+            Usuario u = admin();
+            u.bloquear(UUID.randomUUID()); // outro admin
+
+            u.desbloquear();
+
+            assertThat(u.getSituacao()).isEqualTo(Situacao.APROVADO);
+        }
+    }
+
+    @Nested
     class Reconstituir {
 
         // Valores todos diferentes entre si: se dois parâmetros do mesmo tipo forem trocados

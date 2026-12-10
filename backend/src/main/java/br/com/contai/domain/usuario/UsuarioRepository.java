@@ -1,5 +1,6 @@
 package br.com.contai.domain.usuario;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,6 +11,12 @@ import java.util.UUID;
  * precisa encontrá-lo antes de saber quem está logado.
  */
 public interface UsuarioRepository {
+
+    /** Todos os usuários, do cadastro mais antigo para o mais recente. Usado na tela do ADMIN. */
+    List<Usuario> listarTodos();
+
+    /** Usuários na situação informada, do cadastro mais antigo para o mais recente. */
+    List<Usuario> listarPorSituacao(Situacao situacao);
 
     Optional<Usuario> buscarPorId(UUID id);
 

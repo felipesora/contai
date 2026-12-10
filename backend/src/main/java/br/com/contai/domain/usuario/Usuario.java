@@ -40,6 +40,21 @@ public class Usuario {
         return u;
     }
 
+    public static Usuario criarAdminInicial(String email, String hashSenha, Clock clock) {
+        Instant agora = Instant.now(clock);
+        Usuario u = new Usuario();
+        u.id = UUID.randomUUID();
+        u.nome = "Administrador";
+        u.email = email.trim().toLowerCase(Locale.ROOT);
+        u.hashSenha = hashSenha;
+        u.senhaTemporaria = true;
+        u.papel = Papel.ADMIN;
+        u.situacao = Situacao.APROVADO;
+        u.aprovadoEm = agora;
+        u.criadoEm = agora;
+        return u;
+    }
+
     public static Usuario reconstituir(
             UUID id,
             String email,
