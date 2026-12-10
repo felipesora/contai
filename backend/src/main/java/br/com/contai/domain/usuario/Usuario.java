@@ -28,11 +28,15 @@ public class Usuario {
 
     private Usuario() {}
 
+    public static String normalizarEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
     public static Usuario cadastrar(String nome, String email, String hashSenha, Clock clock) {
         Usuario u = new Usuario();
         u.id = UUID.randomUUID();
         u.nome = nome;
-        u.email = email.trim().toLowerCase(Locale.ROOT);
+        u.email = normalizarEmail(email);
         u.hashSenha = hashSenha;
         u.papel = Papel.USUARIO;
         u.situacao = Situacao.PENDENTE;
@@ -45,7 +49,7 @@ public class Usuario {
         Usuario u = new Usuario();
         u.id = UUID.randomUUID();
         u.nome = "Administrador";
-        u.email = email.trim().toLowerCase(Locale.ROOT);
+        u.email = normalizarEmail(email);
         u.hashSenha = hashSenha;
         u.senhaTemporaria = true;
         u.papel = Papel.ADMIN;
