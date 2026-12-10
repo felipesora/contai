@@ -30,5 +30,5 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
 | [0016](0016-cloudflare-tunnel-na-borda.md) | Cloudflare Tunnel na borda, sem portas públicas na VPS | Aceita |
 | [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Aceita |
-| [0018](0018-autenticacao-google-senha-e-aprovacao.md) | Login com Google ou e-mail e senha, JWT + refresh token e aprovação no usuário | Aceita (nomes ajustados pela 0019) |
+| [0018](0018-autenticacao-senha-e-aprovacao.md) | Login com e-mail e senha, JWT + refresh token e aprovação no usuário | Aceita |
 | [0019](0019-nomes-em-portugues.md) | Nomes em português no banco e no domínio | Proposta |
