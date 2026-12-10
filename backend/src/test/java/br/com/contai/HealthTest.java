@@ -2,7 +2,7 @@ package br.com.contai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.contai.application.shared.CurrentUser;
+import br.com.contai.application.shared.port.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
