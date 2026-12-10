@@ -28,58 +28,6 @@ public class Usuario {
 
     private Usuario() {}
 
-    public UUID getId() {
-        return id;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getHashSenha() {
-        return hashSenha;
-    }
-
-    public boolean isSenhaTemporaria() {
-        return senhaTemporaria;
-    }
-
-    public int getTentativasFalhas() {
-        return tentativasFalhas;
-    }
-
-    public Instant getBloqueadoAte() {
-        return bloqueadoAte;
-    }
-
-    public Papel getPapel() {
-        return papel;
-    }
-
-    public Situacao getSituacao() {
-        return situacao;
-    }
-
-    public int getVersaoToken() {
-        return versaoToken;
-    }
-
-    public Instant getAprovadoEm() {
-        return aprovadoEm;
-    }
-
-    public UUID getAprovadoPor() {
-        return aprovadoPor;
-    }
-
-    public Instant getCriadoEm() {
-        return criadoEm;
-    }
-
     public static Usuario cadastrar(String nome, String email, String hashSenha, Clock clock) {
         Usuario u = new Usuario();
         u.id = UUID.randomUUID();
@@ -219,5 +167,57 @@ public class Usuario {
     private void zerarTravamento() {
         this.tentativasFalhas = 0;
         this.bloqueadoAte = null;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public String getHashSenha() {
+        return hashSenha;
+    }
+
+    public boolean isSenhaTemporaria() {
+        return senhaTemporaria;
+    }
+
+    public int getTentativasFalhas() {
+        return tentativasFalhas;
+    }
+
+    public Instant getBloqueadoAte() {
+        return bloqueadoAte;
+    }
+
+    public Papel getPapel() {
+        return papel;
+    }
+
+    public Situacao getSituacao() {
+        return situacao;
+    }
+
+    public int getVersaoToken() {
+        return versaoToken;
+    }
+
+    public Instant getAprovadoEm() {
+        return aprovadoEm;
+    }
+
+    public UUID getAprovadoPor() {
+        return aprovadoPor;
+    }
+
+    public Instant getCriadoEm() {
+        return criadoEm;
     }
 }
