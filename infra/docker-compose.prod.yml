@@ -53,6 +53,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
       DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (openssl rand -base64 48)}
     depends_on:
       postgres:
         condition: service_healthy
