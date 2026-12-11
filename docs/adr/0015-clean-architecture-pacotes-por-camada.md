@@ -31,6 +31,7 @@ Interfaces só onde há algo a isolar, como repositórios e usuário atual; caso
 | | `exception` | exceções do fluxo da aplicação (`CredenciaisInvalidasException`) |
 | `infra` | `persistence` | entidades JPA, repositórios do Spring Data e as implementações dos repositórios do `domain` |
 | | `security` | implementações ligadas a autenticação: hash de senha, JWT, usuário atual |
+| | `config` | beans e propriedades de configuração (`@Configuration`, `@ConfigurationProperties`), como o `Clock` |
 | `api` | `controller` | controllers REST |
 | | `dto` | entrada e saída do HTTP, com sufixos `Request` e `Response` (`LoginRequest`, `UsuarioResponse`) |
 | | `handler` | tratamento global de erros; hoje só em `api.shared` (`GlobalExceptionHandler`) |
