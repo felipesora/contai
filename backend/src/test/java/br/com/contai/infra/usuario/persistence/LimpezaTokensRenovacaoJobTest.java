@@ -72,15 +72,28 @@ class LimpezaTokensRenovacaoJobTest {
         return repository.buscarPorHash(TokenRenovacao.hashDe(valorCookie)).isPresent();
     }
 
-    /** Login em 'quando' e duas renovações, um minuto depois cada: R1 → R2 → R3 ligados por substituido_por. */
+    /**
+     * Login em 'quando' e duas renovações, um minuto depois cada: R1 → R2 → R3 ligados por substituido_por.
+     *
+     * <p>Grava na mesma ordem da aplicação: o token existe no banco antes de ser rotacionado, e cada
+     * rotação grava o novo (INSERT) e o antigo (UPDATE) juntos. Montar a corrente inteira em memória e
+     * salvar tudo de uma vez seriam três INSERTs, e o de R1 apontaria para um R2 que ainda não existe.
+     */
     private void familiaComRotacoes(Usuario usuario, String prefixo, Instant quando) {
         TokenRenovacao r1 =
                 TokenRenovacao.emitirNoLogin(usuario.getId(), TokenRenovacao.hashDe(prefixo + "-1"), em(quando));
+        repository.salvar(r1);
+        em.flush();
+
         TokenRenovacao r2 = r1.rotacionar(TokenRenovacao.hashDe(prefixo + "-2"), em(quando.plusSeconds(60)));
-        TokenRenovacao r3 = r2.rotacionar(TokenRenovacao.hashDe(prefixo + "-3"), em(quando.plusSeconds(120)));
         repository.salvar(r1);
         repository.salvar(r2);
+        em.flush();
+
+        TokenRenovacao r3 = r2.rotacionar(TokenRenovacao.hashDe(prefixo + "-3"), em(quando.plusSeconds(120)));
+        repository.salvar(r2);
         repository.salvar(r3);
+        em.flush();
     }
 
     @BeforeEach
