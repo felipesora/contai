@@ -136,7 +136,9 @@ class LimpezaTokensRenovacaoJobTest {
     void soApagaAsFamiliasVencidasDeTodosOsUsuarios() {
         familiaComRotacoes(ana, "ana-antiga", T0);
         familiaComRotacoes(ana, "ana-recente", dias(20));
-        familiaComRotacoes(bia, "bia-antiga", dias(1));
+        // Meio dia depois do T0: vence no dia 30 às 20h, antes do job. Nascer no dia 1 venceria no dia 31,
+        // o instante exato em que o job roda, e o limite exato não é apagado (veja o teste abaixo).
+        familiaComRotacoes(bia, "bia-antiga", T0.plus(Duration.ofHours(12)));
         sincronizar();
 
         rodarJobEm(dias(31));
