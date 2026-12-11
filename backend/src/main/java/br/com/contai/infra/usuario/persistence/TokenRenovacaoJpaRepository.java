@@ -29,4 +29,13 @@ interface TokenRenovacaoJpaRepository extends JpaRepository<TokenRenovacaoEntity
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update TokenRenovacaoEntity t set t.revogadoEm = :em where t.userId = :userId and t.revogadoEm is null")
     int revogarTodosDoUsuario(@Param("userId") UUID userId, @Param("em") Instant em);
+
+    /**
+     * Apaga as famílias cujo limite de 30 dias passou. Todos os tokens da família têm o mesmo
+     * familia_expira_em, então a família sai inteira num DELETE só: a FK substituido_por é conferida no
+     * fim do comando, quando nenhum token restante aponta para um apagado.
+     */
+    @Modifying
+    @Query("delete from TokenRenovacaoEntity t where t.familiaExpiraEm < :agora")
+    int apagarFamiliasExpiradas(@Param("agora") Instant agora);
 }
