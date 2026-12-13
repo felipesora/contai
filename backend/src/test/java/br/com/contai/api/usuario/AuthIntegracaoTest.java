@@ -1,15 +1,22 @@
 package br.com.contai.api.usuario;
 
+import static br.com.contai.api.support.SessoesDeTeste.NOVA_SENHA;
+import static br.com.contai.api.support.SessoesDeTeste.SENHA;
+import static br.com.contai.api.support.SessoesDeTeste.emailUnico;
+import static br.com.contai.api.support.SessoesDeTeste.sessaoDe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import br.com.contai.TestcontainersConfiguration;
+import br.com.contai.api.support.SessoesDeTeste;
+import br.com.contai.api.support.SessoesDeTeste.Sessao;
+import br.com.contai.api.support.SessoesDeTeste.UsuarioLogado;
 import br.com.contai.application.usuario.port.CodificadorSenha;
-import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,17 +29,15 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Fluxos de autenticação e autorização pela API, com o filtro de segurança real (ADR 0018). Cada teste
- * cria os próprios usuários com e-mail único, porque o banco é compartilhado entre os testes do contexto.
+ * Fluxos de autenticação e autorização pela API, com o filtro de segurança real (ADR 0018, issue #63).
+ * Os casos que dependem de o tempo passar (travamento expirando, reuso de refresh depois de 30 s)
+ * ficam no AuthTempoIntegracaoTest, que tem um relógio ajustável.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class AuthIntegracaoTest {
-
-    private static final String SENHA = "senha-de-teste-123";
-    private static final String NOVA_SENHA = "senha-nova-de-teste-456";
 
     @Autowired
     MockMvcTester mvc;
@@ -45,6 +50,13 @@ class AuthIntegracaoTest {
 
     @Autowired
     Clock clock;
+
+    SessoesDeTeste sessoes;
+
+    @BeforeEach
+    void criarSessoes() {
+        sessoes = new SessoesDeTeste(mvc, usuarioRepository, codificadorSenha, clock);
+    }
 
     // ---------- sem sessão ----------
 
@@ -68,25 +80,119 @@ class AuthIntegracaoTest {
         assertThat(mvc.post()
                         .uri("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(email(), SENHA)))
+                        .content("{\"email\":\"%s\",\"senha\":\"%s\"}".formatted(emailUnico(), SENHA)))
                 .hasStatus(403)
                 .bodyJson()
                 .extractingPath("$.erro")
                 .isEqualTo("ACESSO_NEGADO");
     }
 
-    @Test
-    void loginComSenhaErradaRecebe401() {
-        String email = cadastrar();
+    // ---------- cadastro ----------
 
-        assertThat(login(email, "senha-errada-123")).hasStatus(401);
+    @Test
+    void cadastroNuncaCriaAdminNasceSemSessaoEPendente() {
+        MvcTestResult resultado = sessoes.cadastro(emailUnico(), SENHA);
+
+        assertThat(resultado).hasStatus(201);
+        assertThat(resultado).bodyJson().extractingPath("$.papel").isEqualTo("USUARIO");
+        assertThat(resultado).bodyJson().extractingPath("$.situacao").isEqualTo("PENDENTE");
+        assertThat(resultado.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
     }
 
-    // ---------- cookies ----------
+    @Test
+    void emailRepetidoComMaiusculasDiferentesERecusado() {
+        String email = sessoes.cadastrar();
+
+        assertThat(sessoes.cadastro(email.toUpperCase(), SENHA))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo("Já existe uma conta com este e-mail.");
+    }
+
+    /*
+     * A issue #63 pede 400 para a senha fora do tamanho, mas a regra mora no domínio (RegrasSenha) e
+     * sai como RegraDeNegocioException, que o GlobalExceptionHandler responde com 422. O limite de
+     * 72 é em bytes, coisa que o @Size da validação de entrada não consegue expressar.
+     */
+    @Test
+    void senhaComMenosDe10CaracteresERecusada() {
+        assertThat(sessoes.cadastro(emailUnico(), "123456789"))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo("A senha precisa ter no mínimo 10 caracteres.");
+    }
+
+    @Test
+    void senhaComMaisDe72BytesERecusadaMesmoComPoucosCaracteres() {
+        // "á" ocupa 2 bytes em UTF-8: 37 caracteres, 74 bytes
+        assertThat(sessoes.cadastro(emailUnico(), "á".repeat(37)))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo("A senha pode ter no máximo 72 bytes. Use uma senha mais curta.");
+    }
+
+    @Test
+    void senhaComExatamente72BytesEAceita() {
+        assertThat(sessoes.cadastro(emailUnico(), "á".repeat(36))).hasStatus(201);
+    }
+
+    // ---------- login ----------
+
+    @Test
+    void senhaErradaEEmailInexistenteRespondemExatamenteIgual() throws Exception {
+        String email = sessoes.cadastrar();
+
+        MvcTestResult senhaErrada = sessoes.login(email, "senha-errada-123");
+        MvcTestResult emailInexistente = sessoes.login(emailUnico(), "senha-errada-123");
+
+        assertThat(senhaErrada).hasStatus(401);
+        assertThat(emailInexistente).hasStatus(401);
+        // Mesmo corpo inteiro: nada na resposta revela se a conta existe
+        assertThat(senhaErrada.getResponse().getContentAsString())
+                .isEqualTo(emailInexistente.getResponse().getContentAsString())
+                .contains("E-mail ou senha inválidos.");
+    }
+
+    @Test
+    void cincoErrosTravamOLoginELiberarLoginDestrava() throws Exception {
+        String email = sessoes.cadastrar();
+        for (int i = 0; i < 5; i++) {
+            assertThat(sessoes.login(email, "senha-errada-123")).hasStatus(401);
+        }
+
+        // Travado: nem a senha certa entra, e a resposta é a mesma de senha errada
+        MvcTestResult travado = sessoes.login(email, SENHA);
+        assertThat(travado).hasStatus(401);
+        assertThat(travado.getResponse().getContentAsString()).contains("E-mail ou senha inválidos.");
+
+        assertThat(sessoes.acaoAdmin("liberar-login", sessoes.idDe(email))).hasStatusOk();
+
+        assertThat(sessoes.login(email, SENHA)).hasStatusOk();
+    }
+
+    @Test
+    void quatroErrosNaoTravamEUmAcertoZeraAContagem() {
+        String email = sessoes.cadastrar();
+        for (int i = 0; i < 4; i++) {
+            sessoes.login(email, "senha-errada-123");
+        }
+        assertThat(sessoes.login(email, SENHA)).hasStatusOk();
+
+        // Contador zerado: mais 4 erros ainda não travam
+        for (int i = 0; i < 4; i++) {
+            sessoes.login(email, "senha-errada-123");
+        }
+        assertThat(sessoes.login(email, SENHA)).hasStatusOk();
+    }
+
+    // ---------- cookies e sessão ----------
 
     @Test
     void loginGravaOsDoisCookiesComOsAtributosDoAdr() throws Exception {
-        MvcTestResult resultado = login(cadastrar(), SENHA);
+        MvcTestResult resultado = sessoes.login(sessoes.cadastrar(), SENHA);
 
         assertThat(resultado).hasStatusOk();
         assertThat(resultado.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
@@ -102,24 +208,43 @@ class AuthIntegracaoTest {
 
     @Test
     void logoutApagaOsDoisCookiesComOMesmoPathERevogaORefresh() {
-        Sessao sessao = entrar(cadastrar(), SENHA);
+        Sessao sessao = sessoes.entrar(sessoes.cadastrar());
 
-        MvcTestResult resultado = mvc.post()
-                .uri("/api/auth/logout")
-                .with(csrf())
-                .cookie(sessao.refresh())
-                .exchange();
+        MvcTestResult resultado = sessoes.logout(sessao);
 
         assertThat(resultado).hasStatus(204);
         assertThat(resultado.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
                 .anySatisfy(c -> assertThat(c).startsWith("access_token=;").contains("Path=/api;", "Max-Age=0"))
                 .anySatisfy(c -> assertThat(c).startsWith("refresh_token=;").contains("Path=/api/auth;", "Max-Age=0"));
-        assertThat(refresh(sessao.refresh())).hasStatus(401);
+        assertThat(sessoes.refresh(sessao.refresh())).hasStatus(401);
+    }
+
+    @Test
+    void refreshGiraOTokenEONovoContinuaValendo() {
+        Sessao sessao = sessoes.entrar(sessoes.cadastrar());
+
+        MvcTestResult primeiro = sessoes.refresh(sessao.refresh());
+        assertThat(primeiro).hasStatusOk();
+        Sessao renovada = sessaoDe(primeiro);
+        assertThat(renovada.refresh().getValue()).isNotEqualTo(sessao.refresh().getValue());
+
+        assertThat(mvc.get().uri("/api/auth/me").cookie(renovada.access())).hasStatusOk();
+        assertThat(sessoes.refresh(renovada.refresh())).hasStatusOk();
+    }
+
+    @Test
+    void reusoDoRefreshDentroDe30SegundosSoResponde401SemDerrubarAFamilia() {
+        Sessao sessao = sessoes.entrar(sessoes.cadastrar());
+        Sessao renovada = sessaoDe(sessoes.refresh(sessao.refresh()));
+
+        // Outra aba renovando com o token antigo logo em seguida: recusa, mas não revoga a família
+        assertThat(sessoes.refresh(sessao.refresh())).hasStatus(401);
+        assertThat(sessoes.refresh(renovada.refresh())).hasStatusOk();
     }
 
     @Test
     void refreshFuncionaMesmoComAccessTokenInvalidoNoCookie() {
-        Sessao sessao = entrar(cadastrar(), SENHA);
+        Sessao sessao = sessoes.entrar(sessoes.cadastrar());
 
         // O cookie access_token tem Path=/api, então também chega no refresh: precisa ser ignorado ali
         MvcTestResult resultado = mvc.post()
@@ -142,26 +267,36 @@ class AuthIntegracaoTest {
 
     @Test
     void pendenteVeAPropriaSituacaoMasNaoAcessaORestoDaApi() {
-        Sessao pendente = entrar(cadastrar(), SENHA);
+        UsuarioLogado pendente = sessoes.usuarioPendente();
 
-        assertThat(mvc.get().uri("/api/auth/me").cookie(pendente.access()))
+        assertThat(mvc.get().uri("/api/auth/me").cookie(pendente.sessao().access()))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.situacao")
                 .isEqualTo("PENDENTE");
-        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(pendente.access()))
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(pendente.sessao().access()))
+                .hasStatus(403);
+    }
+
+    @Test
+    void recusadoVeAPropriaSituacaoMasNaoAcessaORestoDaApi() {
+        UsuarioLogado usuario = sessoes.usuarioPendente();
+        assertThat(sessoes.acaoAdmin("recusar", usuario.id())).hasStatusOk();
+
+        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.sessao().access()))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.situacao")
+                .isEqualTo("RECUSADO");
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(usuario.sessao().access()))
                 .hasStatus(403);
     }
 
     @Test
     void depoisDeAprovadoOUsuarioPassaPelaSegurancaSemPrecisarEntrarDeNovo() {
-        String email = cadastrar();
-        Sessao usuario = entrar(email, SENHA);
+        UsuarioLogado usuario = sessoes.usuarioPendente();
 
-        assertThat(mvc.post()
-                        .uri("/api/admin/usuarios/{id}/aprovar", idDe(email))
-                        .with(csrf())
-                        .cookie(sessaoAdmin().access()))
+        assertThat(sessoes.acaoAdmin("aprovar", usuario.id()))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.situacao")
@@ -169,51 +304,85 @@ class AuthIntegracaoTest {
 
         // A situação vem do banco a cada requisição: o mesmo token já vale como APROVADO.
         // Passou pela segurança, então a rota inexistente responde 404, não 403.
-        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(usuario.access())).hasStatus(404);
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(usuario.sessao().access()))
+                .hasStatus(404);
     }
 
     @Test
     void recusadoPodeSolicitarAcessoNovamente() {
-        String email = cadastrar();
-        Sessao usuario = entrar(email, SENHA);
-        mvc.post()
-                .uri("/api/admin/usuarios/{id}/recusar", idDe(email))
-                .with(csrf())
-                .cookie(sessaoAdmin().access())
-                .exchange();
+        UsuarioLogado usuario = sessoes.usuarioPendente();
+        sessoes.acaoAdmin("recusar", usuario.id());
 
-        assertThat(mvc.post().uri("/api/auth/solicitar-acesso").with(csrf()).cookie(usuario.access()))
+        assertThat(mvc.post()
+                        .uri("/api/auth/solicitar-acesso")
+                        .with(csrf())
+                        .cookie(usuario.sessao().access()))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.situacao")
                 .isEqualTo("PENDENTE");
     }
 
+    /*
+     * A issue #63 pede 403 para o BLOQUEADO com access token ainda válido. Bloquear incrementa o
+     * versaoToken (ADR 0018), então o token morre e a resposta é 401, como diz o item do "ver" antigo
+     * na mesma issue: a sessão deixou de existir, e é o login que responde 403 "Acesso bloqueado".
+     */
     @Test
-    void bloquearDerrubaASessaoNaHoraEOLoginRecebe403() {
-        String email = cadastrar();
-        Sessao usuario = entrar(email, SENHA);
+    void bloquearDerrubaASessaoNaHora() {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.sessao().access()))
+                .hasStatusOk();
 
-        mvc.post()
-                .uri("/api/admin/usuarios/{id}/bloquear", idDe(email))
-                .with(csrf())
-                .cookie(sessaoAdmin().access())
-                .exchange();
+        assertThat(sessoes.acaoAdmin("bloquear", usuario.id())).hasStatusOk();
 
-        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.access())).hasStatus(401);
-        assertThat(login(email, SENHA))
+        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.sessao().access()))
+                .hasStatus(401);
+        assertThat(sessoes.refresh(usuario.sessao().refresh())).hasStatus(401);
+    }
+
+    @Test
+    void loginDeBloqueadoRecebe403SemCookiesEDepoisDeDesbloqueadoEntra() {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+        sessoes.acaoAdmin("bloquear", usuario.id());
+
+        MvcTestResult bloqueado = sessoes.login(usuario.email(), SENHA);
+        assertThat(bloqueado)
                 .hasStatus(403)
                 .bodyJson()
                 .extractingPath("$.mensagem")
                 .isEqualTo("Acesso bloqueado");
+        assertThat(bloqueado.getResponse().getCookie("access_token")).isNull();
+        assertThat(bloqueado.getResponse().getCookie("refresh_token")).isNull();
+
+        assertThat(sessoes.acaoAdmin("desbloquear", usuario.id()))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.situacao")
+                .isEqualTo("APROVADO");
+
+        Sessao nova = sessoes.entrar(usuario.email());
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(nova.access())).hasStatus(404);
     }
 
-    // ---------- senha temporária ----------
+    @Test
+    void bloqueadoErrandoASenhaNaoDescobreQueEstaBloqueado() {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+        sessoes.acaoAdmin("bloquear", usuario.id());
+
+        assertThat(sessoes.login(usuario.email(), "senha-errada-123"))
+                .hasStatus(401)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo("E-mail ou senha inválidos.");
+    }
+
+    // ---------- senha temporária e versão do token ----------
 
     @Test
     void comSenhaTemporariaSoMeTrocarSenhaELogoutFuncionam() {
-        String email = criarAdminComSenhaTemporaria();
-        Sessao temporaria = entrar(email, SENHA);
+        String email = sessoes.criarAdminComSenhaTemporaria();
+        Sessao temporaria = sessoes.entrar(email);
 
         assertThat(mvc.get().uri("/api/auth/me").cookie(temporaria.access()))
                 .hasStatusOk()
@@ -222,38 +391,83 @@ class AuthIntegracaoTest {
                 .isEqualTo(true);
         assertThat(mvc.get().uri("/api/admin/usuarios").cookie(temporaria.access()))
                 .hasStatus(403);
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(temporaria.access()))
+                .hasStatus(403);
+        assertThat(sessoes.logout(temporaria)).hasStatus(204);
 
-        MvcTestResult troca = trocarSenha(temporaria.access(), SENHA, NOVA_SENHA);
+        Sessao outra = sessoes.entrar(email);
+        MvcTestResult troca = sessoes.trocarSenha(outra.access(), SENHA, NOVA_SENHA);
         assertThat(troca).hasStatusOk();
         Sessao nova = sessaoDe(troca);
 
         // Trocar a senha incrementa o versaoToken: o token antigo morre, o novo libera o acesso
-        assertThat(mvc.get().uri("/api/auth/me").cookie(temporaria.access())).hasStatus(401);
+        assertThat(mvc.get().uri("/api/auth/me").cookie(outra.access())).hasStatus(401);
         assertThat(mvc.get().uri("/api/admin/usuarios").cookie(nova.access())).hasStatusOk();
     }
 
-    // ---------- admin e isolamento ----------
+    @Test
+    void trocarSenhaInvalidaOAccessTokenEORefreshAntigos() {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+
+        assertThat(sessoes.trocarSenha(usuario.sessao().access(), SENHA, NOVA_SENHA))
+                .hasStatusOk();
+
+        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.sessao().access()))
+                .hasStatus(401);
+        assertThat(sessoes.refresh(usuario.sessao().refresh())).hasStatus(401);
+        assertThat(sessoes.login(usuario.email(), SENHA)).hasStatus(401);
+        assertThat(sessoes.login(usuario.email(), NOVA_SENHA)).hasStatusOk();
+    }
+
+    // ---------- admin ----------
 
     @Test
     void usuarioComumNaoAcessaRotasDeAdmin() {
-        Sessao usuario = sessaoAprovada();
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
 
-        assertThat(mvc.get().uri("/api/admin/usuarios").cookie(usuario.access()))
+        assertThat(mvc.get().uri("/api/admin/usuarios").cookie(usuario.sessao().access()))
                 .hasStatus(403);
         assertThat(mvc.post()
                         .uri("/api/admin/usuarios/{id}/aprovar", UUID.randomUUID())
                         .with(csrf())
-                        .cookie(usuario.access()))
+                        .cookie(usuario.sessao().access()))
                 .hasStatus(403);
     }
 
     @Test
+    void adminNaoPodeBloquearASiMesmo() {
+        UsuarioLogado admin = sessoes.admin();
+
+        assertThat(sessoes.acaoAdmin("bloquear", admin.id()))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo("O administrador não pode bloquear a si mesmo.");
+        // E continua com acesso
+        assertThat(mvc.get().uri("/api/admin/usuarios").cookie(admin.sessao().access()))
+                .hasStatusOk();
+    }
+
+    /*
+     * Pela API, o ADMIN que tenta se recusar já está APROVADO, então a primeira regra que barra é
+     * "só recusa pendente". A regra específica de "si mesmo" fica coberta no teste unitário do domínio.
+     */
+    @Test
+    void adminNaoPodeRecusarASiMesmo() {
+        UsuarioLogado admin = sessoes.admin();
+
+        assertThat(sessoes.acaoAdmin("recusar", admin.id())).hasStatus(422);
+        assertThat(mvc.get().uri("/api/admin/usuarios").cookie(admin.sessao().access()))
+                .hasStatusOk();
+    }
+
+    @Test
     void adminListaUsuariosFiltrandoPorSituacao() {
-        String email = cadastrar();
+        String email = sessoes.cadastrar();
 
         assertThat(mvc.get()
                         .uri("/api/admin/usuarios?situacao=PENDENTE")
-                        .cookie(sessaoAdmin().access()))
+                        .cookie(sessoes.admin().sessao().access()))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$[*].email")
@@ -263,149 +477,24 @@ class AuthIntegracaoTest {
 
     @Test
     void adminRecebe404AoAgirSobreUsuarioInexistente() {
-        assertThat(mvc.post()
-                        .uri("/api/admin/usuarios/{id}/aprovar", UUID.randomUUID())
-                        .with(csrf())
-                        .cookie(sessaoAdmin().access()))
-                .hasStatus(404);
+        assertThat(sessoes.acaoAdmin("aprovar", UUID.randomUUID())).hasStatus(404);
     }
+
+    // ---------- isolamento ----------
 
     @Test
-    void meDevolveSoOProprioUsuario() {
-        String emailA = cadastrar();
-        String emailB = cadastrar();
-        Sessao a = entrar(emailA, SENHA);
-        Sessao b = entrar(emailB, SENHA);
+    void usuarioAEUsuarioBVeemSoOsPropriosDados() {
+        UsuarioLogado a = sessoes.usuarioA();
+        UsuarioLogado b = sessoes.usuarioB();
 
-        assertThat(mvc.get().uri("/api/auth/me").cookie(a.access()))
+        assertThat(a.id()).isNotEqualTo(b.id());
+        assertThat(mvc.get().uri("/api/auth/me").cookie(a.sessao().access()))
                 .bodyJson()
                 .extractingPath("$.email")
-                .isEqualTo(emailA);
-        assertThat(mvc.get().uri("/api/auth/me").cookie(b.access()))
+                .isEqualTo(a.email());
+        assertThat(mvc.get().uri("/api/auth/me").cookie(b.sessao().access()))
                 .bodyJson()
                 .extractingPath("$.email")
-                .isEqualTo(emailB);
-    }
-
-    @Test
-    void cadastroNuncaCriaAdminENasceSemSessao() {
-        MvcTestResult resultado = mvc.post()
-                .uri("/api/auth/cadastro")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(cadastroJson(email()))
-                .exchange();
-
-        assertThat(resultado)
-                .hasStatus(201)
-                .bodyJson()
-                .extractingPath("$.papel")
-                .isEqualTo("USUARIO");
-        assertThat(resultado.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
-    }
-
-    // ---------- auxiliares ----------
-
-    private record Sessao(Cookie access, Cookie refresh) {}
-
-    private static String email() {
-        return "u-" + UUID.randomUUID() + "@teste.local";
-    }
-
-    private static String json(String email, String senha) {
-        return "{\"email\":\"%s\",\"senha\":\"%s\"}".formatted(email, senha);
-    }
-
-    private static String cadastroJson(String email) {
-        return "{\"nome\":\"Pessoa Teste\",\"email\":\"%s\",\"senha\":\"%s\"}".formatted(email, SENHA);
-    }
-
-    /** Cadastra pela API (nasce PENDENTE) e devolve o e-mail. */
-    private String cadastrar() {
-        String email = email();
-        assertThat(mvc.post()
-                        .uri("/api/auth/cadastro")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(cadastroJson(email)))
-                .hasStatus(201);
-        return email;
-    }
-
-    private MvcTestResult login(String email, String senha) {
-        return mvc.post()
-                .uri("/api/auth/login")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json(email, senha))
-                .exchange();
-    }
-
-    private Sessao entrar(String email, String senha) {
-        MvcTestResult resultado = login(email, senha);
-        assertThat(resultado).hasStatusOk();
-        return sessaoDe(resultado);
-    }
-
-    private MvcTestResult refresh(Cookie refreshToken) {
-        return mvc.post()
-                .uri("/api/auth/refresh")
-                .with(csrf())
-                .cookie(refreshToken)
-                .exchange();
-    }
-
-    private MvcTestResult trocarSenha(Cookie access, String atual, String nova) {
-        return mvc.post()
-                .uri("/api/auth/trocar-senha")
-                .with(csrf())
-                .cookie(access)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"senhaAtual\":\"%s\",\"novaSenha\":\"%s\"}".formatted(atual, nova))
-                .exchange();
-    }
-
-    private static Sessao sessaoDe(MvcTestResult resultado) {
-        Cookie access = resultado.getResponse().getCookie("access_token");
-        Cookie refresh = resultado.getResponse().getCookie("refresh_token");
-        assertThat(access).isNotNull();
-        assertThat(refresh).isNotNull();
-        // O MockMvc não aplica o Path; basta reenviar nome e valor
-        return new Sessao(
-                new Cookie("access_token", access.getValue()), new Cookie("refresh_token", refresh.getValue()));
-    }
-
-    private UUID idDe(String email) {
-        return usuarioRepository.buscarPorEmail(email).orElseThrow().getId();
-    }
-
-    /**
-     * Um ADMIN extra, como o da inicialização: APROVADO e com senha temporária. Criado direto no
-     * repositório para não depender da senha do ADMIN inicial, que outros testes podem ter trocado.
-     */
-    private String criarAdminComSenhaTemporaria() {
-        String email = email();
-        usuarioRepository.salvar(Usuario.criarAdminInicial(email, codificadorSenha.codificar(SENHA), clock));
-        return email;
-    }
-
-    /** Sessão de um ADMIN novo, já com a senha temporária trocada. */
-    private Sessao sessaoAdmin() {
-        String email = criarAdminComSenhaTemporaria();
-        Sessao temporaria = entrar(email, SENHA);
-        MvcTestResult troca = trocarSenha(temporaria.access(), SENHA, NOVA_SENHA);
-        assertThat(troca).hasStatusOk();
-        return sessaoDe(troca);
-    }
-
-    /** Usuário comum já aprovado por um ADMIN. */
-    private Sessao sessaoAprovada() {
-        String email = cadastrar();
-        mvc.post()
-                .uri("/api/admin/usuarios/{id}/aprovar", idDe(email))
-                .with(csrf())
-                .cookie(sessaoAdmin().access())
-                .exchange();
-        return entrar(email, SENHA);
+                .isEqualTo(b.email());
     }
 }
