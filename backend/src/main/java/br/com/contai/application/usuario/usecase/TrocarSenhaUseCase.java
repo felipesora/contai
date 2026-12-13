@@ -12,6 +12,8 @@ import br.com.contai.domain.usuario.repository.TokenRenovacaoRepository;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Troca a senha do usuário logado (ADR 0018): confere a atual, valida a nova, desmarca a senha
@@ -21,6 +23,8 @@ import java.time.Instant;
  *
  * <p>Ao virar @Service com @Transactional, use noRollbackFor = SenhaAtualIncorretaException.class.
  */
+@Service
+@Transactional(noRollbackFor = SenhaAtualIncorretaException.class)
 public class TrocarSenhaUseCase {
 
     private final UsuarioRepository usuarioRepository;

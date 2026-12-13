@@ -4,12 +4,16 @@ import br.com.contai.application.usuario.dto.UsuarioDto;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * BLOQUEADO → APROVADO, se já tinha sido aprovado; senão → PENDENTE, para não pular a aprovação
  * (ADR 0018). As sessões revogadas no bloqueio não voltam: a pessoa entra de novo.
  * Não confundir com LiberarLoginUseCase, que zera o travamento por erros de senha.
  */
+@Service
+@Transactional
 public class DesbloquearUsuarioUseCase {
 
     private final UsuarioRepository usuarioRepository;

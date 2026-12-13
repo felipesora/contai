@@ -7,11 +7,15 @@ import br.com.contai.domain.usuario.model.RegrasSenha;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cadastro pela tela (ADR 0018): a conta nasce PENDENTE com papel USUARIO, nunca ADMIN. O formato
  * do e-mail e o nome em branco são validados na API, antes de chegar aqui.
  */
+@Service
+@Transactional
 public class CadastrarUseCase {
 
     private final UsuarioRepository usuarioRepository;

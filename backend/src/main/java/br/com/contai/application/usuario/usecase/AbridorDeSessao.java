@@ -8,12 +8,14 @@ import br.com.contai.domain.usuario.model.TokenRenovacao;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.TokenRenovacaoRepository;
 import java.time.Clock;
+import org.springframework.stereotype.Component;
 
 /**
  * Abre uma sessão nova: refresh token numa família nova e access token com a versão atual do
  * usuário. Usado no login e na troca de senha. Quem chama já deve ter aplicado ao usuário tudo o
  * que muda a versaoToken, senão o access token nasce inválido.
  */
+@Component
 class AbridorDeSessao {
 
     private final GeradorTokenAleatorio geradorTokenAleatorio;

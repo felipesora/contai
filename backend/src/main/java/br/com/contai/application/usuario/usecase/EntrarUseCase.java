@@ -9,6 +9,8 @@ import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.util.Optional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Login com e-mail e senha (ADR 0018). Todo caminho confere a senha exatamente uma vez, para o
@@ -18,6 +20,8 @@ import java.util.Optional;
  * <p>Ao virar @Service com @Transactional, use noRollbackFor = CredenciaisInvalidasException.class:
  * a tentativa falha é salva antes da exceção e não pode ser desfeita, senão o travamento nunca dispara.
  */
+@Service
+@Transactional(noRollbackFor = CredenciaisInvalidasException.class)
 public class EntrarUseCase {
 
     private final UsuarioRepository usuarioRepository;
