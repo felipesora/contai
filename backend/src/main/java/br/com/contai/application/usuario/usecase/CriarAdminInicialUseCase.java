@@ -6,6 +6,8 @@ import br.com.contai.domain.usuario.model.RegrasSenha;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cria o primeiro ADMIN na inicialização, se ainda não existe nenhum (ADR 0018). Quem lê ADMIN_EMAIL
@@ -14,6 +16,8 @@ import java.time.Clock;
  * e-mail já é de um usuário comum: essa conta nunca é promovida. As mensagens não trazem o e-mail
  * nem a senha, porque vão para o log.
  */
+@Service
+@Transactional
 public class CriarAdminInicialUseCase {
 
     private final UsuarioRepository usuarioRepository;

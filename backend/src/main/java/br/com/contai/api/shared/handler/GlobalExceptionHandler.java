@@ -2,6 +2,9 @@ package br.com.contai.api.shared.handler;
 
 import br.com.contai.api.shared.dto.CampoErro;
 import br.com.contai.api.shared.dto.ErroResponse;
+import br.com.contai.application.usuario.exception.AcessoBloqueadoException;
+import br.com.contai.application.usuario.exception.CredenciaisInvalidasException;
+import br.com.contai.application.usuario.exception.SessaoInvalidaException;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import jakarta.validation.ConstraintViolation;
@@ -81,6 +84,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
     public ResponseEntity<ErroResponse> requisicaoMalformada(Exception e) {
         return resposta(400, "REQUISICAO_INVALIDA", "Requisição inválida.", List.of());
+    }
+
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<ErroResponse> credenciais(CredenciaisInvalidasException e) {
+        return resposta(401, "NAO_AUTENTICADO", "E-mail ou senha inválidos.", List.of());
+    }
+
+    @ExceptionHandler(SessaoInvalidaException.class)
+    public ResponseEntity<ErroResponse> sessaoInvalida(SessaoInvalidaException e) {
+        return resposta(401, "NAO_AUTENTICADO", "Sessão inválida. Entre novamente.", List.of());
+    }
+
+    @ExceptionHandler(AcessoBloqueadoException.class)
+    public ResponseEntity<ErroResponse> bloqueado(AcessoBloqueadoException e) {
+        return resposta(403, "ACESSO_BLOQUEADO", "Acesso bloqueado", List.of());
     }
 
     @ExceptionHandler(Exception.class)

@@ -7,12 +7,16 @@ import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Qualquer situação → BLOQUEADO (ADR 0018). O bloqueado perde o acesso na hora: bloquear incrementa
  * a versaoToken (o access token atual deixa de valer) e todos os refresh tokens são revogados.
  * O ADMIN não pode bloquear a si mesmo (regra no domínio, 422).
  */
+@Service
+@Transactional
 public class BloquearUsuarioUseCase {
 
     private final UsuarioRepository usuarioRepository;

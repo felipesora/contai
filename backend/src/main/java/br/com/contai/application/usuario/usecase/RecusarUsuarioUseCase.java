@@ -4,8 +4,12 @@ import br.com.contai.application.usuario.dto.UsuarioDto;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** PENDENTE → RECUSADO. O ADMIN não pode recusar a si mesmo; as duas regras ficam no domínio (422). */
+@Service
+@Transactional
 public class RecusarUsuarioUseCase {
 
     private final UsuarioRepository usuarioRepository;

@@ -5,8 +5,12 @@ import br.com.contai.domain.usuario.model.Situacao;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Lista os usuários para o ADMIN, do cadastro mais antigo para o mais recente. */
+@Service
+@Transactional(readOnly = true)
 public class ListarUsuariosUseCase {
 
     private final UsuarioRepository usuarioRepository;

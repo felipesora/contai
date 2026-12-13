@@ -2,7 +2,6 @@ package br.com.contai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import br.com.contai.application.shared.port.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,9 +20,6 @@ class HealthTest {
     @Autowired
     MockMvcTester mvc;
 
-    @Autowired
-    CurrentUser currentUser;
-
     @Test
     void healthRespondeUp() {
         assertThat(mvc.get().uri("/actuator/health"))
@@ -31,10 +27,5 @@ class HealthTest {
                 .bodyJson()
                 .extractingPath("$.status")
                 .isEqualTo("UP");
-    }
-
-    @Test
-    void currentUserRetornaUsuarioFixo() {
-        assertThat(currentUser.id()).hasToString("00000000-0000-0000-0000-000000000001");
     }
 }

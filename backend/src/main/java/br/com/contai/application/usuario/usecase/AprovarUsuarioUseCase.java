@@ -5,8 +5,12 @@ import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** PENDENTE → APROVADO, registrando quem aprovou e quando. Fora de PENDENTE, o domínio lança 422. */
+@Service
+@Transactional
 public class AprovarUsuarioUseCase {
 
     private final UsuarioRepository usuarioRepository;

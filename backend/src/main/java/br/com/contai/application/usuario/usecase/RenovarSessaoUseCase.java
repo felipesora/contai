@@ -12,6 +12,8 @@ import br.com.contai.domain.usuario.repository.TokenRenovacaoRepository;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Troca o refresh token por um novo da mesma família e emite um access token novo (ADR 0018).
@@ -22,6 +24,8 @@ import java.time.Instant;
  * <p>Ao virar @Service com @Transactional, use noRollbackFor = SessaoInvalidaException.class: a
  * revogação da família acontece antes da exceção e não pode ser desfeita.
  */
+@Service
+@Transactional(noRollbackFor = SessaoInvalidaException.class)
 public class RenovarSessaoUseCase {
 
     private final TokenRenovacaoRepository tokenRenovacaoRepository;
