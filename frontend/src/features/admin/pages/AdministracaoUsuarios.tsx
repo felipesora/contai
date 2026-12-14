@@ -5,6 +5,7 @@ import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { TituloPagina } from '@/components/ui/TituloPagina';
 import { CartaoUsuario } from '@/features/admin/components/CartaoUsuario';
+import { DialogoSenhaTemporaria } from '@/features/admin/components/DialogoSenhaTemporaria';
 import { FiltroSituacao } from '@/features/admin/components/FiltroSituacao';
 import { useAcaoAdmin, useUsuariosAdmin } from '@/features/admin/hooks/useUsuariosAdmin';
 import {
@@ -27,17 +28,25 @@ export function AdministracaoUsuarios() {
   const acao = useAcaoAdmin();
   const [aConfirmar, setAConfirmar] = useState<AcaoEscolhida | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
+  const [senhaGerada, setSenhaGerada] = useState<{ nome: string; senha: string } | null>(null);
 
   function executar({ usuario, acao: escolhida }: AcaoEscolhida) {
     acao.mutate(
       { idUsuario: usuario.id, acao: escolhida },
       {
-        onSuccess: () => {
+        onSuccess: (senha) => {
           setSucesso(ACOES[escolhida].sucesso(usuario));
+          if (senha) setSenhaGerada({ nome: usuario.nome, senha });
           setAConfirmar(null);
         },
       },
     );
+  }
+
+  // A senha não deve ficar guardada depois de mostrada: some do estado e da mutation.
+  function fecharSenhaGerada() {
+    setSenhaGerada(null);
+    acao.reset();
   }
 
   function escolherAcao(escolhida: AcaoEscolhida) {
@@ -120,6 +129,14 @@ export function AdministracaoUsuarios() {
         >
           {confirmacao.texto(aConfirmar.usuario)}
         </DialogoConfirmacao>
+      )}
+
+      {senhaGerada && (
+        <DialogoSenhaTemporaria
+          nome={senhaGerada.nome}
+          senha={senhaGerada.senha}
+          aoFechar={fecharSenhaGerada}
+        />
       )}
     </section>
   );

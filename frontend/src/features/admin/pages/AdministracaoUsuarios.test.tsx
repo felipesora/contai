@@ -39,7 +39,34 @@ function backendAdmin(usuarios: Usuario[]) {
     [ROTAS_ADMIN.acaoUsuario('u-2', 'bloquear')]: mudarSituacao('u-2', 'BLOQUEADO'),
     [ROTAS_ADMIN.acaoUsuario('u-2', 'desbloquear')]: mudarSituacao('u-2', 'APROVADO'),
     [ROTAS_ADMIN.acaoUsuario('u-2', 'liberar-login')]: () => new Response(null, { status: 204 }),
+    [ROTAS_ADMIN.acaoUsuario('u-2', 'senha-temporaria')]: () => {
+      lista = lista.map((u) => (u.id === 'u-2' ? { ...u, senhaTemporaria: true } : u));
+      return Response.json({ senha: SENHA_GERADA });
+    },
   });
+}
+
+const SENHA_GERADA = 'q7Zk-temporaria-gerada-pelo-backend';
+
+/** Abre a confirmação de "Gerar senha temporária" da Bia (aprovada) e confirma. */
+async function gerarSenhaDaBia() {
+  await screen.findByText('Bia');
+  await userEvent.click(
+    within(cartaoDe('Bia')).getByRole('button', { name: 'Gerar senha temporária' }),
+  );
+  const confirmacao = screen.getByRole('dialog', { name: 'Gerar senha temporária' });
+  expect(confirmacao).toHaveTextContent('a sessão aberta cai na hora');
+  await userEvent.click(within(confirmacao).getByRole('button', { name: 'Gerar senha' }));
+  return screen.findByRole('dialog', { name: 'Senha temporária de Bia' });
+}
+
+function mockClipboard(writeText: (texto: string) => Promise<void>) {
+  const espiao = vi.fn(writeText);
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: espiao },
+    configurable: true,
+  });
+  return espiao;
 }
 
 function cartaoDe(nome: string) {
@@ -141,6 +168,52 @@ describe('AdministracaoUsuarios', () => {
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent(
       'Só é possível recusar um usuário pendente.',
     );
+  });
+
+  it('gera a senha temporária, mostra uma vez, copia e some ao fechar', async () => {
+    backendAdmin([{ ...bia, situacao: 'APROVADO' }]);
+    renderComApp(<App />, { rota: '/admin?situacao=APROVADO' });
+
+    const dialogo = await gerarSenhaDaBia();
+    expect(within(dialogo).getByLabelText('Senha temporária')).toHaveTextContent(SENHA_GERADA);
+    expect(dialogo).toHaveTextContent('não será mostrada de novo');
+
+    const writeText = mockClipboard(() => Promise.resolve());
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Copiar senha' }));
+    expect(writeText).toHaveBeenCalledWith(SENHA_GERADA);
+    expect(within(dialogo).getByRole('status')).toHaveTextContent('Senha copiada.');
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(SENHA_GERADA)).not.toBeInTheDocument();
+    expect(screen.getByText('Senha temporária de Bia gerada.')).toBeInTheDocument();
+    // A lista é recarregada e o cartão passa a mostrar o selo
+    expect(await screen.findByText('Senha temporária')).toBeInTheDocument();
+  });
+
+  it('se não conseguir copiar, pede para copiar manualmente', async () => {
+    backendAdmin([{ ...bia, situacao: 'APROVADO' }]);
+    renderComApp(<App />, { rota: '/admin?situacao=APROVADO' });
+
+    const dialogo = await gerarSenhaDaBia();
+    mockClipboard(() => Promise.reject(new Error('sem permissão')));
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Copiar senha' }));
+
+    expect(within(dialogo).getByRole('alert')).toHaveTextContent('copie manualmente');
+    expect(within(dialogo).getByLabelText('Senha temporária')).toHaveTextContent(SENHA_GERADA);
+  });
+
+  it('o ADMIN não vê "Gerar senha temporária" para si mesmo nem para quem não está aprovado', async () => {
+    backendAdmin([admin, bia]);
+    renderComApp(<App />, { rota: '/admin?situacao=TODOS' });
+
+    await screen.findByText('Bia');
+    expect(
+      within(cartaoDe('Admin')).queryByRole('button', { name: 'Gerar senha temporária' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(cartaoDe('Bia')).queryByRole('button', { name: 'Gerar senha temporária' }),
+    ).not.toBeInTheDocument();
   });
 
   it('mostra erro com "Tentar de novo" quando a lista não carrega', async () => {

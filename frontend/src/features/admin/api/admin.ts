@@ -13,6 +13,14 @@ export async function listarUsuarios(situacao?: Situacao) {
   return validarResposta(esquemaListaUsuarios, dados);
 }
 
-export function executarAcao(idUsuario: string, acao: AcaoAdmin) {
-  return api<void>(ROTAS_ADMIN.acaoUsuario(idUsuario, acao), { method: 'POST' });
+const esquemaSenhaTemporaria = z.object({ senha: z.string().min(1) });
+
+/**
+ * Executa a ação. Só "senha-temporaria" devolve algo útil: a senha gerada, que o backend mostra
+ * uma única vez (guarda só o hash).
+ */
+export async function executarAcao(idUsuario: string, acao: AcaoAdmin): Promise<string | null> {
+  const dados = await api<unknown>(ROTAS_ADMIN.acaoUsuario(idUsuario, acao), { method: 'POST' });
+  if (acao !== 'senha-temporaria') return null;
+  return validarResposta(esquemaSenhaTemporaria, dados).senha;
 }

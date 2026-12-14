@@ -13,11 +13,15 @@ describe('acoesDisponiveis', () => {
     ]);
   });
 
-  it('aprovado e recusado só podem ser bloqueados', () => {
+  it('aprovado pode ser bloqueado ou receber senha temporária', () => {
     expect(acoesDisponiveis(usuarioFalso({ situacao: 'APROVADO' }), ID_ADMIN)).toEqual([
       'bloquear',
+      'senha-temporaria',
       'liberar-login',
     ]);
+  });
+
+  it('recusado só pode ser bloqueado', () => {
     expect(acoesDisponiveis(usuarioFalso({ situacao: 'RECUSADO' }), ID_ADMIN)).toEqual([
       'bloquear',
       'liberar-login',
@@ -31,7 +35,7 @@ describe('acoesDisponiveis', () => {
     ]);
   });
 
-  it('o ADMIN não pode bloquear nem recusar a si mesmo', () => {
+  it('o ADMIN não pode bloquear, recusar nem gerar senha temporária para si mesmo', () => {
     const proprio = usuarioFalso({ id: ID_ADMIN, papel: 'ADMIN', situacao: 'APROVADO' });
     expect(acoesDisponiveis(proprio, ID_ADMIN)).toEqual(['liberar-login']);
   });
