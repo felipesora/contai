@@ -1,1 +1,37 @@
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-marca: #0f4c5c;
+  --color-marca-escura: #0b3944;
+  --color-marca-clara: #b9d3d9;
+  --color-marca-suave: #9fc2ca;
+  --color-destaque: #ff6b4a;
+  --color-destaque-claro: #ff8466;
+
+  --color-fundo: #f6f7f5;
+  --color-superficie: #ffffff;
+  --color-texto: #1e2328;
+  --color-texto-suave: #5a6168;
+  --color-borda: #d5d9d4;
+
+  --color-erro: #b42318;
+  --color-erro-fundo: #fdecea;
+  --color-sucesso: #1d6b4f;
+  --color-sucesso-fundo: #e7f4ee;
+  --color-alerta: #8a5300;
+  --color-alerta-fundo: #fdf1dc;
+
+  --radius-campo: 0.625rem;
+}
+
+@layer base {
+  body {
+    @apply bg-fundo font-sans text-texto antialiased;
+  }
+
+  :where(a, button, summary):focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-marca;
+  }
+}

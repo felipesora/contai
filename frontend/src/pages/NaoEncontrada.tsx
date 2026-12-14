@@ -1,13 +1,13 @@
-import { Link } from 'react-router-dom';
+import { LinkTexto } from '@/components/ui/LinkTexto';
+import { TituloPagina } from '@/components/ui/TituloPagina';
 
 export function NaoEncontrada() {
   return (
     <section className="space-y-2">
+      <TituloPagina titulo="Página não encontrada" />
       <h1 className="text-2xl font-bold">Página não encontrada</h1>
-      <p className="text-slate-500">O endereço acessado não existe.</p>
-      <Link to="/" className="text-emerald-700 underline">
-        Voltar ao Dashboard
-      </Link>
+      <p className="text-texto-suave">O endereço acessado não existe.</p>
+      <LinkTexto to="/">Voltar ao Dashboard</LinkTexto>
     </section>
   );
 }
