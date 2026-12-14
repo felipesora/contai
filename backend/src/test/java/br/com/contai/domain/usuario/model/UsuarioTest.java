@@ -509,7 +509,7 @@ class UsuarioTest {
         @Test
         void trocarSenhaTiraASenhaTemporaria() {
             Usuario u = novoUsuario();
-            u.definirSenhaTemporaria("hash-temporario");
+            u.definirSenhaTemporaria("hash-temporario", idAdmin);
 
             u.trocarSenha("hash-novo");
 
@@ -530,7 +530,7 @@ class UsuarioTest {
         void definirSenhaTemporariaGuardaOHashEMarcaComoTemporaria() {
             Usuario u = novoUsuario();
 
-            u.definirSenhaTemporaria("hash-temporario");
+            u.definirSenhaTemporaria("hash-temporario", idAdmin);
 
             assertThat(u.getHashSenha()).isEqualTo("hash-temporario");
             assertThat(u.isSenhaTemporaria()).isTrue();
@@ -541,7 +541,7 @@ class UsuarioTest {
             Usuario u = novoUsuario();
             int versaoAntes = u.getVersaoToken();
 
-            u.definirSenhaTemporaria("hash-temporario");
+            u.definirSenhaTemporaria("hash-temporario", idAdmin);
 
             assertThat(u.getVersaoToken()).isEqualTo(versaoAntes + 1);
         }
@@ -553,17 +553,29 @@ class UsuarioTest {
                 u.registrarFalhaLogin(clock);
             }
 
-            u.definirSenhaTemporaria("hash-temporario");
+            u.definirSenhaTemporaria("hash-temporario", idAdmin);
 
             assertThat(u.estaTravado(clock)).isFalse();
             assertThat(u.getTentativasFalhas()).isZero();
         }
 
         @Test
+        void naoPodeGerarSenhaTemporariaParaSiMesmo() {
+            Usuario u = novoUsuario();
+
+            assertThatThrownBy(() -> u.definirSenhaTemporaria("hash-temporario", u.getId()))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessageContaining("si mesmo");
+            assertThat(u.getHashSenha()).isEqualTo("hash");
+            assertThat(u.isSenhaTemporaria()).isFalse();
+            assertThat(u.getVersaoToken()).isZero();
+        }
+
+        @Test
         void cadaTrocaIncrementaAVersaoDeNovo() {
             Usuario u = novoUsuario();
 
-            u.definirSenhaTemporaria("hash-temporario");
+            u.definirSenhaTemporaria("hash-temporario", idAdmin);
             u.trocarSenha("hash-novo");
 
             assertThat(u.getVersaoToken()).isEqualTo(2);

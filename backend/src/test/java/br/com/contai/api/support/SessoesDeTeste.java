@@ -6,7 +6,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import br.com.contai.application.usuario.port.CodificadorSenha;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
+import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -187,6 +189,14 @@ public class SessoesDeTeste {
 
     public UUID idDe(String email) {
         return usuarioRepository.buscarPorEmail(email).orElseThrow().getId();
+    }
+
+    /** A senha devolvida por {@code POST /api/admin/usuarios/{id}/senha-temporaria}. */
+    public static String senhaTemporariaDe(MvcTestResult resultado) {
+        String corpo = new String(resultado.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        String senha = JsonPath.read(corpo, "$.senha");
+        assertThat(senha).isNotBlank();
+        return senha;
     }
 
     public static Sessao sessaoDe(MvcTestResult resultado) {

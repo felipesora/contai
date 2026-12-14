@@ -22,6 +22,11 @@ export function CartaoUsuario({ usuario, acoes, ocupado, aoEscolherAcao }: Props
               Admin
             </span>
           )}
+          {usuario.senhaTemporaria && (
+            <span className="rounded-full bg-fundo px-2.5 py-0.5 text-xs font-semibold text-texto-suave">
+              Senha temporária
+            </span>
+          )}
         </div>
         <p className="text-sm break-all text-texto-suave">{usuario.email}</p>
         <p className="text-xs text-texto-suave">Cadastro em {formatarData(usuario.criadoEm)}</p>

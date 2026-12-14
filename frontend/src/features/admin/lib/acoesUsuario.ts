@@ -2,7 +2,8 @@ import type { Situacao, Usuario } from '@/features/auth/api/auth';
 
 export const TELA_ADMIN = '/admin';
 
-export type AcaoAdmin = 'aprovar' | 'recusar' | 'bloquear' | 'desbloquear' | 'liberar-login';
+export type AcaoAdmin =
+  'aprovar' | 'recusar' | 'bloquear' | 'desbloquear' | 'liberar-login' | 'senha-temporaria';
 
 type Confirmacao = {
   titulo: string;
@@ -57,13 +58,25 @@ export const ACOES: Record<AcaoAdmin, DescricaoAcao> = {
     rotulo: 'Liberar login',
     sucesso: (u) => `Login de ${u.nome} liberado.`,
   },
+  'senha-temporaria': {
+    rotulo: 'Gerar senha temporária',
+    sucesso: (u) => `Senha temporária de ${u.nome} gerada.`,
+    confirmacao: {
+      titulo: 'Gerar senha temporária',
+      texto: (u) =>
+        `A senha atual de ${u.nome} para de funcionar e a sessão aberta cai na hora. A nova senha aparece uma única vez: envie para a pessoa por um canal seguro. No primeiro login ela terá que trocá-la.`,
+      botao: 'Gerar senha',
+      perigo: true,
+    },
+  },
 };
 
 export function acoesDisponiveis(usuario: Usuario, idDoAdmin: string): AcaoAdmin[] {
   const ehOProprioAdmin = usuario.id === idDoAdmin;
   const porSituacao: Record<Situacao, AcaoAdmin[]> = {
     PENDENTE: ehOProprioAdmin ? ['aprovar'] : ['aprovar', 'recusar', 'bloquear'],
-    APROVADO: ehOProprioAdmin ? [] : ['bloquear'],
+    // Senha temporária é o "esqueci minha senha": só faz sentido para quem já pode entrar.
+    APROVADO: ehOProprioAdmin ? [] : ['bloquear', 'senha-temporaria'],
     RECUSADO: ehOProprioAdmin ? [] : ['bloquear'],
     BLOQUEADO: ['desbloquear'],
   };

@@ -419,6 +419,95 @@ class AuthIntegracaoTest {
         assertThat(sessoes.login(usuario.email(), NOVA_SENHA)).hasStatusOk();
     }
 
+    // ---------- senha temporária gerada pelo ADMIN (issue #68) ----------
+
+    @Test
+    void senhaTemporariaDerrubaASessaoEObrigaATrocaNoLogin() {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+
+        MvcTestResult gerada = sessoes.acaoAdmin("senha-temporaria", usuario.id());
+        assertThat(gerada).hasStatusOk();
+        String temporaria = SessoesDeTeste.senhaTemporariaDe(gerada);
+
+        // A senha antiga para de funcionar e a sessão aberta cai (access e refresh)
+        assertThat(sessoes.login(usuario.email(), SENHA)).hasStatus(401);
+        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.sessao().access()))
+                .hasStatus(401);
+        assertThat(sessoes.refresh(usuario.sessao().refresh())).hasStatus(401);
+
+        // Com a temporária, só me, trocar-senha e logout funcionam
+        Sessao comTemporaria = sessoes.entrar(usuario.email(), temporaria);
+        assertThat(mvc.get().uri("/api/auth/me").cookie(comTemporaria.access()))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.senhaTemporaria")
+                .isEqualTo(true);
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(comTemporaria.access()))
+                .hasStatus(403);
+
+        // Depois da troca, o acesso volta (404 = passou pela segurança e a rota não existe)
+        MvcTestResult troca = sessoes.trocarSenha(comTemporaria.access(), temporaria, NOVA_SENHA);
+        assertThat(troca).hasStatusOk();
+        assertThat(mvc.get().uri("/api/qualquer-rota").cookie(sessaoDe(troca).access()))
+                .hasStatus(404);
+        assertThat(sessoes.login(usuario.email(), temporaria)).hasStatus(401);
+    }
+
+    /*
+     * O Spring Security já manda Cache-Control: no-store em toda resposta. Este teste garante que a
+     * senha temporária nunca fique em cache, mesmo se alguém mexer nos cabeçalhos do SecurityConfig.
+     */
+    @Test
+    void respostaDaSenhaTemporariaNaoVaiParaOCache() {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+
+        MvcTestResult gerada = sessoes.acaoAdmin("senha-temporaria", usuario.id());
+
+        assertThat(gerada).hasStatusOk();
+        assertThat(gerada.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).contains("no-store");
+    }
+
+    @Test
+    void adminNaoPodeGerarSenhaTemporariaParaSiMesmo() {
+        UsuarioLogado admin = sessoes.admin();
+
+        assertThat(sessoes.acaoAdmin("senha-temporaria", admin.id()))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo("O administrador não pode gerar senha temporária para si mesmo.");
+        // E continua com acesso e com a mesma senha
+        assertThat(mvc.get().uri("/api/admin/usuarios").cookie(admin.sessao().access()))
+                .hasStatusOk();
+        assertThat(sessoes.login(admin.email(), NOVA_SENHA)).hasStatusOk();
+    }
+
+    /* Isolamento: o usuário A não consegue trocar a senha do usuário B por essa rota. */
+    @Test
+    void usuarioComumNaoGeraSenhaTemporariaDeOutroUsuario() {
+        UsuarioLogado a = sessoes.usuarioA();
+        UsuarioLogado b = sessoes.usuarioB();
+
+        assertThat(mvc.post()
+                        .uri("/api/admin/usuarios/{id}/senha-temporaria", b.id())
+                        .with(csrf())
+                        .cookie(a.sessao().access()))
+                .hasStatus(403);
+
+        // A sessão e a senha de B continuam valendo
+        assertThat(mvc.get().uri("/api/auth/me").cookie(b.sessao().access()))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.senhaTemporaria")
+                .isEqualTo(false);
+        assertThat(sessoes.login(b.email(), SENHA)).hasStatusOk();
+    }
+
+    @Test
+    void senhaTemporariaParaUsuarioInexistenteRecebe404() {
+        assertThat(sessoes.acaoAdmin("senha-temporaria", UUID.randomUUID())).hasStatus(404);
+    }
+
     // ---------- admin ----------
 
     @Test

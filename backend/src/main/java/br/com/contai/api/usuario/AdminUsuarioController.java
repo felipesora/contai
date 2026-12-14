@@ -1,5 +1,6 @@
 package br.com.contai.api.usuario;
 
+import br.com.contai.application.usuario.dto.SenhaTemporariaDto;
 import br.com.contai.application.usuario.dto.UsuarioDto;
 import br.com.contai.application.usuario.usecase.*;
 import br.com.contai.domain.usuario.model.Situacao;
@@ -17,6 +18,7 @@ public class AdminUsuarioController {
     private final BloquearUsuarioUseCase bloquear;
     private final DesbloquearUsuarioUseCase desbloquear;
     private final LiberarLoginUseCase liberarLogin;
+    private final GerarSenhaTemporariaUseCase gerarSenhaTemporaria;
 
     public AdminUsuarioController(
             ListarUsuariosUseCase listar,
@@ -24,13 +26,15 @@ public class AdminUsuarioController {
             RecusarUsuarioUseCase recusar,
             BloquearUsuarioUseCase bloquear,
             DesbloquearUsuarioUseCase desbloquear,
-            LiberarLoginUseCase liberarLogin) {
+            LiberarLoginUseCase liberarLogin,
+            GerarSenhaTemporariaUseCase gerarSenhaTemporaria) {
         this.listar = listar;
         this.aprovar = aprovar;
         this.recusar = recusar;
         this.bloquear = bloquear;
         this.desbloquear = desbloquear;
         this.liberarLogin = liberarLogin;
+        this.gerarSenhaTemporaria = gerarSenhaTemporaria;
     }
 
     @GetMapping
@@ -61,5 +65,10 @@ public class AdminUsuarioController {
     @PostMapping("/{id}/liberar-login")
     public UsuarioDto liberarLogin(@PathVariable UUID id) {
         return liberarLogin.executar(id);
+    }
+
+    @PostMapping("/{id}/senha-temporaria")
+    public SenhaTemporariaDto gerarSenhaTemporaria(@PathVariable UUID id) {
+        return gerarSenhaTemporaria.executar(id);
     }
 }
