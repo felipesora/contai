@@ -1,10 +1,11 @@
 import type { ComponentProps } from 'react';
 
-type Variante = 'primario' | 'secundario';
+type Variante = 'primario' | 'secundario' | 'perigo';
 
 const ESTILOS: Record<Variante, string> = {
   primario: 'bg-marca text-white hover:bg-marca-escura',
   secundario: 'border border-borda bg-superficie text-texto hover:bg-fundo',
+  perigo: 'bg-erro text-white hover:bg-erro/90',
 };
 
 type Props = ComponentProps<'button'> & {
