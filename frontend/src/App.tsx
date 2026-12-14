@@ -3,15 +3,17 @@ import { ExigeSessao, SomenteAdmin, SomenteVisitante } from '@/components/auth/G
 import { Layout } from '@/components/layout/Layout';
 import { PaginaVazia } from '@/components/PaginaVazia';
 import { TELAS } from '@/lib/sessao';
+import { Cadastro } from '@/pages/Cadastro';
 import { Dashboard } from '@/pages/Dashboard';
+import { Entrar } from '@/pages/Entrar';
 import { NaoEncontrada } from '@/pages/NaoEncontrada';
 
 function App() {
   return (
     <Routes>
       <Route element={<SomenteVisitante />}>
-        <Route path={TELAS.login} element={<PaginaVazia titulo="Entrar" />} />
-        <Route path={TELAS.cadastro} element={<PaginaVazia titulo="Criar conta" />} />
+        <Route path={TELAS.login} element={<Entrar />} />
+        <Route path={TELAS.cadastro} element={<Cadastro />} />
       </Route>
 
       <Route element={<ExigeSessao />}>

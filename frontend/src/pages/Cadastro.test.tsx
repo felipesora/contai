@@ -1,0 +1,111 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '@/App';
+import type { Usuario } from '@/api/auth';
+import { ROTAS_AUTH } from '@/api/rotas';
+import { backendFalso, erroJson } from '@/test/backendFalso';
+import { renderComApp } from '@/test/renderComApp';
+
+const pendente: Usuario = {
+  id: '1',
+  nome: 'Ana',
+  email: 'ana@exemplo.com',
+  papel: 'USUARIO',
+  situacao: 'PENDENTE',
+  senhaTemporaria: false,
+  criadoEm: '2026-12-01T00:00:00Z',
+};
+
+const semSessao = () => new Response(null, { status: 401 });
+
+afterEach(() => vi.restoreAllMocks());
+
+async function preencherEEnviar(senha = 'senha-forte-123') {
+  await userEvent.type(await screen.findByLabelText('Nome'), 'Ana');
+  await userEvent.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
+  await userEvent.type(screen.getByLabelText('Senha'), senha);
+  await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+}
+
+describe('Cadastro', () => {
+  it('valida a senha curta sem chamar o backend', async () => {
+    const fetchMock = backendFalso({ [ROTAS_AUTH.me]: semSessao });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar('curta');
+
+    expect(
+      await screen.findByText('A senha precisa ter no mínimo 10 caracteres.'),
+    ).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => url === ROTAS_AUTH.cadastro)).toBe(false);
+  });
+
+  it('cria a conta, entra e mostra a tela de espera', async () => {
+    let logado = false;
+    const fetchMock = backendFalso({
+      [ROTAS_AUTH.me]: () => (logado ? Response.json(pendente) : semSessao()),
+      [ROTAS_AUTH.cadastro]: () => Response.json(pendente, { status: 201 }),
+      [ROTAS_AUTH.login]: () => {
+        logado = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Aguardando aprovação' }),
+    ).toBeInTheDocument();
+    const corpo = fetchMock.mock.calls.find(([url]) => url === ROTAS_AUTH.cadastro)?.[1]?.body;
+    expect(JSON.parse(corpo as string)).toEqual({
+      nome: 'Ana',
+      email: 'ana@exemplo.com',
+      senha: 'senha-forte-123',
+    });
+  });
+
+  it('mostra o erro do backend quando o e-mail já tem conta', async () => {
+    backendFalso({
+      [ROTAS_AUTH.me]: semSessao,
+      [ROTAS_AUTH.cadastro]: () => erroJson(422, 'Já existe uma conta com este e-mail.'),
+    });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Já existe uma conta com este e-mail.',
+    );
+  });
+
+  it('mostra embaixo do campo o erro de validação do backend', async () => {
+    backendFalso({
+      [ROTAS_AUTH.me]: semSessao,
+      [ROTAS_AUTH.cadastro]: () =>
+        erroJson(400, 'Dados inválidos', [{ campo: 'email', mensagem: 'E-mail recusado.' }]),
+    });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar();
+
+    expect(await screen.findByText('E-mail recusado.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('se o login automático falhar, manda para o login com aviso', async () => {
+    backendFalso({
+      [ROTAS_AUTH.me]: semSessao,
+      [ROTAS_AUTH.cadastro]: () => Response.json(pendente, { status: 201 }),
+      [ROTAS_AUTH.login]: () => erroJson(500, 'Erro interno'),
+    });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar();
+
+    expect(
+      await screen.findByText('Conta criada. Entre com seu e-mail e senha.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+  });
+});

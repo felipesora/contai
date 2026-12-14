@@ -1,0 +1,39 @@
+import { esquemaCadastro, esquemaSenhaNova } from './esquemasAuth';
+
+function erroDaSenha(senha: string) {
+  return esquemaSenhaNova.safeParse(senha).error?.issues[0]?.message;
+}
+
+describe('esquemaSenhaNova', () => {
+  it('recusa menos de 10 caracteres', () => {
+    expect(erroDaSenha('123456789')).toBe('A senha precisa ter no mínimo 10 caracteres.');
+  });
+
+  it('aceita 10 caracteres', () => {
+    expect(erroDaSenha('1234567890')).toBeUndefined();
+  });
+
+  it('conta emoji como um caractere, como o backend (code points)', () => {
+    expect(erroDaSenha('😀'.repeat(9))).toBeDefined();
+    expect(erroDaSenha('😀'.repeat(10))).toBeUndefined();
+  });
+
+  it('limita em 72 bytes, não em 72 caracteres', () => {
+    expect(erroDaSenha('ç'.repeat(36))).toBeUndefined();
+    expect(erroDaSenha('ç'.repeat(37))).toBe(
+      'A senha pode ter no máximo 72 bytes. Use uma senha mais curta.',
+    );
+  });
+});
+
+describe('esquemaCadastro', () => {
+  it('recusa nome só com espaços e e-mail inválido', () => {
+    const resultado = esquemaCadastro.safeParse({
+      nome: '   ',
+      email: 'nao-e-email',
+      senha: '1234567890',
+    });
+    const mensagens = resultado.error?.issues.map((i) => i.message);
+    expect(mensagens).toEqual(['Informe seu nome.', 'Informe um e-mail válido.']);
+  });
+});

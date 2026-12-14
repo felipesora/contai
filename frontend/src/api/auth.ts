@@ -22,3 +22,13 @@ export async function buscarSessao(): Promise<Usuario | null> {
     throw erro;
   }
 }
+export type DadosEntrar = { email: string; senha: string };
+export type DadosCadastro = { nome: string; email: string; senha: string };
+
+export function entrar(dados: DadosEntrar) {
+  return api<void>(ROTAS_AUTH.login, { method: 'POST', body: JSON.stringify(dados) });
+}
+
+export function cadastrar(dados: DadosCadastro) {
+  return api<void>(ROTAS_AUTH.cadastro, { method: 'POST', body: JSON.stringify(dados) });
+}
