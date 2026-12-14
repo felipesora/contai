@@ -112,7 +112,7 @@ describe('guardas de rota', () => {
     mockBackend({ ...aprovado, papel: 'ADMIN', senhaTemporaria: true });
     renderComApp(<App />, { rota: '/admin' });
 
-    expect(await screen.findByRole('heading', { name: 'Trocar senha' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Crie uma senha nova' })).toBeInTheDocument();
   });
 
   it('aprovado não fica numa tela de situação', async () => {
@@ -146,5 +146,28 @@ describe('guardas de rota', () => {
       'Não foi possível verificar sua sessão',
     );
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+});
+
+describe('cabeçalho do app', () => {
+  it('mostra o nome do usuário e sai pelo botão "Sair"', async () => {
+    let logado = true;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (url === ROTAS_AUTH.me) {
+        return logado ? Response.json(aprovado) : new Response(null, { status: 401 });
+      }
+      if (url === ROTAS_AUTH.refresh) return new Response(null, { status: 401 });
+      if (url === ROTAS_AUTH.logout) {
+        logado = false;
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ status: 'UP' });
+    });
+    renderComApp(<App />);
+
+    expect(await screen.findByText('Ana')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
   });
 });

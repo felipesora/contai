@@ -5,12 +5,18 @@ import { TituloPagina } from '@/components/ui/TituloPagina';
 type Props = {
   titulo: string;
   subtitulo: string;
-  chamada: string;
-  descricao: string;
+  chamada?: string;
+  descricao?: string;
   children: ReactNode;
 };
 
-export function LayoutAuth({ titulo, subtitulo, chamada, descricao, children }: Props) {
+export function LayoutAuth({
+  titulo,
+  subtitulo,
+  chamada = 'Suas finanças, com inteligência.',
+  descricao = 'Registre receitas e despesas, acompanhe metas e receba insights sobre seus gastos.',
+  children,
+}: Props) {
   return (
     <div className="min-h-screen lg:flex">
       <TituloPagina titulo={titulo} />

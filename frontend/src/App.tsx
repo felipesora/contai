@@ -8,6 +8,7 @@ import {
   SomenteAdmin,
   SomenteVisitante,
 } from '@/features/auth/components/GuardasDeRota';
+import { UsuarioLogado } from '@/features/auth/components/UsuarioLogado';
 import { TELAS } from '@/features/auth/lib/sessao';
 import { NaoEncontrada } from '@/pages/NaoEncontrada';
 
@@ -16,6 +17,17 @@ const Entrar = lazy(() =>
 );
 const Cadastro = lazy(() =>
   import('@/features/auth/pages/Cadastro').then((m) => ({ default: m.Cadastro })),
+);
+const TrocarSenha = lazy(() =>
+  import('@/features/auth/pages/TrocarSenha').then((m) => ({ default: m.TrocarSenha })),
+);
+const AguardandoAprovacao = lazy(() =>
+  import('@/features/auth/pages/AguardandoAprovacao').then((m) => ({
+    default: m.AguardandoAprovacao,
+  })),
+);
+const AcessoRecusado = lazy(() =>
+  import('@/features/auth/pages/AcessoRecusado').then((m) => ({ default: m.AcessoRecusado })),
 );
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 
@@ -29,14 +41,11 @@ function App() {
         </Route>
 
         <Route element={<ExigeSessao />}>
-          <Route path={TELAS.trocarSenha} element={<PaginaVazia titulo="Trocar senha" />} />
-          <Route
-            path={TELAS.aguardandoAprovacao}
-            element={<PaginaVazia titulo="Aguardando aprovação" />}
-          />
-          <Route path={TELAS.acessoRecusado} element={<PaginaVazia titulo="Acesso recusado" />} />
+          <Route path={TELAS.trocarSenha} element={<TrocarSenha />} />
+          <Route path={TELAS.aguardandoAprovacao} element={<AguardandoAprovacao />} />
+          <Route path={TELAS.acessoRecusado} element={<AcessoRecusado />} />
 
-          <Route element={<Layout />}>
+          <Route element={<Layout acoesDoCabecalho={<UsuarioLogado />} />}>
             <Route index element={<Dashboard />} />
             <Route path="lancamentos" element={<PaginaVazia titulo="Lançamentos" />} />
             <Route path="contas" element={<PaginaVazia titulo="Contas" />} />

@@ -38,12 +38,7 @@ export function Entrar() {
   );
 
   return (
-    <LayoutAuth
-      titulo="Entrar"
-      subtitulo="Acesse sua conta para continuar."
-      chamada="Suas finanças, com inteligência."
-      descricao="Registre receitas e despesas, acompanhe metas e receba insights sobre seus gastos."
-    >
+    <LayoutAuth titulo="Entrar" subtitulo="Acesse sua conta para continuar.">
       <form
         noValidate
         className="flex flex-col gap-5"

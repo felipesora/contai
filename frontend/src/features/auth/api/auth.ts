@@ -36,3 +36,17 @@ export function entrar(dados: DadosEntrar) {
 export function cadastrar(dados: DadosCadastro) {
   return api<void>(ROTAS_AUTH.cadastro, { method: 'POST', body: JSON.stringify(dados) });
 }
+
+export type DadosTrocarSenha = { senhaAtual: string; novaSenha: string };
+
+export function trocarSenha(dados: DadosTrocarSenha) {
+  return api<void>(ROTAS_AUTH.trocarSenha, { method: 'POST', body: JSON.stringify(dados) });
+}
+
+export function solicitarAcesso() {
+  return api<void>(ROTAS_AUTH.solicitarAcesso, { method: 'POST' });
+}
+
+export function sair() {
+  return api<void>(ROTAS_AUTH.logout, { method: 'POST' });
+}

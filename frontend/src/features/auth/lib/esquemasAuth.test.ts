@@ -1,4 +1,4 @@
-import { esquemaCadastro, esquemaSenhaNova } from './esquemasAuth';
+import { esquemaCadastro, esquemaSenhaNova, esquemaTrocarSenha } from './esquemasAuth';
 
 function erroDaSenha(senha: string) {
   return esquemaSenhaNova.safeParse(senha).error?.issues[0]?.message;
@@ -46,6 +46,31 @@ describe('confirmação de senha', () => {
       email: 'ana@exemplo.com',
       senha: '1234567890',
       confirmacaoSenha: '1234567899',
+    });
+    expect(resultado.error?.issues).toMatchObject([
+      { path: ['confirmacaoSenha'], message: 'As senhas não conferem.' },
+    ]);
+  });
+});
+
+describe('esquemaTrocarSenha', () => {
+  it('aplica as regras de senha nova', () => {
+    const resultado = esquemaTrocarSenha.safeParse({
+      senhaAtual: 'temporaria',
+      novaSenha: 'curta',
+      confirmacaoSenha: 'curta',
+    });
+    expect(resultado.error?.issues[0]).toMatchObject({
+      path: ['novaSenha'],
+      message: 'A senha precisa ter no mínimo 10 caracteres.',
+    });
+  });
+
+  it('exige que a confirmação confira', () => {
+    const resultado = esquemaTrocarSenha.safeParse({
+      senhaAtual: 'temporaria',
+      novaSenha: 'senha-nova-123',
+      confirmacaoSenha: 'senha-nova-124',
     });
     expect(resultado.error?.issues).toMatchObject([
       { path: ['confirmacaoSenha'], message: 'As senhas não conferem.' },
