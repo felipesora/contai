@@ -60,7 +60,7 @@ class BuscarUsuarioAtualUseCaseTest {
     @Test
     void mostraSenhaTemporaria() {
         usuario.aprovar(idAdmin, clock);
-        usuario.definirSenhaTemporaria("hash-temporario");
+        usuario.definirSenhaTemporaria("hash-temporario", idAdmin);
         usuarios.salvar(usuario);
 
         assertThat(buscar.executar().senhaTemporaria()).isTrue();

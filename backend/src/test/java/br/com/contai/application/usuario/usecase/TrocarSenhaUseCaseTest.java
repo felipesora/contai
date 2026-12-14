@@ -80,7 +80,8 @@ class TrocarSenhaUseCaseTest {
 
         @Test
         void desmarcaSenhaTemporariaEIncrementaAVersao() {
-            usuario.definirSenhaTemporaria(codificador.codificar(SENHA_ATUAL)); // versaoToken vai para 1
+            usuario.definirSenhaTemporaria(
+                    codificador.codificar(SENHA_ATUAL), UUID.randomUUID()); // versaoToken vai para 1
             usuarios.salvar(usuario);
 
             trocarSenha.executar(SENHA_ATUAL, NOVA_SENHA);
@@ -100,7 +101,7 @@ class TrocarSenhaUseCaseTest {
 
         @Test
         void devolveOsDadosAtualizadosDoUsuario() {
-            usuario.definirSenhaTemporaria(codificador.codificar(SENHA_ATUAL));
+            usuario.definirSenhaTemporaria(codificador.codificar(SENHA_ATUAL), UUID.randomUUID());
             usuarios.salvar(usuario);
 
             SessaoDto sessao = trocarSenha.executar(SENHA_ATUAL, NOVA_SENHA);
@@ -224,7 +225,7 @@ class TrocarSenhaUseCaseTest {
         @Test
         void senhaTemporariaNaoPodeSerTrocadaPorElaMesma() {
             String temporaria = "temporaria-do-admin";
-            usuario.definirSenhaTemporaria(codificador.codificar(temporaria));
+            usuario.definirSenhaTemporaria(codificador.codificar(temporaria), UUID.randomUUID());
             usuarios.salvar(usuario);
 
             assertThatThrownBy(() -> trocarSenha.executar(temporaria, temporaria))

@@ -172,7 +172,10 @@ public class Usuario {
         incrementarVersaoToken();
     }
 
-    public void definirSenhaTemporaria(String hash) {
+    public void definirSenhaTemporaria(String hash, UUID idAdmin) {
+        if (idAdmin.equals(this.id)) {
+            throw new RegraDeNegocioException("O administrador não pode gerar senha temporária para si mesmo.");
+        }
         this.hashSenha = hash;
         this.senhaTemporaria = true;
         incrementarVersaoToken();
