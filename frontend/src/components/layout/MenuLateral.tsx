@@ -1,7 +1,9 @@
 import { NavLink } from 'react-router-dom';
 import { Logo } from '@/components/ui/Logo';
 
-const itens = [
+export type ItemMenu = { para: string; rotulo: string };
+
+const ITENS: ItemMenu[] = [
   { para: '/', rotulo: 'Dashboard' },
   { para: '/lancamentos', rotulo: 'Lançamentos' },
   { para: '/contas', rotulo: 'Contas' },
@@ -9,13 +11,13 @@ const itens = [
   { para: '/categorias', rotulo: 'Categorias' },
 ];
 
-type Props = { aberto: boolean; aoFechar: () => void };
+type Props = { aberto: boolean; aoFechar: () => void; itensExtras?: ItemMenu[] };
 
 /**
  * No desktop (md+) fica fixo ao lado do conteúdo.
  * No celular vira gaveta: escondido à esquerda e desliza quando `aberto`.
  */
-export function MenuLateral({ aberto, aoFechar }: Props) {
+export function MenuLateral({ aberto, aoFechar, itensExtras = [] }: Props) {
   return (
     <>
       {aberto && (
@@ -33,7 +35,7 @@ export function MenuLateral({ aberto, aoFechar }: Props) {
       >
         <Logo className="mb-8 h-9 px-2" />
         <ul className="space-y-1">
-          {itens.map((item) => (
+          {[...ITENS, ...itensExtras].map((item) => (
             <li key={item.para}>
               <NavLink
                 to={item.para}

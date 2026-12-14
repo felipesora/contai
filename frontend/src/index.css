@@ -20,6 +20,8 @@
   --color-erro-fundo: #fdecea;
   --color-sucesso: #1d6b4f;
   --color-sucesso-fundo: #e7f4ee;
+  --color-alerta: #8a5300;
+  --color-alerta-fundo: #fdf1dc;
 
   --radius-campo: 0.625rem;
 }

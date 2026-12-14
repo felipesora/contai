@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
+import type { ItemMenu } from '@/components/layout/MenuLateral';
 import { PaginaVazia } from '@/components/PaginaVazia';
 import { Carregando } from '@/components/ui/Carregando';
 import {
@@ -9,7 +10,9 @@ import {
   SomenteVisitante,
 } from '@/features/auth/components/GuardasDeRota';
 import { UsuarioLogado } from '@/features/auth/components/UsuarioLogado';
+import { useSessao } from '@/features/auth/hooks/useSessao';
 import { TELAS } from '@/features/auth/lib/sessao';
+import { TELA_ADMIN } from '@/features/admin/lib/acoesUsuario';
 import { NaoEncontrada } from '@/pages/NaoEncontrada';
 
 const Entrar = lazy(() =>
@@ -29,7 +32,25 @@ const AguardandoAprovacao = lazy(() =>
 const AcessoRecusado = lazy(() =>
   import('@/features/auth/pages/AcessoRecusado').then((m) => ({ default: m.AcessoRecusado })),
 );
+const AdministracaoUsuarios = lazy(() =>
+  import('@/features/admin/pages/AdministracaoUsuarios').then((m) => ({
+    default: m.AdministracaoUsuarios,
+  })),
+);
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+
+const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
+
+// Monta o layout com o que vem das features: o layout compartilhado não importa delas (ADR 0020).
+function LayoutDoApp() {
+  const { data: usuario } = useSessao();
+  return (
+    <Layout
+      acoesDoCabecalho={<UsuarioLogado />}
+      itensExtrasDoMenu={usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : []}
+    />
+  );
+}
 
 function App() {
   return (
@@ -45,14 +66,14 @@ function App() {
           <Route path={TELAS.aguardandoAprovacao} element={<AguardandoAprovacao />} />
           <Route path={TELAS.acessoRecusado} element={<AcessoRecusado />} />
 
-          <Route element={<Layout acoesDoCabecalho={<UsuarioLogado />} />}>
+          <Route element={<LayoutDoApp />}>
             <Route index element={<Dashboard />} />
             <Route path="lancamentos" element={<PaginaVazia titulo="Lançamentos" />} />
             <Route path="contas" element={<PaginaVazia titulo="Contas" />} />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
             <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
             <Route element={<SomenteAdmin />}>
-              <Route path="admin" element={<PaginaVazia titulo="Administração" />} />
+              <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />
             </Route>
             <Route path="*" element={<NaoEncontrada />} />
           </Route>
