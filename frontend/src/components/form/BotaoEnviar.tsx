@@ -7,7 +7,7 @@ export function BotaoEnviar({ enviando, textoEnviando, children }: Props) {
     <button
       type="submit"
       disabled={enviando}
-      className="w-full rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+      className="mt-1.5 h-13 w-full rounded-xl bg-marca text-base font-semibold text-white transition-colors hover:bg-marca-escura disabled:cursor-wait disabled:opacity-70"
     >
       {enviando ? textoEnviando : children}
     </button>

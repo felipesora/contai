@@ -1,28 +1,36 @@
-import { useId, type ComponentProps } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
-type Props = ComponentProps<'input'> & { rotulo: string; erro?: string };
+type Props = ComponentProps<'input'> & {
+  rotulo: string;
+  erro?: string;
+  dica?: string;
+  acaoDoRotulo?: ReactNode;
+};
 
-export function Campo({ rotulo, erro, ...input }: Props) {
+export function Campo({ rotulo, erro, dica, acaoDoRotulo, ...input }: Props) {
   const id = useId();
-  const idErro = `${id}-erro`;
+  const idDescricao = `${id}-descricao`;
+  const descricao = erro ?? dica;
 
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
-        {rotulo}
-      </label>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between">
+        <label htmlFor={id} className="text-sm font-semibold">
+          {rotulo}
+        </label>
+        {acaoDoRotulo}
+      </div>
+      {/* text-base (16px): abaixo disso o Safari do iPhone dá zoom ao focar o campo. */}
       <input
         id={id}
         aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? idErro : undefined}
-        className={`block w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-600 ${
-          erro ? 'border-red-500' : 'border-slate-300'
-        }`}
+        aria-describedby={descricao ? idDescricao : undefined}
+        className="h-12.5 rounded-campo border border-borda bg-superficie px-4 text-base text-texto placeholder:text-texto-suave/60 focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none aria-invalid:border-erro"
         {...input}
       />
-      {erro && (
-        <p id={idErro} className="text-sm text-red-600">
-          {erro}
+      {descricao && (
+        <p id={idDescricao} className={`text-sm ${erro ? 'text-erro' : 'text-texto-suave'}`}>
+          {descricao}
         </p>
       )}
     </div>

@@ -5,16 +5,16 @@ export function StatusApi() {
   const { data, isPending, isError, error } = useHealth();
 
   if (isPending) {
-    return <p className="text-slate-500">Verificando API…</p>;
+    return <p className="text-texto-suave">Verificando API…</p>;
   }
 
   if (isError || data.status !== 'UP') {
     return (
-      <p role="alert" className="rounded-md bg-red-50 p-3 text-red-700">
+      <p role="alert" className="rounded-campo bg-erro-fundo p-3 text-erro">
         API indisponível{isError ? `: ${error.message}` : ''}
       </p>
     );
   }
 
-  return <p className="rounded-md bg-emerald-50 p-3 text-emerald-700">API ok ✅ (v2)</p>;
+  return <p className="rounded-campo bg-sucesso-fundo p-3 text-sucesso">API ok ✅ (v2)</p>;
 }
