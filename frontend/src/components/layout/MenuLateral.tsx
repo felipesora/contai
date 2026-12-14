@@ -1,6 +1,9 @@
 import { NavLink } from 'react-router-dom';
+import { Logo } from '@/components/ui/Logo';
 
-const itens = [
+export type ItemMenu = { para: string; rotulo: string };
+
+const ITENS: ItemMenu[] = [
   { para: '/', rotulo: 'Dashboard' },
   { para: '/lancamentos', rotulo: 'Lançamentos' },
   { para: '/contas', rotulo: 'Contas' },
@@ -8,13 +11,13 @@ const itens = [
   { para: '/categorias', rotulo: 'Categorias' },
 ];
 
-type Props = { aberto: boolean; aoFechar: () => void };
+type Props = { aberto: boolean; aoFechar: () => void; itensExtras?: ItemMenu[] };
 
 /**
  * No desktop (md+) fica fixo ao lado do conteúdo.
  * No celular vira gaveta: escondido à esquerda e desliza quando `aberto`.
  */
-export function MenuLateral({ aberto, aoFechar }: Props) {
+export function MenuLateral({ aberto, aoFechar, itensExtras = [] }: Props) {
   return (
     <>
       {aberto && (
@@ -26,13 +29,13 @@ export function MenuLateral({ aberto, aoFechar }: Props) {
       )}
       <nav
         aria-label="Menu principal"
-        className={`fixed inset-y-0 left-0 z-30 w-60 border-r border-slate-200 bg-white p-4 transition-transform md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-30 w-60 border-r border-borda bg-superficie p-4 transition-transform md:static md:translate-x-0 ${
           aberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <p className="mb-6 px-3 text-xl font-bold text-emerald-700">ContAI</p>
+        <Logo className="mb-8 h-9 px-2" />
         <ul className="space-y-1">
-          {itens.map((item) => (
+          {[...ITENS, ...itensExtras].map((item) => (
             <li key={item.para}>
               <NavLink
                 to={item.para}
@@ -41,8 +44,8 @@ export function MenuLateral({ aberto, aoFechar }: Props) {
                 className={({ isActive }) =>
                   `block rounded-md px-3 py-2 text-sm font-medium ${
                     isActive
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-marca/10 text-marca'
+                      : 'text-texto-suave hover:bg-fundo hover:text-texto'
                   }`
                 }
               >

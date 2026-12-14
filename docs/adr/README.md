@@ -32,3 +32,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Aceita |
 | [0018](0018-autenticacao-senha-e-aprovacao.md) | Login com e-mail e senha, JWT + refresh token e aprovação no usuário | Aceita |
 | [0019](0019-nomes-em-portugues.md) | Nomes em português no banco e no domínio | Proposta |
+| [0020](0020-frontend-organizado-por-funcionalidade.md) | Frontend organizado por funcionalidade | Proposta |

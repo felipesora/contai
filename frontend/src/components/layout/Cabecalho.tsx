@@ -1,19 +1,21 @@
+import type { ReactNode } from 'react';
 import { SeletorMes } from './SeletorMes';
 
-type Props = { aoAbrirMenu: () => void };
+type Props = { aoAbrirMenu: () => void; acoes?: ReactNode };
 
-export function Cabecalho({ aoAbrirMenu }: Props) {
+export function Cabecalho({ aoAbrirMenu, acoes }: Props) {
   return (
-    <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4">
+    <header className="flex h-14 items-center justify-between gap-2 border-b border-borda bg-superficie px-4">
       <button
         type="button"
-        className="rounded-md px-2 py-1 text-xl text-slate-600 hover:bg-slate-100 md:invisible"
+        className="rounded-md px-2 py-1 text-xl text-texto-suave hover:bg-fundo md:invisible"
         onClick={aoAbrirMenu}
         aria-label="Abrir menu"
       >
         ☰
       </button>
       <SeletorMes />
+      {acoes}
     </header>
   );
 }
