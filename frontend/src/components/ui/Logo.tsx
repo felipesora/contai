@@ -11,7 +11,7 @@ const ARQUIVOS: Record<Variante, string> = {
 type Props = { variante?: Variante; className?: string };
 
 export function Logo({ variante = 'escura', className = 'h-10' }: Props) {
-  return <img src={ARQUIVOS[variante]} alt="ContAI" className={`w-auto ${className}`} />;
+  return <img src={ARQUIVOS[variante]} alt="ContAI" className={`w-auto self-start ${className}`} />;
 }
 
 type PropsAnel = { className?: string };
