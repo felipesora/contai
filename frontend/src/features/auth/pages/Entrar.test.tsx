@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import type { Usuario } from '@/api/auth';
+import type { Usuario } from '@/features/auth/api/auth';
 import { ROTAS_AUTH } from '@/api/rotas';
 import { backendFalso, erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
@@ -85,6 +85,46 @@ describe('Entrar', () => {
 
     await userEvent.click(await screen.findByRole('link', { name: 'Criar conta' }));
 
-    expect(screen.getByRole('heading', { name: 'Criar conta' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Criar conta' })).toBeInTheDocument();
+  });
+  it('explica como recuperar a senha ao clicar em "Esqueci a senha"', async () => {
+    backendFalso({ [ROTAS_AUTH.me]: () => new Response(null, { status: 401 }) });
+    renderComApp(<App />, { rota: '/login' });
+
+    const botao = await screen.findByRole('button', { name: 'Esqueci a senha' });
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(botao);
+
+    expect(botao).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Peça ao administrador uma senha temporária/)).toBeInTheDocument();
+  });
+
+  it('depois do login volta para a página que a pessoa tentou abrir', async () => {
+    let logado = false;
+    backendFalso({
+      [ROTAS_AUTH.me]: () =>
+        logado
+          ? Response.json({ ...pendente, situacao: 'APROVADO' })
+          : new Response(null, { status: 401 }),
+      [ROTAS_AUTH.login]: () => {
+        logado = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderComApp(<App />, { rota: '/contas' });
+
+    await preencherEEnviar('ana@exemplo.com', 'senha-certa-123');
+
+    expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
+  });
+
+  it('mostra erro quando o /me responde num formato inesperado', async () => {
+    backendFalso({ [ROTAS_AUTH.me]: () => Response.json({ id: 1 }) });
+    renderComApp(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O servidor respondeu num formato inesperado.',
+    );
   });
 });

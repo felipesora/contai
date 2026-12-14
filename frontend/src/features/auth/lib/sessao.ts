@@ -1,4 +1,4 @@
-import type { Usuario } from '@/api/auth';
+import type { Usuario } from '@/features/auth/api/auth';
 
 export const TELAS = {
   login: '/login',

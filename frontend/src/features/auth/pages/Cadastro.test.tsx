@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import type { Usuario } from '@/api/auth';
+import type { Usuario } from '@/features/auth/api/auth';
 import { ROTAS_AUTH } from '@/api/rotas';
 import { backendFalso, erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
@@ -20,14 +20,25 @@ const semSessao = () => new Response(null, { status: 401 });
 
 afterEach(() => vi.restoreAllMocks());
 
-async function preencherEEnviar(senha = 'senha-forte-123') {
-  await userEvent.type(await screen.findByLabelText('Nome'), 'Ana');
+async function preencherEEnviar(senha = 'senha-forte-123', confirmacao = senha) {
+  await userEvent.type(await screen.findByLabelText('Nome completo'), 'Ana');
   await userEvent.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
   await userEvent.type(screen.getByLabelText('Senha'), senha);
+  await userEvent.type(screen.getByLabelText('Confirmar senha'), confirmacao);
   await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
 }
 
 describe('Cadastro', () => {
+  it('recusa quando a confirmação não confere com a senha', async () => {
+    const fetchMock = backendFalso({ [ROTAS_AUTH.me]: semSessao });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar('senha-forte-123', 'senha-forte-124');
+
+    expect(await screen.findByText('As senhas não conferem.')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => url === ROTAS_AUTH.cadastro)).toBe(false);
+  });
+
   it('valida a senha curta sem chamar o backend', async () => {
     const fetchMock = backendFalso({ [ROTAS_AUTH.me]: semSessao });
     renderComApp(<App />, { rota: '/cadastro' });

@@ -4,8 +4,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { definirAoPerderSessao } from '@/api/client';
 import { MesProvider } from '@/hooks/MesProvider';
-import { encerrarSessaoNoCache } from '@/hooks/useSessao';
+import { encerrarSessaoNoCache } from '@/features/auth/hooks/useSessao';
 import { queryClient } from '@/lib/queryClient';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-800.css';
 import './index.css';
 import App from './App.tsx';
 

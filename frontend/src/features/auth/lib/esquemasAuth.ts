@@ -3,6 +3,8 @@ import { z } from 'zod';
 const MINIMO_CARACTERES_SENHA = 10;
 const MAXIMO_BYTES_SENHA = 72;
 
+export const DICA_SENHA = `No mínimo ${MINIMO_CARACTERES_SENHA} caracteres.`;
+
 export const esquemaSenhaNova = z
   .string()
   .refine((s) => [...s].length >= MINIMO_CARACTERES_SENHA, {
@@ -21,15 +23,21 @@ export const esquemaEntrar = z.object({
   senha: z.string().min(1, { error: 'Informe a senha.' }),
 });
 
-export const esquemaCadastro = z.object({
-  nome: z
-    .string()
-    .trim()
-    .min(1, { error: 'Informe seu nome.' })
-    .max(150, { error: 'O nome pode ter no máximo 150 caracteres.' }),
-  email: esquemaEmail,
-  senha: esquemaSenhaNova,
-});
+export const esquemaCadastro = z
+  .object({
+    nome: z
+      .string()
+      .trim()
+      .min(1, { error: 'Informe seu nome.' })
+      .max(150, { error: 'O nome pode ter no máximo 150 caracteres.' }),
+    email: esquemaEmail,
+    senha: esquemaSenhaNova,
+    confirmacaoSenha: z.string().min(1, { error: 'Confirme a senha.' }),
+  })
+  .refine((dados) => dados.senha === dados.confirmacaoSenha, {
+    error: 'As senhas não conferem.',
+    path: ['confirmacaoSenha'],
+  });
 
 export type FormEntrar = z.infer<typeof esquemaEntrar>;
 export type FormCadastro = z.infer<typeof esquemaCadastro>;

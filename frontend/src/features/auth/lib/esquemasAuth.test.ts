@@ -32,8 +32,23 @@ describe('esquemaCadastro', () => {
       nome: '   ',
       email: 'nao-e-email',
       senha: '1234567890',
+      confirmacaoSenha: '1234567890',
     });
     const mensagens = resultado.error?.issues.map((i) => i.message);
     expect(mensagens).toEqual(['Informe seu nome.', 'Informe um e-mail válido.']);
+  });
+});
+
+describe('confirmação de senha', () => {
+  it('aponta o erro no campo de confirmação quando as senhas diferem', () => {
+    const resultado = esquemaCadastro.safeParse({
+      nome: 'Ana',
+      email: 'ana@exemplo.com',
+      senha: '1234567890',
+      confirmacaoSenha: '1234567899',
+    });
+    expect(resultado.error?.issues).toMatchObject([
+      { path: ['confirmacaoSenha'], message: 'As senhas não conferem.' },
+    ]);
   });
 });

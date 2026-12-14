@@ -1,4 +1,4 @@
-import type { Usuario } from '@/api/auth';
+import type { Usuario } from '@/features/auth/api/auth';
 import { destinoDaSessao, TELAS } from './sessao';
 
 function usuario(dados: Partial<Usuario> = {}): Usuario {

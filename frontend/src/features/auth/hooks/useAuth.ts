@@ -1,9 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { cadastrar, entrar, type DadosCadastro } from '@/api/auth';
+import { cadastrar, entrar, type DadosCadastro } from '@/features/auth/api/auth';
 import { CHAVE_SESSAO } from './useSessao';
-
-// Depois do login, busca o /me de novo: o guarda de rota lê a sessão e leva para a tela certa.
-// O return da invalidação mantém o botão em "carregando" até o /me chegar.
 
 export function useEntrar() {
   const queryClient = useQueryClient();

@@ -1,5 +1,5 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
-import { buscarSessao } from '@/api/auth';
+import { buscarSessao } from '@/features/auth/api/auth';
 
 export const CHAVE_SESSAO = ['sessao'] as const;
 

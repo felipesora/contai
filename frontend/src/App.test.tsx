@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import type { Usuario } from '@/api/auth';
+import type { Usuario } from '@/features/auth/api/auth';
 import { ROTAS_AUTH } from '@/api/rotas';
 import { renderComApp } from '@/test/renderComApp';
 
@@ -15,10 +15,6 @@ const aprovado: Usuario = {
   criadoEm: '2026-12-01T00:00:00Z',
 };
 
-/**
- * Backend falso: /me devolve o usuário (ou 401 sem sessão), o refresh sempre falha
- * e o health responde conforme `health`.
- */
 function mockBackend(
   usuario: Usuario | null,
   health: () => Promise<Response> = async () => Response.json({ status: 'UP' }),

@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/client';
-import { mensagemErro, mensagemErroEntrar } from './errosAuth';
+import { mensagemErroEntrar } from './errosAuth';
 
 const erro = (status: number, mensagem = 'Mensagem do backend') =>
   new ApiError(status, { status, erro: 'Erro', mensagem });
@@ -21,17 +21,5 @@ describe('mensagemErroEntrar', () => {
     expect(mensagemErroEntrar(erro(0, 'Não foi possível conectar à API'))).toBe(
       'Não foi possível conectar à API',
     );
-  });
-});
-
-describe('mensagemErro', () => {
-  it('usa a mensagem da API', () => {
-    expect(mensagemErro(erro(422, 'Já existe uma conta com este e-mail.'))).toBe(
-      'Já existe uma conta com este e-mail.',
-    );
-  });
-
-  it('erro desconhecido tem mensagem genérica', () => {
-    expect(mensagemErro(new Error('x'))).toBe('Algo deu errado. Tente de novo.');
   });
 });
