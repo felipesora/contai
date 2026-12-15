@@ -3,7 +3,7 @@ import { formatarMes, somarMeses } from '@/lib/mes';
 
 export function SeletorMes() {
   const { mes, setMes } = useMes();
-  const botao = 'rounded-md px-2 py-1 text-slate-600 hover:bg-slate-100';
+  const botao = 'rounded-md px-2 py-1 text-texto-suave hover:bg-fundo';
 
   return (
     <div className="flex items-center gap-1">

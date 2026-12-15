@@ -1,6 +1,6 @@
 # 0009 — Acesso por solicitação aprovada pelo ADMIN
 
-**Status:** Substituída por [0018](0018-autenticacao-google-senha-e-aprovacao.md) · 2026-12-01
+**Status:** Substituída por [0018](0018-autenticacao-senha-e-aprovacao.md) · 2026-12-01
 
 ## Contexto
 O app fica público na internet, mas não é um produto aberto: só pessoas aprovadas devem usá-lo.

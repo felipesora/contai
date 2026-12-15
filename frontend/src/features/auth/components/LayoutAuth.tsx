@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react';
+import { AnelDaMarca, Logo } from '@/components/ui/Logo';
+import { TituloPagina } from '@/components/ui/TituloPagina';
+
+type Props = {
+  titulo: string;
+  subtitulo: string;
+  chamada?: string;
+  descricao?: string;
+  children: ReactNode;
+};
+
+export function LayoutAuth({
+  titulo,
+  subtitulo,
+  chamada = 'Suas finanças, com inteligência.',
+  descricao = 'Registre receitas e despesas, acompanhe metas e receba insights sobre seus gastos.',
+  children,
+}: Props) {
+  return (
+    <div className="min-h-screen lg:flex">
+      <TituloPagina titulo={titulo} />
+
+      <aside className="relative hidden overflow-hidden bg-marca px-18 py-16 lg:flex lg:w-1/2 lg:flex-col">
+        <AnelDaMarca className="absolute -right-45 -bottom-45 size-140 opacity-12" />
+        <Logo variante="clara" className="h-12" />
+        <div className="relative mt-auto max-w-120 space-y-5">
+          <p className="text-5xl leading-[1.1] font-extrabold tracking-tight text-white">
+            {chamada}
+          </p>
+          <p className="text-lg leading-relaxed text-marca-clara">{descricao}</p>
+        </div>
+        <p className="relative mt-16 text-sm text-marca-suave">
+          © {new Date().getFullYear()} ContAI
+        </p>
+      </aside>
+
+      <main className="flex min-h-screen flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-100 space-y-6">
+          <Logo className="mb-10 h-10 lg:hidden" />
+          <header className="space-y-2">
+            <h1 className="text-3xl font-extrabold tracking-tight">{titulo}</h1>
+            <p className="text-texto-suave">{subtitulo}</p>
+          </header>
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

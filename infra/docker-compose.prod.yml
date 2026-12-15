@@ -53,6 +53,12 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
       DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (openssl rand -base64 48)}
+      # Primeiro ADMIN. Opcionais de propósito (":-" e não ":?"): depois da troca da senha
+      # inicial, ADMIN_INITIAL_PASSWORD é apagada do .env e o deploy precisa continuar subindo.
+      # Se ainda não existe ADMIN e elas estão vazias, quem recusa subir é a própria API.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

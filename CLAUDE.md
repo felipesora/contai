@@ -27,7 +27,7 @@ Decisões de arquitetura ficam em `docs/adr/`; o trabalho a fazer fica nas issue
 ## Comandos
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env up -d   # banco local
+docker compose -f infra/docker-compose.yml --env-file .env.develop up -d   # banco local
 cd backend && ./mvnw spring-boot:run                              # API (perfil dev)
 cd backend && ./mvnw verify                                        # testes backend (precisa de Docker: Testcontainers)
 cd frontend && npm run dev                                         # frontend
@@ -44,7 +44,7 @@ cd frontend && npm run lint && npm run build                       # checagem fr
 
 ## Segurança
 
-- Nunca ler, exibir ou commitar `.env`. Variáveis novas vão no `.env.example` com valor vazio.
+- Nunca ler, exibir ou commitar `.env` (produção) nem `.env.develop` (desenvolvimento). Variáveis novas vão no `.env.example` com valor vazio.
 - A aplicação usa a role `financeiro_app`, nunca o superusuário `postgres`.
 - Configuração sempre por variável de ambiente; nada de segredo em `application.properties`.
 

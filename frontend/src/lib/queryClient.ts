@@ -1,7 +1,13 @@
 import { QueryClient } from '@tanstack/react-query';
+import { ApiError } from '@/api/client';
 
-// retry: 1 → tenta de novo uma vez antes de mostrar erro (o padrão é 3, lento demais
-// quando o backend está fora do ar).
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1 } },
+  defaultOptions: {
+    queries: {
+      retry: (falhas, erro) => {
+        if (erro instanceof ApiError && erro.status >= 400 && erro.status < 500) return false;
+        return falhas < 1;
+      },
+    },
+  },
 });

@@ -22,10 +22,10 @@ App de controle financeiro pessoal multiusuário.
    ```bash
    git clone https://github.com/<usuario>/contai.git
    cd contai
-   cp .env.example .env
+   cp .env.example .env.develop
    ```
 
-2. Preencha as senhas no `.env` (`POSTGRES_PASSWORD` e `DB_APP_PASSWORD`, com valores diferentes).
+2. Preencha as senhas no `.env.develop` (`POSTGRES_PASSWORD` e `DB_APP_PASSWORD`, com valores diferentes).
    Preencha também a `DB_URL`, usando a mesma porta de `DB_PORT`:
 
    ```dotenv
@@ -35,19 +35,19 @@ App de controle financeiro pessoal multiusuário.
 3. Suba o banco:
 
    ```bash
-   docker compose -f infra/docker-compose.yml --env-file .env up -d
+   docker compose -f infra/docker-compose.yml --env-file .env.develop up -d
    ```
 
 4. Confira se o container está `healthy`:
 
    ```bash
-   docker compose -f infra/docker-compose.yml ps
+   docker compose -f infra/docker-compose.yml --env-file .env.develop ps
    ```
 
 ## Rodando o backend
 
-Com o banco no ar e a `DB_URL` preenchida no `.env`, suba a API pela pasta `backend`.
-O perfil `dev` é o padrão e lê o `.env` da raiz sozinho, então não precisa exportar as variáveis.
+Com o banco no ar e a `DB_URL` preenchida no `.env.develop`, suba a API pela pasta `backend`.
+O perfil `dev` é o padrão e lê o `.env.develop` da raiz sozinho, então não precisa exportar as variáveis.
 
 ```bash
 cd backend
