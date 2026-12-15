@@ -10,6 +10,7 @@ erros de arredondamento, e um saldo armazenado pode ficar dessincronizado dos la
 - Valores monetários em `BigDecimal` no Java e `NUMERIC(12,2)` no banco. Nunca `double`/`float`.
 - Moeda única: real (BRL).
 - O saldo de uma conta é sempre calculado (saldo inicial + lançamentos pagos), nunca armazenado.
+  Saldo inicial e "lançamentos pagos" estão definidos na [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md).
 - Parcelamento: o centavo restante fica na primeira parcela; editar uma parcela altera só ela, e o
   total da compra passa a ser a soma das parcelas.
 
