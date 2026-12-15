@@ -19,6 +19,7 @@ public class AdminUsuarioController {
     private final DesbloquearUsuarioUseCase desbloquear;
     private final LiberarLoginUseCase liberarLogin;
     private final GerarSenhaTemporariaUseCase gerarSenhaTemporaria;
+    private final PromoverAAdminUseCase promoverAAdmin;
 
     public AdminUsuarioController(
             ListarUsuariosUseCase listar,
@@ -27,7 +28,8 @@ public class AdminUsuarioController {
             BloquearUsuarioUseCase bloquear,
             DesbloquearUsuarioUseCase desbloquear,
             LiberarLoginUseCase liberarLogin,
-            GerarSenhaTemporariaUseCase gerarSenhaTemporaria) {
+            GerarSenhaTemporariaUseCase gerarSenhaTemporaria,
+            PromoverAAdminUseCase promoverAAdmin) {
         this.listar = listar;
         this.aprovar = aprovar;
         this.recusar = recusar;
@@ -35,6 +37,7 @@ public class AdminUsuarioController {
         this.desbloquear = desbloquear;
         this.liberarLogin = liberarLogin;
         this.gerarSenhaTemporaria = gerarSenhaTemporaria;
+        this.promoverAAdmin = promoverAAdmin;
     }
 
     @GetMapping
@@ -70,5 +73,10 @@ public class AdminUsuarioController {
     @PostMapping("/{id}/senha-temporaria")
     public SenhaTemporariaDto gerarSenhaTemporaria(@PathVariable UUID id) {
         return gerarSenhaTemporaria.executar(id);
+    }
+
+    @PostMapping("/{id}/promover")
+    public UsuarioDto promover(@PathVariable UUID id) {
+        return promoverAAdmin.executar(id);
     }
 }
