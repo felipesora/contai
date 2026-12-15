@@ -102,6 +102,9 @@ class CriarTransferenciaIntegracaoTest {
 
     @BeforeEach
     void contasConfirmadasNoBanco() {
+        // O bean é o mesmo em todos os testes da classe: a falha ligada num teste não pode vazar para o próximo
+        falha.ligada = false;
+        falha.linhasGravadasAntesDaFalha = 0;
         transacao = new TransactionTemplate(transactionManager);
         transacao.executeWithoutResult(status -> {
             Usuario ana = Usuario.cadastrar("Ana", "ana@exemplo.com", "{bcrypt}a", Clock.systemUTC());
