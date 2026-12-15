@@ -122,11 +122,26 @@ public class Lancamento {
         this.incluidoNoSaldoInicial = incluidoNoSaldoInicial;
     }
 
-    public void recalcularSaldoInicial(BigDecimal novoValor) {
+    /** Usado só pela Transferencia, que edita as duas linhas juntas. */
+    void editarLinhaDeTransferencia(BigDecimal valor, LocalDate data, String descricao) {
+        if (tipo != TipoLancamento.TRANSFERENCIA) {
+            throw new IllegalStateException("Só uma linha de transferência é editada por aqui.");
+        }
+        BigDecimal novoValor = validarValor(tipo, valor);
+        LocalDate novaData = exigirData(data);
+        String novaDescricao = normalizarDescricao(descricao);
+        this.valor = novoValor;
+        this.data = novaData;
+        this.descricao = novaDescricao;
+    }
+
+    public void recalcularSaldoInicial(BigDecimal novoValor, LocalDate novaData) {
         if (tipo != TipoLancamento.SALDO_INICIAL) {
             throw new IllegalStateException("Só o lançamento SALDO_INICIAL é recalculado.");
         }
-        this.valor = Dinheiro.validar(novoValor);
+        BigDecimal valorValidado = Dinheiro.validar(novoValor);
+        this.data = exigirData(novaData);
+        this.valor = valorValidado;
     }
 
     private static BigDecimal validarValor(TipoLancamento tipo, BigDecimal valor) {

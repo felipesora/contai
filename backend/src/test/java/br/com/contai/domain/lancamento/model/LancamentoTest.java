@@ -118,19 +118,20 @@ class LancamentoTest {
         }
 
         @Test
-        void recalcularTrocaOValor() {
+        void recalcularTrocaOValorEAData() {
             Lancamento l = saldoInicial("4100.00");
 
-            l.recalcularSaldoInicial(new BigDecimal("100.00"));
+            l.recalcularSaldoInicial(new BigDecimal("100.00"), LocalDate.of(2026, 12, 5));
 
             assertThat(l.getValor()).isEqualByComparingTo("100.00");
+            assertThat(l.getData()).isEqualTo(LocalDate.of(2026, 12, 5));
         }
 
         @Test
         void soOSaldoInicialERecalculado() {
             Lancamento l = criar(TipoLancamento.RECEITA, "10.00");
 
-            assertThatThrownBy(() -> l.recalcularSaldoInicial(BigDecimal.ONE))
+            assertThatThrownBy(() -> l.recalcularSaldoInicial(BigDecimal.ONE, DIA_14))
                     .isInstanceOf(IllegalStateException.class);
         }
     }
