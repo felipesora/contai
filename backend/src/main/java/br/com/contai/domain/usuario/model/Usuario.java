@@ -134,6 +134,16 @@ public class Usuario {
         this.situacao = (aprovadoEm != null) ? Situacao.APROVADO : Situacao.PENDENTE;
     }
 
+    public void promoverAAdmin() {
+        if (papel == Papel.ADMIN) {
+            throw new RegraDeNegocioException("Usuário já é administrador.");
+        }
+        if (situacao != Situacao.APROVADO) {
+            throw new RegraDeNegocioException("Só é possível promover um usuário aprovado.");
+        }
+        this.papel = Papel.ADMIN;
+    }
+
     public boolean estaTravado(Clock clock) {
         if (bloqueadoAte == null) {
             return false;
