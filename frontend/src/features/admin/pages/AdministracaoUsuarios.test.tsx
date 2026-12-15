@@ -2,15 +2,16 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_ADMIN, ROTAS_AUTH } from '@/api/rotas';
+import type { UsuarioAdmin } from '@/features/admin/api/admin';
 import type { Usuario } from '@/features/auth/api/auth';
 import { backendFalso, erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
-import { usuarioFalso } from '@/test/usuarios';
+import { usuarioAdminFalso, usuarioFalso } from '@/test/usuarios';
 
 afterEach(() => vi.restoreAllMocks());
 
 const admin = usuarioFalso({ id: 'admin-1', nome: 'Admin', papel: 'ADMIN' });
-const bia = usuarioFalso({
+const bia = usuarioAdminFalso({
   id: 'u-2',
   nome: 'Bia',
   email: 'bia@exemplo.com',
@@ -19,9 +20,12 @@ const bia = usuarioFalso({
 
 const listaPendentes = `${ROTAS_ADMIN.usuarios}?situacao=PENDENTE`;
 
-/** Backend com uma lista mutável de usuários: as ações mudam a situação de verdade. */
-function backendAdmin(usuarios: Usuario[]) {
-  let lista = [...usuarios];
+/**
+ * Backend com uma lista mutável de usuários: as ações mudam a situação de verdade. Quem vem sem
+ * `loginTravado` (como o `admin`, que também é a resposta do /me) entra na lista destravado.
+ */
+function backendAdmin(usuarios: (Usuario | UsuarioAdmin)[]) {
+  let lista: UsuarioAdmin[] = usuarios.map((u) => ({ loginTravado: false, ...u }));
   const mudarSituacao = (id: string, situacao: Usuario['situacao']) => () => {
     lista = lista.map((u) => (u.id === id ? { ...u, situacao } : u));
     return new Response(null, { status: 204 });
@@ -38,7 +42,10 @@ function backendAdmin(usuarios: Usuario[]) {
     [ROTAS_ADMIN.acaoUsuario('u-2', 'aprovar')]: mudarSituacao('u-2', 'APROVADO'),
     [ROTAS_ADMIN.acaoUsuario('u-2', 'bloquear')]: mudarSituacao('u-2', 'BLOQUEADO'),
     [ROTAS_ADMIN.acaoUsuario('u-2', 'desbloquear')]: mudarSituacao('u-2', 'APROVADO'),
-    [ROTAS_ADMIN.acaoUsuario('u-2', 'liberar-login')]: () => new Response(null, { status: 204 }),
+    [ROTAS_ADMIN.acaoUsuario('u-2', 'liberar-login')]: () => {
+      lista = lista.map((u) => (u.id === 'u-2' ? { ...u, loginTravado: false } : u));
+      return new Response(null, { status: 204 });
+    },
     [ROTAS_ADMIN.acaoUsuario('u-2', 'promover')]: () => {
       lista = lista.map((u) => (u.id === 'u-2' ? { ...u, papel: 'ADMIN' } : u));
       return Response.json(lista.find((u) => u.id === 'u-2'));
@@ -120,13 +127,13 @@ describe('AdministracaoUsuarios', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/bloquear'))).toBe(false);
   });
 
-  it('desbloquear e liberar login acontecem sem confirmação', async () => {
-    backendAdmin([{ ...bia, situacao: 'BLOQUEADO' }]);
+  it('desbloquear e destravar login acontecem sem confirmação', async () => {
+    backendAdmin([{ ...bia, situacao: 'BLOQUEADO', loginTravado: true }]);
     renderComApp(<App />, { rota: '/admin?situacao=BLOQUEADO' });
 
     await screen.findByText('Bia');
-    await userEvent.click(within(cartaoDe('Bia')).getByRole('button', { name: 'Liberar login' }));
-    expect(await screen.findByText('Login de Bia liberado.')).toBeInTheDocument();
+    await userEvent.click(within(cartaoDe('Bia')).getByRole('button', { name: 'Destravar login' }));
+    expect(await screen.findByText('Login de Bia destravado.')).toBeInTheDocument();
 
     await userEvent.click(within(cartaoDe('Bia')).getByRole('button', { name: 'Desbloquear' }));
     expect(await screen.findByText('Bia foi desbloqueado.')).toBeInTheDocument();
@@ -144,15 +151,44 @@ describe('AdministracaoUsuarios', () => {
     expect(screen.queryByText('Bia')).not.toBeInTheDocument();
   });
 
-  it('o ADMIN não vê "Bloquear" na própria linha', async () => {
+  it('o ADMIN não vê nenhuma ação na própria linha enquanto o login não está travado', async () => {
     backendAdmin([admin]);
     renderComApp(<App />, { rota: '/admin?situacao=TODOS' });
 
     await screen.findByText('Admin', { selector: 'p' });
-    const acoes = within(cartaoDe('Admin'))
-      .getAllByRole('button')
-      .map((b) => b.textContent);
-    expect(acoes).toEqual(['Liberar login']);
+    expect(within(cartaoDe('Admin')).queryAllByRole('button')).toEqual([]);
+  });
+
+  it('login travado mostra o selo e "Destravar login", que somem depois de usado', async () => {
+    backendAdmin([{ ...bia, situacao: 'APROVADO', loginTravado: true }]);
+    renderComApp(<App />, { rota: '/admin?situacao=APROVADO' });
+
+    await screen.findByText('Bia');
+    const cartao = () => cartaoDe('Bia').closest('li')!;
+    expect(within(cartao()).getByText('Login travado')).toBeInTheDocument();
+
+    await userEvent.click(within(cartaoDe('Bia')).getByRole('button', { name: 'Destravar login' }));
+
+    expect(await screen.findByText('Login de Bia destravado.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(cartao()).queryByText('Login travado')).not.toBeInTheDocument(),
+    );
+    expect(
+      within(cartaoDe('Bia')).queryByRole('button', { name: 'Destravar login' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('sem login travado não aparece o selo nem "Destravar login"', async () => {
+    backendAdmin([bia]);
+    renderComApp(<App />, { rota: '/admin' });
+
+    await screen.findByText('Bia');
+    expect(
+      within(cartaoDe('Bia').closest('li')!).queryByText('Login travado'),
+    ).not.toBeInTheDocument();
+    expect(
+      within(cartaoDe('Bia')).queryByRole('button', { name: 'Destravar login' }),
+    ).not.toBeInTheDocument();
   });
 
   it('mostra o erro do backend dentro da confirmação', async () => {

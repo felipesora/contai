@@ -5,7 +5,15 @@ import { validarResposta } from '@/api/validarResposta';
 import { esquemaUsuario, type Situacao } from '@/features/auth/api/auth';
 import type { AcaoAdmin } from '@/features/admin/lib/acoesUsuario';
 
-const esquemaListaUsuarios = z.array(esquemaUsuario);
+/**
+ * Um usuário na lista do ADMIN: o usuário de sempre mais `loginTravado`. O /api/auth/me não traz esse
+ * campo de propósito (o travamento só interessa ao ADMIN), por isso o esquema é separado.
+ */
+export const esquemaUsuarioAdmin = esquemaUsuario.extend({ loginTravado: z.boolean() });
+
+export type UsuarioAdmin = z.infer<typeof esquemaUsuarioAdmin>;
+
+const esquemaListaUsuarios = z.array(esquemaUsuarioAdmin);
 
 export async function listarUsuarios(situacao?: Situacao) {
   const filtro = situacao ? `?${new URLSearchParams({ situacao })}` : '';

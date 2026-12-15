@@ -1,10 +1,10 @@
-import type { Usuario } from '@/features/auth/api/auth';
+import type { UsuarioAdmin } from '@/features/admin/api/admin';
 import { ACOES, type AcaoAdmin } from '@/features/admin/lib/acoesUsuario';
 import { formatarData } from '@/lib/formatadores';
 import { SeloSituacao } from './SeloSituacao';
 
 type Props = {
-  usuario: Usuario;
+  usuario: UsuarioAdmin;
   acoes: AcaoAdmin[];
   ocupado: boolean;
   aoEscolherAcao: (acao: AcaoAdmin) => void;
@@ -20,6 +20,11 @@ export function CartaoUsuario({ usuario, acoes, ocupado, aoEscolherAcao }: Props
           {usuario.papel === 'ADMIN' && (
             <span className="rounded-full bg-marca/10 px-2.5 py-0.5 text-xs font-semibold text-marca">
               Admin
+            </span>
+          )}
+          {usuario.loginTravado && (
+            <span className="rounded-full bg-alerta-fundo px-2.5 py-0.5 text-xs font-semibold text-alerta">
+              Login travado
             </span>
           )}
           {usuario.senhaTemporaria && (
