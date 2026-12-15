@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -71,6 +72,46 @@ class TransferenciaTest {
 
         assertThatThrownBy(() -> t.saida().editar(new BigDecimal("-100.00"), DIA_14, null, false))
                 .isInstanceOf(RegraDeNegocioException.class);
+    }
+
+    @Test
+    void editarMudaAsDuasLinhasJuntas() {
+        Transferencia t = transferir(nubank, inter, "500.00");
+
+        t.editar(new BigDecimal("320.00"), DIA_14.plusDays(1), "Aporte");
+
+        assertThat(t.saida().getValor()).isEqualByComparingTo("-320.00");
+        assertThat(t.entrada().getValor()).isEqualByComparingTo("320.00");
+        assertThat(t.saida().getData()).isEqualTo(DIA_14.plusDays(1));
+        assertThat(t.entrada().getDescricao()).isEqualTo("Aporte");
+    }
+
+    @Test
+    void editarComValorInvalidoNaoMudaNenhumaLinha() {
+        Transferencia t = transferir(nubank, inter, "500.00");
+
+        assertThatThrownBy(() -> t.editar(BigDecimal.ZERO, DIA_14, null)).isInstanceOf(RegraDeNegocioException.class);
+
+        assertThat(t.saida().getValor()).isEqualByComparingTo("-500.00");
+        assertThat(t.entrada().getValor()).isEqualByComparingTo("500.00");
+    }
+
+    @Test
+    void deLinhasRemontaOParEmQualquerOrdem() {
+        Transferencia original = transferir(nubank, inter, "500.00");
+
+        Transferencia remontada = Transferencia.deLinhas(List.of(original.entrada(), original.saida()));
+
+        assertThat(remontada.saida()).isSameAs(original.saida());
+        assertThat(remontada.entrada()).isSameAs(original.entrada());
+    }
+
+    @Test
+    void deLinhasRecusaUmaLinhaSo() {
+        Transferencia original = transferir(nubank, inter, "500.00");
+
+        assertThatThrownBy(() -> Transferencia.deLinhas(List.of(original.saida())))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

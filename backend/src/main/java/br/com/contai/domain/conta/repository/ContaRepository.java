@@ -10,7 +10,10 @@ public interface ContaRepository {
 
     Optional<Conta> buscarPorId(UUID id, UUID userId);
 
-    List<Conta> listarPorUsuario(UUID userId);
+    /** Contas não arquivadas, em ordem de nome. */
+    List<Conta> listarAtivas(UUID userId);
 
     void salvar(Conta conta);
+
+    void excluir(Conta conta);
 }

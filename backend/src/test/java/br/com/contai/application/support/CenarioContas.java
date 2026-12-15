@@ -1,0 +1,73 @@
+package br.com.contai.application.support;
+
+import br.com.contai.application.conta.usecase.ContasDoUsuario;
+import br.com.contai.application.conta.usecase.CriarContaUseCase;
+import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
+import br.com.contai.application.shared.Calendario;
+import br.com.contai.application.shared.port.CurrentUser;
+import br.com.contai.domain.conta.model.TipoConta;
+import br.com.contai.domain.lancamento.model.Lancamento;
+import br.com.contai.domain.lancamento.model.TipoLancamento;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Peças comuns dos testes dos casos de uso de conta e de lançamento: repositórios em memória, relógio parado,
+ * duas pessoas (Ana e Bia) e a troca de quem está logado.
+ */
+public class CenarioContas {
+
+    // Em UTC já é 15/12, mas em São Paulo ainda são 22h de 14/12
+    public static final Instant AGORA = Instant.parse("2026-12-15T01:00:00Z");
+    public static final LocalDate HOJE = LocalDate.of(2026, 12, 14);
+
+    public final Clock clock = Clock.fixed(AGORA, ZoneOffset.UTC);
+    public final Calendario calendario = new Calendario(clock);
+    public final UUID ana = UUID.randomUUID();
+    public final UUID bia = UUID.randomUUID();
+    public final ContaRepositoryEmMemoria contas = new ContaRepositoryEmMemoria();
+    public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria();
+
+    private UUID logado = ana;
+
+    public final CurrentUser usuarioLogado = () -> logado;
+    public final ContasDoUsuario contasDoUsuario = new ContasDoUsuario(contas, lancamentos, usuarioLogado);
+    public final RecalculadorSaldoInicial recalculador = new RecalculadorSaldoInicial(lancamentos);
+
+    public void entrarComo(UUID usuario) {
+        logado = usuario;
+    }
+
+    /** Conta corrente criada pelo caso de uso, como o usuário logado, já com o SALDO_INICIAL. */
+    public UUID conta(String nome, String saldoDeHoje) {
+        return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
+                .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoDeHoje))
+                .id();
+    }
+
+    /** Saldo como o banco calcula: a soma de todos os lançamentos da conta. */
+    public BigDecimal saldo(UUID contaId) {
+        return lancamentos.todos().stream()
+                .filter(l -> l.getContaId().equals(contaId))
+                .map(Lancamento::getValor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public Lancamento saldoInicial(UUID contaId) {
+        return lancamentosDaConta(contaId).stream()
+                .filter(l -> l.getTipo() == TipoLancamento.SALDO_INICIAL)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    public List<Lancamento> lancamentosDaConta(UUID contaId) {
+        return lancamentos.todos().stream()
+                .filter(l -> l.getContaId().equals(contaId))
+                .toList();
+    }
+}

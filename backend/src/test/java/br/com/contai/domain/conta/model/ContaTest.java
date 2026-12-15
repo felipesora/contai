@@ -168,6 +168,63 @@ class ContaTest {
     }
 
     @Nested
+    class DataDoSaldoInicial {
+
+        @Test
+        void semLancamentoAnteriorFicaNaDataDeReferencia() {
+            Conta conta = contaCom("4100.00");
+            List<Lancamento> lancamentos =
+                    List.of(lancamento(conta, TipoLancamento.DESPESA, "-50.00", DIA_14.plusDays(1), false));
+
+            assertThat(conta.dataDoSaldoInicial(lancamentos)).isEqualTo(DIA_14);
+        }
+
+        @Test
+        void ficaNoDiaDoLancamentoMaisAntigo() {
+            Conta conta = contaCom("4100.00");
+            List<Lancamento> lancamentos = List.of(
+                    lancamento(conta, TipoLancamento.RECEITA, "4000.00", LocalDate.of(2026, 12, 5), false),
+                    lancamento(conta, TipoLancamento.DESPESA, "-10.00", LocalDate.of(2026, 12, 1), false));
+
+            assertThat(conta.dataDoSaldoInicial(lancamentos)).isEqualTo(LocalDate.of(2026, 12, 1));
+        }
+    }
+
+    @Nested
+    class Editar {
+
+        @Test
+        void trocaNomeInstituicaoEProduto() {
+            Conta conta =
+                    Conta.criar(userId, "Reserva", TipoConta.INVESTIMENTO, "XP", "CDB", BigDecimal.TEN, DIA_14, clock);
+
+            conta.editar("Tesouro", "Rico", "Tesouro Selic");
+
+            assertThat(conta.getNome()).isEqualTo("Tesouro");
+            assertThat(conta.getInstituicao()).isEqualTo("Rico");
+            assertThat(conta.getProduto()).isEqualTo("Tesouro Selic");
+        }
+
+        @Test
+        void mantemARegraDoProduto() {
+            Conta conta = contaCom("100.00");
+
+            assertThatThrownBy(() -> conta.editar("Nubank", "Nubank", "CDB"))
+                    .isInstanceOf(RegraDeNegocioException.class);
+            assertThat(conta.getProduto()).isNull();
+        }
+
+        @Test
+        void recusaContaArquivada() {
+            Conta conta = contaCom("100.00");
+            conta.arquivar();
+
+            assertThatThrownBy(() -> conta.editar("Outro nome", null, null))
+                    .isInstanceOf(RegraDeNegocioException.class);
+        }
+    }
+
+    @Nested
     class CorrigirSaldoDeHoje {
 
         @Test

@@ -2,7 +2,10 @@ package br.com.contai.domain.lancamento.repository;
 
 import br.com.contai.domain.lancamento.model.Lancamento;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,15 +17,23 @@ public interface LancamentoRepository {
     /** Inclui o SALDO_INICIAL; é a lista que Conta.calcularSaldoInicial recebe. */
     List<Lancamento> listarPorConta(UUID contaId, UUID userId);
 
-    Optional<Lancamento> buscarSaldoInicial(UUID contaId, UUID userId);
+    /** Extrato: lançamentos entre as duas datas, inclusive, por data e depois por ordem de criação. */
+    List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId);
 
     /** As duas linhas de uma transferência. */
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 
-    /** SUM(valor) feito no banco (ADR 0011); conta sem lançamentos tem saldo zero. */
-    BigDecimal calcularSaldo(UUID contaId, UUID userId);
+    /**
+     * Saldo de cada conta numa consulta só, somando no banco (ADR 0011). Conta sem lançamentos, ou de outro
+     * usuário, fica fora do mapa.
+     */
+    Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId);
+
+    boolean existeAlemDoSaldoInicial(UUID contaId, UUID userId);
 
     void salvar(Lancamento lancamento);
 
     void excluir(Lancamento lancamento);
+
+    void excluirPorConta(UUID contaId, UUID userId);
 }

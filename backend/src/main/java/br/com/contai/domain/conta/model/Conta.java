@@ -54,7 +54,7 @@ public class Conta {
         c.saldoInformado = Dinheiro.validar(saldoInformado);
         c.dataReferencia = hoje;
         c.criadoEm = Instant.now(clock);
-        c.validarProduto();
+        validarProduto(c.tipo, c.produto);
         return c;
     }
 
@@ -112,6 +112,33 @@ public class Conta {
         return saldoInformado.subtract(incluidos);
     }
 
+    /**
+     * O SALDO_INICIAL vem antes de todos os outros lançamentos (ADR 0022): fica no dia do lançamento mais antigo,
+     * ou na data de referência, se nenhum for anterior a ela.
+     */
+    public LocalDate dataDoSaldoInicial(List<Lancamento> lancamentosDaConta) {
+        LocalDate data = dataReferencia;
+        for (Lancamento lancamento : lancamentosDaConta) {
+            if (lancamento.getTipo() != TipoLancamento.SALDO_INICIAL
+                    && lancamento.getData().isBefore(data)) {
+                data = lancamento.getData();
+            }
+        }
+        return data;
+    }
+
+    /** O tipo não muda: com lançamentos, trocar corrente por investimento mudaria o painel do passado. */
+    public void editar(String nome, String instituicao, String produto) {
+        exigirAtiva();
+        String novoNome = textoObrigatorio(nome, "Informe o nome da conta.");
+        String novaInstituicao = textoOpcional(instituicao);
+        String novoProduto = textoOpcional(produto);
+        validarProduto(tipo, novoProduto);
+        this.nome = novoNome;
+        this.instituicao = novaInstituicao;
+        this.produto = novoProduto;
+    }
+
     public void corrigirSaldoDeHoje(BigDecimal valor, LocalDate hoje) {
         exigirAtiva();
         if (hoje.isBefore(dataReferencia)) {
@@ -132,7 +159,7 @@ public class Conta {
         }
     }
 
-    private void validarProduto() {
+    private static void validarProduto(TipoConta tipo, String produto) {
         if (tipo == TipoConta.INVESTIMENTO && produto == null) {
             throw new RegraDeNegocioException("Informe o produto do investimento (CDB, Tesouro, ações...).");
         }
