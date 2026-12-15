@@ -33,7 +33,7 @@ export function MenuLateral({ aberto, aoFechar, itensExtras = [] }: Props) {
           aberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <Logo className="mb-8 h-9 px-2" />
+        <Logo className="mb-8 h-10 px-2" />
         <ul className="space-y-1">
           {[...ITENS, ...itensExtras].map((item) => (
             <li key={item.para}>
