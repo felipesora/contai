@@ -3,7 +3,13 @@ import type { Situacao, Usuario } from '@/features/auth/api/auth';
 export const TELA_ADMIN = '/admin';
 
 export type AcaoAdmin =
-  'aprovar' | 'recusar' | 'bloquear' | 'desbloquear' | 'liberar-login' | 'senha-temporaria';
+  | 'aprovar'
+  | 'recusar'
+  | 'bloquear'
+  | 'desbloquear'
+  | 'liberar-login'
+  | 'senha-temporaria'
+  | 'promover';
 
 type Confirmacao = {
   titulo: string;
@@ -69,6 +75,17 @@ export const ACOES: Record<AcaoAdmin, DescricaoAcao> = {
       perigo: true,
     },
   },
+  promover: {
+    rotulo: 'Tornar admin',
+    sucesso: (u) => `${u.nome} agora é admin.`,
+    confirmacao: {
+      titulo: 'Tornar admin',
+      texto: (u) =>
+        `${u.nome} passa a ter os mesmos poderes que você: aprovar cadastros, bloquear e gerar senha temporária para qualquer usuário, inclusive você, e tornar outras pessoas admin. A promoção não pode ser desfeita; depois, a única forma de tirar esse acesso é bloquear a conta.`,
+      botao: 'Tornar admin',
+      perigo: true,
+    },
+  },
 };
 
 export function acoesDisponiveis(usuario: Usuario, idDoAdmin: string): AcaoAdmin[] {
@@ -76,7 +93,10 @@ export function acoesDisponiveis(usuario: Usuario, idDoAdmin: string): AcaoAdmin
   const porSituacao: Record<Situacao, AcaoAdmin[]> = {
     PENDENTE: ehOProprioAdmin ? ['aprovar'] : ['aprovar', 'recusar', 'bloquear'],
     // Senha temporária é o "esqueci minha senha": só faz sentido para quem já pode entrar.
-    APROVADO: ehOProprioAdmin ? [] : ['bloquear', 'senha-temporaria'],
+    // Só um USUARIO aprovado pode virar ADMIN; quem já é ADMIN não tem o que promover.
+    APROVADO: ehOProprioAdmin
+      ? []
+      : ['bloquear', 'senha-temporaria', ...(usuario.papel === 'USUARIO' ? ['promover' as const] : [])],
     RECUSADO: ehOProprioAdmin ? [] : ['bloquear'],
     BLOQUEADO: ['desbloquear'],
   };

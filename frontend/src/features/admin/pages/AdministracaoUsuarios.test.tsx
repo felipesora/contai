@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_ADMIN, ROTAS_AUTH } from '@/api/rotas';
@@ -39,6 +39,10 @@ function backendAdmin(usuarios: Usuario[]) {
     [ROTAS_ADMIN.acaoUsuario('u-2', 'bloquear')]: mudarSituacao('u-2', 'BLOQUEADO'),
     [ROTAS_ADMIN.acaoUsuario('u-2', 'desbloquear')]: mudarSituacao('u-2', 'APROVADO'),
     [ROTAS_ADMIN.acaoUsuario('u-2', 'liberar-login')]: () => new Response(null, { status: 204 }),
+    [ROTAS_ADMIN.acaoUsuario('u-2', 'promover')]: () => {
+      lista = lista.map((u) => (u.id === 'u-2' ? { ...u, papel: 'ADMIN' } : u));
+      return Response.json(lista.find((u) => u.id === 'u-2'));
+    },
     [ROTAS_ADMIN.acaoUsuario('u-2', 'senha-temporaria')]: () => {
       lista = lista.map((u) => (u.id === 'u-2' ? { ...u, senhaTemporaria: true } : u));
       return Response.json({ senha: SENHA_GERADA });
@@ -213,6 +217,44 @@ describe('AdministracaoUsuarios', () => {
     ).not.toBeInTheDocument();
     expect(
       within(cartaoDe('Bia')).queryByRole('button', { name: 'Gerar senha temporária' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('tornar admin avisa que não tem volta e, confirmado, mostra o selo de admin', async () => {
+    const fetchMock = backendAdmin([{ ...bia, situacao: 'APROVADO' }]);
+    renderComApp(<App />, { rota: '/admin?situacao=APROVADO' });
+
+    await screen.findByText('Bia');
+    await userEvent.click(within(cartaoDe('Bia')).getByRole('button', { name: 'Tornar admin' }));
+
+    const dialogo = screen.getByRole('dialog', { name: 'Tornar admin' });
+    expect(dialogo).toHaveTextContent('bloquear e gerar senha temporária para qualquer usuário');
+    expect(dialogo).toHaveTextContent('não pode ser desfeita');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/promover'))).toBe(false);
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Tornar admin' }));
+
+    expect(await screen.findByText('Bia agora é admin.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // A lista é recarregada: o selo "Admin" (fora do grupo de ações) aparece e o botão some
+    await waitFor(() =>
+      expect(
+        within(cartaoDe('Bia')).queryByRole('button', { name: 'Tornar admin' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(within(cartaoDe('Bia').closest('li')!).getByText('Admin')).toBeInTheDocument();
+  });
+
+  it('não mostra "Tornar admin" para quem já é admin nem para quem não está aprovado', async () => {
+    backendAdmin([admin, bia]);
+    renderComApp(<App />, { rota: '/admin?situacao=TODOS' });
+
+    await screen.findByText('Bia');
+    expect(
+      within(cartaoDe('Admin')).queryByRole('button', { name: 'Tornar admin' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(cartaoDe('Bia')).queryByRole('button', { name: 'Tornar admin' }),
     ).not.toBeInTheDocument();
   });
 
