@@ -4,6 +4,7 @@ import { Alerta } from '@/components/ui/Alerta';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { TituloPagina } from '@/components/ui/TituloPagina';
+import type { UsuarioAdmin } from '@/features/admin/api/admin';
 import { CartaoUsuario } from '@/features/admin/components/CartaoUsuario';
 import { DialogoSenhaTemporaria } from '@/features/admin/components/DialogoSenhaTemporaria';
 import { FiltroSituacao } from '@/features/admin/components/FiltroSituacao';
@@ -14,11 +15,10 @@ import {
   lerFiltro,
   type AcaoAdmin,
 } from '@/features/admin/lib/acoesUsuario';
-import type { Usuario } from '@/features/auth/api/auth';
 import { useSessao } from '@/features/auth/hooks/useSessao';
 import { mensagemErro } from '@/lib/errosApi';
 
-type AcaoEscolhida = { usuario: Usuario; acao: AcaoAdmin };
+type AcaoEscolhida = { usuario: UsuarioAdmin; acao: AcaoAdmin };
 
 export function AdministracaoUsuarios() {
   const [parametros, setParametros] = useSearchParams();

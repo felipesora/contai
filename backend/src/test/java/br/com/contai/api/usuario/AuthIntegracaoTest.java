@@ -13,8 +13,11 @@ import br.com.contai.api.support.SessoesDeTeste.Sessao;
 import br.com.contai.api.support.SessoesDeTeste.UsuarioLogado;
 import br.com.contai.application.usuario.port.CodificadorSenha;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
+import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -171,6 +174,50 @@ class AuthIntegracaoTest {
         assertThat(sessoes.acaoAdmin("liberar-login", sessoes.idDe(email))).hasStatusOk();
 
         assertThat(sessoes.login(email, SENHA)).hasStatusOk();
+    }
+
+    /** O campo da lista do ADMIN que diz se o login do e-mail está travado. */
+    private Boolean loginTravadoNaListaDoAdmin(String email) throws Exception {
+        MvcTestResult lista = mvc.get()
+                .uri("/api/admin/usuarios")
+                .cookie(sessoes.admin().sessao().access())
+                .exchange();
+        assertThat(lista).hasStatusOk();
+        List<Boolean> valores = JsonPath.read(
+                lista.getResponse().getContentAsString(StandardCharsets.UTF_8),
+                "$[?(@.email == '%s')].loginTravado".formatted(email));
+        assertThat(valores).hasSize(1);
+        return valores.getFirst();
+    }
+
+    @Test
+    void listaDoAdminMostraOLoginTravadoAteSerLiberado() throws Exception {
+        String email = sessoes.cadastrar();
+        assertThat(loginTravadoNaListaDoAdmin(email)).isFalse();
+
+        for (int i = 0; i < 5; i++) {
+            sessoes.login(email, "senha-errada-123");
+        }
+        assertThat(loginTravadoNaListaDoAdmin(email)).isTrue();
+
+        assertThat(sessoes.acaoAdmin("liberar-login", sessoes.idDe(email))).hasStatusOk();
+        assertThat(loginTravadoNaListaDoAdmin(email)).isFalse();
+    }
+
+    /** O travamento só aparece para o ADMIN: o /me usa o UsuarioDto, que não tem o campo. */
+    @Test
+    void meNaoMostraOTravamentoNemParaQuemEstaTravado() throws Exception {
+        UsuarioLogado usuario = sessoes.usuarioAprovado();
+        // Travar o login não derruba a sessão já aberta
+        for (int i = 0; i < 5; i++) {
+            sessoes.login(usuario.email(), "senha-errada-123");
+        }
+        assertThat(loginTravadoNaListaDoAdmin(usuario.email())).isTrue();
+
+        assertThat(mvc.get().uri("/api/auth/me").cookie(usuario.sessao().access()))
+                .hasStatusOk()
+                .bodyJson()
+                .doesNotHavePath("$.loginTravado");
     }
 
     @Test

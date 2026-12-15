@@ -1,6 +1,7 @@
 package br.com.contai.api.usuario;
 
 import br.com.contai.application.usuario.dto.SenhaTemporariaDto;
+import br.com.contai.application.usuario.dto.UsuarioAdminDto;
 import br.com.contai.application.usuario.dto.UsuarioDto;
 import br.com.contai.application.usuario.usecase.*;
 import br.com.contai.domain.usuario.model.Situacao;
@@ -41,7 +42,7 @@ public class AdminUsuarioController {
     }
 
     @GetMapping
-    public List<UsuarioDto> listar(@RequestParam(required = false) Situacao situacao) {
+    public List<UsuarioAdminDto> listar(@RequestParam(required = false) Situacao situacao) {
         return listar.executar(situacao);
     }
 

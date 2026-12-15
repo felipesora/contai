@@ -1,3 +1,4 @@
+import type { UsuarioAdmin } from '@/features/admin/api/admin';
 import type { Situacao, Usuario } from '@/features/auth/api/auth';
 
 export const TELA_ADMIN = '/admin';
@@ -60,9 +61,10 @@ export const ACOES: Record<AcaoAdmin, DescricaoAcao> = {
     rotulo: 'Desbloquear',
     sucesso: (u) => `${u.nome} foi desbloqueado.`,
   },
+  // O endpoint continua /liberar-login; na tela, "destravar" deixa claro que não é dar acesso.
   'liberar-login': {
-    rotulo: 'Liberar login',
-    sucesso: (u) => `Login de ${u.nome} liberado.`,
+    rotulo: 'Destravar login',
+    sucesso: (u) => `Login de ${u.nome} destravado.`,
   },
   'senha-temporaria': {
     rotulo: 'Gerar senha temporária',
@@ -88,7 +90,7 @@ export const ACOES: Record<AcaoAdmin, DescricaoAcao> = {
   },
 };
 
-export function acoesDisponiveis(usuario: Usuario, idDoAdmin: string): AcaoAdmin[] {
+export function acoesDisponiveis(usuario: UsuarioAdmin, idDoAdmin: string): AcaoAdmin[] {
   const ehOProprioAdmin = usuario.id === idDoAdmin;
   const porSituacao: Record<Situacao, AcaoAdmin[]> = {
     PENDENTE: ehOProprioAdmin ? ['aprovar'] : ['aprovar', 'recusar', 'bloquear'],
@@ -96,11 +98,17 @@ export function acoesDisponiveis(usuario: Usuario, idDoAdmin: string): AcaoAdmin
     // Só um USUARIO aprovado pode virar ADMIN; quem já é ADMIN não tem o que promover.
     APROVADO: ehOProprioAdmin
       ? []
-      : ['bloquear', 'senha-temporaria', ...(usuario.papel === 'USUARIO' ? ['promover' as const] : [])],
+      : [
+          'bloquear',
+          'senha-temporaria',
+          ...(usuario.papel === 'USUARIO' ? ['promover' as const] : []),
+        ],
     RECUSADO: ehOProprioAdmin ? [] : ['bloquear'],
     BLOQUEADO: ['desbloquear'],
   };
-  return [...porSituacao[usuario.situacao], 'liberar-login'];
+  // Destravar só existe enquanto o login está travado por erros de senha, em qualquer situação.
+  const destravar: AcaoAdmin[] = usuario.loginTravado ? ['liberar-login'] : [];
+  return [...porSituacao[usuario.situacao], ...destravar];
 }
 
 export type FiltroSituacao = Situacao | 'TODOS';
