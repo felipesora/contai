@@ -1,0 +1,16 @@
+package br.com.contai.domain.conta.repository;
+
+import br.com.contai.domain.conta.model.Conta;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Toda busca recebe o userId: conta de outro usuário volta vazia, e o caso de uso responde 404 (ADR 0010). */
+public interface ContaRepository {
+
+    Optional<Conta> buscarPorId(UUID id, UUID userId);
+
+    List<Conta> listarPorUsuario(UUID userId);
+
+    void salvar(Conta conta);
+}
