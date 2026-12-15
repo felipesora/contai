@@ -13,13 +13,30 @@ describe('acoesDisponiveis', () => {
     ]);
   });
 
-  it('aprovado pode ser bloqueado ou receber senha temporária', () => {
+  it('aprovado pode ser bloqueado, receber senha temporária ou virar admin', () => {
     expect(acoesDisponiveis(usuarioFalso({ situacao: 'APROVADO' }), ID_ADMIN)).toEqual([
+      'bloquear',
+      'senha-temporaria',
+      'promover',
+      'liberar-login',
+    ]);
+  });
+
+  it('outro ADMIN aprovado não pode ser promovido de novo', () => {
+    const outroAdmin = usuarioFalso({ id: 'admin-2', papel: 'ADMIN', situacao: 'APROVADO' });
+    expect(acoesDisponiveis(outroAdmin, ID_ADMIN)).toEqual([
       'bloquear',
       'senha-temporaria',
       'liberar-login',
     ]);
   });
+
+  it.each(['PENDENTE', 'RECUSADO', 'BLOQUEADO'] as const)(
+    'quem está %s não pode virar admin',
+    (situacao) => {
+      expect(acoesDisponiveis(usuarioFalso({ situacao }), ID_ADMIN)).not.toContain('promover');
+    },
+  );
 
   it('recusado só pode ser bloqueado', () => {
     expect(acoesDisponiveis(usuarioFalso({ situacao: 'RECUSADO' }), ID_ADMIN)).toEqual([

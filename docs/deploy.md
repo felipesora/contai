@@ -72,3 +72,40 @@ Depois de cadastrar os secrets, apague `id_deploy` do seu computador.
     | `DEPLOY_HOST` | IP da VPS no Tailscale |
 - Depois do primeiro deploy: **Packages** → `contai-api` e `contai-frontend` → *Package settings* →
   conferir que estão **públicos** (a VPS baixa sem login).
+
+## ADMIN (ADR 0021)
+
+O ADMIN criado na inicialização (`ADMIN_EMAIL`) é descartável, como o `root` da VPS: ele só promove
+a conta pessoal e depois fica bloqueado. Por isso `ADMIN_EMAIL` é um e-mail fictício, nunca o pessoal.
+
+### Primeiro acesso
+1. Com `ADMIN_EMAIL` e `ADMIN_INITIAL_PASSWORD` no `/opt/contai/.env`, suba a API: ela cria o ADMIN inicial.
+2. Entre com o ADMIN inicial, troque a senha e guarde a nova no gerenciador de senhas.
+3. Cadastre a conta pessoal pela tela, aprove e use **Tornar admin**.
+4. Entre com a conta pessoal e **bloqueie** o ADMIN inicial.
+
+O ADMIN inicial bloqueado continua com papel ADMIN, então a API não cria outro ao reiniciar.
+
+### Recuperar o acesso
+Se o único ADMIN ativo esquecer a senha, desbloqueie o ADMIN inicial direto no banco e use-o para
+gerar uma senha temporária para a conta pessoal. Precisa da senha do ADMIN inicial guardada no
+gerenciador de senhas.
+
+```bash
+# Confira quem é ADMIN e em que situação está
+docker exec contai-prod-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d "$DB_NAME" -c "SELECT email, situacao FROM usuario WHERE papel = '\''ADMIN'\''"'
+
+# Desbloqueie o ADMIN inicial (troque o e-mail) e zere um eventual travamento por erros de senha
+docker exec -i contai-prod-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d "$DB_NAME"' <<'SQL'
+UPDATE usuario
+SET situacao = 'APROVADO', tentativas_falhas = 0, bloqueado_ate = NULL
+WHERE email = 'email-do-admin-inicial@exemplo.local' AND papel = 'ADMIN' AND situacao = 'BLOQUEADO';
+SQL
+```
+
+O `UPDATE` deve responder `UPDATE 1`. Depois:
+1. Entre com o ADMIN inicial e gere uma **senha temporária** para a conta pessoal.
+2. Entre com a conta pessoal usando a senha temporária e troque a senha.
+3. Com a conta pessoal, bloqueie o ADMIN inicial de novo.
+
+Não precisa reiniciar a API: a situação é lida do banco a cada requisição.
