@@ -40,6 +40,7 @@ class ExcluirContaUseCaseTest {
                 HOJE,
                 null,
                 false,
+                HOJE,
                 cenario.clock));
 
         assertThatThrownBy(() -> excluir.executar(conta)).isInstanceOf(RegraDeNegocioException.class);

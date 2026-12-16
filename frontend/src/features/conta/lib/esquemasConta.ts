@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TIPOS_CONTA } from '@/features/conta/api/contas';
+import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado } from '@/lib/dinheiro';
 
 const MAXIMO_TEXTO = 100;
@@ -36,7 +37,16 @@ const descricao = z
   .trim()
   .max(MAXIMO_DESCRICAO, { error: `Use no máximo ${MAXIMO_DESCRICAO} caracteres.` });
 
-const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Informe a data.' });
+export const DATA_FUTURA = 'A data não pode ser depois de hoje.';
+
+/**
+ * Todo lançamento já aconteceu (ADR 0022): o previsto vem das recorrências. O backend recusa do mesmo jeito;
+ * aqui o erro aparece antes de enviar. "Hoje" é lido na hora de validar, para valer depois da meia-noite.
+ */
+const data = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Informe a data.' })
+  .refine((iso) => iso <= hojeIso(), { error: DATA_FUTURA });
 
 export const esquemaNovaConta = z
   .object({

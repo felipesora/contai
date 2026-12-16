@@ -88,7 +88,7 @@ class LancamentoRepositoryAdapterTest {
 
     private Lancamento lancar(UUID contaId, TipoLancamento tipo, String valor, LocalDate data) {
         Lancamento lancamento =
-                Lancamento.criar(ana, contaId, tipo, new BigDecimal(valor), data, "Teste", false, clock);
+                Lancamento.criar(ana, contaId, tipo, new BigDecimal(valor), data, "Teste", false, data, clock);
         repository.salvar(lancamento);
         sincronizar();
         return lancamento;
@@ -148,7 +148,7 @@ class LancamentoRepositoryAdapterTest {
 
     @Test
     void listarPorTransferenciaTrazAsDuasLinhas() {
-        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, clock);
+        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
         repository.salvar(t.saida());
         repository.salvar(t.entrada());
         sincronizar();

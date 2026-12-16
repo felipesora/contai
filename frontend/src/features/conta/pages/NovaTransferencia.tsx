@@ -144,7 +144,13 @@ function Formulario({ conta, contas }: { conta: Conta; contas: Conta[] }) {
           erro={errors.valor?.message}
           {...register('valor')}
         />
-        <Campo rotulo="Data" type="date" erro={errors.data?.message} {...register('data')} />
+        <Campo
+          rotulo="Data"
+          type="date"
+          max={hojeIso()}
+          erro={errors.data?.message}
+          {...register('data')}
+        />
         {antesDaReferencia && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
         <Campo
           rotulo="Descrição (opcional)"

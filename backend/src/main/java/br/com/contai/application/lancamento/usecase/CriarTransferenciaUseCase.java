@@ -3,6 +3,7 @@ package br.com.contai.application.lancamento.usecase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
 import br.com.contai.application.lancamento.dto.TransferenciaDto;
+import br.com.contai.application.shared.Calendario;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.lancamento.model.Transferencia;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
@@ -21,16 +22,19 @@ public class CriarTransferenciaUseCase {
     private final ContasDoUsuario contas;
     private final LancamentoRepository lancamentoRepository;
     private final RecalculadorSaldoInicial recalculador;
+    private final Calendario calendario;
     private final Clock clock;
 
     public CriarTransferenciaUseCase(
             ContasDoUsuario contas,
             LancamentoRepository lancamentoRepository,
             RecalculadorSaldoInicial recalculador,
+            Calendario calendario,
             Clock clock) {
         this.contas = contas;
         this.lancamentoRepository = lancamentoRepository;
         this.recalculador = recalculador;
+        this.calendario = calendario;
         this.clock = clock;
     }
 
@@ -38,8 +42,8 @@ public class CriarTransferenciaUseCase {
             UUID contaOrigemId, UUID contaDestinoId, BigDecimal valor, LocalDate data, String descricao) {
         Conta origem = contas.buscarAtiva(contaOrigemId);
         Conta destino = contas.buscarAtiva(contaDestinoId);
-        Transferencia transferencia =
-                Transferencia.criar(origem.getUserId(), origem.getId(), destino.getId(), valor, data, descricao, clock);
+        Transferencia transferencia = Transferencia.criar(
+                origem.getUserId(), origem.getId(), destino.getId(), valor, data, descricao, calendario.hoje(), clock);
 
         lancamentoRepository.salvar(transferencia.saida());
         lancamentoRepository.salvar(transferencia.entrada());

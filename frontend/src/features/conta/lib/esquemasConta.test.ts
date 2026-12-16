@@ -1,4 +1,9 @@
-import { esquemaNovaConta, esquemaNovaTransferencia, esquemaNovoLancamento } from './esquemasConta';
+import {
+  DATA_FUTURA,
+  esquemaNovaConta,
+  esquemaNovaTransferencia,
+  esquemaNovoLancamento,
+} from './esquemasConta';
 
 const erros = (resultado: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
   resultado.error?.issues.map((i) => i.path.join('.')) ?? [];
@@ -62,5 +67,50 @@ describe('esquemaNovaTransferencia', () => {
       descricao: '',
     });
     expect(erros(resultado)).toEqual(['contaDestinoId']);
+  });
+});
+
+describe('data do lançamento e da transferência', () => {
+  // 15/12/2026 às 23h no fuso do navegador: hoje ainda é 15, amanhã é 16
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 15, 23, 0));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const lancamento = (data: string) =>
+    esquemaNovoLancamento.safeParse({
+      tipo: 'DESPESA',
+      valor: '10',
+      data,
+      descricao: '',
+      jaEstavaNoSaldo: 'nao',
+    });
+  const transferencia = (data: string) =>
+    esquemaNovaTransferencia.safeParse({
+      contaOrigemId: 'c-1',
+      contaDestinoId: 'c-2',
+      valor: '10',
+      data,
+      descricao: '',
+    });
+
+  it.each([
+    ['lançamento', lancamento],
+    ['transferência', transferencia],
+  ])('%s aceita hoje e o passado', (_, validar) => {
+    expect(validar('2026-12-15').success).toBe(true);
+    expect(validar('2020-01-05').success).toBe(true);
+  });
+
+  it.each([
+    ['lançamento', lancamento],
+    ['transferência', transferencia],
+  ])('%s recusa data depois de hoje', (_, validar) => {
+    for (const data of ['2026-12-16', '2027-01-15']) {
+      const resultado = validar(data);
+      expect(erros(resultado)).toEqual(['data']);
+      expect(resultado.error?.issues[0].message).toBe(DATA_FUTURA);
+    }
   });
 });

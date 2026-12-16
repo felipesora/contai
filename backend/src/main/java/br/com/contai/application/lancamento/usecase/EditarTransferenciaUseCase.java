@@ -3,6 +3,7 @@ package br.com.contai.application.lancamento.usecase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
 import br.com.contai.application.lancamento.dto.TransferenciaDto;
+import br.com.contai.application.shared.Calendario;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.lancamento.model.Transferencia;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
@@ -20,23 +21,26 @@ public class EditarTransferenciaUseCase {
     private final ContasDoUsuario contas;
     private final LancamentoRepository lancamentoRepository;
     private final RecalculadorSaldoInicial recalculador;
+    private final Calendario calendario;
 
     public EditarTransferenciaUseCase(
             LancamentosDoUsuario lancamentos,
             ContasDoUsuario contas,
             LancamentoRepository lancamentoRepository,
-            RecalculadorSaldoInicial recalculador) {
+            RecalculadorSaldoInicial recalculador,
+            Calendario calendario) {
         this.lancamentos = lancamentos;
         this.contas = contas;
         this.lancamentoRepository = lancamentoRepository;
         this.recalculador = recalculador;
+        this.calendario = calendario;
     }
 
     public TransferenciaDto executar(UUID transferenciaId, BigDecimal valor, LocalDate data, String descricao) {
         Transferencia transferencia = lancamentos.buscarTransferencia(transferenciaId);
         Conta origem = contas.buscarAtiva(transferencia.saida().getContaId());
         Conta destino = contas.buscarAtiva(transferencia.entrada().getContaId());
-        transferencia.editar(valor, data, descricao);
+        transferencia.editar(valor, data, descricao, calendario.hoje());
 
         lancamentoRepository.salvar(transferencia.saida());
         lancamentoRepository.salvar(transferencia.entrada());
