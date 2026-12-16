@@ -23,6 +23,9 @@ public interface LancamentoRepository {
     /** As duas linhas de uma transferência. */
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 
+    /** As linhas de várias transferências numa consulta só: o extrato usa para achar a outra conta. */
+    List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId);
+
     /**
      * Saldo de cada conta numa consulta só, somando no banco (ADR 0011). Conta sem lançamentos, ou de outro
      * usuário, fica fora do mapa.

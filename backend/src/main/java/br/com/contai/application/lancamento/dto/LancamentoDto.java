@@ -14,9 +14,15 @@ public record LancamentoDto(
         LocalDate data,
         String descricao,
         UUID transferenciaId,
-        boolean incluidoNoSaldoInicial) {
+        boolean incluidoNoSaldoInicial,
+        OutraContaDto outraConta) {
 
+    /** Sem a outra conta: só transferência tem, e quem a conhece usa {@link #de(Lancamento, OutraContaDto)}. */
     public static LancamentoDto de(Lancamento lancamento) {
+        return de(lancamento, null);
+    }
+
+    public static LancamentoDto de(Lancamento lancamento, OutraContaDto outraConta) {
         return new LancamentoDto(
                 lancamento.getId(),
                 lancamento.getContaId(),
@@ -25,6 +31,7 @@ public record LancamentoDto(
                 lancamento.getData(),
                 lancamento.getDescricao(),
                 lancamento.getTransferenciaId(),
-                lancamento.isIncluidoNoSaldoInicial());
+                lancamento.isIncluidoNoSaldoInicial(),
+                outraConta);
     }
 }

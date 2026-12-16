@@ -1,5 +1,6 @@
 package br.com.contai.infra.conta.persistence;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,4 +12,6 @@ interface ContaJpaRepository extends JpaRepository<ContaEntity, UUID> {
     Optional<ContaEntity> findByIdAndUserId(UUID id, UUID userId);
 
     List<ContaEntity> findByUserIdAndArquivadaFalseOrderByNomeAsc(UUID userId);
+
+    List<ContaEntity> findByIdInAndUserId(Collection<UUID> ids, UUID userId);
 }

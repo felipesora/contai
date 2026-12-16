@@ -20,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-// CSRF 
+// CSRF
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function lerCookie(nome: string): string | undefined {

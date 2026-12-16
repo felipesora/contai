@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_CONTAS } from '@/api/rotas';
+import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { erroJson } from '@/test/backendFalso';
@@ -84,6 +84,184 @@ describe('ExtratoConta', () => {
     renderComApp(<App />, { rota: '/contas/outra' });
 
     expect(await screen.findByText(/Conta não encontrada/)).toBeInTheDocument();
+  });
+});
+
+describe('ExtratoConta: editar e excluir', () => {
+  const linhas = [
+    lancamentoFalso({ id: 'l-0', tipo: 'SALDO_INICIAL', valor: '100.00', descricao: null }),
+    lancamentoFalso({ id: 'l-1', descricao: 'Salário', valor: '4000.00', data: '2026-12-05' }),
+    lancamentoFalso({
+      id: 'l-3',
+      tipo: 'TRANSFERENCIA',
+      descricao: 'Reserva',
+      valor: '-300.00',
+      transferenciaId: 't-1',
+      outraConta: { id: 'c-2', nome: 'Inter' },
+    }),
+  ];
+
+  /** Guarda tudo o que apareceu na tela, para conferir que um texto nunca piscou. */
+  function textosVistos() {
+    const vistos = new Set<string>();
+    const observador = new MutationObserver(() => vistos.add(document.body.textContent ?? ''));
+    observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return { viuAlgumaVez: (texto: RegExp) => [...vistos].some((t) => texto.test(t)) };
+  }
+
+  function backend(extras = {}) {
+    let contas = [nubank];
+    const metodos: string[] = [];
+    const registrar = (resposta: () => Response) => (init?: RequestInit) => {
+      metodos.push(init?.method ?? 'GET');
+      return resposta();
+    };
+    const fake = backendContas({
+      extratos: { [urlExtrato('c-1', mes)]: linhas },
+      extras: {
+        [ROTAS_CONTAS.contas]: () => Response.json(contas),
+        [ROTAS_CONTAS.conta('c-1')]: porMetodo({
+          DELETE: registrar(() => {
+            contas = [];
+            return new Response(null, { status: 204 });
+          }),
+        }),
+        [ROTAS_LANCAMENTOS.lancamento('l-1')]: porMetodo({
+          DELETE: registrar(() => new Response(null, { status: 204 })),
+        }),
+        [ROTAS_LANCAMENTOS.transferencia('t-1')]: porMetodo({
+          DELETE: registrar(() => new Response(null, { status: 204 })),
+        }),
+        ...extras,
+      },
+    });
+    return { ...fake, metodos, tirarConta: () => (contas = []) };
+  }
+
+  const abrir = async () => {
+    renderComApp(<App />, { rota: '/contas/c-1' });
+    return screen.findByRole('list', { name: 'Lançamentos do mês' });
+  };
+
+  it('cada linha tem editar e excluir, menos o saldo inicial', async () => {
+    backend();
+    const lista = await abrir();
+    const [saldoInicial, salario, transferencia] = within(lista).getAllByRole('listitem');
+
+    expect(within(saldoInicial).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(saldoInicial).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(salario).getByRole('link', { name: 'Editar Salário' })).toHaveAttribute(
+      'href',
+      `/contas/c-1/lancamentos/l-1/editar?mes=${mes}`,
+    );
+    expect(within(salario).getByRole('button', { name: 'Excluir Salário' })).toBeInTheDocument();
+    expect(within(transferencia).getByRole('link', { name: 'Editar Reserva' })).toHaveAttribute(
+      'href',
+      `/contas/c-1/transferencias/t-1/editar?mes=${mes}`,
+    );
+    expect(transferencia).toHaveTextContent('para Inter');
+  });
+
+  it('exclui um lançamento depois de confirmar, mostrando o que vai sair', async () => {
+    const { fetchMock } = backend();
+    const lista = await abrir();
+    await userEvent.click(within(lista).getByRole('button', { name: 'Excluir Salário' }));
+
+    const dialogo = screen.getByRole('dialog', { name: 'Excluir lançamento' });
+    expect(dialogo).toHaveTextContent('Salário');
+    expect(dialogo).toHaveTextContent('R$ 4.000,00');
+    expect(dialogo).toHaveTextContent('05/12/2026');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(dialogo).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith(
+      ROTAS_LANCAMENTOS.lancamento('l-1'),
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('excluir transferência avisa que sai das duas contas', async () => {
+    const { fetchMock } = backend();
+    const lista = await abrir();
+    await userEvent.click(within(lista).getByRole('button', { name: 'Excluir Reserva' }));
+
+    const dialogo = screen.getByRole('dialog', { name: 'Excluir transferência' });
+    expect(dialogo).toHaveTextContent('sai das duas contas: desta e de Inter');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(dialogo).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith(
+      ROTAS_LANCAMENTOS.transferencia('t-1'),
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('erro ao excluir aparece no diálogo', async () => {
+    backend({
+      [ROTAS_LANCAMENTOS.lancamento('l-1')]: porMetodo({
+        DELETE: () => erroJson(422, 'A conta está arquivada.'),
+      }),
+    });
+    const lista = await abrir();
+    await userEvent.click(within(lista).getByRole('button', { name: 'Excluir Salário' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Excluir lançamento' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir' }));
+
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('A conta está arquivada.');
+  });
+
+  it('o cabeçalho leva para editar a conta', async () => {
+    backend();
+    await abrir();
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
+      'href',
+      '/contas/c-1/editar',
+    );
+  });
+
+  it('exclui conta sem histórico e vai para Contas sem piscar "Conta não encontrada"', async () => {
+    const { metodos } = backend();
+    await abrir();
+    const tela = textosVistos();
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Excluir conta' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir conta' }));
+
+    expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
+    expect(metodos).toEqual(['DELETE']);
+    expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
+  });
+
+  it('conta com lançamentos não é excluída: oferece arquivar, com o aviso', async () => {
+    const arquivar = vi.fn();
+    const { tirarConta } = backend({
+      [ROTAS_CONTAS.conta('c-1')]: porMetodo({
+        DELETE: () => erroJson(422, 'A conta tem lançamentos.'),
+      }),
+      [ROTAS_CONTAS.arquivar('c-1')]: porMetodo({
+        POST: () => {
+          arquivar();
+          tirarConta();
+          return Response.json({ ...nubank, arquivada: true });
+        },
+      }),
+    });
+    await abrir();
+    const tela = textosVistos();
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
+
+    const dialogo = await screen.findByRole('dialog', { name: 'Arquivar conta' });
+    expect(dialogo).toHaveTextContent('tem lançamentos e por isso não pode ser excluída');
+    expect(dialogo).toHaveTextContent('sai da lista de contas e do saldo disponível');
+    expect(dialogo).toHaveTextContent('não poderão mais ser alterados');
+    expect(dialogo).toHaveTextContent('Ainda não dá para desarquivar');
+    expect(within(dialogo).queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Arquivar conta' }));
+
+    expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
+    expect(arquivar).toHaveBeenCalledOnce();
+    expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
   });
 });
 

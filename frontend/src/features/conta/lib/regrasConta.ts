@@ -1,5 +1,6 @@
 import type { Conta, Lancamento, TipoConta } from '@/features/conta/api/contas';
-import { somar, type ValorApi } from '@/lib/dinheiro';
+import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
+import { formatarData } from '@/lib/formatadores';
 
 export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
   CORRENTE: 'Conta corrente',
@@ -26,7 +27,10 @@ export function posicaoNaReferencia(data: string, dataReferencia: string): Posic
 export const AVISO_LANCAMENTO_ANTERIOR =
   'Esse lançamento é de antes do saldo que você informou, então não muda o saldo atual. Ele só entra no histórico do mês.';
 
-export const PERGUNTA_MESMO_DIA = 'Esse valor já estava no saldo que você informou hoje?';
+/** Com a data, e não "hoje": a edição pode acontecer dias depois de o saldo ser informado. */
+export function perguntaMesmoDia(dataReferencia: string): string {
+  return `Esse valor já estava no saldo que você informou em ${formatarData(dataReferencia)}?`;
+}
 
 /** Título da linha no extrato: a descrição, ou o que o lançamento é quando não tem descrição. */
 export function tituloDoLancamento(lancamento: Lancamento): string {
@@ -54,4 +58,11 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
     case 'TRANSFERENCIA':
       return lancamento.valor.startsWith('-') ? 'Transferência enviada' : 'Transferência recebida';
   }
+}
+
+/** Para onde foi ou de onde veio uma transferência: "para Reserva", "de Nubank". */
+export function sentidoDaTransferencia(lancamento: Lancamento): string | null {
+  if (lancamento.tipo !== 'TRANSFERENCIA' || !lancamento.outraConta) return null;
+  const nome = lancamento.outraConta.nome;
+  return ehNegativo(lancamento.valor) ? `para ${nome}` : `de ${nome}`;
 }

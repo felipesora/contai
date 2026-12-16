@@ -63,6 +63,19 @@ export const esquemaNovaConta = z
 
 export const esquemaCorrigirSaldo = z.object({ saldoDeHoje: saldo });
 
+/** O tipo vem da conta, só para a regra do produto: ele não muda e não é enviado. */
+export const esquemaEditarConta = z
+  .object({
+    nome: textoOpcional.min(1, { error: 'Informe o nome da conta.' }),
+    tipo: z.enum(TIPOS_CONTA),
+    instituicao: textoOpcional,
+    produto: textoOpcional,
+  })
+  .refine((dados) => dados.tipo !== 'INVESTIMENTO' || dados.produto.length > 0, {
+    error: 'Informe o produto do investimento (CDB, Tesouro, ações...).',
+    path: ['produto'],
+  });
+
 export const esquemaNovoLancamento = z.object({
   tipo: z.enum(['DESPESA', 'RECEITA']),
   valor: valorPositivo,
@@ -87,5 +100,6 @@ export const esquemaNovaTransferencia = z
 
 export type FormNovaConta = z.infer<typeof esquemaNovaConta>;
 export type FormCorrigirSaldo = z.infer<typeof esquemaCorrigirSaldo>;
+export type FormEditarConta = z.infer<typeof esquemaEditarConta>;
 export type FormNovoLancamento = z.infer<typeof esquemaNovoLancamento>;
 export type FormNovaTransferencia = z.infer<typeof esquemaNovaTransferencia>;

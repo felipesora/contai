@@ -1,0 +1,177 @@
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { BotaoEnviar } from '@/components/form/BotaoEnviar';
+import { Campo } from '@/components/form/Campo';
+import { CampoSelecao } from '@/components/form/CampoSelecao';
+import { Alerta } from '@/components/ui/Alerta';
+import type { Conta, Lancamento } from '@/features/conta/api/contas';
+import { AvisoReferencia } from '@/features/conta/components/AvisoReferencia';
+import {
+  esquemaNovaTransferencia,
+  type FormNovaTransferencia,
+} from '@/features/conta/lib/esquemasConta';
+import { AVISO_LANCAMENTO_ANTERIOR, posicaoNaReferencia } from '@/features/conta/lib/regrasConta';
+import { hojeIso } from '@/lib/datas';
+import { ehNegativo, lerValorDigitado, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
+import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+
+const CAMPOS_DO_BACKEND = [
+  'contaOrigemId',
+  'contaDestinoId',
+  'valor',
+  'data',
+  'descricao',
+] as const;
+
+export type ValoresTransferencia = {
+  contaOrigemId: string;
+  contaDestinoId: string;
+  /** Sempre positivo: o quanto sai da origem e entra no destino. */
+  valor: ValorApi;
+  data: string;
+  descricao: string | null;
+};
+
+type Props = {
+  conta: Conta;
+  contas: Conta[];
+  /** Na edição, a linha desta conta; origem e destino ficam só para leitura. */
+  linha?: Lancamento;
+  enviando: boolean;
+  erro: Error | null;
+  textoBotao: string;
+  textoEnviando: string;
+  aoEnviar: (valores: ValoresTransferencia, aoErro: (erro: Error) => void) => void;
+};
+
+/** A outra conta pode estar arquivada: aí ela não está em `contas`, mas o nome vem na linha. */
+const OUTRA_CONTA = 'outra';
+
+function pontas(conta: Conta, linha: Lancamento) {
+  const outra = {
+    id: linha.outraConta?.id ?? OUTRA_CONTA,
+    nome: linha.outraConta?.nome ?? 'outra conta',
+  };
+  return ehNegativo(linha.valor)
+    ? { origem: { id: conta.id, nome: conta.nome }, destino: outra }
+    : { origem: outra, destino: { id: conta.id, nome: conta.nome } };
+}
+
+/** O mesmo formulário cria e edita. */
+export function FormularioTransferencia({
+  conta,
+  contas,
+  linha,
+  enviando,
+  erro,
+  textoBotao,
+  textoEnviando,
+  aoEnviar,
+}: Props) {
+  const outras = contas.filter((c) => c.id !== conta.id);
+  const naEdicao = linha ? pontas(conta, linha) : null;
+  const {
+    register,
+    handleSubmit,
+    setError,
+    control,
+    formState: { errors },
+  } = useForm<FormNovaTransferencia>({
+    resolver: zodResolver(esquemaNovaTransferencia),
+    defaultValues: {
+      contaOrigemId: naEdicao?.origem.id ?? conta.id,
+      contaDestinoId: naEdicao?.destino.id ?? outras[0]?.id ?? '',
+      valor: linha ? valorParaDigitar(linha.valor) : '',
+      data: linha?.data ?? hojeIso(),
+      descricao: linha?.descricao ?? '',
+    },
+  });
+
+  // Antes da data de referência de qualquer das duas contas, a transferência só entra no histórico dela.
+  const [data, origemId, destinoId] = useWatch({
+    control,
+    name: ['data', 'contaOrigemId', 'contaDestinoId'],
+  });
+  const envolvidas = contas.filter((c) => c.id === origemId || c.id === destinoId);
+  const antesDaReferencia =
+    Boolean(data) &&
+    envolvidas.some((c) => posicaoNaReferencia(data, c.dataReferencia) === 'antes');
+
+  const enviar = handleSubmit((form) =>
+    aoEnviar(
+      {
+        contaOrigemId: form.contaOrigemId,
+        contaDestinoId: form.contaDestinoId,
+        valor: lerValorDigitado(form.valor)!,
+        data: form.data,
+        descricao: form.descricao.trim() || null,
+      },
+      (erroApi) => aplicarErrosDoBackend(erroApi, setError, CAMPOS_DO_BACKEND),
+    ),
+  );
+
+  const mostrarErroGeral = erro !== null && errosDeCampo(erro, CAMPOS_DO_BACKEND).length === 0;
+  const opcoes = contas.map((c) => ({ valor: c.id, rotulo: c.nome }));
+
+  return (
+    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
+      {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
+
+      {naEdicao ? (
+        <dl className="grid grid-cols-2 gap-3 rounded-campo border border-borda bg-superficie p-4 text-sm">
+          <div>
+            <dt className="text-texto-suave">Sai de</dt>
+            <dd className="font-semibold">{naEdicao.origem.nome}</dd>
+          </div>
+          <div>
+            <dt className="text-texto-suave">Vai para</dt>
+            <dd className="font-semibold">{naEdicao.destino.nome}</dd>
+          </div>
+          <p className="col-span-2 text-texto-suave">
+            As contas não mudam; para trocar, exclua e crie outra transferência.
+          </p>
+        </dl>
+      ) : (
+        <>
+          <CampoSelecao
+            rotulo="Sai de"
+            opcoes={opcoes}
+            erro={errors.contaOrigemId?.message}
+            {...register('contaOrigemId')}
+          />
+          <CampoSelecao
+            rotulo="Vai para"
+            opcoes={opcoes}
+            erro={errors.contaDestinoId?.message}
+            {...register('contaDestinoId')}
+          />
+        </>
+      )}
+      <Campo
+        rotulo="Valor"
+        inputMode="decimal"
+        placeholder="0,00"
+        erro={errors.valor?.message}
+        {...register('valor')}
+      />
+      <Campo
+        rotulo="Data"
+        type="date"
+        max={hojeIso()}
+        erro={errors.data?.message}
+        {...register('data')}
+      />
+      {antesDaReferencia && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
+      <Campo
+        rotulo="Descrição (opcional)"
+        placeholder="Ex.: Aplicação na reserva"
+        erro={errors.descricao?.message}
+        {...register('descricao')}
+      />
+
+      <BotaoEnviar enviando={enviando} textoEnviando={textoEnviando}>
+        {textoBotao}
+      </BotaoEnviar>
+    </form>
+  );
+}

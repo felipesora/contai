@@ -57,6 +57,19 @@ const NovaTransferencia = lazy(() =>
     default: m.NovaTransferencia,
   })),
 );
+const EditarConta = lazy(() =>
+  import('@/features/conta/pages/EditarConta').then((m) => ({ default: m.EditarConta })),
+);
+const EditarLancamento = lazy(() =>
+  import('@/features/conta/pages/EditarLancamento').then((m) => ({
+    default: m.EditarLancamento,
+  })),
+);
+const EditarTransferencia = lazy(() =>
+  import('@/features/conta/pages/EditarTransferencia').then((m) => ({
+    default: m.EditarTransferencia,
+  })),
+);
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
@@ -95,6 +108,15 @@ function App() {
             <Route path="contas/:contaId/saldo-hoje" element={<CorrigirSaldo />} />
             <Route path="contas/:contaId/lancamentos/novo" element={<NovoLancamento />} />
             <Route path="contas/:contaId/transferencias/nova" element={<NovaTransferencia />} />
+            <Route path="contas/:contaId/editar" element={<EditarConta />} />
+            <Route
+              path="contas/:contaId/lancamentos/:lancamentoId/editar"
+              element={<EditarLancamento />}
+            />
+            <Route
+              path="contas/:contaId/transferencias/:transferenciaId/editar"
+              element={<EditarTransferencia />}
+            />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
             <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
             <Route element={<SomenteAdmin />}>

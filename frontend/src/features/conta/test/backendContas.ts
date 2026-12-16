@@ -42,7 +42,7 @@ export function backendContas({
 export const urlExtrato = (contaId: string, mes: string) => ROTAS_LANCAMENTOS.extrato(contaId, mes);
 
 /** Rota que responde de um jeito no GET e de outro nas escritas (mesma URL, método diferente). */
-export function porMetodo(rotas: { GET?: Rota; POST?: Rota; PUT?: Rota }): Rota {
+export function porMetodo(rotas: { GET?: Rota; POST?: Rota; PUT?: Rota; DELETE?: Rota }): Rota {
   return (init) => {
     const metodo = (init?.method ?? 'GET') as keyof typeof rotas;
     const rota = rotas[metodo];

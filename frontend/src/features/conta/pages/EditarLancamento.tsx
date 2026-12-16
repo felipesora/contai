@@ -1,0 +1,68 @@
+import { useNavigate, useParams } from 'react-router-dom';
+import type { Conta, Lancamento } from '@/features/conta/api/contas';
+import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { ComConta } from '@/features/conta/components/ComConta';
+import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
+import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
+import { useEditarLancamento } from '@/features/conta/hooks/useContas';
+import { useMes } from '@/hooks/useMes';
+import { mesDaData } from '@/lib/datas';
+
+/** Rota: /contas/:contaId/lancamentos/:lancamentoId/editar?mes=AAAA-MM */
+export function EditarLancamento() {
+  const { contaId = '', lancamentoId = '' } = useParams();
+  return (
+    <section className="max-w-lg space-y-6">
+      <ComConta contaId={contaId}>
+        {(conta) => (
+          <ComItemDoExtrato
+            conta={conta}
+            // Transferência e saldo inicial não se editam por aqui
+            encontrar={(l) =>
+              l.id === lancamentoId && (l.tipo === 'RECEITA' || l.tipo === 'DESPESA')
+            }
+            naoEncontrado="Lançamento não encontrado. Ele pode ter sido excluído."
+          >
+            {(lancamento) => <Editar conta={conta} lancamento={lancamento} />}
+          </ComItemDoExtrato>
+        )}
+      </ComConta>
+    </section>
+  );
+}
+
+function Editar({ conta, lancamento }: { conta: Conta; lancamento: Lancamento }) {
+  const navigate = useNavigate();
+  const { setMes } = useMes();
+  const editar = useEditarLancamento(lancamento.id);
+
+  return (
+    <>
+      <CabecalhoTela
+        titulo="Editar lançamento"
+        subtitulo={conta.nome}
+        voltarPara={`/contas/${conta.id}`}
+      />
+      <FormularioLancamento
+        conta={conta}
+        lancamento={lancamento}
+        enviando={editar.isPending}
+        erro={editar.error}
+        textoBotao="Salvar alterações"
+        aoEnviar={({ valor, data, descricao, incluidoNoSaldoInicial }, aoErro) =>
+          editar.mutate(
+            { valor, data, descricao, incluidoNoSaldoInicial },
+            {
+              onSuccess: () => {
+                // A data pode ter mudado de mês: o extrato abre onde o lançamento está agora
+                setMes(mesDaData(data));
+                navigate(`/contas/${conta.id}`);
+              },
+              onError: aoErro,
+            },
+          )
+        }
+      />
+    </>
+  );
+}

@@ -46,6 +46,14 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
     }
 
     @Override
+    public List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId) {
+        if (transferenciaIds.isEmpty()) {
+            return List.of();
+        }
+        return paraDominio(jpa.findByTransferenciaIdInAndUserId(transferenciaIds, userId));
+    }
+
+    @Override
     public Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId) {
         if (contaIds.isEmpty()) {
             return Map.of(); // "in ()" vazio não é SQL válido
