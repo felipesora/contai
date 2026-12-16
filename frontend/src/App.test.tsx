@@ -52,7 +52,7 @@ describe('App', () => {
     renderComApp(<App />);
 
     await userEvent.click(await screen.findByRole('link', { name: 'Contas' }));
-    expect(screen.getByRole('heading', { name: 'Contas' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
   });
 
   it('mostra a página 404 em rota inexistente', async () => {
