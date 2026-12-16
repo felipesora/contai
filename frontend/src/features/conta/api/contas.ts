@@ -96,6 +96,10 @@ export async function listarContas() {
   return validarResposta(z.array(esquemaConta), await api<unknown>(ROTAS_CONTAS.contas));
 }
 
+export async function listarContasArquivadas() {
+  return validarResposta(z.array(esquemaConta), await api<unknown>(ROTAS_CONTAS.arquivadas));
+}
+
 export async function criarConta(dados: DadosNovaConta) {
   return validarResposta(
     esquemaConta,
@@ -120,6 +124,10 @@ export async function excluirConta(contaId: string) {
 
 export async function arquivarConta(contaId: string) {
   await api<void>(ROTAS_CONTAS.arquivar(contaId), { method: 'POST' });
+}
+
+export async function desarquivarConta(contaId: string) {
+  await api<void>(ROTAS_CONTAS.desarquivar(contaId), { method: 'POST' });
 }
 
 export async function listarExtrato(contaId: string, mes: Mes) {

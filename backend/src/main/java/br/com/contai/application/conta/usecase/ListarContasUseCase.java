@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Contas ativas com o saldo de cada uma, calculado numa consulta só para todas. */
+/** Contas ativas ou arquivadas, com o saldo de cada uma calculado numa consulta só para todas. */
 @Service
 @Transactional(readOnly = true)
 public class ListarContasUseCase {
@@ -28,9 +28,10 @@ public class ListarContasUseCase {
         this.currentUser = currentUser;
     }
 
-    public List<ContaDto> executar() {
+    public List<ContaDto> executar(boolean arquivadas) {
         UUID userId = currentUser.id();
-        List<Conta> contas = contaRepository.listarAtivas(userId);
+        List<Conta> contas =
+                arquivadas ? contaRepository.listarArquivadas(userId) : contaRepository.listarAtivas(userId);
         Map<UUID, BigDecimal> saldos = lancamentoRepository.calcularSaldos(
                 contas.stream().map(Conta::getId).toList(), userId);
         return contas.stream()

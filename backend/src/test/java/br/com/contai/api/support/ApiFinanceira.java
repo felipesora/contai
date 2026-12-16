@@ -62,6 +62,21 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    public MvcTestResult listarContasArquivadas(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/contas?arquivadas=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desarquivarConta(UsuarioLogado quem, UUID contaId) {
+        return mvc.post()
+                .uri("/api/contas/{id}/desarquivar", contaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult excluirConta(UsuarioLogado quem, UUID contaId) {
         return mvc.delete()
                 .uri("/api/contas/{id}", contaId)

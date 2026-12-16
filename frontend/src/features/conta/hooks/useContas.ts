@@ -5,6 +5,7 @@ import {
   criarConta,
   criarLancamento,
   criarTransferencia,
+  desarquivarConta,
   editarConta,
   editarLancamento,
   editarTransferencia,
@@ -12,7 +13,9 @@ import {
   excluirLancamento,
   excluirTransferencia,
   listarContas,
+  listarContasArquivadas,
   listarExtrato,
+  type Conta,
   type DadosEditarConta,
   type DadosEditarLancamento,
   type DadosEditarTransferencia,
@@ -24,10 +27,20 @@ import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
 
 const CHAVE_CONTAS = ['contas'] as const;
+// Começa com 'contas': toda escrita que invalida a lista de ativas invalida esta também.
+const CHAVE_CONTAS_ARQUIVADAS = [...CHAVE_CONTAS, 'arquivadas'] as const;
 const CHAVE_EXTRATO = ['extrato'] as const;
 
 export function useContas() {
   return useQuery({ queryKey: CHAVE_CONTAS, queryFn: listarContas });
+}
+
+export function useContasArquivadas({ ativo = true } = {}) {
+  return useQuery({
+    queryKey: CHAVE_CONTAS_ARQUIVADAS,
+    queryFn: listarContasArquivadas,
+    enabled: ativo,
+  });
 }
 
 export function useExtrato(contaId: string, mes: Mes, { ativo = true } = {}) {
@@ -91,6 +104,27 @@ export function useExcluirConta(contaId: string, aoConcluir: () => void) {
 /** `aoConcluir` sai da tela antes de a lista de contas recarregar sem esta conta. */
 export function useArquivarConta(contaId: string, aoConcluir: () => void) {
   return useEscrita(() => arquivarConta(contaId), aoConcluir);
+}
+
+/**
+ * Põe a conta na lista de ativas antes de recarregar as duas listas: sem isso, entre uma recarga e a
+ * outra a conta não estaria em nenhuma, e a tela mostraria "Conta não encontrada".
+ *
+ * `aoConcluir` roda antes disso: com a conta ativa, o botão de desarquivar some da tela, e o onSuccess
+ * de quem chamou `mutate` não rodaria mais.
+ */
+export function useDesarquivarConta(conta: Conta, aoConcluir: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => desarquivarConta(conta.id),
+    onSuccess: () => {
+      aoConcluir();
+      queryClient.setQueryData<Conta[]>(CHAVE_CONTAS, (ativas) =>
+        ativas ? [...ativas, { ...conta, arquivada: false }] : ativas,
+      );
+      return queryClient.invalidateQueries({ queryKey: CHAVE_CONTAS });
+    },
+  });
 }
 
 export function useEditarLancamento(lancamentoId: string) {

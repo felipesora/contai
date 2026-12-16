@@ -32,8 +32,17 @@ public class ContaRepositoryEmMemoria implements ContaRepository {
 
     @Override
     public List<Conta> listarAtivas(UUID userId) {
+        return listar(userId, false);
+    }
+
+    @Override
+    public List<Conta> listarArquivadas(UUID userId) {
+        return listar(userId, true);
+    }
+
+    private List<Conta> listar(UUID userId, boolean arquivadas) {
         return porId.values().stream()
-                .filter(c -> c.getUserId().equals(userId) && !c.isArquivada())
+                .filter(c -> c.getUserId().equals(userId) && c.isArquivada() == arquivadas)
                 .sorted(Comparator.comparing(Conta::getNome))
                 .map(ContaRepositoryEmMemoria::copiar)
                 .toList();

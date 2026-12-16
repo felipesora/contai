@@ -287,5 +287,24 @@ class ContaTest {
 
             assertThatThrownBy(conta::arquivar).isInstanceOf(RegraDeNegocioException.class);
         }
+
+        @Test
+        void desarquivaAConta() {
+            Conta conta = contaCom("100.00");
+            conta.arquivar();
+
+            conta.desarquivar();
+
+            assertThat(conta.isArquivada()).isFalse();
+        }
+
+        @Test
+        void recusaDesarquivarContaAtiva() {
+            Conta conta = contaCom("100.00");
+
+            assertThatThrownBy(conta::desarquivar)
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A conta já está ativa.");
+        }
     }
 }

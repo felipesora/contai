@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
+import { Alerta } from '@/components/ui/Alerta';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
@@ -12,6 +14,7 @@ import { IconeEditar, IconeExcluir } from '@/features/conta/components/Icones';
 import { Valor } from '@/features/conta/components/Valor';
 import {
   useArquivarConta,
+  useDesarquivarConta,
   useExcluirConta,
   useExcluirLancamento,
   useExcluirTransferencia,
@@ -37,17 +40,35 @@ export function ExtratoConta() {
   // A navegação do router roda numa transição: enquanto a tela de Contas carrega, esta continua
   // montada e, com a lista recarregada sem a conta, mostraria "Conta não encontrada".
   const [saindo, setSaindo] = useState(false);
+  // Fica fora do Extrato: ao desarquivar, a conta passa da lista de arquivadas para a de ativas.
+  const [desarquivada, setDesarquivada] = useState<string | null>(null);
   if (saindo) return <Carregando texto="Voltando para as contas…" />;
   return (
     <section className="space-y-6">
-      <ComConta contaId={contaId}>
-        {(conta) => <Extrato conta={conta} aoSair={() => setSaindo(true)} />}
+      <ComConta contaId={contaId} incluirArquivadas>
+        {(conta) => (
+          <Extrato
+            conta={conta}
+            aoSair={() => setSaindo(true)}
+            acabouDeDesarquivar={desarquivada === conta.id}
+            aoDesarquivar={() => setDesarquivada(conta.id)}
+          />
+        )}
       </ComConta>
     </section>
   );
 }
 
-function Extrato({ conta, aoSair }: { conta: Conta; aoSair: () => void }) {
+type PropsExtrato = {
+  conta: Conta;
+  aoSair: () => void;
+  acabouDeDesarquivar: boolean;
+  aoDesarquivar: () => void;
+};
+
+function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExtrato) {
+  // Conta arquivada fica só para consulta: o backend recusa qualquer mudança nela.
+  const somenteConsulta = conta.arquivada;
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
@@ -62,26 +83,44 @@ function Extrato({ conta, aoSair }: { conta: Conta; aoSair: () => void }) {
           .join(' · ')}
         voltarPara="/contas"
         acoes={
-          <>
-            <Link to={`/contas/${conta.id}/lancamentos/novo`} className={LINK_PRIMARIO}>
-              Novo lançamento
-            </Link>
-            <Link to={`/contas/${conta.id}/transferencias/nova`} className={LINK_SECUNDARIO}>
-              Transferir
-            </Link>
-            <Link to={`/contas/${conta.id}/editar`} className={LINK_SECUNDARIO}>
-              Editar
-            </Link>
-            <button
-              type="button"
-              className={LINK_SECUNDARIO}
-              onClick={() => setDialogoConta('excluir')}
-            >
-              Excluir
-            </button>
-          </>
+          somenteConsulta ? (
+            <BotaoDesarquivar conta={conta} aoDesarquivar={aoDesarquivar} />
+          ) : (
+            <>
+              <Link to={`/contas/${conta.id}/lancamentos/novo`} className={LINK_PRIMARIO}>
+                Novo lançamento
+              </Link>
+              <Link to={`/contas/${conta.id}/transferencias/nova`} className={LINK_SECUNDARIO}>
+                Transferir
+              </Link>
+              <Link to={`/contas/${conta.id}/editar`} className={LINK_SECUNDARIO}>
+                Editar
+              </Link>
+              <button
+                type="button"
+                className={LINK_SECUNDARIO}
+                onClick={() => setDialogoConta('excluir')}
+              >
+                Excluir
+              </button>
+            </>
+          )
         }
       />
+
+      {somenteConsulta && (
+        <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
+          Conta arquivada: só para consulta. Ela não entra no saldo disponível e não recebe
+          lançamentos. Desarquive para voltar a usá-la.
+        </p>
+      )}
+
+      {acabouDeDesarquivar && (
+        <p role="status" className="rounded-campo bg-sucesso-fundo p-3 text-sm text-sucesso">
+          Conta desarquivada. Pode ter havido movimento enquanto ela estava arquivada:{' '}
+          <LinkTexto to={`/contas/${conta.id}/saldo-hoje`}>confira o saldo de hoje</LinkTexto>.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-borda bg-superficie p-5">
         <div>
@@ -94,9 +133,11 @@ function Extrato({ conta, aoSair }: { conta: Conta; aoSair: () => void }) {
             {formatarData(conta.dataReferencia)}.
           </p>
         </div>
-        <Link to={`/contas/${conta.id}/saldo-hoje`} className={LINK_SECUNDARIO}>
-          Corrigir saldo de hoje
-        </Link>
+        {!somenteConsulta && (
+          <Link to={`/contas/${conta.id}/saldo-hoje`} className={LINK_SECUNDARIO}>
+            Corrigir saldo de hoje
+          </Link>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -128,6 +169,7 @@ function Extrato({ conta, aoSair }: { conta: Conta; aoSair: () => void }) {
                 conta={conta}
                 mes={mes}
                 lancamento={lancamento}
+                comAcoes={!somenteConsulta}
                 aoExcluir={() => setAExcluir(lancamento)}
               />
             ))}
@@ -155,10 +197,11 @@ type PropsLinha = {
   conta: Conta;
   mes: Mes;
   lancamento: Lancamento;
+  comAcoes: boolean;
   aoExcluir: () => void;
 };
 
-function LinhaDoExtrato({ conta, mes, lancamento, aoExcluir }: PropsLinha) {
+function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLinha) {
   const titulo = tituloDoLancamento(lancamento);
   const sentido = sentidoDaTransferencia(lancamento);
   const editarEm =
@@ -177,7 +220,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, aoExcluir }: PropsLinha) {
       </div>
       <Valor valor={lancamento.valor} className="font-semibold" />
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
-      {lancamento.tipo !== 'SALDO_INICIAL' && (
+      {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">
           <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
             <IconeEditar />
@@ -264,7 +307,8 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
       )}
       <p>
         Ao arquivar, a conta sai da lista de contas e do saldo disponível, e os lançamentos dela não
-        poderão mais ser alterados. Ainda não dá para desarquivar pelo app.
+        poderão mais ser alterados. Ela fica em Contas › Contas arquivadas, onde dá para consultar e
+        desarquivar.
       </p>
     </DialogoConfirmacao>
   );
@@ -307,5 +351,22 @@ function DialogoExcluirLancamento({
         </p>
       )}
     </DialogoConfirmacao>
+  );
+}
+
+function BotaoDesarquivar({ conta, aoDesarquivar }: { conta: Conta; aoDesarquivar: () => void }) {
+  const desarquivar = useDesarquivarConta(conta, aoDesarquivar);
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <button
+        type="button"
+        className={LINK_PRIMARIO}
+        disabled={desarquivar.isPending}
+        onClick={() => desarquivar.mutate()}
+      >
+        {desarquivar.isPending ? 'Desarquivando…' : 'Desarquivar'}
+      </button>
+      {desarquivar.isError && <Alerta tipo="erro">{mensagemErro(desarquivar.error)}</Alerta>}
+    </div>
   );
 }

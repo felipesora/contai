@@ -6,12 +6,13 @@ import { usuarioFalso } from '@/test/usuarios';
 type Rota = Parameters<typeof backendFalso>[0][string];
 
 /**
- * Backend falso das telas de conta: o /me de um usuário aprovado, a lista de contas e o extrato de
- * cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
+ * Backend falso das telas de conta: o /me de um usuário aprovado, a lista de contas ativas, a de
+ * arquivadas e o extrato de cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
  * enviado em cada escrita, por URL, para o teste conferir o que a tela mandou.
  */
 export function backendContas({
   contas = [] as Conta[],
+  arquivadas = [] as Conta[],
   extratos = {} as Record<string, Lancamento[]>,
   extras = {} as Record<string, Rota>,
 } = {}) {
@@ -26,6 +27,7 @@ export function backendContas({
   const rotas: Record<string, Rota> = {
     [ROTAS_AUTH.me]: () => Response.json(usuarioFalso()),
     [ROTAS_CONTAS.contas]: () => Response.json(contas),
+    [ROTAS_CONTAS.arquivadas]: () => Response.json(arquivadas),
     ...Object.fromEntries(
       Object.entries(extratos).map(([url, linhas]) => [url, () => Response.json(linhas)]),
     ),
