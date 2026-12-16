@@ -238,8 +238,8 @@ class CriarTransferenciaIntegracaoTest {
         }
 
         @Override
-        public List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId) {
-            return real.listarPorTransferencias(transferenciaIds, userId);
+        public List<OutraConta> buscarOutrasContas(Collection<UUID> transferenciaIds, UUID contaId, UUID userId) {
+            return real.buscarOutrasContas(transferenciaIds, contaId, userId);
         }
 
         @Override

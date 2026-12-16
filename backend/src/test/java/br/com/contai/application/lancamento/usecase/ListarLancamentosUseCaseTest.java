@@ -27,7 +27,7 @@ class ListarLancamentosUseCaseTest {
     private final CriarTransferenciaUseCase criarTransferencia = new CriarTransferenciaUseCase(
             cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
     private final ListarLancamentosUseCase listar =
-            new ListarLancamentosUseCase(cenario.contasDoUsuario, cenario.contas, cenario.lancamentos);
+            new ListarLancamentosUseCase(cenario.contasDoUsuario, cenario.lancamentos);
 
     @Test
     void trazSoOsLancamentosDoMesEmOrdemDeData() {

@@ -36,17 +36,13 @@ export function perguntaMesmoDia(dataReferencia: string): string {
 export function tituloDoLancamento(lancamento: Lancamento): string {
   if (lancamento.tipo === 'SALDO_INICIAL') return 'Saldo inicial';
   if (lancamento.descricao) return lancamento.descricao;
-  switch (lancamento.tipo) {
-    case 'RECEITA':
-      return 'Receita';
-    case 'DESPESA':
-      return 'Despesa';
-    case 'TRANSFERENCIA':
-      return 'Transferência';
-  }
+  return rotuloDoTipo(lancamento);
 }
 
-/** Selo da linha no extrato. */
+/**
+ * Selo da linha no extrato. A transferência diz a outra conta: "Transferência para Inter" na conta de
+ * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal.
+ */
 export function rotuloDoTipo(lancamento: Lancamento): string {
   switch (lancamento.tipo) {
     case 'RECEITA':
@@ -55,14 +51,11 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       return 'Despesa';
     case 'SALDO_INICIAL':
       return 'Saldo inicial';
-    case 'TRANSFERENCIA':
-      return lancamento.valor.startsWith('-') ? 'Transferência enviada' : 'Transferência recebida';
+    case 'TRANSFERENCIA': {
+      const saiu = ehNegativo(lancamento.valor);
+      const outra = lancamento.outraConta?.nome;
+      if (!outra) return saiu ? 'Transferência enviada' : 'Transferência recebida';
+      return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
+    }
   }
-}
-
-/** Para onde foi ou de onde veio uma transferência: "para Reserva", "de Nubank". */
-export function sentidoDaTransferencia(lancamento: Lancamento): string | null {
-  if (lancamento.tipo !== 'TRANSFERENCIA' || !lancamento.outraConta) return null;
-  const nome = lancamento.outraConta.nome;
-  return ehNegativo(lancamento.valor) ? `para ${nome}` : `de ${nome}`;
 }

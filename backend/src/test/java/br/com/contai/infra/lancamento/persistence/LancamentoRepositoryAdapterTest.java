@@ -10,6 +10,7 @@ import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.model.Transferencia;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
+import br.com.contai.domain.lancamento.repository.LancamentoRepository.OutraConta;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import br.com.contai.infra.conta.persistence.ContaRepositoryAdapter;
@@ -161,7 +162,7 @@ class LancamentoRepositoryAdapterTest {
     }
 
     @Test
-    void listarPorTransferenciasTrazAsLinhasDeVariasTransferenciasSoDoUsuario() {
+    void buscarOutrasContasTrazAContaDaOutraLinhaComONomeMesmoArquivadaESoDoUsuario() {
         Transferencia primeira =
                 Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
         Transferencia segunda =
@@ -170,13 +171,22 @@ class LancamentoRepositoryAdapterTest {
             repository.salvar(t.saida());
             repository.salvar(t.entrada());
         }
+        Conta contaInter = contaRepository.buscarPorId(inter, ana).orElseThrow();
+        contaInter.arquivar();
+        contaRepository.salvar(contaInter);
         sincronizar();
 
         List<UUID> ids = List.of(primeira.transferenciaId(), segunda.transferenciaId());
 
-        assertThat(repository.listarPorTransferencias(ids, ana)).hasSize(4);
-        assertThat(repository.listarPorTransferencias(ids, bia)).isEmpty();
-        assertThat(repository.listarPorTransferencias(List.of(), ana)).isEmpty();
+        assertThat(repository.buscarOutrasContas(ids, nubank, ana))
+                .containsExactlyInAnyOrder(
+                        new OutraConta(primeira.transferenciaId(), inter, "Inter"),
+                        new OutraConta(segunda.transferenciaId(), inter, "Inter"));
+        assertThat(repository.buscarOutrasContas(ids, inter, ana))
+                .extracting(OutraConta::nome)
+                .containsOnly("Nubank");
+        assertThat(repository.buscarOutrasContas(ids, contaDaBia, bia)).isEmpty();
+        assertThat(repository.buscarOutrasContas(List.of(), nubank, ana)).isEmpty();
     }
 
     @Test

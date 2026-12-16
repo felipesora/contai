@@ -14,7 +14,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -118,21 +117,6 @@ class ContaRepositoryAdapterTest {
         sincronizar();
 
         assertThat(repository.listarArquivadas(ana)).extracting(Conta::getNome).containsExactly("Antiga", "Poupança");
-    }
-
-    @Test
-    void listarPorIdsTrazArquivadaENaoTrazContaDeOutroUsuario() {
-        Conta nubank = conta(ana, "Nubank");
-        Conta arquivada = conta(ana, "Antiga");
-        arquivada.arquivar();
-        repository.salvar(arquivada);
-        Conta daBia = conta(bia, "Conta da Bia");
-        sincronizar();
-
-        assertThat(repository.listarPorIds(List.of(nubank.getId(), arquivada.getId(), daBia.getId()), ana))
-                .extracting(Conta::getNome)
-                .containsExactlyInAnyOrder("Nubank", "Antiga");
-        assertThat(repository.listarPorIds(List.of(), ana)).isEmpty();
     }
 
     @Test
