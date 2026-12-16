@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
+import { CampoSenha } from '@/components/form/CampoSenha';
 import { Alerta } from '@/components/ui/Alerta';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { LayoutAuth } from '@/features/auth/components/LayoutAuth';
@@ -67,17 +68,17 @@ export function Cadastro() {
           erro={errors.email?.message}
           {...register('email')}
         />
-        <Campo
+        <CampoSenha
           rotulo="Senha"
-          type="password"
+          placeholder="Crie uma senha"
           autoComplete="new-password"
           dica={DICA_SENHA}
           erro={errors.senha?.message}
           {...register('senha')}
         />
-        <Campo
+        <CampoSenha
           rotulo="Confirmar senha"
-          type="password"
+          placeholder="Repita a senha"
           autoComplete="new-password"
           erro={errors.confirmacaoSenha?.message}
           {...register('confirmacaoSenha')}

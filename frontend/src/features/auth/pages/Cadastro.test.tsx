@@ -29,6 +29,18 @@ async function preencherEEnviar(senha = 'senha-forte-123', confirmacao = senha) 
 }
 
 describe('Cadastro', () => {
+  it('cada campo de senha tem seu placeholder e seu botão de mostrar', async () => {
+    backendFalso({ [ROTAS_AUTH.me]: semSessao });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    expect(await screen.findByLabelText('Senha')).toHaveAttribute('placeholder', 'Crie uma senha');
+    expect(screen.getByLabelText('Confirmar senha')).toHaveAttribute(
+      'placeholder',
+      'Repita a senha',
+    );
+    expect(screen.getAllByRole('button', { name: 'Mostrar senha' })).toHaveLength(2);
+  });
+
   it('recusa quando a confirmação não confere com a senha', async () => {
     const fetchMock = backendFalso({ [ROTAS_AUTH.me]: semSessao });
     renderComApp(<App />, { rota: '/cadastro' });

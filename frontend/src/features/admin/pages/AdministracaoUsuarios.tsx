@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Campo } from '@/components/form/Campo';
 import { Alerta } from '@/components/ui/Alerta';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
@@ -14,7 +15,9 @@ import {
   acoesDisponiveis,
   lerFiltro,
   type AcaoAdmin,
+  type FiltroSituacao as ValorFiltro,
 } from '@/features/admin/lib/acoesUsuario';
+import { filtrarUsuarios } from '@/features/admin/lib/pesquisaUsuarios';
 import { useSessao } from '@/features/auth/hooks/useSessao';
 import { mensagemErro } from '@/lib/errosApi';
 
@@ -29,6 +32,10 @@ export function AdministracaoUsuarios() {
   const [aConfirmar, setAConfirmar] = useState<AcaoEscolhida | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [senhaGerada, setSenhaGerada] = useState<{ nome: string; senha: string } | null>(null);
+  // Fica no estado e não na URL: pode ser um e-mail. Trocar o filtro não recria a página, e o texto fica.
+  const [pesquisa, setPesquisa] = useState('');
+  const visiveis = usuarios.isSuccess ? filtrarUsuarios(usuarios.data, pesquisa) : [];
+  const pesquisando = pesquisa.trim().length > 0;
 
   function executar({ usuario, acao: escolhida }: AcaoEscolhida) {
     acao.mutate(
@@ -56,6 +63,11 @@ export function AdministracaoUsuarios() {
     else executar(escolhida);
   }
 
+  function trocarFiltro(valor: ValorFiltro) {
+    setSucesso(null);
+    setParametros({ situacao: valor });
+  }
+
   function cancelarConfirmacao() {
     acao.reset();
     setAConfirmar(null);
@@ -71,13 +83,16 @@ export function AdministracaoUsuarios() {
         <p className="text-texto-suave">Cadastros e acesso dos usuários.</p>
       </header>
 
-      <FiltroSituacao
-        valor={filtro.valor}
-        aoMudar={(valor) => {
-          setSucesso(null);
-          setParametros({ situacao: valor });
-        }}
+      <Campo
+        rotulo="Pesquisar por nome ou e-mail"
+        type="search"
+        placeholder="Ex.: joao ou joao@email.com"
+        autoComplete="off"
+        value={pesquisa}
+        onChange={(evento) => setPesquisa(evento.target.value)}
       />
+
+      <FiltroSituacao valor={filtro.valor} aoMudar={trocarFiltro} />
 
       {sucesso && <Alerta tipo="sucesso">{sucesso}</Alerta>}
       {acao.isError && !aConfirmar && <Alerta tipo="erro">{mensagemErro(acao.error)}</Alerta>}
@@ -97,15 +112,34 @@ export function AdministracaoUsuarios() {
         </div>
       )}
 
-      {usuarios.isSuccess && usuarios.data.length === 0 && (
+      {usuarios.isSuccess && visiveis.length === 0 && !pesquisando && (
         <p className="rounded-2xl border border-dashed border-borda p-8 text-center text-texto-suave">
           {filtro.vazio}
         </p>
       )}
 
-      {usuarios.isSuccess && usuarios.data.length > 0 && admin && (
+      {usuarios.isSuccess && visiveis.length === 0 && pesquisando && (
+        <div className="space-y-3 rounded-2xl border border-dashed border-borda p-8 text-center text-texto-suave">
+          <p>
+            {filtro.valor === 'TODOS'
+              ? 'Nenhum usuário encontrado.'
+              : `Nenhum usuário encontrado em ${filtro.rotulo}.`}
+          </p>
+          {filtro.valor !== 'TODOS' && (
+            <button
+              type="button"
+              className="font-semibold text-marca underline"
+              onClick={() => trocarFiltro('TODOS')}
+            >
+              Buscar em todos
+            </button>
+          )}
+        </div>
+      )}
+
+      {visiveis.length > 0 && admin && (
         <ul className="space-y-3">
-          {usuarios.data.map((usuario) => (
+          {visiveis.map((usuario) => (
             <CartaoUsuario
               key={usuario.id}
               usuario={usuario}
