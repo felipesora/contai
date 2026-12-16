@@ -244,6 +244,40 @@ class ContasELancamentosIntegracaoTest {
     }
 
     @Test
+    void contaArquivadaApareceNasArquivadasComSaldoEDesarquivarTrazDeVolta() {
+        UUID conta = api.conta(usuario, "100.00");
+        api.despesa(usuario, conta, hoje);
+        assertThat(api.arquivarConta(usuario, conta)).hasStatus(204);
+
+        MvcTestResult arquivadas = api.listarContasArquivadas(usuario);
+        assertThat(arquivadas).hasStatusOk();
+        assertThat(arquivadas).bodyJson().extractingPath("$[0].id").isEqualTo(conta.toString());
+        assertThat(arquivadas).bodyJson().extractingPath("$[0].arquivada").isEqualTo(true);
+        assertThat(arquivadas).bodyJson().extractingPath("$.length()").isEqualTo(1);
+
+        assertThat(api.desarquivarConta(usuario, conta)).hasStatus(204);
+        assertThat(api.listarContasArquivadas(usuario))
+                .bodyJson()
+                .extractingPath("$.length()")
+                .isEqualTo(0);
+        assertThat(api.listarContas(usuario))
+                .bodyJson()
+                .extractingPath("$[?(@.id == '%s')]".formatted(conta))
+                .asArray()
+                .hasSize(1);
+    }
+
+    @Test
+    void desarquivarContaAtivaE422() {
+        UUID conta = api.conta(usuario, "100.00");
+
+        MvcTestResult resultado = api.desarquivarConta(usuario, conta);
+
+        assertThat(resultado).hasStatus(422);
+        assertThat(resultado).bodyJson().extractingPath("$.mensagem").isEqualTo("A conta já está ativa.");
+    }
+
+    @Test
     void contaSemLancamentosEExcluida() {
         UUID conta = api.conta(usuario, "100.00");
 

@@ -8,6 +8,7 @@ import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.conta.usecase.ArquivarContaUseCase;
 import br.com.contai.application.conta.usecase.CorrigirSaldoDeHojeUseCase;
 import br.com.contai.application.conta.usecase.CriarContaUseCase;
+import br.com.contai.application.conta.usecase.DesarquivarContaUseCase;
 import br.com.contai.application.conta.usecase.EditarContaUseCase;
 import br.com.contai.application.conta.usecase.ExcluirContaUseCase;
 import br.com.contai.application.conta.usecase.ListarContasUseCase;
@@ -26,6 +27,7 @@ public class ContaController {
     private final EditarContaUseCase editar;
     private final CorrigirSaldoDeHojeUseCase corrigirSaldo;
     private final ArquivarContaUseCase arquivar;
+    private final DesarquivarContaUseCase desarquivar;
     private final ExcluirContaUseCase excluir;
 
     public ContaController(
@@ -34,19 +36,21 @@ public class ContaController {
             EditarContaUseCase editar,
             CorrigirSaldoDeHojeUseCase corrigirSaldo,
             ArquivarContaUseCase arquivar,
+            DesarquivarContaUseCase desarquivar,
             ExcluirContaUseCase excluir) {
         this.listar = listar;
         this.criar = criar;
         this.editar = editar;
         this.corrigirSaldo = corrigirSaldo;
         this.arquivar = arquivar;
+        this.desarquivar = desarquivar;
         this.excluir = excluir;
     }
 
-    /** Só as contas ativas, cada uma com o saldo atual. */
+    /** Contas ativas, ou só as arquivadas com {@code ?arquivadas=true}; cada uma com o saldo atual. */
     @GetMapping
-    public List<ContaResponse> listar() {
-        return listar.executar().stream().map(ContaResponse::de).toList();
+    public List<ContaResponse> listar(@RequestParam(defaultValue = "false") boolean arquivadas) {
+        return listar.executar(arquivadas).stream().map(ContaResponse::de).toList();
     }
 
     @PostMapping
@@ -75,6 +79,13 @@ public class ContaController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void arquivar(@PathVariable UUID id) {
         arquivar.executar(id);
+    }
+
+    /** Conta que já está ativa: 422. */
+    @PostMapping("/{id}/desarquivar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void desarquivar(@PathVariable UUID id) {
+        desarquivar.executar(id);
     }
 
     /** Só conta sem lançamentos além do saldo inicial; com histórico, a resposta é 422 e a conta é arquivada. */

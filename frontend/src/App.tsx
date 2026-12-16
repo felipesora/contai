@@ -57,6 +57,11 @@ const NovaTransferencia = lazy(() =>
     default: m.NovaTransferencia,
   })),
 );
+const ContasArquivadas = lazy(() =>
+  import('@/features/conta/pages/ContasArquivadas').then((m) => ({
+    default: m.ContasArquivadas,
+  })),
+);
 const EditarConta = lazy(() =>
   import('@/features/conta/pages/EditarConta').then((m) => ({ default: m.EditarConta })),
 );
@@ -104,6 +109,7 @@ function App() {
             <Route path="lancamentos" element={<PaginaVazia titulo="Lançamentos" />} />
             <Route path="contas" element={<Contas />} />
             <Route path="contas/nova" element={<NovaConta />} />
+            <Route path="contas/arquivadas" element={<ContasArquivadas />} />
             <Route path="contas/:contaId" element={<ExtratoConta />} />
             <Route path="contas/:contaId/saldo-hoje" element={<CorrigirSaldo />} />
             <Route path="contas/:contaId/lancamentos/novo" element={<NovoLancamento />} />

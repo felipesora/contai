@@ -105,6 +105,22 @@ class ContaRepositoryAdapterTest {
     }
 
     @Test
+    void listarArquivadasTrazSoAsArquivadasDoUsuarioEmOrdemDeNome() {
+        conta(ana, "Nubank");
+        for (String nome : new String[] {"Poupança", "Antiga"}) {
+            Conta arquivada = conta(ana, nome);
+            arquivada.arquivar();
+            repository.salvar(arquivada);
+        }
+        Conta daBia = conta(bia, "Arquivada da Bia");
+        daBia.arquivar();
+        repository.salvar(daBia);
+        sincronizar();
+
+        assertThat(repository.listarArquivadas(ana)).extracting(Conta::getNome).containsExactly("Antiga", "Poupança");
+    }
+
+    @Test
     void listarPorIdsTrazArquivadaENaoTrazContaDeOutroUsuario() {
         Conta nubank = conta(ana, "Nubank");
         Conta arquivada = conta(ana, "Antiga");

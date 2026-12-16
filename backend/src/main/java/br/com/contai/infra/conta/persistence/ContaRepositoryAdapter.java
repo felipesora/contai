@@ -30,6 +30,13 @@ public class ContaRepositoryAdapter implements ContaRepository {
     }
 
     @Override
+    public List<Conta> listarArquivadas(UUID userId) {
+        return jpa.findByUserIdAndArquivadaTrueOrderByNomeAsc(userId).stream()
+                .map(ContaEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
     public List<Conta> listarPorIds(Collection<UUID> ids, UUID userId) {
         if (ids.isEmpty()) {
             return List.of();

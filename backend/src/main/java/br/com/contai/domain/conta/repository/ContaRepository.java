@@ -14,6 +14,9 @@ public interface ContaRepository {
     /** Contas não arquivadas, em ordem de nome. */
     List<Conta> listarAtivas(UUID userId);
 
+    /** Contas arquivadas, em ordem de nome. */
+    List<Conta> listarArquivadas(UUID userId);
+
     /** Contas com esses ids, arquivadas ou não. Id de outro usuário fica de fora. */
     List<Conta> listarPorIds(Collection<UUID> ids, UUID userId);
 

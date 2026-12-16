@@ -115,6 +115,26 @@ class IsolamentoContasELancamentosIntegracaoTest {
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");
     }
 
+    @Test
+    void aNaoVeNemDesarquivaContaArquivadaDoB() {
+        UUID contaDeB = api.conta(b, "100.00");
+        assertThat(api.arquivarConta(b, contaDeB)).hasStatus(204);
+
+        assertThat(api.listarContasArquivadas(a))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[?(@.id == '%s')]".formatted(contaDeB))
+                .asArray()
+                .isEmpty();
+        naoEncontrado(api.desarquivarConta(a, contaDeB));
+
+        assertThat(api.listarContasArquivadas(b))
+                .bodyJson()
+                .extractingPath("$[?(@.id == '%s')]".formatted(contaDeB))
+                .asArray()
+                .hasSize(1);
+    }
+
     // ---------- lançamentos ----------
 
     @Test

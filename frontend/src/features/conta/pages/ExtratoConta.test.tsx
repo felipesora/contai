@@ -255,13 +255,116 @@ describe('ExtratoConta: editar e excluir', () => {
     expect(dialogo).toHaveTextContent('tem lançamentos e por isso não pode ser excluída');
     expect(dialogo).toHaveTextContent('sai da lista de contas e do saldo disponível');
     expect(dialogo).toHaveTextContent('não poderão mais ser alterados');
-    expect(dialogo).toHaveTextContent('Ainda não dá para desarquivar');
+    expect(dialogo).toHaveTextContent('Ela fica em Contas › Contas arquivadas');
     expect(within(dialogo).queryByRole('alert')).not.toBeInTheDocument();
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Arquivar conta' }));
 
     expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
     expect(arquivar).toHaveBeenCalledOnce();
     expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
+  });
+});
+
+describe('ExtratoConta: conta arquivada', () => {
+  const antiga = contaFalsa({ id: 'c-9', nome: 'Antiga', arquivada: true, saldoAtual: '42.10' });
+  const linhas = [
+    lancamentoFalso({ id: 'l-0', contaId: 'c-9', tipo: 'SALDO_INICIAL', valor: '50.00' }),
+    lancamentoFalso({ id: 'l-1', contaId: 'c-9', descricao: 'Mercado', valor: '-7.90' }),
+  ];
+
+  function backend(desarquivar = () => new Response(null, { status: 204 })) {
+    let ativas = [nubank];
+    let arquivadas = [antiga];
+    const fake = backendContas({
+      extratos: { [urlExtrato('c-9', mes)]: linhas },
+      extras: {
+        // Depois de desarquivar, a lista de ativas chega depois da de arquivadas, como pode
+        // acontecer na rede: por um instante a conta não está em nenhuma das duas respostas.
+        [ROTAS_CONTAS.contas]: async () => {
+          const lista = ativas;
+          if (lista.length > 1) await new Promise((r) => setTimeout(r, 50));
+          return Response.json(lista);
+        },
+        [ROTAS_CONTAS.arquivadas]: () => Response.json(arquivadas),
+        [ROTAS_CONTAS.desarquivar('c-9')]: porMetodo({
+          POST: () => {
+            const resposta = desarquivar();
+            if (resposta.ok) {
+              ativas = [nubank, { ...antiga, arquivada: false }];
+              arquivadas = [];
+            }
+            return resposta;
+          },
+        }),
+      },
+    });
+    return fake;
+  }
+
+  const abrir = async () => {
+    renderComApp(<App />, { rota: '/contas/c-9' });
+    return screen.findByRole('list', { name: 'Lançamentos do mês' });
+  };
+
+  it('abre o extrato só para consulta, sem nenhuma ação de mudar', async () => {
+    backend();
+    const lista = await abrir();
+
+    expect(screen.getByRole('heading', { name: 'Antiga' })).toBeInTheDocument();
+    expect(screen.getByTestId('saldo-atual')).toHaveTextContent('R$ 42,10');
+    expect(screen.getByRole('note')).toHaveTextContent('Conta arquivada: só para consulta.');
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(lista).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(lista).queryByRole('button')).not.toBeInTheDocument();
+    for (const acao of ['Novo lançamento', 'Transferir', 'Editar', 'Corrigir saldo de hoje']) {
+      expect(screen.queryByRole('link', { name: acao })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+  });
+
+  it('desarquiva, volta às ações e sugere conferir o saldo', async () => {
+    const { fetchMock } = backend();
+    await abrir();
+    const tela = { viuNaoEncontrada: false };
+    const observador = new MutationObserver(() => {
+      if (/Conta não encontrada/.test(document.body.textContent ?? ''))
+        tela.viuNaoEncontrada = true;
+    });
+    observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desarquivar' }));
+
+    const aviso = await screen.findByRole('status');
+    expect(aviso).toHaveTextContent('Conta desarquivada.');
+    expect(within(aviso).getByRole('link', { name: 'confira o saldo de hoje' })).toHaveAttribute(
+      'href',
+      '/contas/c-9/saldo-hoje',
+    );
+    expect(await screen.findByRole('link', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      ROTAS_CONTAS.desarquivar('c-9'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+    observador.disconnect();
+    expect(tela.viuNaoEncontrada).toBe(false);
+  });
+
+  it('mostra o erro ao desarquivar', async () => {
+    backend(() => erroJson(422, 'A conta já está ativa.'));
+    await abrir();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desarquivar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A conta já está ativa.');
+    expect(screen.getByRole('note')).toBeInTheDocument();
+  });
+
+  it('conta que não está em nenhuma das listas aparece como não encontrada', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/contas/outra' });
+
+    expect(await screen.findByText('Conta não encontrada.')).toBeInTheDocument();
   });
 });
 
