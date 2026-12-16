@@ -34,7 +34,7 @@ public class CenarioContas {
     public final UUID ana = UUID.randomUUID();
     public final UUID bia = UUID.randomUUID();
     public final ContaRepositoryEmMemoria contas = new ContaRepositoryEmMemoria();
-    public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria();
+    public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria(contas);
 
     private UUID logado = ana;
 

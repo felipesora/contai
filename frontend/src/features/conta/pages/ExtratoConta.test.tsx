@@ -51,6 +51,39 @@ describe('ExtratoConta', () => {
     expect(linhas[3]).toHaveTextContent('Transferência enviada');
   });
 
+  it('a transferência diz a outra conta: "para" na origem e "de" no destino', async () => {
+    backendContas({
+      contas: [nubank],
+      extratos: {
+        [urlExtrato('c-1', mes)]: [
+          lancamentoFalso({
+            id: 'l-5',
+            tipo: 'TRANSFERENCIA',
+            descricao: null,
+            valor: '-300.00',
+            transferenciaId: 't-1',
+            outraConta: { id: 'c-2', nome: 'Inter' },
+          }),
+          lancamentoFalso({
+            id: 'l-6',
+            tipo: 'TRANSFERENCIA',
+            descricao: 'Reembolso',
+            valor: '50.00',
+            transferenciaId: 't-2',
+            outraConta: { id: 'c-3', nome: 'Poupança antiga' },
+          }),
+        ],
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+
+    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const [enviada, recebida] = within(lista).getAllByRole('listitem');
+    expect(within(enviada).getAllByText(/Transferência para Inter/)).toHaveLength(2);
+    expect(within(recebida).getByText('Reembolso')).toBeInTheDocument();
+    expect(recebida).toHaveTextContent('Transferência de Poupança antiga');
+  });
+
   it('busca o extrato do mês escolhido no cabeçalho', async () => {
     const anterior = somarMeses(mes, -1);
     backendContas({

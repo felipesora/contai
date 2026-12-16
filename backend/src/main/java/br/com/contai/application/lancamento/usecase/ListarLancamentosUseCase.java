@@ -4,12 +4,11 @@ import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.lancamento.dto.LancamentoDto;
 import br.com.contai.application.lancamento.dto.OutraContaDto;
 import br.com.contai.domain.conta.model.Conta;
-import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
+import br.com.contai.domain.lancamento.repository.LancamentoRepository.OutraConta;
 import java.time.YearMonth;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,13 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListarLancamentosUseCase {
 
     private final ContasDoUsuario contas;
-    private final ContaRepository contaRepository;
     private final LancamentoRepository lancamentoRepository;
 
-    public ListarLancamentosUseCase(
-            ContasDoUsuario contas, ContaRepository contaRepository, LancamentoRepository lancamentoRepository) {
+    public ListarLancamentosUseCase(ContasDoUsuario contas, LancamentoRepository lancamentoRepository) {
         this.contas = contas;
-        this.contaRepository = contaRepository;
         this.lancamentoRepository = lancamentoRepository;
     }
 
@@ -49,10 +45,7 @@ public class ListarLancamentosUseCase {
                 .toList();
     }
 
-    /**
-     * Duas consultas para o mês inteiro, e não uma por linha: as outras linhas das transferências e, depois, as
-     * contas delas, inclusive arquivadas.
-     */
+    /** Uma consulta só para o mês inteiro, e não uma por linha; a outra conta pode estar arquivada. */
     private Map<UUID, OutraContaDto> outrasContas(Conta conta, List<Lancamento> linhas) {
         Set<UUID> transferenciaIds = linhas.stream()
                 .filter(l -> l.getTipo() == TipoLancamento.TRANSFERENCIA)
@@ -61,26 +54,7 @@ public class ListarLancamentosUseCase {
         if (transferenciaIds.isEmpty()) {
             return Map.of();
         }
-
-        Map<UUID, UUID> outraContaIdPorTransferencia = new HashMap<>();
-        for (Lancamento linha : lancamentoRepository.listarPorTransferencias(transferenciaIds, conta.getUserId())) {
-            if (!linha.getContaId().equals(conta.getId())) {
-                outraContaIdPorTransferencia.put(linha.getTransferenciaId(), linha.getContaId());
-            }
-        }
-        Map<UUID, OutraContaDto> contasPorId =
-                contaRepository
-                        .listarPorIds(Set.copyOf(outraContaIdPorTransferencia.values()), conta.getUserId())
-                        .stream()
-                        .collect(Collectors.toMap(Conta::getId, OutraContaDto::de));
-
-        Map<UUID, OutraContaDto> resultado = new HashMap<>();
-        outraContaIdPorTransferencia.forEach((transferenciaId, outraContaId) -> {
-            OutraContaDto outra = contasPorId.get(outraContaId);
-            if (outra != null) {
-                resultado.put(transferenciaId, outra);
-            }
-        });
-        return resultado;
+        return lancamentoRepository.buscarOutrasContas(transferenciaIds, conta.getId(), conta.getUserId()).stream()
+                .collect(Collectors.toMap(OutraConta::transferenciaId, o -> new OutraContaDto(o.contaId(), o.nome())));
     }
 }

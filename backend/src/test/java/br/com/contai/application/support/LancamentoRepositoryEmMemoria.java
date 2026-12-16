@@ -1,5 +1,6 @@
 package br.com.contai.application.support;
 
+import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
@@ -19,6 +20,12 @@ import java.util.stream.Stream;
 public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
 
     private final Map<UUID, Lancamento> porId = new LinkedHashMap<>();
+    /** Faz o papel do join com a tabela conta em {@link #buscarOutrasContas}. */
+    private final ContaRepository contas;
+
+    public LancamentoRepositoryEmMemoria(ContaRepository contas) {
+        this.contas = contas;
+    }
 
     @Override
     public Optional<Lancamento> buscarPorId(UUID id, UUID userId) {
@@ -49,9 +56,12 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
     }
 
     @Override
-    public List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId) {
+    public List<OutraConta> buscarOutrasContas(Collection<UUID> transferenciaIds, UUID contaId, UUID userId) {
         return doUsuario(userId)
                 .filter(l -> l.getTransferenciaId() != null && transferenciaIds.contains(l.getTransferenciaId()))
+                .filter(l -> !l.getContaId().equals(contaId))
+                .flatMap(l -> contas.buscarPorId(l.getContaId(), userId).stream()
+                        .map(c -> new OutraConta(l.getTransferenciaId(), c.getId(), c.getNome())))
                 .toList();
     }
 

@@ -24,7 +24,6 @@ import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/features/conta/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   rotuloDoTipo,
-  sentidoDaTransferencia,
   tituloDoLancamento,
 } from '@/features/conta/lib/regrasConta';
 import { useMes } from '@/hooks/useMes';
@@ -203,7 +202,6 @@ type PropsLinha = {
 
 function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLinha) {
   const titulo = tituloDoLancamento(lancamento);
-  const sentido = sentidoDaTransferencia(lancamento);
   const editarEm =
     lancamento.tipo === 'TRANSFERENCIA'
       ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
@@ -215,7 +213,6 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
         <p className="font-medium">{titulo}</p>
         <p className="text-sm text-texto-suave">
           {formatarData(lancamento.data)} · {rotuloDoTipo(lancamento)}
-          {sentido && ` ${sentido}`}
         </p>
       </div>
       <Valor valor={lancamento.valor} className="font-semibold" />

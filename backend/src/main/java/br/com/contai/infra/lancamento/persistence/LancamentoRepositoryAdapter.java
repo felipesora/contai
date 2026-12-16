@@ -46,11 +46,13 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
     }
 
     @Override
-    public List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId) {
+    public List<OutraConta> buscarOutrasContas(Collection<UUID> transferenciaIds, UUID contaId, UUID userId) {
         if (transferenciaIds.isEmpty()) {
-            return List.of();
+            return List.of(); // "in ()" vazio não é SQL válido
         }
-        return paraDominio(jpa.findByTransferenciaIdInAndUserId(transferenciaIds, userId));
+        return jpa.buscarOutrasContas(transferenciaIds, contaId, userId).stream()
+                .map(o -> new OutraConta(o.getTransferenciaId(), o.getContaId(), o.getNome()))
+                .toList();
     }
 
     @Override

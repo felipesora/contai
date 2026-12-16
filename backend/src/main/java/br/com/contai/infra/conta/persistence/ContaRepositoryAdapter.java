@@ -2,7 +2,6 @@ package br.com.contai.infra.conta.persistence;
 
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.repository.ContaRepository;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,16 +31,6 @@ public class ContaRepositoryAdapter implements ContaRepository {
     @Override
     public List<Conta> listarArquivadas(UUID userId) {
         return jpa.findByUserIdAndArquivadaTrueOrderByNomeAsc(userId).stream()
-                .map(ContaEntity::paraDominio)
-                .toList();
-    }
-
-    @Override
-    public List<Conta> listarPorIds(Collection<UUID> ids, UUID userId) {
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        return jpa.findByIdInAndUserId(ids, userId).stream()
                 .map(ContaEntity::paraDominio)
                 .toList();
     }
