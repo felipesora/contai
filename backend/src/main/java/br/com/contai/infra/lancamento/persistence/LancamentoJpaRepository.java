@@ -23,6 +23,8 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
 
     List<LancamentoEntity> findByTransferenciaIdAndUserId(UUID transferenciaId, UUID userId);
 
+    List<LancamentoEntity> findByTransferenciaIdInAndUserId(Collection<UUID> transferenciaIds, UUID userId);
+
     boolean existsByContaIdAndUserIdAndTipoNot(UUID contaId, UUID userId, TipoLancamento tipo);
 
     void deleteByContaIdAndUserId(UUID contaId, UUID userId);

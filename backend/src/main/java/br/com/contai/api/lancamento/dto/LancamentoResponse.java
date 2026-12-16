@@ -14,7 +14,11 @@ public record LancamentoResponse(
         LocalDate data,
         String descricao,
         UUID transferenciaId,
-        boolean incluidoNoSaldoInicial) {
+        boolean incluidoNoSaldoInicial,
+        OutraConta outraConta) {
+
+    /** Só em transferência: a conta da outra linha. Nos outros tipos vem null. */
+    public record OutraConta(UUID id, String nome) {}
 
     public static LancamentoResponse de(LancamentoDto lancamento) {
         return new LancamentoResponse(
@@ -25,6 +29,11 @@ public record LancamentoResponse(
                 lancamento.data(),
                 lancamento.descricao(),
                 lancamento.transferenciaId(),
-                lancamento.incluidoNoSaldoInicial());
+                lancamento.incluidoNoSaldoInicial(),
+                lancamento.outraConta() == null
+                        ? null
+                        : new OutraConta(
+                                lancamento.outraConta().id(),
+                                lancamento.outraConta().nome()));
     }
 }

@@ -49,6 +49,13 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
     }
 
     @Override
+    public List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId) {
+        return doUsuario(userId)
+                .filter(l -> l.getTransferenciaId() != null && transferenciaIds.contains(l.getTransferenciaId()))
+                .toList();
+    }
+
+    @Override
     public Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId) {
         Map<UUID, BigDecimal> saldos = new HashMap<>();
         doUsuario(userId)

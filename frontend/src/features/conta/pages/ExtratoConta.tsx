@@ -1,35 +1,57 @@
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ApiError } from '@/api/client';
 import { Carregando } from '@/components/ui/Carregando';
+import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta } from '@/features/conta/api/contas';
+import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
+import { IconeEditar, IconeExcluir } from '@/features/conta/components/Icones';
 import { Valor } from '@/features/conta/components/Valor';
-import { useExtrato } from '@/features/conta/hooks/useContas';
+import {
+  useArquivarConta,
+  useExcluirConta,
+  useExcluirLancamento,
+  useExcluirTransferencia,
+  useExtrato,
+} from '@/features/conta/hooks/useContas';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/features/conta/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   rotuloDoTipo,
+  sentidoDaTransferencia,
   tituloDoLancamento,
 } from '@/features/conta/lib/regrasConta';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
-import { formatarMes } from '@/lib/mes';
+import { formatarMes, type Mes } from '@/lib/mes';
+
+const ACAO_DA_LINHA =
+  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
 
 export function ExtratoConta() {
   const { contaId = '' } = useParams();
+  // A navegação do router roda numa transição: enquanto a tela de Contas carrega, esta continua
+  // montada e, com a lista recarregada sem a conta, mostraria "Conta não encontrada".
+  const [saindo, setSaindo] = useState(false);
+  if (saindo) return <Carregando texto="Voltando para as contas…" />;
   return (
     <section className="space-y-6">
-      <ComConta contaId={contaId}>{(conta) => <Extrato conta={conta} />}</ComConta>
+      <ComConta contaId={contaId}>
+        {(conta) => <Extrato conta={conta} aoSair={() => setSaindo(true)} />}
+      </ComConta>
     </section>
   );
 }
 
-function Extrato({ conta }: { conta: Conta }) {
+function Extrato({ conta, aoSair }: { conta: Conta; aoSair: () => void }) {
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
+  const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
+  const [aExcluir, setAExcluir] = useState<Lancamento | null>(null);
 
   return (
     <>
@@ -47,6 +69,16 @@ function Extrato({ conta }: { conta: Conta }) {
             <Link to={`/contas/${conta.id}/transferencias/nova`} className={LINK_SECUNDARIO}>
               Transferir
             </Link>
+            <Link to={`/contas/${conta.id}/editar`} className={LINK_SECUNDARIO}>
+              Editar
+            </Link>
+            <button
+              type="button"
+              className={LINK_SECUNDARIO}
+              onClick={() => setDialogoConta('excluir')}
+            >
+              Excluir
+            </button>
           </>
         }
       />
@@ -91,19 +123,189 @@ function Extrato({ conta }: { conta: Conta }) {
             className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
           >
             {extrato.data.map((lancamento) => (
-              <li key={lancamento.id} className="flex items-center justify-between gap-4 p-4">
-                <div className="min-w-0">
-                  <p className="font-medium">{tituloDoLancamento(lancamento)}</p>
-                  <p className="text-sm text-texto-suave">
-                    {formatarData(lancamento.data)} · {rotuloDoTipo(lancamento)}
-                  </p>
-                </div>
-                <Valor valor={lancamento.valor} className="font-semibold" />
-              </li>
+              <LinhaDoExtrato
+                key={lancamento.id}
+                conta={conta}
+                mes={mes}
+                lancamento={lancamento}
+                aoExcluir={() => setAExcluir(lancamento)}
+              />
             ))}
           </ul>
         )}
       </div>
+
+      {dialogoConta && (
+        <DialogosDaConta
+          conta={conta}
+          dialogo={dialogoConta}
+          aoSair={aoSair}
+          aoTrocar={setDialogoConta}
+          aoFechar={() => setDialogoConta(null)}
+        />
+      )}
+      {aExcluir && (
+        <DialogoExcluirLancamento lancamento={aExcluir} aoFechar={() => setAExcluir(null)} />
+      )}
     </>
+  );
+}
+
+type PropsLinha = {
+  conta: Conta;
+  mes: Mes;
+  lancamento: Lancamento;
+  aoExcluir: () => void;
+};
+
+function LinhaDoExtrato({ conta, mes, lancamento, aoExcluir }: PropsLinha) {
+  const titulo = tituloDoLancamento(lancamento);
+  const sentido = sentidoDaTransferencia(lancamento);
+  const editarEm =
+    lancamento.tipo === 'TRANSFERENCIA'
+      ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
+      : `/contas/${conta.id}/lancamentos/${lancamento.id}/editar?mes=${mes}`;
+
+  return (
+    <li className="flex items-center justify-between gap-3 p-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{titulo}</p>
+        <p className="text-sm text-texto-suave">
+          {formatarData(lancamento.data)} · {rotuloDoTipo(lancamento)}
+          {sentido && ` ${sentido}`}
+        </p>
+      </div>
+      <Valor valor={lancamento.valor} className="font-semibold" />
+      {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
+      {lancamento.tipo !== 'SALDO_INICIAL' && (
+        <div className="flex shrink-0">
+          <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
+            <IconeEditar />
+          </Link>
+          <button
+            type="button"
+            aria-label={`Excluir ${titulo}`}
+            className={`${ACAO_DA_LINHA} hover:text-erro`}
+            onClick={aoExcluir}
+          >
+            <IconeExcluir />
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+type PropsDialogosDaConta = {
+  conta: Conta;
+  dialogo: 'excluir' | 'arquivar';
+  aoSair: () => void;
+  aoTrocar: (dialogo: 'excluir' | 'arquivar') => void;
+  aoFechar: () => void;
+};
+
+/**
+ * Excluir só funciona sem lançamentos além do saldo inicial. Com histórico a API responde 422, e o
+ * caminho é arquivar.
+ */
+function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDialogosDaConta) {
+  const navigate = useNavigate();
+  // Roda antes de a lista recarregar sem a conta (ver useEscrita)
+  const sair = () => {
+    aoSair();
+    navigate('/contas', { replace: true });
+  };
+  const excluir = useExcluirConta(conta.id, sair);
+  const arquivar = useArquivarConta(conta.id, sair);
+  const [temLancamentos, setTemLancamentos] = useState(false);
+
+  if (dialogo === 'excluir') {
+    return (
+      <DialogoConfirmacao
+        titulo="Excluir conta"
+        textoConfirmar="Excluir conta"
+        perigo
+        confirmando={excluir.isPending}
+        erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
+        aoConfirmar={() =>
+          excluir.mutate(undefined, {
+            onError: (erro) => {
+              if (erro instanceof ApiError && erro.status === 422) {
+                excluir.reset();
+                setTemLancamentos(true);
+                aoTrocar('arquivar');
+              }
+            },
+          })
+        }
+        aoCancelar={aoFechar}
+      >
+        A conta {conta.nome} será excluída. Só dá para excluir uma conta que ainda não tem
+        lançamentos.
+      </DialogoConfirmacao>
+    );
+  }
+
+  return (
+    <DialogoConfirmacao
+      titulo="Arquivar conta"
+      textoConfirmar="Arquivar conta"
+      perigo
+      confirmando={arquivar.isPending}
+      erro={arquivar.isError ? mensagemErro(arquivar.error) : undefined}
+      aoConfirmar={() => arquivar.mutate(undefined)}
+      aoCancelar={aoFechar}
+    >
+      {temLancamentos && (
+        <p className="mb-2">
+          A conta {conta.nome} tem lançamentos e por isso não pode ser excluída. Você pode
+          arquivá-la.
+        </p>
+      )}
+      <p>
+        Ao arquivar, a conta sai da lista de contas e do saldo disponível, e os lançamentos dela não
+        poderão mais ser alterados. Ainda não dá para desarquivar pelo app.
+      </p>
+    </DialogoConfirmacao>
+  );
+}
+
+function DialogoExcluirLancamento({
+  lancamento,
+  aoFechar,
+}: {
+  lancamento: Lancamento;
+  aoFechar: () => void;
+}) {
+  const excluirLancamento = useExcluirLancamento();
+  const excluirTransferencia = useExcluirTransferencia();
+  const ehTransferencia = lancamento.tipo === 'TRANSFERENCIA';
+  const excluir = ehTransferencia ? excluirTransferencia : excluirLancamento;
+
+  return (
+    <DialogoConfirmacao
+      titulo={ehTransferencia ? 'Excluir transferência' : 'Excluir lançamento'}
+      textoConfirmar="Excluir"
+      perigo
+      confirmando={excluir.isPending}
+      erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
+      aoConfirmar={() =>
+        excluir.mutate(ehTransferencia ? lancamento.transferenciaId! : lancamento.id, {
+          onSuccess: aoFechar,
+        })
+      }
+      aoCancelar={aoFechar}
+    >
+      <p className="font-semibold text-texto">{tituloDoLancamento(lancamento)}</p>
+      <p>
+        <Valor valor={lancamento.valor} /> · {formatarData(lancamento.data)}
+      </p>
+      {ehTransferencia && (
+        <p className="mt-2">
+          A transferência sai das duas contas: desta e de{' '}
+          {lancamento.outraConta?.nome ?? 'outra conta'}.
+        </p>
+      )}
+    </DialogoConfirmacao>
   );
 }

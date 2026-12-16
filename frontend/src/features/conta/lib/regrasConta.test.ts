@@ -1,9 +1,11 @@
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import {
+  perguntaMesmoDia,
   posicaoNaReferencia,
   rotuloDoTipo,
   saldoDisponivel,
+  sentidoDaTransferencia,
   tituloDoLancamento,
 } from './regrasConta';
 
@@ -51,5 +53,46 @@ describe('tituloDoLancamento e rotuloDoTipo', () => {
     expect(rotuloDoTipo(linha({ tipo: 'TRANSFERENCIA', valor: '300.00' }))).toBe(
       'Transferência recebida',
     );
+  });
+});
+
+describe('perguntaMesmoDia', () => {
+  it('diz o dia em que o saldo foi informado, e não "hoje"', () => {
+    expect(perguntaMesmoDia('2026-12-05')).toBe(
+      'Esse valor já estava no saldo que você informou em 05/12/2026?',
+    );
+  });
+});
+
+describe('sentidoDaTransferencia', () => {
+  const outraConta = { id: 'c-2', nome: 'Reserva' };
+
+  it('saída vai "para" a outra conta, entrada vem "de"', () => {
+    expect(
+      sentidoDaTransferencia(
+        lancamentoFalso({
+          tipo: 'TRANSFERENCIA',
+          valor: '-300.00',
+          transferenciaId: 't-1',
+          outraConta,
+        }),
+      ),
+    ).toBe('para Reserva');
+    expect(
+      sentidoDaTransferencia(
+        lancamentoFalso({
+          tipo: 'TRANSFERENCIA',
+          valor: '300.00',
+          transferenciaId: 't-1',
+          outraConta,
+        }),
+      ),
+    ).toBe('de Reserva');
+  });
+
+  it('não vale para o que não é transferência', () => {
+    expect(
+      sentidoDaTransferencia(lancamentoFalso({ tipo: 'DESPESA', valor: '-10.00' })),
+    ).toBeNull();
   });
 });

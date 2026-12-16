@@ -32,6 +32,8 @@ export const esquemaLancamento = z.object({
   descricao: z.string().nullable(),
   transferenciaId: z.string().nullable(),
   incluidoNoSaldoInicial: z.boolean(),
+  // Só em transferência: a conta da outra linha, mesmo que esteja arquivada.
+  outraConta: z.object({ id: z.string(), nome: z.string() }).nullable(),
 });
 
 const esquemaTransferencia = z.object({
@@ -70,6 +72,21 @@ export type DadosNovaTransferencia = {
   descricao: string | null;
 };
 
+export type DadosEditarConta = {
+  nome: string;
+  instituicao: string | null;
+  produto: string | null;
+};
+
+/** Conta e tipo não mudam: para trocar, exclua e crie outro. */
+export type DadosEditarLancamento = Omit<DadosNovoLancamento, 'contaId' | 'tipo'>;
+
+/** Origem e destino não mudam; o valor é sempre positivo. */
+export type DadosEditarTransferencia = Omit<
+  DadosNovaTransferencia,
+  'contaOrigemId' | 'contaDestinoId'
+>;
+
 const enviar = (metodo: string, dados: unknown): RequestInit => ({
   method: metodo,
   body: JSON.stringify(dados),
@@ -91,6 +108,20 @@ export async function corrigirSaldoDeHoje(contaId: string, saldoDeHoje: ValorApi
   return validarResposta(esquemaConta, dados);
 }
 
+export async function editarConta(contaId: string, dados: DadosEditarConta) {
+  const resposta = await api<unknown>(ROTAS_CONTAS.conta(contaId), enviar('PUT', dados));
+  return validarResposta(esquemaConta, resposta);
+}
+
+/** Só conta sem lançamentos além do saldo inicial; com histórico, a API responde 422. */
+export async function excluirConta(contaId: string) {
+  await api<void>(ROTAS_CONTAS.conta(contaId), { method: 'DELETE' });
+}
+
+export async function arquivarConta(contaId: string) {
+  await api<void>(ROTAS_CONTAS.arquivar(contaId), { method: 'POST' });
+}
+
 export async function listarExtrato(contaId: string, mes: Mes) {
   const dados = await api<unknown>(ROTAS_LANCAMENTOS.extrato(contaId, mes));
   return validarResposta(z.array(esquemaLancamento), dados);
@@ -104,4 +135,32 @@ export async function criarLancamento(dados: DadosNovoLancamento) {
 export async function criarTransferencia(dados: DadosNovaTransferencia) {
   const resposta = await api<unknown>(ROTAS_LANCAMENTOS.transferencias, enviar('POST', dados));
   return validarResposta(esquemaTransferencia, resposta);
+}
+
+export async function editarLancamento(lancamentoId: string, dados: DadosEditarLancamento) {
+  const resposta = await api<unknown>(
+    ROTAS_LANCAMENTOS.lancamento(lancamentoId),
+    enviar('PUT', dados),
+  );
+  return validarResposta(esquemaLancamento, resposta);
+}
+
+export async function excluirLancamento(lancamentoId: string) {
+  await api<void>(ROTAS_LANCAMENTOS.lancamento(lancamentoId), { method: 'DELETE' });
+}
+
+export async function editarTransferencia(
+  transferenciaId: string,
+  dados: DadosEditarTransferencia,
+) {
+  const resposta = await api<unknown>(
+    ROTAS_LANCAMENTOS.transferencia(transferenciaId),
+    enviar('PUT', dados),
+  );
+  return validarResposta(esquemaTransferencia, resposta);
+}
+
+/** Apaga as duas linhas, nas duas contas. */
+export async function excluirTransferencia(transferenciaId: string) {
+  await api<void>(ROTAS_LANCAMENTOS.transferencia(transferenciaId), { method: 'DELETE' });
 }

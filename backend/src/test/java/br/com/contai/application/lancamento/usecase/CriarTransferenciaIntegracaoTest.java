@@ -238,6 +238,11 @@ class CriarTransferenciaIntegracaoTest {
         }
 
         @Override
+        public List<Lancamento> listarPorTransferencias(Collection<UUID> transferenciaIds, UUID userId) {
+            return real.listarPorTransferencias(transferenciaIds, userId);
+        }
+
+        @Override
         public Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId) {
             return real.calcularSaldos(contaIds, userId);
         }

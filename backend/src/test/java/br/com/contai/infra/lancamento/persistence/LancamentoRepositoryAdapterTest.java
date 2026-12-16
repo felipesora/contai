@@ -161,6 +161,25 @@ class LancamentoRepositoryAdapterTest {
     }
 
     @Test
+    void listarPorTransferenciasTrazAsLinhasDeVariasTransferenciasSoDoUsuario() {
+        Transferencia primeira =
+                Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
+        Transferencia segunda =
+                Transferencia.criar(ana, inter, nubank, new BigDecimal("10.00"), DIA_14, null, DIA_14, clock);
+        for (Transferencia t : List.of(primeira, segunda)) {
+            repository.salvar(t.saida());
+            repository.salvar(t.entrada());
+        }
+        sincronizar();
+
+        List<UUID> ids = List.of(primeira.transferenciaId(), segunda.transferenciaId());
+
+        assertThat(repository.listarPorTransferencias(ids, ana)).hasSize(4);
+        assertThat(repository.listarPorTransferencias(ids, bia)).isEmpty();
+        assertThat(repository.listarPorTransferencias(List.of(), ana)).isEmpty();
+    }
+
+    @Test
     void existeAlemDoSaldoInicialSoComOutroLancamento() {
         assertThat(repository.existeAlemDoSaldoInicial(nubank, ana)).isFalse();
 

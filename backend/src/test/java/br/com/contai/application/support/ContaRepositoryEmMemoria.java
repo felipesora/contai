@@ -2,6 +2,7 @@ package br.com.contai.application.support;
 
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.repository.ContaRepository;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +20,14 @@ public class ContaRepositoryEmMemoria implements ContaRepository {
         return Optional.ofNullable(porId.get(id))
                 .filter(c -> c.getUserId().equals(userId))
                 .map(ContaRepositoryEmMemoria::copiar);
+    }
+
+    @Override
+    public List<Conta> listarPorIds(Collection<UUID> ids, UUID userId) {
+        return porId.values().stream()
+                .filter(c -> ids.contains(c.getId()) && c.getUserId().equals(userId))
+                .map(ContaRepositoryEmMemoria::copiar)
+                .toList();
     }
 
     @Override

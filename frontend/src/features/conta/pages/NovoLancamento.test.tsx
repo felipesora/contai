@@ -5,7 +5,7 @@ import { ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { DATA_FUTURA } from '@/features/conta/lib/esquemasConta';
-import { AVISO_LANCAMENTO_ANTERIOR, PERGUNTA_MESMO_DIA } from '@/features/conta/lib/regrasConta';
+import { AVISO_LANCAMENTO_ANTERIOR, perguntaMesmoDia } from '@/features/conta/lib/regrasConta';
 import { hojeIso, mesDaData } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
@@ -14,6 +14,7 @@ import { renderComApp } from '@/test/renderComApp';
 afterEach(() => vi.restoreAllMocks());
 
 const hoje = hojeIso();
+const PERGUNTA_MESMO_DIA = /já estava no saldo/;
 // A conta foi criada hoje: a data de referência é hoje.
 const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: hoje });
 
@@ -90,7 +91,7 @@ describe('NovoLancamento', () => {
     const { corpos } = backend();
     await abrir();
 
-    const pergunta = screen.getByRole('group', { name: PERGUNTA_MESMO_DIA });
+    const pergunta = screen.getByRole('group', { name: perguntaMesmoDia(hoje) });
     expect(screen.getByRole('radio', { name: 'Não' })).toBeChecked();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Sim' }));

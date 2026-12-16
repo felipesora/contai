@@ -141,6 +141,34 @@ class ContasELancamentosIntegracaoTest {
     }
 
     @Test
+    void extratoMostraAOutraContaDaTransferenciaMesmoArquivada() {
+        UUID corrente = UUID.fromString(ler(api.criarConta(usuario, "Corrente", "1000.00"), "$.id"));
+        UUID reserva = UUID.fromString(ler(api.criarConta(usuario, "Reserva", "0.00"), "$.id"));
+        api.transferencia(usuario, corrente, reserva, "300.00", hoje);
+        api.despesa(usuario, corrente, hoje);
+        assertThat(api.arquivarConta(usuario, reserva)).hasStatus(204);
+
+        MvcTestResult extrato = api.listarLancamentos(usuario, corrente, YearMonth.from(hoje));
+
+        assertThat(extrato).hasStatusOk();
+        assertThat(extrato)
+                .bodyJson()
+                .extractingPath("$[?(@.tipo == 'TRANSFERENCIA')].outraConta.nome")
+                .asArray()
+                .containsExactly("Reserva");
+        assertThat(extrato)
+                .bodyJson()
+                .extractingPath("$[?(@.tipo == 'TRANSFERENCIA')].outraConta.id")
+                .asArray()
+                .containsExactly(reserva.toString());
+        assertThat(extrato)
+                .bodyJson()
+                .extractingPath("$[?(@.tipo == 'DESPESA')].outraConta")
+                .asArray()
+                .containsOnlyNulls();
+    }
+
+    @Test
     void corrigirSaldoDeHojeTrocaOSaldoInformado() {
         UUID conta = api.conta(usuario, "100.00");
 

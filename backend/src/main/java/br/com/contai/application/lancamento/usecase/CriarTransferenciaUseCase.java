@@ -49,6 +49,6 @@ public class CriarTransferenciaUseCase {
         lancamentoRepository.salvar(transferencia.entrada());
         recalculador.recalcular(origem);
         recalculador.recalcular(destino);
-        return TransferenciaDto.de(transferencia);
+        return TransferenciaDto.de(transferencia, origem, destino);
     }
 }

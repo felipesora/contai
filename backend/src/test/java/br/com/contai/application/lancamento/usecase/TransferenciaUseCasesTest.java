@@ -60,6 +60,8 @@ class TransferenciaUseCasesTest {
             TransferenciaDto t = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
 
             assertThat(t.saida().transferenciaId()).isEqualTo(t.entrada().transferenciaId());
+            assertThat(t.saida().outraConta().id()).isEqualTo(inter);
+            assertThat(t.entrada().outraConta().nome()).isEqualTo("Nubank");
             assertThat(cenario.saldo(nubank)).isEqualByComparingTo("700.00");
             assertThat(cenario.saldo(inter)).isEqualByComparingTo("300.00");
         }
