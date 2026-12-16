@@ -1,0 +1,54 @@
+package br.com.contai.api.lancamento;
+
+import br.com.contai.api.lancamento.dto.CriarTransferenciaRequest;
+import br.com.contai.api.lancamento.dto.EditarTransferenciaRequest;
+import br.com.contai.api.lancamento.dto.TransferenciaResponse;
+import br.com.contai.api.shared.dto.ValorMonetario;
+import br.com.contai.application.lancamento.usecase.CriarTransferenciaUseCase;
+import br.com.contai.application.lancamento.usecase.EditarTransferenciaUseCase;
+import br.com.contai.application.lancamento.usecase.ExcluirTransferenciaUseCase;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/** Uma transferência são duas linhas de lançamento ligadas pelo {@code transferenciaId} (ADR 0022). */
+@RestController
+@RequestMapping("/api/transferencias")
+public class TransferenciaController {
+
+    private final CriarTransferenciaUseCase criar;
+    private final EditarTransferenciaUseCase editar;
+    private final ExcluirTransferenciaUseCase excluir;
+
+    public TransferenciaController(
+            CriarTransferenciaUseCase criar, EditarTransferenciaUseCase editar, ExcluirTransferenciaUseCase excluir) {
+        this.criar = criar;
+        this.editar = editar;
+        this.excluir = excluir;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public TransferenciaResponse criar(@Valid @RequestBody CriarTransferenciaRequest request) {
+        return TransferenciaResponse.de(criar.executar(
+                request.contaOrigemId(),
+                request.contaDestinoId(),
+                ValorMonetario.ler(request.valor()),
+                request.data(),
+                request.descricao()));
+    }
+
+    @PutMapping("/{transferenciaId}")
+    public TransferenciaResponse editar(
+            @PathVariable UUID transferenciaId, @Valid @RequestBody EditarTransferenciaRequest request) {
+        return TransferenciaResponse.de(editar.executar(
+                transferenciaId, ValorMonetario.ler(request.valor()), request.data(), request.descricao()));
+    }
+
+    @DeleteMapping("/{transferenciaId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluir(@PathVariable UUID transferenciaId) {
+        excluir.executar(transferenciaId);
+    }
+}

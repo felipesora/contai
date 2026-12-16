@@ -1,9 +1,16 @@
+import type { UsuarioAdmin } from '@/features/admin/api/admin';
 import type { Situacao, Usuario } from '@/features/auth/api/auth';
 
 export const TELA_ADMIN = '/admin';
 
 export type AcaoAdmin =
-  'aprovar' | 'recusar' | 'bloquear' | 'desbloquear' | 'liberar-login' | 'senha-temporaria';
+  | 'aprovar'
+  | 'recusar'
+  | 'bloquear'
+  | 'desbloquear'
+  | 'liberar-login'
+  | 'senha-temporaria'
+  | 'promover';
 
 type Confirmacao = {
   titulo: string;
@@ -54,9 +61,10 @@ export const ACOES: Record<AcaoAdmin, DescricaoAcao> = {
     rotulo: 'Desbloquear',
     sucesso: (u) => `${u.nome} foi desbloqueado.`,
   },
+  // O endpoint continua /liberar-login; na tela, "destravar" deixa claro que não é dar acesso.
   'liberar-login': {
-    rotulo: 'Liberar login',
-    sucesso: (u) => `Login de ${u.nome} liberado.`,
+    rotulo: 'Destravar login',
+    sucesso: (u) => `Login de ${u.nome} destravado.`,
   },
   'senha-temporaria': {
     rotulo: 'Gerar senha temporária',
@@ -69,18 +77,38 @@ export const ACOES: Record<AcaoAdmin, DescricaoAcao> = {
       perigo: true,
     },
   },
+  promover: {
+    rotulo: 'Tornar admin',
+    sucesso: (u) => `${u.nome} agora é admin.`,
+    confirmacao: {
+      titulo: 'Tornar admin',
+      texto: (u) =>
+        `${u.nome} passa a ter os mesmos poderes que você: aprovar cadastros, bloquear e gerar senha temporária para qualquer usuário, inclusive você, e tornar outras pessoas admin. A promoção não pode ser desfeita; depois, a única forma de tirar esse acesso é bloquear a conta.`,
+      botao: 'Tornar admin',
+      perigo: true,
+    },
+  },
 };
 
-export function acoesDisponiveis(usuario: Usuario, idDoAdmin: string): AcaoAdmin[] {
+export function acoesDisponiveis(usuario: UsuarioAdmin, idDoAdmin: string): AcaoAdmin[] {
   const ehOProprioAdmin = usuario.id === idDoAdmin;
   const porSituacao: Record<Situacao, AcaoAdmin[]> = {
     PENDENTE: ehOProprioAdmin ? ['aprovar'] : ['aprovar', 'recusar', 'bloquear'],
     // Senha temporária é o "esqueci minha senha": só faz sentido para quem já pode entrar.
-    APROVADO: ehOProprioAdmin ? [] : ['bloquear', 'senha-temporaria'],
+    // Só um USUARIO aprovado pode virar ADMIN; quem já é ADMIN não tem o que promover.
+    APROVADO: ehOProprioAdmin
+      ? []
+      : [
+          'bloquear',
+          'senha-temporaria',
+          ...(usuario.papel === 'USUARIO' ? ['promover' as const] : []),
+        ],
     RECUSADO: ehOProprioAdmin ? [] : ['bloquear'],
     BLOQUEADO: ['desbloquear'],
   };
-  return [...porSituacao[usuario.situacao], 'liberar-login'];
+  // Destravar só existe enquanto o login está travado por erros de senha, em qualquer situação.
+  const destravar: AcaoAdmin[] = usuario.loginTravado ? ['liberar-login'] : [];
+  return [...porSituacao[usuario.situacao], ...destravar];
 }
 
 export type FiltroSituacao = Situacao | 'TODOS';

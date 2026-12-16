@@ -1,0 +1,154 @@
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '@/App';
+import { ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
+import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { AVISO_LANCAMENTO_ANTERIOR, PERGUNTA_MESMO_DIA } from '@/features/conta/lib/regrasConta';
+import { hojeIso, mesDaData } from '@/lib/datas';
+import { mesAtual } from '@/lib/mes';
+import { erroJson } from '@/test/backendFalso';
+import { renderComApp } from '@/test/renderComApp';
+
+afterEach(() => vi.restoreAllMocks());
+
+const hoje = hojeIso();
+// A conta foi criada hoje: a data de referência é hoje.
+const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: hoje });
+
+function backend(extras = {}) {
+  return backendContas({
+    contas: [nubank],
+    extratos: {
+      [urlExtrato('c-1', mesAtual())]: [],
+      [urlExtrato('c-1', '2020-01')]: [],
+    },
+    extras: {
+      [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({
+        POST: () => Response.json(lancamentoFalso(), { status: 201 }),
+      }),
+      ...extras,
+    },
+  });
+}
+
+async function abrir() {
+  renderComApp(<App />, { rota: '/contas/c-1/lancamentos/novo' });
+  return screen.findByLabelText('Valor');
+}
+
+const mudarData = (data: string) =>
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: data } });
+
+describe('NovoLancamento', () => {
+  it('lança despesa com valor negativo, na data de hoje, e volta para o extrato', async () => {
+    const { corpos } = backend();
+    await userEvent.type(await abrir(), '120,50');
+    await userEvent.type(screen.getByLabelText('Descrição (opcional)'), 'Luz');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toEqual({
+      contaId: 'c-1',
+      tipo: 'DESPESA',
+      valor: '-120.50',
+      data: hoje,
+      descricao: 'Luz',
+      incluidoNoSaldoInicial: false,
+    });
+  });
+
+  it('receita vai positiva', async () => {
+    const { corpos } = backend();
+    await abrir();
+    await userEvent.click(screen.getByLabelText('Receita'));
+    await userEvent.type(screen.getByLabelText('Valor'), '4000');
+    mudarData('2020-01-05');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
+      tipo: 'RECEITA',
+      valor: '4000.00',
+      data: '2020-01-05',
+    });
+  });
+
+  it('data anterior à de referência mostra o aviso de que não muda o saldo atual', async () => {
+    backend();
+    await abrir();
+    expect(screen.queryByText(AVISO_LANCAMENTO_ANTERIOR)).not.toBeInTheDocument();
+
+    mudarData('2020-01-05');
+
+    expect(await screen.findByRole('note')).toHaveTextContent(AVISO_LANCAMENTO_ANTERIOR);
+    expect(screen.queryByRole('group', { name: PERGUNTA_MESMO_DIA })).not.toBeInTheDocument();
+  });
+
+  it('no mesmo dia da referência pergunta se já estava no saldo, com "Não" marcado', async () => {
+    const { corpos } = backend();
+    await abrir();
+
+    const pergunta = screen.getByRole('group', { name: PERGUNTA_MESMO_DIA });
+    expect(screen.getByRole('radio', { name: 'Não' })).toBeChecked();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Sim' }));
+    await userEvent.type(screen.getByLabelText('Valor'), '50');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(pergunta).not.toBeInTheDocument();
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
+      data: hoje,
+      incluidoNoSaldoInicial: true,
+    });
+  });
+
+  it('depois da data de referência não avisa nem pergunta nada', async () => {
+    backend();
+    await abrir();
+    mudarData('2999-01-01');
+
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: PERGUNTA_MESMO_DIA })).not.toBeInTheDocument();
+  });
+
+  it('mostra embaixo do campo o erro de validação do backend', async () => {
+    backend({
+      [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({
+        POST: () =>
+          erroJson(400, 'Há campos inválidos.', [
+            { campo: 'valor', mensagem: 'Valor acima do limite.' },
+          ]),
+      }),
+    });
+    await userEvent.type(await abrir(), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByText('Valor acima do limite.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Valor')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('mostra a regra de negócio do backend no alerta geral', async () => {
+    backend({
+      [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({
+        POST: () => erroJson(422, 'A conta está arquivada.'),
+      }),
+    });
+    await userEvent.type(await abrir(), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A conta está arquivada.');
+  });
+
+  it('o extrato abre no mês do lançamento', async () => {
+    backend();
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Valor'), '10');
+    mudarData('2020-01-05');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByText(/Extrato de janeiro de 2020/i)).toBeInTheDocument();
+    expect(mesDaData('2020-01-05')).toBe('2020-01');
+  });
+});

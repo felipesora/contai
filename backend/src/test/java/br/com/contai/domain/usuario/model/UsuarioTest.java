@@ -353,6 +353,60 @@ class UsuarioTest {
     }
 
     @Nested
+    class PromoverAAdmin {
+
+        @Test
+        void aprovadoViraAdminSemMudarASituacao() {
+            Usuario u = usuarioEm(Situacao.APROVADO);
+
+            u.promoverAAdmin();
+
+            assertThat(u.getPapel()).isEqualTo(Papel.ADMIN);
+            assertThat(u.getSituacao()).isEqualTo(Situacao.APROVADO);
+        }
+
+        // O papel é lido do banco a cada requisição: a sessão aberta continua valendo e já vê o novo papel.
+        @Test
+        void naoIncrementaVersaoTokenParaNaoDerrubarASessao() {
+            Usuario u = usuarioEm(Situacao.APROVADO);
+
+            u.promoverAAdmin();
+
+            assertThat(u.getVersaoToken()).isZero();
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = Situacao.class, names = "APROVADO", mode = EnumSource.Mode.EXCLUDE)
+        void foraDeAprovadoLancaExcecao(Situacao situacao) {
+            Usuario u = usuarioEm(situacao);
+
+            assertThatThrownBy(u::promoverAAdmin)
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessageContaining("aprovado");
+            assertThat(u.getPapel()).isEqualTo(Papel.USUARIO);
+        }
+
+        @Test
+        void jaAdminLancaExcecao() {
+            Usuario admin = Usuario.criarAdminInicial("admin@email.com", "hash", clock);
+
+            assertThatThrownBy(admin::promoverAAdmin)
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessageContaining("já é administrador");
+        }
+
+        // O ADMIN inicial bloqueado mantém o papel: é isso que impede a inicialização de criar outro.
+        @Test
+        void bloquearUmAdminNaoTiraOPapel() {
+            Usuario admin = Usuario.criarAdminInicial("admin@email.com", "hash", clock);
+
+            admin.bloquear(idAdmin);
+
+            assertThat(admin.getPapel()).isEqualTo(Papel.ADMIN);
+        }
+    }
+
+    @Nested
     class Desbloquear {
 
         // Bloqueia a partir de cada situação e confere para onde o desbloqueio leva:

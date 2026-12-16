@@ -1,0 +1,82 @@
+package br.com.contai.infra.lancamento.persistence;
+
+import br.com.contai.domain.lancamento.model.Lancamento;
+import br.com.contai.domain.lancamento.model.TipoLancamento;
+import br.com.contai.domain.lancamento.repository.LancamentoRepository;
+import br.com.contai.infra.lancamento.persistence.LancamentoJpaRepository.SaldoDaConta;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Repository
+public class LancamentoRepositoryAdapter implements LancamentoRepository {
+
+    private final LancamentoJpaRepository jpa;
+
+    LancamentoRepositoryAdapter(LancamentoJpaRepository jpa) {
+        this.jpa = jpa;
+    }
+
+    @Override
+    public Optional<Lancamento> buscarPorId(UUID id, UUID userId) {
+        return jpa.findByIdAndUserId(id, userId).map(LancamentoEntity::paraDominio);
+    }
+
+    @Override
+    public List<Lancamento> listarPorConta(UUID contaId, UUID userId) {
+        return paraDominio(jpa.findByContaIdAndUserId(contaId, userId));
+    }
+
+    @Override
+    public List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId) {
+        return paraDominio(
+                jpa.findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(contaId, userId, inicio, fim));
+    }
+
+    @Override
+    public List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId) {
+        return paraDominio(jpa.findByTransferenciaIdAndUserId(transferenciaId, userId));
+    }
+
+    @Override
+    public Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId) {
+        if (contaIds.isEmpty()) {
+            return Map.of(); // "in ()" vazio não é SQL válido
+        }
+        return jpa.somarPorConta(contaIds, userId).stream()
+                .collect(Collectors.toMap(SaldoDaConta::getContaId, SaldoDaConta::getSaldo));
+    }
+
+    @Override
+    public boolean existeAlemDoSaldoInicial(UUID contaId, UUID userId) {
+        return jpa.existsByContaIdAndUserIdAndTipoNot(contaId, userId, TipoLancamento.SALDO_INICIAL);
+    }
+
+    @Override
+    public void salvar(Lancamento lancamento) {
+        jpa.save(LancamentoEntity.de(lancamento));
+    }
+
+    @Override
+    public void excluir(Lancamento lancamento) {
+        jpa.deleteById(lancamento.getId());
+    }
+
+    // Delete derivado do Spring Data precisa de transação; entra na do caso de uso, se houver
+    @Override
+    @Transactional
+    public void excluirPorConta(UUID contaId, UUID userId) {
+        jpa.deleteByContaIdAndUserId(contaId, userId);
+    }
+
+    private static List<Lancamento> paraDominio(List<LancamentoEntity> entidades) {
+        return entidades.stream().map(LancamentoEntity::paraDominio).toList();
+    }
+}

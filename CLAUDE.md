@@ -56,6 +56,7 @@ cd frontend && npm run lint && npm run build                       # checagem fr
 - Frontend: TanStack Query para requisições, React Hook Form + Zod para formulários.
 - Toda tela trata os estados de carregando, vazio e erro.
 - Nomes de domínio em português (`lancamento`, `fatura`); termos técnicos em inglês (`Repository`, `Service`).
+- Comentários só onde o código não se explica sozinho: regra de negócio não óbvia, decisão que tem um porquê ou trecho complexo. Não comente o que o nome ou o próprio código já dizem.
 
 ## Testes
 

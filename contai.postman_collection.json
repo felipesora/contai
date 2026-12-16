@@ -1,0 +1,1098 @@
+{
+  "info": {
+    "name": "ContAI API",
+    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`...) para as seguintes usarem.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// CSRF (Spring Security, modo SPA): POST, PUT e DELETE precisam do header X-XSRF-TOKEN",
+          "// com o valor do cookie XSRF-TOKEN. Sem token guardado, busca um em /api/auth/csrf antes.",
+          "const metodo = pm.request.method;",
+          "if (['GET', 'HEAD', 'OPTIONS'].includes(metodo)) {",
+          "    return;",
+          "}",
+          "const lerToken = (headers) => {",
+          "    let token = null;",
+          "    headers.each((h) => {",
+          "        if (h.key.toLowerCase() === 'set-cookie') {",
+          "            const m = /XSRF-TOKEN=([^;]*)/.exec(h.value);",
+          "            if (m) token = m[1];",
+          "        }",
+          "    });",
+          "    return token;",
+          "};",
+          "const usar = (token) => pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: token });",
+          "const guardado = pm.collectionVariables.get('xsrfToken');",
+          "if (guardado) {",
+          "    usar(guardado);",
+          "    return;",
+          "}",
+          "pm.sendRequest(pm.collectionVariables.get('baseUrl') + '/api/auth/csrf', (err, res) => {",
+          "    if (err) {",
+          "        console.error('Não consegui buscar o token CSRF', err);",
+          "        return;",
+          "    }",
+          "    const token = lerToken(res.headers);",
+          "    if (token) {",
+          "        pm.collectionVariables.set('xsrfToken', token);",
+          "        usar(token);",
+          "    }",
+          "});"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Segue o cookie XSRF-TOKEN: guarda o token novo, ou esquece o antigo quando o servidor apaga o cookie",
+          "// (o Spring faz isso no login e no logout).",
+          "pm.response.headers.each((h) => {",
+          "    if (h.key.toLowerCase() !== 'set-cookie') return;",
+          "    const m = /XSRF-TOKEN=([^;]*)/.exec(h.value);",
+          "    if (!m) return;",
+          "    if (m[1]) {",
+          "        pm.collectionVariables.set('xsrfToken', m[1]);",
+          "    } else {",
+          "        pm.collectionVariables.unset('xsrfToken');",
+          "    }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "email",
+      "value": "pessoa@teste.local"
+    },
+    {
+      "key": "senha",
+      "value": "senha-de-teste-123"
+    },
+    {
+      "key": "novaSenha",
+      "value": "senha-nova-de-teste-456"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@contai.local"
+    },
+    {
+      "key": "adminSenha",
+      "value": ""
+    },
+    {
+      "key": "mes",
+      "value": "2026-12"
+    },
+    {
+      "key": "xsrfToken",
+      "value": ""
+    },
+    {
+      "key": "usuarioId",
+      "value": ""
+    },
+    {
+      "key": "contaId",
+      "value": ""
+    },
+    {
+      "key": "contaDestinoId",
+      "value": ""
+    },
+    {
+      "key": "lancamentoId",
+      "value": ""
+    },
+    {
+      "key": "transferenciaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Cadastro, login e sessão. Os tokens vão só nos cookies HttpOnly; o corpo traz o usuário.",
+      "item": [
+        {
+          "name": "CSRF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "csrf"
+              ]
+            },
+            "description": "Cria o cookie XSRF-TOKEN. O script da collection já chama sozinho quando precisa."
+          }
+        },
+        {
+          "name": "Cadastro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/cadastro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "cadastro"
+              ]
+            },
+            "description": "Cria o usuário com situação PENDENTE. O ADMIN precisa aprovar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pessoa Teste\",\n  \"email\": \"{{email}}\",\n  \"senha\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"senha\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login como ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "O ADMIN inicial vem de ADMIN_EMAIL e ADMIN_INITIAL_PASSWORD e entra com senha temporária: troque a senha antes de usar as rotas de ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"senha\": \"{{adminSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Usuário atual",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Renovar sessão",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Usa o cookie refresh_token para emitir um access_token novo."
+          }
+        },
+        {
+          "name": "Trocar senha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/trocar-senha",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "trocar-senha"
+              ]
+            },
+            "description": "Também abre uma sessão nova. Obrigatório para quem está com senha temporária.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senhaAtual\": \"{{senha}}\",\n  \"novaSenha\": \"{{novaSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Solicitar acesso novamente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/solicitar-acesso",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "solicitar-acesso"
+              ]
+            },
+            "description": "Para usuário RECUSADO pedir nova análise."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Rotas só para ADMIN com a senha já trocada. Use \"Login como ADMIN\" antes.",
+      "item": [
+        {
+          "name": "Listar usuários",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json()[0] && pm.response.json()[0].id;",
+                  "    if (valor) pm.collectionVariables.set('usuarioId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pendentes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios?situacao=PENDENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "situacao",
+                  "value": "PENDENTE"
+                }
+              ]
+            },
+            "description": "situacao: PENDENTE, APROVADO, RECUSADO ou BLOQUEADO. Guarda o primeiro em usuarioId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json()[0] && pm.response.json()[0].id;",
+                  "    if (valor) pm.collectionVariables.set('usuarioId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprovar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/aprovar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "aprovar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recusar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/recusar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "recusar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bloquear",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/bloquear",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "bloquear"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Desbloquear",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/desbloquear",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "desbloquear"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Liberar login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/liberar-login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "liberar-login"
+              ]
+            },
+            "description": "Destrava o login depois de muitas tentativas erradas."
+          }
+        },
+        {
+          "name": "Gerar senha temporária",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/senha-temporaria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "senha-temporaria"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Promover a ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/usuarios/{{usuarioId}}/promover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "promover"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contas",
+      "description": "Contas do usuário logado. O saldo é calculado a partir dos lançamentos.",
+      "item": [
+        {
+          "name": "Listar contas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas"
+              ]
+            },
+            "description": "Só as contas ativas, cada uma com saldoAtual."
+          }
+        },
+        {
+          "name": "Criar conta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas"
+              ]
+            },
+            "description": "tipo: CORRENTE, POUPANCA, DINHEIRO ou INVESTIMENTO (este exige produto). saldoDeHoje é quanto você tem na conta hoje (ADR 0022). Guarda o id em contaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nubank\",\n  \"tipo\": \"CORRENTE\",\n  \"instituicao\": \"Nubank\",\n  \"saldoDeHoje\": \"4100.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('contaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar conta de destino (investimento)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas"
+              ]
+            },
+            "description": "Segunda conta, para testar transferência. Guarda o id em contaDestinoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Reserva\",\n  \"tipo\": \"INVESTIMENTO\",\n  \"instituicao\": \"Nubank\",\n  \"produto\": \"CDB\",\n  \"saldoDeHoje\": \"0.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('contaDestinoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar conta",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas/{{contaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas",
+                "{{contaId}}"
+              ]
+            },
+            "description": "O tipo não muda. Conta de investimento precisa mandar produto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nubank PF\",\n  \"instituicao\": \"Nubank\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corrigir saldo de hoje",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas/{{contaId}}/saldo-hoje",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas",
+                "{{contaId}}",
+                "saldo-hoje"
+              ]
+            },
+            "description": "Grava o novo saldo, move a data de referência para hoje e recalcula o saldo inicial.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"saldoDeHoje\": \"4250.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Arquivar conta",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas/{{contaId}}/arquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas",
+                "{{contaId}}",
+                "arquivar"
+              ]
+            },
+            "description": "Some da lista, mas o histórico continua. Conta arquivada não recebe lançamentos."
+          }
+        },
+        {
+          "name": "Excluir conta",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas/{{contaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas",
+                "{{contaId}}"
+              ]
+            },
+            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lançamentos",
+      "description": "Receitas e despesas. Valor com sinal: receita positiva, despesa negativa.",
+      "item": [
+        {
+          "name": "Extrato da conta no mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos?contaId={{contaId}}&mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos"
+              ],
+              "query": [
+                {
+                  "key": "contaId",
+                  "value": "{{contaId}}"
+                },
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "mes no formato yyyy-MM."
+          }
+        },
+        {
+          "name": "Criar receita",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos"
+              ]
+            },
+            "description": "incluidoNoSaldoInicial (opcional, padrão false) só importa quando a data é o dia da data de referência da conta. Guarda o id em lancamentoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"data\": \"2026-12-05\",\n  \"descricao\": \"Salário\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('lancamentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar despesa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-120.50\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('lancamentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar lançamento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos/{{lancamentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos",
+                "{{lancamentoId}}"
+              ]
+            },
+            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir lançamento",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos/{{lancamentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos",
+                "{{lancamentoId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transferências",
+      "description": "Duas linhas TRANSFERENCIA ligadas pelo transferenciaId: saída na origem e entrada no destino.",
+      "item": [
+        {
+          "name": "Criar transferência",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transferencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transferencias"
+              ]
+            },
+            "description": "valor é positivo. Guarda o id em transferenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaOrigemId\": \"{{contaId}}\",\n  \"contaDestinoId\": \"{{contaDestinoId}}\",\n  \"valor\": \"300.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Aplicação na reserva\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().transferenciaId;",
+                  "    if (valor) pm.collectionVariables.set('transferenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar transferência",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transferencias/{{transferenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transferencias",
+                "{{transferenciaId}}"
+              ]
+            },
+            "description": "Edita as duas linhas juntas. As contas não mudam.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"250.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Aplicação na reserva\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir transferência",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transferencias/{{transferenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transferencias",
+                "{{transferenciaId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Infra",
+      "description": "Rotas públicas de operação.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

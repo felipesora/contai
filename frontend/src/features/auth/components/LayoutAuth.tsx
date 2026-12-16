@@ -23,7 +23,7 @@ export function LayoutAuth({
 
       <aside className="relative hidden overflow-hidden bg-marca px-18 py-16 lg:flex lg:w-1/2 lg:flex-col">
         <AnelDaMarca className="absolute -right-45 -bottom-45 size-140 opacity-12" />
-        <Logo variante="clara" className="h-12" />
+        <Logo variante="clara" className="h-13.5" />
         <div className="relative mt-auto max-w-120 space-y-5">
           <p className="text-5xl leading-[1.1] font-extrabold tracking-tight text-white">
             {chamada}
@@ -37,7 +37,7 @@ export function LayoutAuth({
 
       <main className="flex min-h-screen flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-100 space-y-6">
-          <Logo className="mb-10 h-10 lg:hidden" />
+          <Logo className="mb-10 h-11 lg:hidden" />
           <header className="space-y-2">
             <h1 className="text-3xl font-extrabold tracking-tight">{titulo}</h1>
             <p className="text-texto-suave">{subtitulo}</p>

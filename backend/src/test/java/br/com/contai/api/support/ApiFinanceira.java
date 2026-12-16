@@ -1,0 +1,163 @@
+package br.com.contai.api.support;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+
+import br.com.contai.api.support.SessoesDeTeste.UsuarioLogado;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+/**
+ * Chamadas a {@code /api/contas}, {@code /api/lancamentos} e {@code /api/transferencias} como um usuário
+ * logado. Os métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste
+ * conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
+ */
+public class ApiFinanceira {
+
+    private final MockMvcTester mvc;
+
+    public ApiFinanceira(MockMvcTester mvc) {
+        this.mvc = mvc;
+    }
+
+    // ---------- contas ----------
+
+    public MvcTestResult listarContas(UsuarioLogado quem) {
+        return mvc.get().uri("/api/contas").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult criarConta(UsuarioLogado quem, String nome, String saldoDeHoje) {
+        return enviar(quem, mvc.post().uri("/api/contas"), """
+                {"nome":"%s","tipo":"CORRENTE","instituicao":"Banco","saldoDeHoje":"%s"}""".formatted(nome, saldoDeHoje));
+    }
+
+    /** Conta corrente com o saldo de hoje informado; devolve o id. */
+    public UUID conta(UsuarioLogado quem, String saldoDeHoje) {
+        MvcTestResult resultado = criarConta(quem, "Conta " + UUID.randomUUID(), saldoDeHoje);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public MvcTestResult editarConta(UsuarioLogado quem, UUID contaId, String nome) {
+        return enviar(quem, mvc.put().uri("/api/contas/{id}", contaId), """
+                {"nome":"%s","instituicao":"Outro banco"}""".formatted(nome));
+    }
+
+    public MvcTestResult corrigirSaldo(UsuarioLogado quem, UUID contaId, String saldoDeHoje) {
+        return enviar(quem, mvc.put().uri("/api/contas/{id}/saldo-hoje", contaId), """
+                {"saldoDeHoje":"%s"}""".formatted(saldoDeHoje));
+    }
+
+    public MvcTestResult arquivarConta(UsuarioLogado quem, UUID contaId) {
+        return mvc.post()
+                .uri("/api/contas/{id}/arquivar", contaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult excluirConta(UsuarioLogado quem, UUID contaId) {
+        return mvc.delete()
+                .uri("/api/contas/{id}", contaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** O {@code saldoAtual} da conta na lista de contas ativas de quem pergunta. */
+    public String saldoAtual(UsuarioLogado quem, UUID contaId) {
+        MvcTestResult resultado = listarContas(quem);
+        assertThat(resultado).hasStatusOk();
+        return JsonPath.<java.util.List<String>>read(
+                        corpo(resultado), "$[?(@.id == '%s')].saldoAtual".formatted(contaId))
+                .getFirst();
+    }
+
+    // ---------- lançamentos ----------
+
+    public MvcTestResult listarLancamentos(UsuarioLogado quem, UUID contaId, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/lancamentos?contaId={contaId}&mes={mes}", contaId, mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult criarLancamento(
+            UsuarioLogado quem, UUID contaId, String tipo, String valor, LocalDate data, String descricao) {
+        return enviar(quem, mvc.post().uri("/api/lancamentos"), """
+                {"contaId":"%s","tipo":"%s","valor":"%s","data":"%s","descricao":"%s"}""".formatted(contaId, tipo, valor, data, descricao));
+    }
+
+    /** Despesa de 10,00 na conta, na data dada; devolve o id do lançamento. */
+    public UUID despesa(UsuarioLogado quem, UUID contaId, LocalDate data) {
+        MvcTestResult resultado = criarLancamento(quem, contaId, "DESPESA", "-10.00", data, "Mercado");
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public MvcTestResult editarLancamento(UsuarioLogado quem, UUID lancamentoId, String valor, LocalDate data) {
+        return enviar(quem, mvc.put().uri("/api/lancamentos/{id}", lancamentoId), """
+                {"valor":"%s","data":"%s","descricao":"Editado"}""".formatted(valor, data));
+    }
+
+    public MvcTestResult excluirLancamento(UsuarioLogado quem, UUID lancamentoId) {
+        return mvc.delete()
+                .uri("/api/lancamentos/{id}", lancamentoId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- transferências ----------
+
+    public MvcTestResult criarTransferencia(
+            UsuarioLogado quem, UUID origem, UUID destino, String valor, LocalDate data) {
+        return enviar(quem, mvc.post().uri("/api/transferencias"), """
+                {"contaOrigemId":"%s","contaDestinoId":"%s","valor":"%s","data":"%s","descricao":"Reserva"}""".formatted(origem, destino, valor, data));
+    }
+
+    /** Transferência que precisa dar certo; devolve o {@code transferenciaId}. */
+    public UUID transferencia(UsuarioLogado quem, UUID origem, UUID destino, String valor, LocalDate data) {
+        MvcTestResult resultado = criarTransferencia(quem, origem, destino, valor, data);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.transferenciaId"));
+    }
+
+    public MvcTestResult editarTransferencia(UsuarioLogado quem, UUID transferenciaId, String valor, LocalDate data) {
+        return enviar(quem, mvc.put().uri("/api/transferencias/{id}", transferenciaId), """
+                {"valor":"%s","data":"%s","descricao":"Editada"}""".formatted(valor, data));
+    }
+
+    public MvcTestResult excluirTransferencia(UsuarioLogado quem, UUID transferenciaId) {
+        return mvc.delete()
+                .uri("/api/transferencias/{id}", transferenciaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- utilitários ----------
+
+    public static String corpo(MvcTestResult resultado) {
+        return new String(resultado.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+    }
+
+    public static String ler(MvcTestResult resultado, String caminho) {
+        return JsonPath.read(corpo(resultado), caminho);
+    }
+
+    private MvcTestResult enviar(UsuarioLogado quem, MockMvcTester.MockMvcRequestBuilder requisicao, String json) {
+        return requisicao
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json)
+                .exchange();
+    }
+}
