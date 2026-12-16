@@ -4,6 +4,7 @@ import App from '@/App';
 import { ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { DATA_FUTURA } from '@/features/conta/lib/esquemasConta';
 import { AVISO_LANCAMENTO_ANTERIOR, PERGUNTA_MESMO_DIA } from '@/features/conta/lib/regrasConta';
 import { hojeIso, mesDaData } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
@@ -16,9 +17,9 @@ const hoje = hojeIso();
 // A conta foi criada hoje: a data de referência é hoje.
 const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: hoje });
 
-function backend(extras = {}) {
+function backend(extras = {}, conta = nubank) {
   return backendContas({
-    contas: [nubank],
+    contas: [conta],
     extratos: {
       [urlExtrato('c-1', mesAtual())]: [],
       [urlExtrato('c-1', '2020-01')]: [],
@@ -105,12 +106,31 @@ describe('NovoLancamento', () => {
   });
 
   it('depois da data de referência não avisa nem pergunta nada', async () => {
-    backend();
+    // Data futura é recusada: o "depois" é hoje numa conta informada no passado
+    backend({}, contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: '2020-01-01' }));
     await abrir();
-    mudarData('2999-01-01');
+    expect(screen.getByLabelText('Data')).toHaveValue(hoje);
 
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: PERGUNTA_MESMO_DIA })).not.toBeInTheDocument();
+  });
+
+  it('o campo de data não oferece dia depois de hoje', async () => {
+    backend();
+    await abrir();
+
+    expect(screen.getByLabelText('Data')).toHaveAttribute('max', hoje);
+  });
+
+  it('data depois de hoje mostra o erro e não envia', async () => {
+    const { corpos } = backend();
+    await userEvent.type(await abrir(), '10');
+    mudarData('2999-01-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByText(DATA_FUTURA)).toBeInTheDocument();
+    expect(screen.getByLabelText('Data')).toHaveAttribute('aria-invalid', 'true');
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toBeUndefined();
   });
 
   it('mostra embaixo do campo o erro de validação do backend', async () => {

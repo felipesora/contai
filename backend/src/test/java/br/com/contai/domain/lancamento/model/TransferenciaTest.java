@@ -24,7 +24,7 @@ class TransferenciaTest {
     private final UUID inter = UUID.randomUUID();
 
     private Transferencia transferir(UUID origem, UUID destino, String valor) {
-        return Transferencia.criar(userId, origem, destino, new BigDecimal(valor), DIA_14, "Reserva", clock);
+        return Transferencia.criar(userId, origem, destino, new BigDecimal(valor), DIA_14, "Reserva", DIA_14, clock);
     }
 
     @Test
@@ -60,6 +60,14 @@ class TransferenciaTest {
         assertThatThrownBy(() -> transferir(nubank, nubank, "500.00")).isInstanceOf(RegraDeNegocioException.class);
     }
 
+    @Test
+    void recusaDataDepoisDeHoje() {
+        assertThatThrownBy(() -> Transferencia.criar(
+                        userId, nubank, inter, new BigDecimal("500.00"), DIA_14.plusDays(1), null, DIA_14, clock))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A data não pode ser depois de hoje.");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"0.00", "-500.00"})
     void recusaValorQueNaoEPositivo(String valor) {
@@ -70,7 +78,7 @@ class TransferenciaTest {
     void umaLinhaNaoEEditadaSozinha() {
         Transferencia t = transferir(nubank, inter, "500.00");
 
-        assertThatThrownBy(() -> t.saida().editar(new BigDecimal("-100.00"), DIA_14, null, false))
+        assertThatThrownBy(() -> t.saida().editar(new BigDecimal("-100.00"), DIA_14, null, false, DIA_14))
                 .isInstanceOf(RegraDeNegocioException.class);
     }
 
@@ -78,11 +86,11 @@ class TransferenciaTest {
     void editarMudaAsDuasLinhasJuntas() {
         Transferencia t = transferir(nubank, inter, "500.00");
 
-        t.editar(new BigDecimal("320.00"), DIA_14.plusDays(1), "Aporte");
+        t.editar(new BigDecimal("320.00"), DIA_14.minusDays(1), "Aporte", DIA_14);
 
         assertThat(t.saida().getValor()).isEqualByComparingTo("-320.00");
         assertThat(t.entrada().getValor()).isEqualByComparingTo("320.00");
-        assertThat(t.saida().getData()).isEqualTo(DIA_14.plusDays(1));
+        assertThat(t.saida().getData()).isEqualTo(DIA_14.minusDays(1));
         assertThat(t.entrada().getDescricao()).isEqualTo("Aporte");
     }
 
@@ -90,10 +98,24 @@ class TransferenciaTest {
     void editarComValorInvalidoNaoMudaNenhumaLinha() {
         Transferencia t = transferir(nubank, inter, "500.00");
 
-        assertThatThrownBy(() -> t.editar(BigDecimal.ZERO, DIA_14, null)).isInstanceOf(RegraDeNegocioException.class);
+        assertThatThrownBy(() -> t.editar(BigDecimal.ZERO, DIA_14, null, DIA_14))
+                .isInstanceOf(RegraDeNegocioException.class);
 
         assertThat(t.saida().getValor()).isEqualByComparingTo("-500.00");
         assertThat(t.entrada().getValor()).isEqualByComparingTo("500.00");
+    }
+
+    @Test
+    void editarComDataDepoisDeHojeNaoMudaNenhumaLinha() {
+        Transferencia t = transferir(nubank, inter, "500.00");
+
+        assertThatThrownBy(() -> t.editar(new BigDecimal("100.00"), DIA_14.plusDays(1), null, DIA_14))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A data não pode ser depois de hoje.");
+
+        assertThat(t.saida().getValor()).isEqualByComparingTo("-500.00");
+        assertThat(t.saida().getData()).isEqualTo(DIA_14);
+        assertThat(t.entrada().getData()).isEqualTo(DIA_14);
     }
 
     @Test

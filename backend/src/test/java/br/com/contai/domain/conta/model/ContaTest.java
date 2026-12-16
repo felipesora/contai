@@ -29,8 +29,9 @@ class ContaTest {
                 userId, "Nubank", TipoConta.CORRENTE, "Nubank", null, new BigDecimal(saldoInformado), DIA_14, clock);
     }
 
+    /** Lançado no próprio dia: aqui importa só a data em relação à referência da conta. */
     private Lancamento lancamento(Conta conta, TipoLancamento tipo, String valor, LocalDate data, boolean incluido) {
-        return Lancamento.criar(userId, conta.getId(), tipo, new BigDecimal(valor), data, null, incluido, clock);
+        return Lancamento.criar(userId, conta.getId(), tipo, new BigDecimal(valor), data, null, incluido, data, clock);
     }
 
     /** Como o banco calcula o saldo: SALDO_INICIAL + soma dos outros lançamentos. */

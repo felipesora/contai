@@ -25,6 +25,9 @@ public class CenarioContas {
     // Em UTC já é 15/12, mas em São Paulo ainda são 22h de 14/12
     public static final Instant AGORA = Instant.parse("2026-12-15T01:00:00Z");
     public static final LocalDate HOJE = LocalDate.of(2026, 12, 14);
+    public static final LocalDate AMANHA = HOJE.plusDays(1);
+    /** Data de referência de uma conta criada antes de hoje: ver {@link #conta(String, String, LocalDate)}. */
+    public static final LocalDate DIA_10 = LocalDate.of(2026, 12, 10);
 
     public final Clock clock = Clock.fixed(AGORA, ZoneOffset.UTC);
     public final Calendario calendario = new Calendario(clock);
@@ -47,6 +50,18 @@ public class CenarioContas {
     public UUID conta(String nome, String saldoDeHoje) {
         return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
                 .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoDeHoje))
+                .id();
+    }
+
+    /**
+     * Conta criada pelo caso de uso num dia anterior, com o saldo informado naquele dia. Lançamento de hoje fica
+     * depois da data de referência e muda o saldo, sem precisar de data futura.
+     */
+    public UUID conta(String nome, String saldoInformado, LocalDate dataReferencia) {
+        Clock naqueleDia =
+                Clock.fixed(dataReferencia.atTime(12, 0).atZone(Calendario.FUSO).toInstant(), ZoneOffset.UTC);
+        return new CriarContaUseCase(contas, lancamentos, usuarioLogado, new Calendario(naqueleDia), naqueleDia)
+                .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoInformado))
                 .id();
     }
 

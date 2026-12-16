@@ -1,5 +1,7 @@
 package br.com.contai.application.lancamento.usecase;
 
+import static br.com.contai.application.support.CenarioContas.AMANHA;
+import static br.com.contai.application.support.CenarioContas.DIA_10;
 import static br.com.contai.application.support.CenarioContas.HOJE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,7 +20,7 @@ class CriarLancamentoUseCaseTest {
 
     private final CenarioContas cenario = new CenarioContas();
     private final CriarLancamentoUseCase criar = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.clock);
+            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
 
     @Test
     void exemploDoDocSalarioAnteriorNaoMudaOSaldoAtual() {
@@ -34,9 +36,9 @@ class CriarLancamentoUseCaseTest {
 
     @Test
     void lancamentoPosteriorMudaOSaldoAtual() {
-        UUID conta = cenario.conta("Nubank", "4100.00");
+        UUID conta = cenario.conta("Nubank", "4100.00", DIA_10);
 
-        criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-50.00"), HOJE.plusDays(1), "Mercado", false);
+        criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-50.00"), HOJE, "Mercado", false);
 
         assertThat(cenario.saldoInicial(conta).getValor()).isEqualByComparingTo("4100.00");
         assertThat(cenario.saldo(conta)).isEqualByComparingTo("4050.00");
@@ -50,6 +52,28 @@ class CriarLancamentoUseCaseTest {
         criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-30.00"), HOJE, "Ainda não", false);
 
         assertThat(cenario.saldo(conta)).isEqualByComparingTo("4070.00");
+    }
+
+    /** O relógio do cenário marca 22h de 14/12 em São Paulo, que já é 15/12 em UTC. */
+    @Test
+    void dataDeAmanhaERecusadaMesmoQuandoEmUtcJaEAmanha() {
+        UUID conta = cenario.conta("Nubank", "1000.00");
+
+        assertThatThrownBy(() -> criar.executar(
+                        conta, TipoLancamento.DESPESA, new BigDecimal("-300.00"), AMANHA, "Aluguel", false))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A data não pode ser depois de hoje.");
+        assertThat(cenario.lancamentosDaConta(conta)).hasSize(1);
+        assertThat(cenario.saldo(conta)).isEqualByComparingTo("1000.00");
+    }
+
+    @Test
+    void dataDeHojeEAceitaAs22hDeSaoPaulo() {
+        UUID conta = cenario.conta("Nubank", "1000.00");
+
+        criar.executar(conta, TipoLancamento.RECEITA, new BigDecimal("50.00"), HOJE, null, false);
+
+        assertThat(cenario.saldo(conta)).isEqualByComparingTo("1050.00");
     }
 
     @Test

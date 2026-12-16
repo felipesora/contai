@@ -1,5 +1,6 @@
 package br.com.contai.application.lancamento.usecase;
 
+import static br.com.contai.application.support.CenarioContas.DIA_10;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,26 +19,29 @@ class ListarLancamentosUseCaseTest {
 
     private final CenarioContas cenario = new CenarioContas();
     private final CriarLancamentoUseCase criar = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.clock);
+            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
     private final ListarLancamentosUseCase listar =
             new ListarLancamentosUseCase(cenario.contasDoUsuario, cenario.lancamentos);
 
     @Test
     void trazSoOsLancamentosDoMesEmOrdemDeData() {
-        UUID conta = cenario.conta("Nubank", "4100.00");
+        // Data futura é recusada: o "outro mês" é novembro, e o SALDO_INICIAL vai para o dia mais antigo, 29/11
+        UUID conta = cenario.conta("Nubank", "4100.00", DIA_10);
         criar.executar(
-                conta, TipoLancamento.DESPESA, new BigDecimal("-20.00"), LocalDate.of(2026, 12, 20), "Farmácia", false);
+                conta, TipoLancamento.DESPESA, new BigDecimal("-20.00"), LocalDate.of(2026, 12, 12), "Farmácia", false);
         criar.executar(
                 conta, TipoLancamento.RECEITA, new BigDecimal("4000.00"), LocalDate.of(2026, 12, 5), "Salário", false);
         criar.executar(
-                conta, TipoLancamento.DESPESA, new BigDecimal("-90.00"), LocalDate.of(2027, 1, 2), "Janeiro", false);
+                conta, TipoLancamento.DESPESA, new BigDecimal("-90.00"), LocalDate.of(2026, 11, 29), "Novembro", false);
 
         List<LancamentoDto> dezembro = listar.executar(conta, YearMonth.of(2026, 12));
+        List<LancamentoDto> novembro = listar.executar(conta, YearMonth.of(2026, 11));
 
-        assertThat(dezembro)
+        assertThat(dezembro).extracting(LancamentoDto::descricao).containsExactly("Salário", "Farmácia");
+        assertThat(novembro)
                 .extracting(LancamentoDto::tipo)
-                .containsExactly(TipoLancamento.SALDO_INICIAL, TipoLancamento.RECEITA, TipoLancamento.DESPESA);
-        assertThat(dezembro.get(0).valor()).isEqualByComparingTo("100.00");
+                .containsExactly(TipoLancamento.SALDO_INICIAL, TipoLancamento.DESPESA);
+        assertThat(novembro.get(0).valor()).isEqualByComparingTo("190.00");
     }
 
     @Test

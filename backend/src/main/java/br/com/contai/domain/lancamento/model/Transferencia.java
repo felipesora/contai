@@ -31,11 +31,13 @@ public record Transferencia(Lancamento saida, Lancamento entrada) {
             BigDecimal valor,
             LocalDate data,
             String descricao,
+            LocalDate hoje,
             Clock clock) {
         if (contaOrigemId.equals(contaDestinoId)) {
             throw new RegraDeNegocioException("A conta de origem e a de destino precisam ser diferentes.");
         }
         BigDecimal emCentavos = valorPositivo(valor);
+        Lancamento.exigirDataAteHoje(data, hoje);
         UUID transferenciaId = UUID.randomUUID();
         return new Transferencia(
                 Lancamento.criarLinhaDeTransferencia(
@@ -58,11 +60,9 @@ public record Transferencia(Lancamento saida, Lancamento entrada) {
     }
 
     /** Edita as duas linhas juntas; contas de origem e destino não mudam. */
-    public void editar(BigDecimal valor, LocalDate data, String descricao) {
+    public void editar(BigDecimal valor, LocalDate data, String descricao, LocalDate hoje) {
         BigDecimal emCentavos = valorPositivo(valor);
-        if (data == null) {
-            throw new RegraDeNegocioException("Informe a data do lançamento.");
-        }
+        Lancamento.exigirDataAteHoje(data, hoje);
         saida.editarLinhaDeTransferencia(emCentavos.negate(), data, descricao);
         entrada.editarLinhaDeTransferencia(emCentavos, data, descricao);
     }

@@ -113,7 +113,13 @@ function Formulario({ conta }: { conta: Conta }) {
           erro={errors.valor?.message}
           {...register('valor')}
         />
-        <Campo rotulo="Data" type="date" erro={errors.data?.message} {...register('data')} />
+        <Campo
+          rotulo="Data"
+          type="date"
+          max={hojeIso()}
+          erro={errors.data?.message}
+          {...register('data')}
+        />
 
         {posicao === 'antes' && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
         {posicao === 'mesmoDia' && (

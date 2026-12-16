@@ -4,6 +4,7 @@ import App from '@/App';
 import { ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { DATA_FUTURA } from '@/features/conta/lib/esquemasConta';
 import { AVISO_LANCAMENTO_ANTERIOR } from '@/features/conta/lib/regrasConta';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
@@ -83,6 +84,25 @@ describe('NovaTransferencia', () => {
     fireEvent.change(await screen.findByLabelText('Data'), { target: { value: '2020-01-05' } });
 
     expect(await screen.findByRole('note')).toHaveTextContent(AVISO_LANCAMENTO_ANTERIOR);
+  });
+
+  it('o campo de data não oferece dia depois de hoje', async () => {
+    backendContas({ contas: [nubank, reserva] });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    expect(await screen.findByLabelText('Data')).toHaveAttribute('max', hoje);
+  });
+
+  it('data depois de hoje mostra o erro e não envia', async () => {
+    const { fetchMock } = backendContas({ contas: [nubank, reserva] });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    await userEvent.type(await screen.findByLabelText('Valor'), '10');
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2999-01-01' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Transferir' }));
+
+    expect(await screen.findByText(DATA_FUTURA)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('com uma conta só, explica que precisa de outra', async () => {
