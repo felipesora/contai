@@ -25,6 +25,17 @@ async function preencherEEnviar(email: string, senha: string) {
 }
 
 describe('Entrar', () => {
+  it('a senha começa oculta, com placeholder, e pode ser mostrada', async () => {
+    backendFalso({ [ROTAS_AUTH.me]: () => new Response(null, { status: 401 }) });
+    renderComApp(<App />, { rota: '/login' });
+    const senha = await screen.findByLabelText('Senha');
+
+    expect(senha).toHaveAttribute('type', 'password');
+    expect(senha).toHaveAttribute('placeholder', 'Digite sua senha');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(senha).toHaveAttribute('type', 'text');
+  });
+
   it('valida os campos sem chamar o backend', async () => {
     const fetchMock = backendFalso({ [ROTAS_AUTH.me]: () => new Response(null, { status: 401 }) });
     renderComApp(<App />, { rota: '/login' });

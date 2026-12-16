@@ -18,6 +18,22 @@ async function preencherEEnviar(atual: string, nova: string, confirmacao = nova)
 }
 
 describe('TrocarSenha', () => {
+  it('os três campos de senha têm placeholder e botão de mostrar', async () => {
+    backendFalso({ [ROTAS_AUTH.me]: () => Response.json(adminComSenhaTemporaria) });
+    renderComApp(<App />);
+
+    expect(await screen.findByLabelText('Senha temporária')).toHaveAttribute(
+      'placeholder',
+      'Digite a senha temporária',
+    );
+    expect(screen.getByLabelText('Nova senha')).toHaveAttribute('placeholder', 'Crie uma senha');
+    expect(screen.getByLabelText('Confirmar nova senha')).toHaveAttribute(
+      'placeholder',
+      'Repita a senha',
+    );
+    expect(screen.getAllByRole('button', { name: 'Mostrar senha' })).toHaveLength(3);
+  });
+
   it('troca a senha e libera o app', async () => {
     const sessao = sessaoMutavel(adminComSenhaTemporaria);
     const fetchMock = backendFalso({

@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
-import { Campo } from '@/components/form/Campo';
+import { CampoSenha } from '@/components/form/CampoSenha';
 import { Alerta } from '@/components/ui/Alerta';
 import { BotaoSair } from '@/features/auth/components/BotaoSair';
 import { LayoutAuth } from '@/features/auth/components/LayoutAuth';
@@ -42,24 +42,24 @@ export function TrocarSenha() {
       <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
         {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(trocar.error)}</Alerta>}
 
-        <Campo
+        <CampoSenha
           rotulo="Senha temporária"
-          type="password"
+          placeholder="Digite a senha temporária"
           autoComplete="current-password"
           erro={errors.senhaAtual?.message}
           {...register('senhaAtual')}
         />
-        <Campo
+        <CampoSenha
           rotulo="Nova senha"
-          type="password"
+          placeholder="Crie uma senha"
           autoComplete="new-password"
           dica={DICA_SENHA}
           erro={errors.novaSenha?.message}
           {...register('novaSenha')}
         />
-        <Campo
+        <CampoSenha
           rotulo="Confirmar nova senha"
-          type="password"
+          placeholder="Repita a senha"
           autoComplete="new-password"
           erro={errors.confirmacaoSenha?.message}
           {...register('confirmacaoSenha')}

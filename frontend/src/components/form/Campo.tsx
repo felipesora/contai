@@ -5,12 +5,33 @@ type Props = ComponentProps<'input'> & {
   erro?: string;
   dica?: string;
   acaoDoRotulo?: ReactNode;
+  /** Botão dentro do campo, à direita (ex.: mostrar senha). */
+  acaoNoCampo?: ReactNode;
 };
 
-export function Campo({ rotulo, erro, dica, acaoDoRotulo, ...input }: Props) {
+export function Campo({
+  rotulo,
+  erro,
+  dica,
+  acaoDoRotulo,
+  acaoNoCampo,
+  className,
+  ...input
+}: Props) {
   const id = useId();
   const idDescricao = `${id}-descricao`;
   const descricao = erro ?? dica;
+
+  // text-base (16px): abaixo disso o Safari do iPhone dá zoom ao focar o campo.
+  const campo = (
+    <input
+      id={id}
+      aria-invalid={erro ? true : undefined}
+      aria-describedby={descricao ? idDescricao : undefined}
+      className={`h-12.5 w-full rounded-campo border border-borda bg-superficie px-4 text-base text-texto placeholder:text-texto-suave/60 focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none aria-invalid:border-erro ${acaoNoCampo ? 'pr-13' : ''} ${className ?? ''}`}
+      {...input}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -20,14 +41,14 @@ export function Campo({ rotulo, erro, dica, acaoDoRotulo, ...input }: Props) {
         </label>
         {acaoDoRotulo}
       </div>
-      {/* text-base (16px): abaixo disso o Safari do iPhone dá zoom ao focar o campo. */}
-      <input
-        id={id}
-        aria-invalid={erro ? true : undefined}
-        aria-describedby={descricao ? idDescricao : undefined}
-        className="h-12.5 rounded-campo border border-borda bg-superficie px-4 text-base text-texto placeholder:text-texto-suave/60 focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none aria-invalid:border-erro"
-        {...input}
-      />
+      {acaoNoCampo ? (
+        <div className="relative">
+          {campo}
+          <div className="absolute inset-y-0 right-1 flex items-center">{acaoNoCampo}</div>
+        </div>
+      ) : (
+        campo
+      )}
       {descricao && (
         <p id={idDescricao} className={`text-sm ${erro ? 'text-erro' : 'text-texto-suave'}`}>
           {descricao}
