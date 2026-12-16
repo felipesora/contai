@@ -37,6 +37,26 @@ const AdministracaoUsuarios = lazy(() =>
     default: m.AdministracaoUsuarios,
   })),
 );
+const Contas = lazy(() =>
+  import('@/features/conta/pages/Contas').then((m) => ({ default: m.Contas })),
+);
+const NovaConta = lazy(() =>
+  import('@/features/conta/pages/NovaConta').then((m) => ({ default: m.NovaConta })),
+);
+const ExtratoConta = lazy(() =>
+  import('@/features/conta/pages/ExtratoConta').then((m) => ({ default: m.ExtratoConta })),
+);
+const CorrigirSaldo = lazy(() =>
+  import('@/features/conta/pages/CorrigirSaldo').then((m) => ({ default: m.CorrigirSaldo })),
+);
+const NovoLancamento = lazy(() =>
+  import('@/features/conta/pages/NovoLancamento').then((m) => ({ default: m.NovoLancamento })),
+);
+const NovaTransferencia = lazy(() =>
+  import('@/features/conta/pages/NovaTransferencia').then((m) => ({
+    default: m.NovaTransferencia,
+  })),
+);
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
@@ -69,7 +89,12 @@ function App() {
           <Route element={<LayoutDoApp />}>
             <Route index element={<Dashboard />} />
             <Route path="lancamentos" element={<PaginaVazia titulo="Lançamentos" />} />
-            <Route path="contas" element={<PaginaVazia titulo="Contas" />} />
+            <Route path="contas" element={<Contas />} />
+            <Route path="contas/nova" element={<NovaConta />} />
+            <Route path="contas/:contaId" element={<ExtratoConta />} />
+            <Route path="contas/:contaId/saldo-hoje" element={<CorrigirSaldo />} />
+            <Route path="contas/:contaId/lancamentos/novo" element={<NovoLancamento />} />
+            <Route path="contas/:contaId/transferencias/nova" element={<NovaTransferencia />} />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
             <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
             <Route element={<SomenteAdmin />}>

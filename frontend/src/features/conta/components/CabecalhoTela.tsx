@@ -1,0 +1,25 @@
+import type { ReactNode } from 'react';
+import { LinkTexto } from '@/components/ui/LinkTexto';
+import { TituloPagina } from '@/components/ui/TituloPagina';
+
+type Props = { titulo: string; subtitulo?: ReactNode; voltarPara?: string; acoes?: ReactNode };
+
+export function CabecalhoTela({ titulo, subtitulo, voltarPara, acoes }: Props) {
+  return (
+    <header className="space-y-3">
+      <TituloPagina titulo={titulo} />
+      {voltarPara && (
+        <LinkTexto to={voltarPara} className="text-sm">
+          ← Voltar
+        </LinkTexto>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold">{titulo}</h1>
+          {subtitulo && <p className="text-texto-suave">{subtitulo}</p>}
+        </div>
+        {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
+      </div>
+    </header>
+  );
+}

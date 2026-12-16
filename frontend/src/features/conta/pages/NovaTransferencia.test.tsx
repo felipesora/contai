@@ -1,0 +1,100 @@
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '@/App';
+import { ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
+import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { AVISO_LANCAMENTO_ANTERIOR } from '@/features/conta/lib/regrasConta';
+import { hojeIso } from '@/lib/datas';
+import { mesAtual } from '@/lib/mes';
+import { renderComApp } from '@/test/renderComApp';
+
+afterEach(() => vi.restoreAllMocks());
+
+const hoje = hojeIso();
+const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: hoje });
+const reserva = contaFalsa({
+  id: 'c-2',
+  nome: 'Reserva',
+  tipo: 'INVESTIMENTO',
+  produto: 'CDB',
+  dataReferencia: hoje,
+});
+
+describe('NovaTransferencia', () => {
+  it('transfere da conta atual para a outra, com valor positivo', async () => {
+    const { corpos } = backendContas({
+      contas: [nubank, reserva],
+      extratos: { [urlExtrato('c-1', mesAtual())]: [] },
+      extras: {
+        [ROTAS_LANCAMENTOS.transferencias]: porMetodo({
+          POST: () =>
+            Response.json(
+              {
+                transferenciaId: 't-1',
+                saida: lancamentoFalso({ id: 'l-1', tipo: 'TRANSFERENCIA', valor: '-300.00' }),
+                entrada: lancamentoFalso({
+                  id: 'l-2',
+                  contaId: 'c-2',
+                  tipo: 'TRANSFERENCIA',
+                  valor: '300.00',
+                }),
+              },
+              { status: 201 },
+            ),
+        }),
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    expect(await screen.findByLabelText('Sai de')).toHaveValue('c-1');
+    expect(screen.getByLabelText('Vai para')).toHaveValue('c-2');
+    await userEvent.type(screen.getByLabelText('Valor'), '300');
+    await userEvent.click(screen.getByRole('button', { name: 'Transferir' }));
+
+    expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toEqual({
+      contaOrigemId: 'c-1',
+      contaDestinoId: 'c-2',
+      valor: '300.00',
+      data: hoje,
+      descricao: null,
+    });
+  });
+
+  it('não deixa transferir para a mesma conta', async () => {
+    const { fetchMock } = backendContas({ contas: [nubank, reserva] });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    await userEvent.selectOptions(await screen.findByLabelText('Vai para'), 'c-1');
+    await userEvent.type(screen.getByLabelText('Valor'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Transferir' }));
+
+    expect(
+      await screen.findByText('Escolha uma conta de destino diferente da origem.'),
+    ).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('avisa quando a data é anterior à referência', async () => {
+    backendContas({ contas: [nubank, reserva] });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    fireEvent.change(await screen.findByLabelText('Data'), { target: { value: '2020-01-05' } });
+
+    expect(await screen.findByRole('note')).toHaveTextContent(AVISO_LANCAMENTO_ANTERIOR);
+  });
+
+  it('com uma conta só, explica que precisa de outra', async () => {
+    backendContas({ contas: [nubank] });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    expect(
+      await screen.findByText('Para transferir, você precisa de pelo menos duas contas.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar outra conta' })).toHaveAttribute(
+      'href',
+      '/contas/nova',
+    );
+  });
+});

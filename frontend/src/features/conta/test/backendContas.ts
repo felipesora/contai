@@ -1,0 +1,51 @@
+import { ROTAS_AUTH, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import type { Conta, Lancamento } from '@/features/conta/api/contas';
+import { backendFalso } from '@/test/backendFalso';
+import { usuarioFalso } from '@/test/usuarios';
+
+type Rota = Parameters<typeof backendFalso>[0][string];
+
+/**
+ * Backend falso das telas de conta: o /me de um usuário aprovado, a lista de contas e o extrato de
+ * cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
+ * enviado em cada escrita, por URL, para o teste conferir o que a tela mandou.
+ */
+export function backendContas({
+  contas = [] as Conta[],
+  extratos = {} as Record<string, Lancamento[]>,
+  extras = {} as Record<string, Rota>,
+} = {}) {
+  const corpos: Record<string, unknown> = {};
+  const registrar =
+    (url: string, rota: Rota): Rota =>
+    (init) => {
+      if (init?.body) corpos[url] = JSON.parse(String(init.body));
+      return rota(init);
+    };
+
+  const rotas: Record<string, Rota> = {
+    [ROTAS_AUTH.me]: () => Response.json(usuarioFalso()),
+    [ROTAS_CONTAS.contas]: () => Response.json(contas),
+    ...Object.fromEntries(
+      Object.entries(extratos).map(([url, linhas]) => [url, () => Response.json(linhas)]),
+    ),
+  };
+  for (const [url, rota] of Object.entries(extras)) {
+    rotas[url] = registrar(url, rota);
+  }
+
+  const fetchMock = backendFalso(rotas);
+  return { fetchMock, corpos };
+}
+
+/** URL do extrato, como a tela monta. */
+export const urlExtrato = (contaId: string, mes: string) => ROTAS_LANCAMENTOS.extrato(contaId, mes);
+
+/** Rota que responde de um jeito no GET e de outro nas escritas (mesma URL, método diferente). */
+export function porMetodo(rotas: { GET?: Rota; POST?: Rota; PUT?: Rota }): Rota {
+  return (init) => {
+    const metodo = (init?.method ?? 'GET') as keyof typeof rotas;
+    const rota = rotas[metodo];
+    return rota ? rota(init) : new Response(null, { status: 405 });
+  };
+}

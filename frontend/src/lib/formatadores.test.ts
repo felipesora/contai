@@ -10,6 +10,10 @@ describe('formatarMoeda', () => {
     expect(formatarMoeda('10.5')).toBe('R$ 10,50');
   });
 
+  it('formata string grande sem perder centavos', () => {
+    expect(formatarMoeda('9999999999.99')).toBe('R$\u00a09.999.999.999,99');
+  });
+
   it('formata negativos', () => {
     expect(formatarMoeda(-7)).toBe('-R$ 7,00');
   });
