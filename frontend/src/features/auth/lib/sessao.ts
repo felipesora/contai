@@ -4,6 +4,7 @@ export const TELAS = {
   login: '/login',
   cadastro: '/cadastro',
   trocarSenha: '/trocar-senha',
+  alterarSenha: '/alterar-senha',
   aguardandoAprovacao: '/aguardando-aprovacao',
   acessoRecusado: '/acesso-recusado',
   inicio: '/',

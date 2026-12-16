@@ -1,4 +1,9 @@
-import { esquemaCadastro, esquemaSenhaNova, esquemaTrocarSenha } from './esquemasAuth';
+import {
+  esquemaAlterarSenha,
+  esquemaCadastro,
+  esquemaSenhaNova,
+  esquemaTrocarSenha,
+} from './esquemasAuth';
 
 function erroDaSenha(senha: string) {
   return esquemaSenhaNova.safeParse(senha).error?.issues[0]?.message;
@@ -75,5 +80,21 @@ describe('esquemaTrocarSenha', () => {
     expect(resultado.error?.issues).toMatchObject([
       { path: ['confirmacaoSenha'], message: 'As senhas não conferem.' },
     ]);
+  });
+});
+
+describe('senha atual vazia', () => {
+  const vazia = { senhaAtual: '', novaSenha: 'senha-nova-123', confirmacaoSenha: 'senha-nova-123' };
+
+  it('na troca obrigatória pede a senha temporária', () => {
+    expect(esquemaTrocarSenha.safeParse(vazia).error?.issues[0]?.message).toBe(
+      'Informe a senha temporária.',
+    );
+  });
+
+  it('na troca por vontade própria pede a senha atual', () => {
+    expect(esquemaAlterarSenha.safeParse(vazia).error?.issues[0]?.message).toBe(
+      'Informe a senha atual.',
+    );
   });
 });

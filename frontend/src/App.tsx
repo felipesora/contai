@@ -57,6 +57,7 @@ const NovaTransferencia = lazy(() =>
     default: m.NovaTransferencia,
   })),
 );
+
 const ContasArquivadas = lazy(() =>
   import('@/features/conta/pages/ContasArquivadas').then((m) => ({
     default: m.ContasArquivadas,
@@ -75,9 +76,13 @@ const EditarTransferencia = lazy(() =>
     default: m.EditarTransferencia,
   })),
 );
+const AlterarSenha = lazy(() =>
+  import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
+);
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
+const ITEM_ALTERAR_SENHA: ItemMenu = { para: TELAS.alterarSenha, rotulo: 'Alterar senha' };
 
 // Monta o layout com o que vem das features: o layout compartilhado não importa delas (ADR 0020).
 function LayoutDoApp() {
@@ -85,7 +90,9 @@ function LayoutDoApp() {
   return (
     <Layout
       acoesDoCabecalho={<UsuarioLogado />}
-      itensExtrasDoMenu={usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : []}
+      itensExtrasDoMenu={
+        usuario?.papel === 'ADMIN' ? [ITEM_ADMIN, ITEM_ALTERAR_SENHA] : [ITEM_ALTERAR_SENHA]
+      }
     />
   );
 }
@@ -125,6 +132,7 @@ function App() {
             />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
             <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
+            <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
             <Route element={<SomenteAdmin />}>
               <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />
             </Route>
