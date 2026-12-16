@@ -39,17 +39,23 @@ export const esquemaCadastro = z
   })
   .refine((dados) => dados.senha === dados.confirmacaoSenha, CONFIRMACAO_NAO_CONFERE);
 
-export const esquemaTrocarSenha = z
-  .object({
-    senhaAtual: z.string().min(1, { error: 'Informe a senha temporária.' }),
-    novaSenha: esquemaSenhaNova,
-    confirmacaoSenha: esquemaConfirmacao,
-  })
-  .refine((dados) => dados.novaSenha === dados.confirmacaoSenha, CONFIRMACAO_NAO_CONFERE)
-  .refine((dados) => dados.novaSenha !== dados.senhaAtual, {
-    error: 'A nova senha precisa ser diferente da atual.',
-    path: ['novaSenha'],
-  });
+/** A troca obrigatória pede a senha temporária; a troca por vontade própria, a senha atual. */
+function criarEsquemaTrocarSenha(mensagemSemSenhaAtual: string) {
+  return z
+    .object({
+      senhaAtual: z.string().min(1, { error: mensagemSemSenhaAtual }),
+      novaSenha: esquemaSenhaNova,
+      confirmacaoSenha: esquemaConfirmacao,
+    })
+    .refine((dados) => dados.novaSenha === dados.confirmacaoSenha, CONFIRMACAO_NAO_CONFERE)
+    .refine((dados) => dados.novaSenha !== dados.senhaAtual, {
+      error: 'A nova senha precisa ser diferente da atual.',
+      path: ['novaSenha'],
+    });
+}
+
+export const esquemaTrocarSenha = criarEsquemaTrocarSenha('Informe a senha temporária.');
+export const esquemaAlterarSenha = criarEsquemaTrocarSenha('Informe a senha atual.');
 
 export type FormEntrar = z.infer<typeof esquemaEntrar>;
 export type FormCadastro = z.infer<typeof esquemaCadastro>;
