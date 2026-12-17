@@ -10,6 +10,5 @@ export const CHAVES = {
   extrato: ['extrato'],
   categorias: ['categorias'],
   categoriasArquivadas: ['categorias', 'arquivadas'],
-  totaisDasCategorias: ['categorias', 'totais'],
   totaisDoMes: (mes: Mes) => ['categorias', 'totais', mes],
 } as const;

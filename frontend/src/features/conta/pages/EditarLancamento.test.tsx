@@ -1,13 +1,14 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { DATA_FUTURA } from '@/features/conta/lib/esquemasConta';
 import { perguntaMesmoDia } from '@/features/conta/lib/regrasConta';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
+import { erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -62,6 +63,7 @@ describe('EditarLancamento', () => {
       valor: '-99.90',
       data: hoje,
       descricao: 'Luz',
+      categoriaId: null,
       incluidoNoSaldoInicial: false,
     });
   });
@@ -133,5 +135,109 @@ describe('EditarLancamento', () => {
     backend();
     renderComApp(<App />, { rota: '/contas/c-1/lancamentos/l-2/editar' });
     expect(await screen.findByText(/Lançamento não encontrado/)).toBeInTheDocument();
+  });
+});
+
+describe('EditarLancamento: categoria', () => {
+  const mercado = { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA' as const, arquivada: false };
+  const lazer = { id: 'cat-l', nome: 'Lazer', tipo: 'DESPESA' as const, arquivada: false };
+  const salario = { id: 'cat-s', nome: 'Salário', tipo: 'RECEITA' as const, arquivada: false };
+
+  function backendComCategoria(categoria: { id: string; nome: string }, extras = {}) {
+    return backendContas({
+      contas: [nubank],
+      categorias: [lazer, mercado, salario],
+      extratos: { [urlExtrato('c-1', mes)]: [{ ...luz, categoria }] },
+      extras: {
+        [ROTAS_LANCAMENTOS.lancamento('l-2')]: porMetodo({
+          PUT: () => Response.json(lancamentoFalso({ id: 'l-2' })),
+        }),
+        ...extras,
+      },
+    });
+  }
+
+  const opcoes = () =>
+    within(screen.getByLabelText('Categoria'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+
+  async function salvarValor(valor: string) {
+    const campo = await abrir();
+    await userEvent.clear(campo);
+    await userEvent.type(campo, valor);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('heading', { name: 'Nubank' });
+  }
+
+  it('abre com a categoria atual e só as opções do tipo do lançamento', async () => {
+    backendComCategoria({ id: 'cat-m', nome: 'Mercado' });
+    await abrir();
+
+    await screen.findByRole('option', { name: 'Lazer' });
+    expect(screen.getByLabelText('Categoria')).toHaveValue('cat-m');
+    expect(opcoes()).toEqual(['Sem categoria', 'Lazer', 'Mercado']);
+  });
+
+  it('editar só o valor mantém a categoria', async () => {
+    const { corpos } = backendComCategoria({ id: 'cat-m', nome: 'Mercado' });
+    await salvarValor('80');
+
+    expect(corpos[ROTAS_LANCAMENTOS.lancamento('l-2')]).toMatchObject({
+      valor: '-80.00',
+      categoriaId: 'cat-m',
+    });
+  });
+
+  it('categoria arquivada aparece com "(arquivada)" e é mantida', async () => {
+    const { corpos } = backendComCategoria({ id: 'cat-a', nome: 'Academia' });
+    await abrir();
+
+    await screen.findByRole('option', { name: 'Academia (arquivada)' });
+    expect(screen.getByLabelText('Categoria')).toHaveValue('cat-a');
+    expect(opcoes()).toEqual(['Sem categoria', 'Academia (arquivada)', 'Lazer', 'Mercado']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamento('l-2')]).toMatchObject({ categoriaId: 'cat-a' });
+  });
+
+  it('tirar a categoria envia null', async () => {
+    const { corpos } = backendComCategoria({ id: 'cat-m', nome: 'Mercado' });
+    await abrir();
+    await screen.findByRole('option', { name: 'Lazer' });
+
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Sem categoria');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamento('l-2')]).toMatchObject({ categoriaId: null });
+  });
+
+  it('se a lista de categorias falha, avisa e mantém a categoria atual', async () => {
+    const { corpos } = backendComCategoria(
+      { id: 'cat-m', nome: 'Mercado' },
+      { [ROTAS_CATEGORIAS.categorias]: () => erroJson(500, 'Erro interno') },
+    );
+    await abrir();
+
+    expect(await screen.findByText(/Não foi possível carregar as categorias/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Categoria')).toHaveValue('cat-m');
+    expect(opcoes()).toEqual(['Sem categoria', 'Mercado']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamento('l-2')]).toMatchObject({ categoriaId: 'cat-m' });
+  });
+
+  it('abre com a categoria atual escolhida antes de a lista chegar', async () => {
+    backendComCategoria(
+      { id: 'cat-m', nome: 'Mercado' },
+      { [ROTAS_CATEGORIAS.categorias]: () => new Promise<Response>(() => {}) },
+    );
+    await abrir();
+
+    expect(screen.getByLabelText('Categoria')).toHaveValue('cat-m');
+    expect(opcoes()).toEqual(['Sem categoria', 'Mercado']);
   });
 });

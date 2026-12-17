@@ -81,6 +81,8 @@ export const esquemaNovoLancamento = z.object({
   valor: valorPositivo,
   data,
   descricao,
+  // "" é a opção "Sem categoria" do select; vira null antes de enviar.
+  categoriaId: z.string(),
   // Rádio "sim"/"não": só vale no dia da data de referência.
   jaEstavaNoSaldo: z.enum(['sim', 'nao']),
 });

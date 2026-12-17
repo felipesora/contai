@@ -26,6 +26,7 @@ export function lancamentoFalso(dados: Partial<Lancamento> = {}): Lancamento {
     transferenciaId: null,
     incluidoNoSaldoInicial: false,
     outraConta: null,
+    categoria: null,
     ...dados,
   };
 }

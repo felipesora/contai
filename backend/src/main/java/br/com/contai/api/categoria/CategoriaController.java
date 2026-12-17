@@ -54,7 +54,6 @@ public class CategoriaController {
         return listar.executar(arquivadas).stream().map(CategoriaResponse::de).toList();
     }
 
-    /** Nome repetido no mesmo tipo, mesmo de uma arquivada: 422. */
     /**
      * Total de cada categoria no mês: {@code GET /api/categorias/totais?mes=2026-12}. {@code categoria: null} é o
      * "Sem categoria"; categoria sem lançamento no mês não vem.
@@ -64,6 +63,7 @@ public class CategoriaController {
         return totais.executar(mes).stream().map(TotalDoMesResponse::de).toList();
     }
 
+    /** Nome repetido no mesmo tipo, mesmo de uma arquivada: 422. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CategoriaResponse criar(@Valid @RequestBody CriarCategoriaRequest request) {

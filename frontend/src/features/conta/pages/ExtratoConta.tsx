@@ -212,7 +212,9 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
       <div className="min-w-0 flex-1">
         <p className="font-medium">{titulo}</p>
         <p className="text-sm text-texto-suave">
-          {formatarData(lancamento.data)} · {rotuloDoTipo(lancamento)}
+          {[formatarData(lancamento.data), rotuloDoTipo(lancamento), nomeDaCategoria(lancamento)]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
       <Valor valor={lancamento.valor} className="font-semibold" />
@@ -234,6 +236,12 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
       )}
     </li>
   );
+}
+
+/** Só receita e despesa têm categoria; transferência e saldo inicial ficam sem nada aqui. */
+function nomeDaCategoria(lancamento: Lancamento) {
+  if (lancamento.tipo !== 'RECEITA' && lancamento.tipo !== 'DESPESA') return null;
+  return lancamento.categoria?.nome ?? 'Sem categoria';
 }
 
 type PropsDialogosDaConta = {

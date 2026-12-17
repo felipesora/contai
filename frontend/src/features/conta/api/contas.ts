@@ -33,6 +33,8 @@ export const esquemaLancamento = z.object({
   incluidoNoSaldoInicial: z.boolean(),
   // Só em transferência: a conta da outra linha, mesmo que esteja arquivada.
   outraConta: z.object({ id: z.string(), nome: z.string() }).nullable(),
+  // Só em receita e despesa, e mesmo que esteja arquivada. Null é "Sem categoria".
+  categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
 });
 
 const esquemaTransferencia = z.object({
@@ -60,6 +62,8 @@ export type DadosNovoLancamento = {
   valor: ValorApi;
   data: string;
   descricao: string | null;
+  /** Null é "Sem categoria". Na edição, ausente ou null tira a categoria: envie sempre a atual. */
+  categoriaId: string | null;
   incluidoNoSaldoInicial: boolean;
 };
 
