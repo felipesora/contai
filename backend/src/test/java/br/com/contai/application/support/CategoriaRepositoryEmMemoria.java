@@ -65,6 +65,11 @@ public class CategoriaRepositoryEmMemoria implements CategoriaRepository {
         return Optional.ofNullable(porId.get(id)).map(CategoriaRepositoryEmMemoria::copiar);
     }
 
+    /** Todas as categorias guardadas, de qualquer usuário: só para as verificações dos testes. */
+    public List<Categoria> guardadas() {
+        return porId.values().stream().map(CategoriaRepositoryEmMemoria::copiar).toList();
+    }
+
     private static String minusculo(String texto) {
         return texto.toLowerCase(Locale.ROOT);
     }

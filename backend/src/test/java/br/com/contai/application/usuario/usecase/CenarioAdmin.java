@@ -1,12 +1,15 @@
 package br.com.contai.application.usuario.usecase;
 
+import br.com.contai.application.categoria.usecase.CriadorCategoriasIniciais;
+import br.com.contai.application.support.CategoriaRepositoryEmMemoria;
 import br.com.contai.domain.usuario.model.Situacao;
 import br.com.contai.domain.usuario.model.Usuario;
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Cenário comum dos testes dos casos de uso do ADMIN: repositórios em memória, um relógio, um ADMIN
+ * Cenário comum dos testes dos casos de uso do ADMIN: repositórios em memória (inclusive o de categorias, que a
+ * aprovação usa), um relógio, um ADMIN
  * já salvo e atalhos para criar usuários em cada situação. Cada teste cria o seu, então nada vaza
  * de um teste para outro.
  */
@@ -21,6 +24,8 @@ class CenarioAdmin {
     final GeradorTokenSequencial gerador = new GeradorTokenSequencial();
     final EmissorAccessTokenFalso emissor = new EmissorAccessTokenFalso();
     final AbridorDeSessao abridor = new AbridorDeSessao(gerador, tokens, emissor, relogio);
+    final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
+    final CriadorCategoriasIniciais criadorCategorias = new CriadorCategoriasIniciais(categorias, relogio);
 
     final Usuario admin;
 

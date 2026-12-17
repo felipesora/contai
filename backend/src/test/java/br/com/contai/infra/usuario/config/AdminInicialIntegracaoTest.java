@@ -6,9 +6,15 @@ import br.com.contai.TestcontainersConfiguration;
 import br.com.contai.api.support.SessoesDeTeste;
 import br.com.contai.api.support.SessoesDeTeste.Sessao;
 import br.com.contai.application.usuario.port.CodificadorSenha;
+import br.com.contai.domain.categoria.model.Categoria;
+import br.com.contai.domain.categoria.model.CategoriasIniciais;
+import br.com.contai.domain.categoria.model.TipoCategoria;
+import br.com.contai.domain.categoria.repository.CategoriaRepository;
 import br.com.contai.domain.usuario.model.Papel;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +51,9 @@ class AdminInicialIntegracaoTest {
     @Autowired
     Clock clock;
 
+    @Autowired
+    CategoriaRepository categoriaRepository;
+
     @Value("${contai.admin.email}")
     String adminEmail;
 
@@ -71,6 +80,27 @@ class AdminInicialIntegracaoTest {
 
         // Até trocar a senha, nem as rotas de admin funcionam
         assertThat(mvc.get().uri("/api/admin/usuarios").cookie(sessao.access())).hasStatus(403);
+    }
+
+    /**
+     * O primeiro ADMIN nasce aprovado e não passa pela aprovação, então recebe a lista na criação (ADR 0024).
+     * Lido pelo repositório, e não por GET /api/categorias: com a senha temporária a rota responde 403, e nenhum
+     * teste pode trocar a senha deste ADMIN.
+     */
+    @Test
+    void criadoNaSubidaComAListaInicialDeCategorias() {
+        UUID admin = usuarioRepository.buscarPorEmail(adminEmail).orElseThrow().getId();
+
+        List<Categoria> categorias = categoriaRepository.listarAtivas(admin);
+
+        assertThat(categorias)
+                .filteredOn(c -> c.getTipo() == TipoCategoria.DESPESA)
+                .extracting(Categoria::getNome)
+                .containsExactlyInAnyOrderElementsOf(CategoriasIniciais.NOMES.get(TipoCategoria.DESPESA));
+        assertThat(categorias)
+                .filteredOn(c -> c.getTipo() == TipoCategoria.RECEITA)
+                .extracting(Categoria::getNome)
+                .containsExactlyInAnyOrderElementsOf(CategoriasIniciais.NOMES.get(TipoCategoria.RECEITA));
     }
 
     @Test

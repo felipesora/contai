@@ -1,5 +1,6 @@
 package br.com.contai.application.usuario.usecase;
 
+import br.com.contai.application.categoria.usecase.CriadorCategoriasIniciais;
 import br.com.contai.application.usuario.port.CodificadorSenha;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import br.com.contai.domain.usuario.model.RegrasSenha;
@@ -15,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
  * impedindo a aplicação de subir, se não há ADMIN e as variáveis estão vazias ou inválidas, ou se o
  * e-mail já é de um usuário comum: essa conta nunca é promovida. As mensagens não trazem o e-mail
  * nem a senha, porque vão para o log.
+ *
+ * <p>O primeiro ADMIN nasce aprovado, sem passar pela aprovação, então recebe aqui a lista inicial de categorias
+ * (ADR 0024).
  */
 @Service
 @Transactional
@@ -22,12 +26,17 @@ public class CriarAdminInicialUseCase {
 
     private final UsuarioRepository usuarioRepository;
     private final CodificadorSenha codificadorSenha;
+    private final CriadorCategoriasIniciais criadorCategoriasIniciais;
     private final Clock clock;
 
     public CriarAdminInicialUseCase(
-            UsuarioRepository usuarioRepository, CodificadorSenha codificadorSenha, Clock clock) {
+            UsuarioRepository usuarioRepository,
+            CodificadorSenha codificadorSenha,
+            CriadorCategoriasIniciais criadorCategoriasIniciais,
+            Clock clock) {
         this.usuarioRepository = usuarioRepository;
         this.codificadorSenha = codificadorSenha;
+        this.criadorCategoriasIniciais = criadorCategoriasIniciais;
         this.clock = clock;
     }
 
@@ -57,5 +66,6 @@ public class CriarAdminInicialUseCase {
 
         Usuario admin = Usuario.criarAdminInicial(emailNormalizado, codificadorSenha.codificar(senhaInicial), clock);
         usuarioRepository.salvar(admin);
+        criadorCategoriasIniciais.criarPara(admin.getId());
     }
 }
