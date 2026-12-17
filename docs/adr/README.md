@@ -35,3 +35,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0020](0020-frontend-organizado-por-funcionalidade.md) | Frontend organizado por funcionalidade | Proposta |
 | [0021](0021-promocao-a-admin-e-admin-inicial-descartavel.md) | Promoção a ADMIN e ADMIN inicial descartável | Proposta |
 | [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md) | Saldo inicial pelo saldo de hoje e transferência em duas linhas | Proposta |
+| [0023](0023-backup-alerta-externo-e-trava.md) | Alerta de backup fora da VPS e trava contra exclusão | Proposta |
