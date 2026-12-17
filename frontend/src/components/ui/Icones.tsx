@@ -29,3 +29,13 @@ export function IconeExcluir() {
     </svg>
   );
 }
+
+export function IconeArquivar() {
+  return (
+    <svg {...PROPS_ICONE}>
+      <path d="M3 4h18v4H3z" />
+      <path d="M5 8v12h14V8" />
+      <path d="M10 12h4" />
+    </svg>
+  );
+}

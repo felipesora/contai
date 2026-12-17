@@ -1,12 +1,11 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
+import { esquemaValor } from '@/api/esquemas';
 import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
 
-// Dinheiro chega como string decimal ("4100.00"), nunca como número.
-const esquemaValor = z.string().regex(/^-?\d+\.\d{2}$/);
 const esquemaData = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const TIPOS_CONTA = ['CORRENTE', 'POUPANCA', 'DINHEIRO', 'INVESTIMENTO'] as const;

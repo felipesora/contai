@@ -5,7 +5,7 @@ import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { Alerta } from '@/components/ui/Alerta';
 import type { Conta } from '@/features/conta/api/contas';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { useEditarConta } from '@/features/conta/hooks/useContas';
 import { esquemaEditarConta, type FormEditarConta } from '@/features/conta/lib/esquemasConta';
