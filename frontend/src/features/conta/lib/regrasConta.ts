@@ -1,5 +1,6 @@
 import type { Conta, Lancamento, TipoConta } from '@/features/conta/api/contas';
-import { somar, type ValorApi } from '@/lib/dinheiro';
+import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
+import { formatarData } from '@/lib/formatadores';
 
 export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
   CORRENTE: 'Conta corrente',
@@ -26,23 +27,22 @@ export function posicaoNaReferencia(data: string, dataReferencia: string): Posic
 export const AVISO_LANCAMENTO_ANTERIOR =
   'Esse lançamento é de antes do saldo que você informou, então não muda o saldo atual. Ele só entra no histórico do mês.';
 
-export const PERGUNTA_MESMO_DIA = 'Esse valor já estava no saldo que você informou hoje?';
+/** Com a data, e não "hoje": a edição pode acontecer dias depois de o saldo ser informado. */
+export function perguntaMesmoDia(dataReferencia: string): string {
+  return `Esse valor já estava no saldo que você informou em ${formatarData(dataReferencia)}?`;
+}
 
 /** Título da linha no extrato: a descrição, ou o que o lançamento é quando não tem descrição. */
 export function tituloDoLancamento(lancamento: Lancamento): string {
   if (lancamento.tipo === 'SALDO_INICIAL') return 'Saldo inicial';
   if (lancamento.descricao) return lancamento.descricao;
-  switch (lancamento.tipo) {
-    case 'RECEITA':
-      return 'Receita';
-    case 'DESPESA':
-      return 'Despesa';
-    case 'TRANSFERENCIA':
-      return 'Transferência';
-  }
+  return rotuloDoTipo(lancamento);
 }
 
-/** Selo da linha no extrato. */
+/**
+ * Selo da linha no extrato. A transferência diz a outra conta: "Transferência para Inter" na conta de
+ * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal.
+ */
 export function rotuloDoTipo(lancamento: Lancamento): string {
   switch (lancamento.tipo) {
     case 'RECEITA':
@@ -51,7 +51,11 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       return 'Despesa';
     case 'SALDO_INICIAL':
       return 'Saldo inicial';
-    case 'TRANSFERENCIA':
-      return lancamento.valor.startsWith('-') ? 'Transferência enviada' : 'Transferência recebida';
+    case 'TRANSFERENCIA': {
+      const saiu = ehNegativo(lancamento.valor);
+      const outra = lancamento.outraConta?.nome;
+      if (!outra) return saiu ? 'Transferência enviada' : 'Transferência recebida';
+      return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
+    }
   }
 }

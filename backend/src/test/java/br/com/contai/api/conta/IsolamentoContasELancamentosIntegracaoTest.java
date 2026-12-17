@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.contai.TestcontainersConfiguration;
 import br.com.contai.api.support.ApiFinanceira;
+import br.com.contai.api.support.ContasNoPassado;
 import br.com.contai.api.support.SessoesDeTeste;
 import br.com.contai.api.support.SessoesDeTeste.UsuarioLogado;
 import br.com.contai.application.shared.Calendario;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -49,18 +51,23 @@ class IsolamentoContasELancamentosIntegracaoTest {
     @Autowired
     Calendario calendario;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     ApiFinanceira api;
+    ContasNoPassado contasNoPassado;
     UsuarioLogado a;
     UsuarioLogado b;
-    LocalDate amanha;
+    LocalDate hoje;
 
     @BeforeEach
     void entrar() {
         SessoesDeTeste sessoes = new SessoesDeTeste(mvc, usuarioRepository, codificadorSenha, clock);
         api = new ApiFinanceira(mvc);
+        contasNoPassado = new ContasNoPassado(jdbc);
         a = sessoes.usuarioA();
         b = sessoes.usuarioB();
-        amanha = calendario.hoje().plusDays(1);
+        hoje = calendario.hoje();
     }
 
     private static void naoEncontrado(MvcTestResult resultado) {
@@ -85,7 +92,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
     void aNaoLeExtratoDeContaDoB() {
         UUID contaDeB = api.conta(b, "100.00");
 
-        naoEncontrado(api.listarLancamentos(a, contaDeB, YearMonth.from(amanha)));
+        naoEncontrado(api.listarLancamentos(a, contaDeB, YearMonth.from(hoje)));
     }
 
     @Test
@@ -108,13 +115,33 @@ class IsolamentoContasELancamentosIntegracaoTest {
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");
     }
 
+    @Test
+    void aNaoVeNemDesarquivaContaArquivadaDoB() {
+        UUID contaDeB = api.conta(b, "100.00");
+        assertThat(api.arquivarConta(b, contaDeB)).hasStatus(204);
+
+        assertThat(api.listarContasArquivadas(a))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[?(@.id == '%s')]".formatted(contaDeB))
+                .asArray()
+                .isEmpty();
+        naoEncontrado(api.desarquivarConta(a, contaDeB));
+
+        assertThat(api.listarContasArquivadas(b))
+                .bodyJson()
+                .extractingPath("$[?(@.id == '%s')]".formatted(contaDeB))
+                .asArray()
+                .hasSize(1);
+    }
+
     // ---------- lançamentos ----------
 
     @Test
     void aNaoLancaEmContaDoB() {
         UUID contaDeB = api.conta(b, "100.00");
 
-        naoEncontrado(api.criarLancamento(a, contaDeB, "DESPESA", "-50.00", amanha, "Invasão"));
+        naoEncontrado(api.criarLancamento(a, contaDeB, "DESPESA", "-50.00", hoje, "Invasão"));
 
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");
     }
@@ -122,9 +149,10 @@ class IsolamentoContasELancamentosIntegracaoTest {
     @Test
     void aNaoEditaNemExcluiLancamentoDoB() {
         UUID contaDeB = api.conta(b, "100.00");
-        UUID lancamentoDeB = api.despesa(b, contaDeB, amanha);
+        contasNoPassado.informadaEm(contaDeB, hoje.minusDays(3));
+        UUID lancamentoDeB = api.despesa(b, contaDeB, hoje);
 
-        naoEncontrado(api.editarLancamento(a, lancamentoDeB, "-1.00", amanha));
+        naoEncontrado(api.editarLancamento(a, lancamentoDeB, "-1.00", hoje));
         naoEncontrado(api.excluirLancamento(a, lancamentoDeB));
 
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("90.00");
@@ -136,9 +164,11 @@ class IsolamentoContasELancamentosIntegracaoTest {
     void aNaoEditaNemExcluiTransferenciaDoB() {
         UUID origem = api.conta(b, "100.00");
         UUID destino = api.conta(b, "0.00");
-        UUID transferenciaDeB = api.transferencia(b, origem, destino, "40.00", amanha);
+        contasNoPassado.informadaEm(origem, hoje.minusDays(3));
+        contasNoPassado.informadaEm(destino, hoje.minusDays(3));
+        UUID transferenciaDeB = api.transferencia(b, origem, destino, "40.00", hoje);
 
-        naoEncontrado(api.editarTransferencia(a, transferenciaDeB, "1.00", amanha));
+        naoEncontrado(api.editarTransferencia(a, transferenciaDeB, "1.00", hoje));
         naoEncontrado(api.excluirTransferencia(a, transferenciaDeB));
 
         assertThat(api.saldoAtual(b, origem)).isEqualTo("60.00");
@@ -150,7 +180,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
         UUID contaDeA = api.conta(a, "100.00");
         UUID contaDeB = api.conta(b, "0.00");
 
-        naoEncontrado(api.criarTransferencia(a, contaDeA, contaDeB, "50.00", amanha));
+        naoEncontrado(api.criarTransferencia(a, contaDeA, contaDeB, "50.00", hoje));
 
         assertThat(api.saldoAtual(a, contaDeA)).isEqualTo("100.00");
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("0.00");
@@ -161,7 +191,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
         UUID contaDeA = api.conta(a, "0.00");
         UUID contaDeB = api.conta(b, "100.00");
 
-        naoEncontrado(api.criarTransferencia(a, contaDeB, contaDeA, "50.00", amanha));
+        naoEncontrado(api.criarTransferencia(a, contaDeB, contaDeA, "50.00", hoje));
 
         assertThat(api.saldoAtual(a, contaDeA)).isEqualTo("0.00");
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");

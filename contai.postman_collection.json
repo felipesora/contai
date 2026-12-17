@@ -593,6 +593,30 @@
           }
         },
         {
+          "name": "Listar contas arquivadas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas?arquivadas=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas"
+              ],
+              "query": [
+                {
+                  "key": "arquivadas",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só as contas arquivadas, cada uma com saldoAtual. Sem o parâmetro, a lista é só das ativas."
+          }
+        },
+        {
           "name": "Criar conta",
           "request": {
             "method": "POST",
@@ -769,6 +793,26 @@
               ]
             },
             "description": "Some da lista, mas o histórico continua. Conta arquivada não recebe lançamentos."
+          }
+        },
+        {
+          "name": "Desarquivar conta",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contas/{{contaId}}/desarquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contas",
+                "{{contaId}}",
+                "desarquivar"
+              ]
+            },
+            "description": "Volta para a lista de contas ativas e para o saldo disponível. Conta que já está ativa: 422."
           }
         },
         {

@@ -23,6 +23,15 @@ public interface LancamentoRepository {
     /** As duas linhas de uma transferência. */
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 
+    /** A conta da outra linha de uma transferência: de onde veio ou para onde foi o dinheiro. */
+    record OutraConta(UUID transferenciaId, UUID contaId, String nome) {}
+
+    /**
+     * Para cada transferência, a conta da linha que não é de {@code contaId}, arquivada ou não. Uma consulta só
+     * para o extrato inteiro; conta e linhas de outro usuário ficam de fora.
+     */
+    List<OutraConta> buscarOutrasContas(Collection<UUID> transferenciaIds, UUID contaId, UUID userId);
+
     /**
      * Saldo de cada conta numa consulta só, somando no banco (ADR 0011). Conta sem lançamentos, ou de outro
      * usuário, fica fora do mapa.

@@ -29,8 +29,9 @@ class ContaTest {
                 userId, "Nubank", TipoConta.CORRENTE, "Nubank", null, new BigDecimal(saldoInformado), DIA_14, clock);
     }
 
+    /** Lançado no próprio dia: aqui importa só a data em relação à referência da conta. */
     private Lancamento lancamento(Conta conta, TipoLancamento tipo, String valor, LocalDate data, boolean incluido) {
-        return Lancamento.criar(userId, conta.getId(), tipo, new BigDecimal(valor), data, null, incluido, clock);
+        return Lancamento.criar(userId, conta.getId(), tipo, new BigDecimal(valor), data, null, incluido, data, clock);
     }
 
     /** Como o banco calcula o saldo: SALDO_INICIAL + soma dos outros lançamentos. */
@@ -285,6 +286,25 @@ class ContaTest {
             conta.arquivar();
 
             assertThatThrownBy(conta::arquivar).isInstanceOf(RegraDeNegocioException.class);
+        }
+
+        @Test
+        void desarquivaAConta() {
+            Conta conta = contaCom("100.00");
+            conta.arquivar();
+
+            conta.desarquivar();
+
+            assertThat(conta.isArquivada()).isFalse();
+        }
+
+        @Test
+        void recusaDesarquivarContaAtiva() {
+            Conta conta = contaCom("100.00");
+
+            assertThatThrownBy(conta::desarquivar)
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A conta já está ativa.");
         }
     }
 }

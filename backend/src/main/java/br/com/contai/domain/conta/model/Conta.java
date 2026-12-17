@@ -153,6 +153,14 @@ public class Conta {
         this.arquivada = true;
     }
 
+    /** Volta para a lista e para o saldo disponível. O saldo segue calculado dos lançamentos (ADR 0022). */
+    public void desarquivar() {
+        if (!arquivada) {
+            throw new RegraDeNegocioException("A conta já está ativa.");
+        }
+        this.arquivada = false;
+    }
+
     private void exigirAtiva() {
         if (arquivada) {
             throw new RegraDeNegocioException("A conta está arquivada.");

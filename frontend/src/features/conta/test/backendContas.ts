@@ -6,12 +6,13 @@ import { usuarioFalso } from '@/test/usuarios';
 type Rota = Parameters<typeof backendFalso>[0][string];
 
 /**
- * Backend falso das telas de conta: o /me de um usuário aprovado, a lista de contas e o extrato de
- * cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
+ * Backend falso das telas de conta: o /me de um usuário aprovado, a lista de contas ativas, a de
+ * arquivadas e o extrato de cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
  * enviado em cada escrita, por URL, para o teste conferir o que a tela mandou.
  */
 export function backendContas({
   contas = [] as Conta[],
+  arquivadas = [] as Conta[],
   extratos = {} as Record<string, Lancamento[]>,
   extras = {} as Record<string, Rota>,
 } = {}) {
@@ -26,6 +27,7 @@ export function backendContas({
   const rotas: Record<string, Rota> = {
     [ROTAS_AUTH.me]: () => Response.json(usuarioFalso()),
     [ROTAS_CONTAS.contas]: () => Response.json(contas),
+    [ROTAS_CONTAS.arquivadas]: () => Response.json(arquivadas),
     ...Object.fromEntries(
       Object.entries(extratos).map(([url, linhas]) => [url, () => Response.json(linhas)]),
     ),
@@ -42,7 +44,7 @@ export function backendContas({
 export const urlExtrato = (contaId: string, mes: string) => ROTAS_LANCAMENTOS.extrato(contaId, mes);
 
 /** Rota que responde de um jeito no GET e de outro nas escritas (mesma URL, método diferente). */
-export function porMetodo(rotas: { GET?: Rota; POST?: Rota; PUT?: Rota }): Rota {
+export function porMetodo(rotas: { GET?: Rota; POST?: Rota; PUT?: Rota; DELETE?: Rota }): Rota {
   return (init) => {
     const metodo = (init?.method ?? 'GET') as keyof typeof rotas;
     const rota = rotas[metodo];

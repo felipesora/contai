@@ -1,5 +1,6 @@
 package br.com.contai.application.lancamento.usecase;
 
+import static br.com.contai.application.support.CenarioContas.DIA_10;
 import static br.com.contai.application.support.CenarioContas.HOJE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,7 +20,7 @@ class ExcluirLancamentoUseCaseTest {
     private final LancamentosDoUsuario lancamentosDoUsuario =
             new LancamentosDoUsuario(cenario.lancamentos, cenario.usuarioLogado);
     private final CriarLancamentoUseCase criar = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.clock);
+            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
     private final ExcluirLancamentoUseCase excluir = new ExcluirLancamentoUseCase(
             lancamentosDoUsuario, cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador);
 
@@ -44,10 +45,10 @@ class ExcluirLancamentoUseCaseTest {
 
     @Test
     void excluirLancamentoPosteriorDevolveOSaldo() {
-        UUID conta = cenario.conta("Nubank", "4100.00");
-        UUID despesa = criar.executar(
-                        conta, TipoLancamento.DESPESA, new BigDecimal("-50.00"), HOJE.plusDays(1), null, false)
+        UUID conta = cenario.conta("Nubank", "4100.00", DIA_10);
+        UUID despesa = criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-50.00"), HOJE, null, false)
                 .id();
+        assertThat(cenario.saldo(conta)).isEqualByComparingTo("4050.00");
 
         excluir.executar(despesa);
 
@@ -65,11 +66,15 @@ class ExcluirLancamentoUseCaseTest {
 
     @Test
     void linhaDeTransferenciaNaoEExcluidaSozinha() {
-        UUID nubank = cenario.conta("Nubank", "100.00");
-        UUID inter = cenario.conta("Inter", "0.00");
+        UUID nubank = cenario.conta("Nubank", "100.00", DIA_10);
+        UUID inter = cenario.conta("Inter", "0.00", DIA_10);
         UUID saida = new CriarTransferenciaUseCase(
-                        cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.clock)
-                .executar(nubank, inter, BigDecimal.TEN, HOJE.plusDays(1), null)
+                        cenario.contasDoUsuario,
+                        cenario.lancamentos,
+                        cenario.recalculador,
+                        cenario.calendario,
+                        cenario.clock)
+                .executar(nubank, inter, BigDecimal.TEN, HOJE, null)
                 .saida()
                 .id();
 
@@ -80,9 +85,8 @@ class ExcluirLancamentoUseCaseTest {
     @Test
     void lancamentoDeOutroUsuarioE404() {
         cenario.entrarComo(cenario.bia);
-        UUID contaDaBia = cenario.conta("Inter", "10.00");
-        UUID lancamentoDaBia = criar.executar(
-                        contaDaBia, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE.plusDays(1), null, false)
+        UUID contaDaBia = cenario.conta("Inter", "10.00", DIA_10);
+        UUID lancamentoDaBia = criar.executar(contaDaBia, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE, null, false)
                 .id();
         cenario.entrarComo(cenario.ana);
 

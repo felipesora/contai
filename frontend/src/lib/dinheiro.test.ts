@@ -1,4 +1,12 @@
-import { deCentavos, ehNegativo, lerValorDigitado, negar, paraCentavos, somar } from './dinheiro';
+import {
+  deCentavos,
+  ehNegativo,
+  lerValorDigitado,
+  negar,
+  paraCentavos,
+  somar,
+  valorParaDigitar,
+} from './dinheiro';
 
 describe('paraCentavos e deCentavos', () => {
   it('convertem nos dois sentidos sem perder centavos', () => {
@@ -58,5 +66,16 @@ describe('lerValorDigitado', () => {
   it('só aceita negativo quando pedido', () => {
     expect(lerValorDigitado('-50,00')).toBeNull();
     expect(lerValorDigitado('-50,00', { permitirNegativo: true })).toBe('-50.00');
+  });
+});
+
+describe('valorParaDigitar', () => {
+  it('tira o sinal e troca o ponto pela vírgula', () => {
+    expect(valorParaDigitar('-1234.50')).toBe('1234,50');
+    expect(valorParaDigitar('300.00')).toBe('300,00');
+  });
+
+  it('volta ao mesmo valor ao ler de novo', () => {
+    expect(lerValorDigitado(valorParaDigitar('-120.05'))).toBe('120.05');
   });
 });

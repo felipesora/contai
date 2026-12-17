@@ -23,6 +23,18 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
 
     List<LancamentoEntity> findByTransferenciaIdAndUserId(UUID transferenciaId, UUID userId);
 
+    /** Junta com a conta para trazer o nome; o userId filtra as duas tabelas. */
+    @Query("""
+            select l.transferenciaId as transferenciaId, c.id as contaId, c.nome as nome
+            from LancamentoEntity l join ContaEntity c on c.id = l.contaId
+            where l.userId = :userId and c.userId = :userId
+              and l.transferenciaId in :transferenciaIds and l.contaId <> :contaId
+            """)
+    List<OutraContaDaLinha> buscarOutrasContas(
+            @Param("transferenciaIds") Collection<UUID> transferenciaIds,
+            @Param("contaId") UUID contaId,
+            @Param("userId") UUID userId);
+
     boolean existsByContaIdAndUserIdAndTipoNot(UUID contaId, UUID userId, TipoLancamento tipo);
 
     void deleteByContaIdAndUserId(UUID contaId, UUID userId);
@@ -34,6 +46,15 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
             group by l.contaId
             """)
     List<SaldoDaConta> somarPorConta(@Param("contaIds") Collection<UUID> contaIds, @Param("userId") UUID userId);
+
+    interface OutraContaDaLinha {
+
+        UUID getTransferenciaId();
+
+        UUID getContaId();
+
+        String getNome();
+    }
 
     interface SaldoDaConta {
 

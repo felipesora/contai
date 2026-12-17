@@ -57,9 +57,32 @@ const NovaTransferencia = lazy(() =>
     default: m.NovaTransferencia,
   })),
 );
+
+const ContasArquivadas = lazy(() =>
+  import('@/features/conta/pages/ContasArquivadas').then((m) => ({
+    default: m.ContasArquivadas,
+  })),
+);
+const EditarConta = lazy(() =>
+  import('@/features/conta/pages/EditarConta').then((m) => ({ default: m.EditarConta })),
+);
+const EditarLancamento = lazy(() =>
+  import('@/features/conta/pages/EditarLancamento').then((m) => ({
+    default: m.EditarLancamento,
+  })),
+);
+const EditarTransferencia = lazy(() =>
+  import('@/features/conta/pages/EditarTransferencia').then((m) => ({
+    default: m.EditarTransferencia,
+  })),
+);
+const AlterarSenha = lazy(() =>
+  import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
+);
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
+const ITEM_ALTERAR_SENHA: ItemMenu = { para: TELAS.alterarSenha, rotulo: 'Alterar senha' };
 
 // Monta o layout com o que vem das features: o layout compartilhado não importa delas (ADR 0020).
 function LayoutDoApp() {
@@ -67,7 +90,9 @@ function LayoutDoApp() {
   return (
     <Layout
       acoesDoCabecalho={<UsuarioLogado />}
-      itensExtrasDoMenu={usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : []}
+      itensExtrasDoMenu={
+        usuario?.papel === 'ADMIN' ? [ITEM_ADMIN, ITEM_ALTERAR_SENHA] : [ITEM_ALTERAR_SENHA]
+      }
     />
   );
 }
@@ -91,12 +116,23 @@ function App() {
             <Route path="lancamentos" element={<PaginaVazia titulo="Lançamentos" />} />
             <Route path="contas" element={<Contas />} />
             <Route path="contas/nova" element={<NovaConta />} />
+            <Route path="contas/arquivadas" element={<ContasArquivadas />} />
             <Route path="contas/:contaId" element={<ExtratoConta />} />
             <Route path="contas/:contaId/saldo-hoje" element={<CorrigirSaldo />} />
             <Route path="contas/:contaId/lancamentos/novo" element={<NovoLancamento />} />
             <Route path="contas/:contaId/transferencias/nova" element={<NovaTransferencia />} />
+            <Route path="contas/:contaId/editar" element={<EditarConta />} />
+            <Route
+              path="contas/:contaId/lancamentos/:lancamentoId/editar"
+              element={<EditarLancamento />}
+            />
+            <Route
+              path="contas/:contaId/transferencias/:transferenciaId/editar"
+              element={<EditarTransferencia />}
+            />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
             <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
+            <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
             <Route element={<SomenteAdmin />}>
               <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />
             </Route>

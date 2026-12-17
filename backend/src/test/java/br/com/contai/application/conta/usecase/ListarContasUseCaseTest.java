@@ -24,7 +24,7 @@ class ListarContasUseCaseTest {
         cenario.conta("Conta da Bia", "999.00");
         cenario.entrarComo(cenario.ana);
 
-        List<ContaDto> contas = listar.executar();
+        List<ContaDto> contas = listar.executar(false);
 
         assertThat(contas).extracting(ContaDto::nome).containsExactly("Inter", "Nubank");
         assertThat(contas.get(0).saldoAtual()).isEqualByComparingTo("250.50");
@@ -32,7 +32,25 @@ class ListarContasUseCaseTest {
     }
 
     @Test
+    void arquivadasTrazSoAsArquivadasDoUsuarioComOSaldo() {
+        cenario.conta("Nubank", "100.00");
+        UUID antiga = cenario.conta("Antiga", "42.10");
+        new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(antiga);
+        cenario.entrarComo(cenario.bia);
+        UUID daBia = cenario.conta("Arquivada da Bia", "999.00");
+        new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(daBia);
+        cenario.entrarComo(cenario.ana);
+
+        List<ContaDto> contas = listar.executar(true);
+
+        assertThat(contas).extracting(ContaDto::nome).containsExactly("Antiga");
+        assertThat(contas.get(0).saldoAtual()).isEqualByComparingTo("42.10");
+        assertThat(contas.get(0).arquivada()).isTrue();
+    }
+
+    @Test
     void semContasDevolveListaVazia() {
-        assertThat(listar.executar()).isEmpty();
+        assertThat(listar.executar(false)).isEmpty();
+        assertThat(listar.executar(true)).isEmpty();
     }
 }

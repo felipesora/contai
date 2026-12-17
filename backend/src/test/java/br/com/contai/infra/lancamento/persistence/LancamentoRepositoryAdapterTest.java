@@ -10,6 +10,7 @@ import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.model.Transferencia;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
+import br.com.contai.domain.lancamento.repository.LancamentoRepository.OutraConta;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import br.com.contai.infra.conta.persistence.ContaRepositoryAdapter;
@@ -88,7 +89,7 @@ class LancamentoRepositoryAdapterTest {
 
     private Lancamento lancar(UUID contaId, TipoLancamento tipo, String valor, LocalDate data) {
         Lancamento lancamento =
-                Lancamento.criar(ana, contaId, tipo, new BigDecimal(valor), data, "Teste", false, clock);
+                Lancamento.criar(ana, contaId, tipo, new BigDecimal(valor), data, "Teste", false, data, clock);
         repository.salvar(lancamento);
         sincronizar();
         return lancamento;
@@ -148,7 +149,7 @@ class LancamentoRepositoryAdapterTest {
 
     @Test
     void listarPorTransferenciaTrazAsDuasLinhas() {
-        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, clock);
+        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
         repository.salvar(t.saida());
         repository.salvar(t.entrada());
         sincronizar();
@@ -158,6 +159,34 @@ class LancamentoRepositoryAdapterTest {
         assertThat(linhas).hasSize(2);
         assertThat(Transferencia.deLinhas(linhas).saida().getContaId()).isEqualTo(nubank);
         assertThat(repository.listarPorTransferencia(t.transferenciaId(), bia)).isEmpty();
+    }
+
+    @Test
+    void buscarOutrasContasTrazAContaDaOutraLinhaComONomeMesmoArquivadaESoDoUsuario() {
+        Transferencia primeira =
+                Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
+        Transferencia segunda =
+                Transferencia.criar(ana, inter, nubank, new BigDecimal("10.00"), DIA_14, null, DIA_14, clock);
+        for (Transferencia t : List.of(primeira, segunda)) {
+            repository.salvar(t.saida());
+            repository.salvar(t.entrada());
+        }
+        Conta contaInter = contaRepository.buscarPorId(inter, ana).orElseThrow();
+        contaInter.arquivar();
+        contaRepository.salvar(contaInter);
+        sincronizar();
+
+        List<UUID> ids = List.of(primeira.transferenciaId(), segunda.transferenciaId());
+
+        assertThat(repository.buscarOutrasContas(ids, nubank, ana))
+                .containsExactlyInAnyOrder(
+                        new OutraConta(primeira.transferenciaId(), inter, "Inter"),
+                        new OutraConta(segunda.transferenciaId(), inter, "Inter"));
+        assertThat(repository.buscarOutrasContas(ids, inter, ana))
+                .extracting(OutraConta::nome)
+                .containsOnly("Nubank");
+        assertThat(repository.buscarOutrasContas(ids, contaDaBia, bia)).isEmpty();
+        assertThat(repository.buscarOutrasContas(List.of(), nubank, ana)).isEmpty();
     }
 
     @Test

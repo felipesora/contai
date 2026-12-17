@@ -140,6 +140,59 @@ describe('AdministracaoUsuarios', () => {
     expect(await screen.findByText('Nenhum usuário bloqueado.')).toBeInTheDocument();
   });
 
+  describe('pesquisa por nome ou e-mail', () => {
+    const joao = usuarioAdminFalso({
+      id: 'u-4',
+      nome: 'João Pereira',
+      email: 'joao@exemplo.com',
+      situacao: 'APROVADO',
+    });
+
+    it('filtra a lista da situação sem chamar o backend de novo', async () => {
+      const fetchMock = backendAdmin([bia, { ...joao, situacao: 'PENDENTE' }]);
+      renderComApp(<App />, { rota: '/admin' });
+      await screen.findByText('Bia');
+      const chamadasAntes = fetchMock.mock.calls.length;
+
+      await userEvent.type(screen.getByLabelText('Pesquisar por nome ou e-mail'), ' JOAO ');
+
+      expect(screen.getByText('João Pereira')).toBeInTheDocument();
+      expect(screen.queryByText('Bia')).not.toBeInTheDocument();
+      expect(fetchMock.mock.calls.length).toBe(chamadasAntes);
+    });
+
+    it('sem resultado em Pendentes oferece buscar em todos, mantendo o texto', async () => {
+      const fetchMock = backendAdmin([bia, joao]);
+      renderComApp(<App />, { rota: '/admin' });
+      await screen.findByText('Bia');
+
+      await userEvent.type(screen.getByLabelText('Pesquisar por nome ou e-mail'), 'joão');
+
+      expect(screen.getByText('Nenhum usuário encontrado em Pendentes.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Buscar em todos' }));
+
+      expect(await screen.findByText('João Pereira')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('Pesquisar por nome ou e-mail')).toHaveValue('joão');
+      expect(screen.queryByText('Bia')).not.toBeInTheDocument();
+      // O texto pode ser um e-mail: não vai para a URL nem para o backend
+      expect(fetchMock.mock.calls.some(([url]) => /jo(a|ã|%C3%A3)o/i.test(String(url)))).toBe(
+        false,
+      );
+    });
+
+    it('em Todos, sem resultado, não oferece buscar em todos', async () => {
+      backendAdmin([bia]);
+      renderComApp(<App />, { rota: '/admin?situacao=TODOS' });
+      await screen.findByText('Bia');
+
+      await userEvent.type(screen.getByLabelText('Pesquisar por nome ou e-mail'), 'carlos');
+
+      expect(screen.getByText('Nenhum usuário encontrado.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Buscar em todos' })).not.toBeInTheDocument();
+    });
+  });
+
   it('troca de filtro pela URL', async () => {
     backendAdmin([bia, usuarioFalso({ id: 'u-3', nome: 'Caio', situacao: 'APROVADO' })]);
     renderComApp(<App />, { rota: '/admin' });

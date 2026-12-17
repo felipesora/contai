@@ -23,7 +23,9 @@ no painel e não entra no cálculo.
 
 **Todo lançamento já aconteceu.** Não existe situação pago/previsto no lançamento. O "previsto" do
 painel vem das faturas abertas e das recorrências que ainda não geraram lançamento; quando acontecem,
-viram lançamentos. Assim, "lançamentos pagos" da 0011 são todos os lançamentos da conta.
+viram lançamentos. Assim, "lançamentos pagos" da 0011 são todos os lançamentos da conta. Por isso
+receita, despesa e transferência com data depois de hoje são recusadas, ao criar e ao editar (422);
+"hoje" é o dia no fuso de São Paulo, não no relógio UTC da aplicação.
 
 **Saldo inicial pelo saldo de hoje.** Ao criar a conta, a pessoa informa quanto tem nela hoje.
 - A conta guarda `saldo_informado` e `data_referencia` (o dia em que o valor foi informado).
@@ -38,6 +40,10 @@ viram lançamentos. Assim, "lançamentos pagos" da 0011 são todos os lançament
   igual ao informado.
 - O `SALDO_INICIAL` não é editado nem apagado direto. Para corrigir, a pessoa edita o "saldo de hoje":
   o sistema grava o novo valor, move a `data_referencia` para hoje e recalcula.
+- Na correção, todo lançamento de hoje que já existe na conta passa a contar como incluído no saldo
+  informado (`incluido_no_saldo_inicial = true`): o valor que a pessoa informa já tem esses lançamentos.
+  Numa transferência, só muda a linha da conta corrigida. O que for lançado depois da correção segue a
+  resposta do formulário.
 
 **Transferência em duas linhas.** Uma transferência são dois lançamentos `TRANSFERENCIA` ligados pelo
 mesmo `transferencia_id`: um negativo na conta de origem e um positivo na de destino, de mesmo valor

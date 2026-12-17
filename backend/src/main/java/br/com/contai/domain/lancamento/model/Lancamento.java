@@ -25,7 +25,10 @@ public class Lancamento {
 
     private Lancamento() {}
 
-    /** Receita ou despesa. Transferência e saldo inicial têm fábricas próprias. */
+    /**
+     * Receita ou despesa. Transferência e saldo inicial têm fábricas próprias. {@code hoje} vem de quem chama,
+     * como em {@code Conta.criar}, porque o relógio da aplicação é UTC.
+     */
     public static Lancamento criar(
             UUID userId,
             UUID contaId,
@@ -34,10 +37,12 @@ public class Lancamento {
             LocalDate data,
             String descricao,
             boolean incluidoNoSaldoInicial,
+            LocalDate hoje,
             Clock clock) {
         if (tipo != TipoLancamento.RECEITA && tipo != TipoLancamento.DESPESA) {
             throw new RegraDeNegocioException("Só receita ou despesa são lançadas direto.");
         }
+        exigirDataAteHoje(data, hoje);
         return novo(userId, contaId, tipo, valor, data, descricao, null, incluidoNoSaldoInicial, clock);
     }
 
@@ -108,7 +113,8 @@ public class Lancamento {
         return l;
     }
 
-    public void editar(BigDecimal valor, LocalDate data, String descricao, boolean incluidoNoSaldoInicial) {
+    public void editar(
+            BigDecimal valor, LocalDate data, String descricao, boolean incluidoNoSaldoInicial, LocalDate hoje) {
         if (tipo == TipoLancamento.SALDO_INICIAL) {
             throw new RegraDeNegocioException(
                     "O saldo inicial não é editado direto: corrija o saldo de hoje da conta.");
@@ -116,9 +122,12 @@ public class Lancamento {
         if (tipo == TipoLancamento.TRANSFERENCIA) {
             throw new RegraDeNegocioException("As duas linhas de uma transferência são editadas juntas.");
         }
-        this.valor = validarValor(tipo, valor);
-        this.data = exigirData(data);
-        this.descricao = normalizarDescricao(descricao);
+        BigDecimal novoValor = validarValor(tipo, valor);
+        LocalDate novaData = exigirDataAteHoje(data, hoje);
+        String novaDescricao = normalizarDescricao(descricao);
+        this.valor = novoValor;
+        this.data = novaData;
+        this.descricao = novaDescricao;
         this.incluidoNoSaldoInicial = incluidoNoSaldoInicial;
     }
 
@@ -133,6 +142,18 @@ public class Lancamento {
         this.valor = novoValor;
         this.data = novaData;
         this.descricao = novaDescricao;
+    }
+
+    /**
+     * Ao corrigir o saldo de hoje, o lançamento de hoje que já existe está no valor que a pessoa informou
+     * (ADR 0022). Serve também para linha de transferência, que o {@link #editar} recusa: só a linha da conta
+     * corrigida muda.
+     */
+    public void marcarComoIncluidoNoSaldoInicial() {
+        if (tipo == TipoLancamento.SALDO_INICIAL) {
+            throw new IllegalStateException("O SALDO_INICIAL não entra no saldo informado.");
+        }
+        this.incluidoNoSaldoInicial = true;
     }
 
     public void recalcularSaldoInicial(BigDecimal novoValor, LocalDate novaData) {
@@ -162,6 +183,15 @@ public class Lancamento {
     private static LocalDate exigirData(LocalDate data) {
         if (data == null) {
             throw new RegraDeNegocioException("Informe a data do lançamento.");
+        }
+        return data;
+    }
+
+    /** Todo lançamento já aconteceu (ADR 0022): o previsto fica com recorrências e faturas. */
+    static LocalDate exigirDataAteHoje(LocalDate data, LocalDate hoje) {
+        exigirData(data);
+        if (data.isAfter(hoje)) {
+            throw new RegraDeNegocioException("A data não pode ser depois de hoje.");
         }
         return data;
     }

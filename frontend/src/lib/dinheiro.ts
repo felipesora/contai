@@ -68,3 +68,12 @@ export function lerValorDigitado(
   const valor = deCentavos(BigInt(inteiro) * 100n + BigInt((partes[2] ?? '').padEnd(2, '0')));
   return negativo ? negar(valor) : valor;
 }
+
+/**
+ * Valor da API como a pessoa digitaria, sem sinal: "-1234.50" → "1234,50". Usado ao editar, porque o
+ * formulário recebe o valor positivo e o sinal vem do tipo.
+ */
+export function valorParaDigitar(valor: ValorApi): string {
+  const absoluto = ehNegativo(valor) ? negar(valor) : valor;
+  return deCentavos(paraCentavos(absoluto)).replace('.', ',');
+}

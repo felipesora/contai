@@ -70,10 +70,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CriarTransferenciaIntegracaoTest {
 
-    private static final LocalDate DIA = LocalDate.of(2026, 12, 20);
-
     @Autowired
     CriarContaUseCase criarConta;
+
+    @Autowired
+    Calendario calendario;
 
     @Autowired
     CriarTransferenciaUseCase criarTransferencia;
@@ -99,6 +100,7 @@ class CriarTransferenciaIntegracaoTest {
     private TransactionTemplate transacao;
     private UUID nubank;
     private UUID inter;
+    private LocalDate hoje;
 
     @BeforeEach
     void contasConfirmadasNoBanco() {
@@ -117,6 +119,16 @@ class CriarTransferenciaIntegracaoTest {
         inter = criarConta
                 .executar("Inter", TipoConta.CORRENTE, null, null, new BigDecimal("0.00"))
                 .id();
+        // Saldos informados três dias atrás: a transferência de hoje fica depois da referência e muda os saldos
+        hoje = calendario.hoje();
+        transacao.executeWithoutResult(status -> {
+            em.createNativeQuery("update conta set data_referencia = ?1")
+                    .setParameter(1, hoje.minusDays(3))
+                    .executeUpdate();
+            em.createNativeQuery("update lancamento set data = ?1 where tipo = 'SALDO_INICIAL'")
+                    .setParameter(1, hoje.minusDays(3))
+                    .executeUpdate();
+        });
     }
 
     @AfterEach
@@ -130,7 +142,7 @@ class CriarTransferenciaIntegracaoTest {
 
     @Test
     void semFalhaGravaAsDuasLinhas() {
-        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), DIA, "Reserva");
+        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), hoje, "Reserva");
 
         assertThat(linhasDeTransferencia()).isEqualTo(2);
         assertThat(saldos())
@@ -142,7 +154,7 @@ class CriarTransferenciaIntegracaoTest {
     void falhaAoGravarASegundaLinhaDesfazAPrimeira() {
         falha.ligada = true;
 
-        assertThatThrownBy(() -> criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), DIA, "Reserva"))
+        assertThatThrownBy(() -> criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), hoje, "Reserva"))
                 .hasMessage(FalhaNaSegundaLinha.MENSAGEM);
 
         assertThat(falha.linhasGravadasAntesDaFalha).isEqualTo(1);
@@ -223,6 +235,11 @@ class CriarTransferenciaIntegracaoTest {
         @Override
         public List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId) {
             return real.listarPorTransferencia(transferenciaId, userId);
+        }
+
+        @Override
+        public List<OutraConta> buscarOutrasContas(Collection<UUID> transferenciaIds, UUID contaId, UUID userId) {
+            return real.buscarOutrasContas(transferenciaIds, contaId, userId);
         }
 
         @Override

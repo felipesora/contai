@@ -46,6 +46,16 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
     }
 
     @Override
+    public List<OutraConta> buscarOutrasContas(Collection<UUID> transferenciaIds, UUID contaId, UUID userId) {
+        if (transferenciaIds.isEmpty()) {
+            return List.of(); // "in ()" vazio não é SQL válido
+        }
+        return jpa.buscarOutrasContas(transferenciaIds, contaId, userId).stream()
+                .map(o -> new OutraConta(o.getTransferenciaId(), o.getContaId(), o.getNome()))
+                .toList();
+    }
+
+    @Override
     public Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId) {
         if (contaIds.isEmpty()) {
             return Map.of(); // "in ()" vazio não é SQL válido

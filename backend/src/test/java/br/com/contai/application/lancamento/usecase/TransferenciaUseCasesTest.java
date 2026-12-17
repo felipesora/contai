@@ -1,5 +1,7 @@
 package br.com.contai.application.lancamento.usecase;
 
+import static br.com.contai.application.support.CenarioContas.AMANHA;
+import static br.com.contai.application.support.CenarioContas.DIA_10;
 import static br.com.contai.application.support.CenarioContas.HOJE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,19 +26,24 @@ class TransferenciaUseCasesTest {
     private final LancamentosDoUsuario lancamentosDoUsuario =
             new LancamentosDoUsuario(cenario.lancamentos, cenario.usuarioLogado);
     private final CriarTransferenciaUseCase criar = new CriarTransferenciaUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.clock);
+            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
     private final EditarTransferenciaUseCase editar = new EditarTransferenciaUseCase(
-            lancamentosDoUsuario, cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador);
+            lancamentosDoUsuario,
+            cenario.contasDoUsuario,
+            cenario.lancamentos,
+            cenario.recalculador,
+            cenario.calendario);
     private final ExcluirTransferenciaUseCase excluir = new ExcluirTransferenciaUseCase(
             lancamentosDoUsuario, cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador);
 
     private UUID nubank;
     private UUID inter;
 
+    /** Saldos informados em 10/12: transferência de hoje fica depois da referência e muda os dois saldos. */
     @BeforeEach
     void contas() {
-        nubank = cenario.conta("Nubank", "1000.00");
-        inter = cenario.conta("Inter", "0.00");
+        nubank = cenario.conta("Nubank", "1000.00", DIA_10);
+        inter = cenario.conta("Inter", "0.00", DIA_10);
     }
 
     private long linhasDeTransferencia() {
@@ -50,9 +57,11 @@ class TransferenciaUseCasesTest {
 
         @Test
         void tiraDaOrigemEColocaNoDestino() {
-            TransferenciaDto t = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE.plusDays(1), "Reserva");
+            TransferenciaDto t = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
 
             assertThat(t.saida().transferenciaId()).isEqualTo(t.entrada().transferenciaId());
+            assertThat(t.saida().outraConta().id()).isEqualTo(inter);
+            assertThat(t.entrada().outraConta().nome()).isEqualTo("Nubank");
             assertThat(cenario.saldo(nubank)).isEqualByComparingTo("700.00");
             assertThat(cenario.saldo(inter)).isEqualByComparingTo("300.00");
         }
@@ -64,6 +73,16 @@ class TransferenciaUseCasesTest {
             assertThat(cenario.saldo(nubank)).isEqualByComparingTo("1000.00");
             assertThat(cenario.saldo(inter)).isEqualByComparingTo("0.00");
             assertThat(linhasDeTransferencia()).isEqualTo(2);
+        }
+
+        /** O relógio do cenário marca 22h de 14/12 em São Paulo, que já é 15/12 em UTC. */
+        @Test
+        void dataDeAmanhaERecusadaENadaEGravado() {
+            assertThatThrownBy(() -> criar.executar(nubank, inter, new BigDecimal("300.00"), AMANHA, null))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A data não pode ser depois de hoje.");
+            assertThat(linhasDeTransferencia()).isZero();
+            assertThat(cenario.saldo(nubank)).isEqualByComparingTo("1000.00");
         }
 
         @Test
@@ -92,10 +111,11 @@ class TransferenciaUseCasesTest {
 
         @Test
         void mudaAsDuasLinhasEOSaldoDasDuasContas() {
-            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE.plusDays(1), null)
+            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
                     .transferenciaId();
 
-            TransferenciaDto editada = editar.executar(id, new BigDecimal("120.00"), HOJE.plusDays(2), "Aporte");
+            TransferenciaDto editada =
+                    editar.executar(id, new BigDecimal("120.00"), LocalDate.of(2026, 12, 12), "Aporte");
 
             assertThat(editada.saida().valor()).isEqualByComparingTo("-120.00");
             assertThat(cenario.saldo(nubank)).isEqualByComparingTo("880.00");
@@ -103,9 +123,20 @@ class TransferenciaUseCasesTest {
         }
 
         @Test
-        void transferenciaDeOutroUsuarioE404() {
-            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE.plusDays(1), null)
+        void dataDeAmanhaERecusadaENadaMuda() {
+            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
                     .transferenciaId();
+
+            assertThatThrownBy(() -> editar.executar(id, new BigDecimal("300.00"), AMANHA, null))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A data não pode ser depois de hoje.");
+            assertThat(cenario.lancamentos.listarPorTransferencia(id, cenario.ana))
+                    .allSatisfy(linha -> assertThat(linha.getData()).isEqualTo(HOJE));
+        }
+
+        @Test
+        void transferenciaDeOutroUsuarioE404() {
+            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null).transferenciaId();
             cenario.entrarComo(cenario.bia);
 
             assertThatThrownBy(() -> editar.executar(id, BigDecimal.ONE, HOJE, null))
@@ -120,7 +151,7 @@ class TransferenciaUseCasesTest {
 
         @Test
         void apagaAsDuasLinhasEDevolveOsSaldos() {
-            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE.plusDays(1), null)
+            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
                     .transferenciaId();
 
             excluir.executar(id);
@@ -132,8 +163,7 @@ class TransferenciaUseCasesTest {
 
         @Test
         void transferenciaDeOutroUsuarioE404() {
-            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE.plusDays(1), null)
-                    .transferenciaId();
+            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null).transferenciaId();
             cenario.entrarComo(cenario.bia);
 
             assertThatThrownBy(() -> excluir.executar(id)).isInstanceOf(RecursoNaoEncontradoException.class);

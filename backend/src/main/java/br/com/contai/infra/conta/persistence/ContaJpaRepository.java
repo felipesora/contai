@@ -11,4 +11,6 @@ interface ContaJpaRepository extends JpaRepository<ContaEntity, UUID> {
     Optional<ContaEntity> findByIdAndUserId(UUID id, UUID userId);
 
     List<ContaEntity> findByUserIdAndArquivadaFalseOrderByNomeAsc(UUID userId);
+
+    List<ContaEntity> findByUserIdAndArquivadaTrueOrderByNomeAsc(UUID userId);
 }

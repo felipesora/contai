@@ -1,10 +1,15 @@
 package br.com.contai.application.lancamento.usecase;
 
+import static br.com.contai.application.support.CenarioContas.DIA_10;
+import static br.com.contai.application.support.CenarioContas.HOJE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.contai.application.conta.usecase.ArquivarContaUseCase;
 import br.com.contai.application.lancamento.dto.LancamentoDto;
+import br.com.contai.application.lancamento.dto.OutraContaDto;
 import br.com.contai.application.support.CenarioContas;
+import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
 import java.math.BigDecimal;
@@ -18,26 +23,96 @@ class ListarLancamentosUseCaseTest {
 
     private final CenarioContas cenario = new CenarioContas();
     private final CriarLancamentoUseCase criar = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.clock);
+            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
+    private final CriarTransferenciaUseCase criarTransferencia = new CriarTransferenciaUseCase(
+            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
     private final ListarLancamentosUseCase listar =
             new ListarLancamentosUseCase(cenario.contasDoUsuario, cenario.lancamentos);
 
     @Test
     void trazSoOsLancamentosDoMesEmOrdemDeData() {
-        UUID conta = cenario.conta("Nubank", "4100.00");
+        // Data futura é recusada: o "outro mês" é novembro, e o SALDO_INICIAL vai para o dia mais antigo, 29/11
+        UUID conta = cenario.conta("Nubank", "4100.00", DIA_10);
         criar.executar(
-                conta, TipoLancamento.DESPESA, new BigDecimal("-20.00"), LocalDate.of(2026, 12, 20), "Farmácia", false);
+                conta, TipoLancamento.DESPESA, new BigDecimal("-20.00"), LocalDate.of(2026, 12, 12), "Farmácia", false);
         criar.executar(
                 conta, TipoLancamento.RECEITA, new BigDecimal("4000.00"), LocalDate.of(2026, 12, 5), "Salário", false);
         criar.executar(
-                conta, TipoLancamento.DESPESA, new BigDecimal("-90.00"), LocalDate.of(2027, 1, 2), "Janeiro", false);
+                conta, TipoLancamento.DESPESA, new BigDecimal("-90.00"), LocalDate.of(2026, 11, 29), "Novembro", false);
 
         List<LancamentoDto> dezembro = listar.executar(conta, YearMonth.of(2026, 12));
+        List<LancamentoDto> novembro = listar.executar(conta, YearMonth.of(2026, 11));
 
-        assertThat(dezembro)
+        assertThat(dezembro).extracting(LancamentoDto::descricao).containsExactly("Salário", "Farmácia");
+        assertThat(novembro)
                 .extracting(LancamentoDto::tipo)
-                .containsExactly(TipoLancamento.SALDO_INICIAL, TipoLancamento.RECEITA, TipoLancamento.DESPESA);
-        assertThat(dezembro.get(0).valor()).isEqualByComparingTo("100.00");
+                .containsExactly(TipoLancamento.SALDO_INICIAL, TipoLancamento.DESPESA);
+        assertThat(novembro.get(0).valor()).isEqualByComparingTo("190.00");
+    }
+
+    @Test
+    void transferenciaVemComAOutraContaNasDuasPontas() {
+        UUID nubank = cenario.conta("Nubank", "1000.00");
+        UUID inter = cenario.conta("Inter", "0.00");
+        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
+        criar.executar(nubank, TipoLancamento.DESPESA, new BigDecimal("-10.00"), HOJE, "Mercado", false);
+
+        List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
+        List<LancamentoDto> doInter = listar.executar(inter, YearMonth.from(HOJE));
+
+        assertThat(linhaDeTransferencia(doNubank).outraConta()).isEqualTo(new OutraContaDto(inter, "Inter"));
+        assertThat(linhaDeTransferencia(doInter).outraConta()).isEqualTo(new OutraContaDto(nubank, "Nubank"));
+        assertThat(doNubank)
+                .filteredOn(l -> l.tipo() != TipoLancamento.TRANSFERENCIA)
+                .extracting(LancamentoDto::outraConta)
+                .containsOnlyNulls();
+    }
+
+    @Test
+    void outraContaArquivadaAindaApareceComONome() {
+        UUID nubank = cenario.conta("Nubank", "1000.00");
+        UUID reserva = cenario.conta("Reserva antiga", "0.00");
+        criarTransferencia.executar(nubank, reserva, new BigDecimal("300.00"), HOJE, null);
+        new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(reserva);
+
+        List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
+
+        assertThat(linhaDeTransferencia(doNubank).outraConta()).isEqualTo(new OutraContaDto(reserva, "Reserva antiga"));
+    }
+
+    /** Uma linha de outro usuário com o mesmo transferenciaId não pode vazar a conta dele. */
+    @Test
+    void naoMostraContaDeOutroUsuario() {
+        UUID nubank = cenario.conta("Nubank", "1000.00");
+        UUID inter = cenario.conta("Inter", "0.00");
+        UUID transferenciaId = criarTransferencia
+                .executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
+                .transferenciaId();
+        cenario.entrarComo(cenario.bia);
+        UUID contaDaBia = cenario.conta("Conta da Bia", "0.00");
+        cenario.lancamentos.salvar(Lancamento.reconstituir(
+                UUID.randomUUID(),
+                cenario.bia,
+                contaDaBia,
+                TipoLancamento.TRANSFERENCIA,
+                new BigDecimal("300.00"),
+                HOJE,
+                null,
+                transferenciaId,
+                false,
+                CenarioContas.AGORA));
+        cenario.entrarComo(cenario.ana);
+
+        List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
+
+        assertThat(linhaDeTransferencia(doNubank).outraConta()).isEqualTo(new OutraContaDto(inter, "Inter"));
+    }
+
+    private static LancamentoDto linhaDeTransferencia(List<LancamentoDto> extrato) {
+        return extrato.stream()
+                .filter(l -> l.tipo() == TipoLancamento.TRANSFERENCIA)
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

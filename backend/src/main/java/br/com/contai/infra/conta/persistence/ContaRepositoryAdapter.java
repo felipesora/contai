@@ -29,6 +29,13 @@ public class ContaRepositoryAdapter implements ContaRepository {
     }
 
     @Override
+    public List<Conta> listarArquivadas(UUID userId) {
+        return jpa.findByUserIdAndArquivadaTrueOrderByNomeAsc(userId).stream()
+                .map(ContaEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
     public void salvar(Conta conta) {
         jpa.save(ContaEntity.de(conta));
     }

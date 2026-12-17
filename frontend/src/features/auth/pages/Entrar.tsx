@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocation } from 'react-router-dom';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
+import { CampoSenha } from '@/components/form/CampoSenha';
 import { Alerta } from '@/components/ui/Alerta';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { LayoutAuth } from '@/features/auth/components/LayoutAuth';
@@ -55,9 +56,9 @@ export function Entrar() {
           erro={errors.email?.message}
           {...register('email')}
         />
-        <Campo
+        <CampoSenha
           rotulo="Senha"
-          type="password"
+          placeholder="Digite sua senha"
           autoComplete="current-password"
           acaoDoRotulo={botaoEsqueciSenha}
           erro={errors.senha?.message}

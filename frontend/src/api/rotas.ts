@@ -14,7 +14,9 @@ export const ROTAS_CONTAS = {
   contas: '/api/contas',
   conta: (contaId: string) => `/api/contas/${id(contaId)}`,
   saldoHoje: (contaId: string) => `/api/contas/${id(contaId)}/saldo-hoje`,
+  arquivadas: '/api/contas?arquivadas=true',
   arquivar: (contaId: string) => `/api/contas/${id(contaId)}/arquivar`,
+  desarquivar: (contaId: string) => `/api/contas/${id(contaId)}/desarquivar`,
 } as const;
 
 export const ROTAS_LANCAMENTOS = {

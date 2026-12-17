@@ -25,7 +25,7 @@ class LancamentoTest {
     private final UUID contaId = UUID.randomUUID();
 
     private Lancamento criar(TipoLancamento tipo, String valor) {
-        return Lancamento.criar(userId, contaId, tipo, new BigDecimal(valor), DIA_14, "Mercado", false, clock);
+        return Lancamento.criar(userId, contaId, tipo, new BigDecimal(valor), DIA_14, "Mercado", false, DIA_14, clock);
     }
 
     private Lancamento saldoInicial(String valor) {
@@ -68,8 +68,41 @@ class LancamentoTest {
         @Test
         void recusaLancamentoSemData() {
             assertThatThrownBy(() -> Lancamento.criar(
-                            userId, contaId, TipoLancamento.RECEITA, BigDecimal.TEN, null, null, false, clock))
+                            userId, contaId, TipoLancamento.RECEITA, BigDecimal.TEN, null, null, false, DIA_14, clock))
                     .isInstanceOf(RegraDeNegocioException.class);
+        }
+
+        @Test
+        void recusaDataDepoisDeHoje() {
+            assertThatThrownBy(() -> Lancamento.criar(
+                            userId,
+                            contaId,
+                            TipoLancamento.DESPESA,
+                            new BigDecimal("-300.00"),
+                            DIA_14.plusDays(1),
+                            "Aluguel",
+                            false,
+                            DIA_14,
+                            clock))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A data não pode ser depois de hoje.");
+        }
+
+        @Test
+        void aceitaDataDeHojeEDoPassado() {
+            assertThat(criar(TipoLancamento.RECEITA, "10.00").getData()).isEqualTo(DIA_14);
+            assertThat(Lancamento.criar(
+                                    userId,
+                                    contaId,
+                                    TipoLancamento.RECEITA,
+                                    BigDecimal.TEN,
+                                    DIA_14.minusYears(1),
+                                    null,
+                                    false,
+                                    DIA_14,
+                                    clock)
+                            .getData())
+                    .isEqualTo(DIA_14.minusYears(1));
         }
     }
 
@@ -80,10 +113,10 @@ class LancamentoTest {
         void atualizaValorDataDescricaoEResposta() {
             Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
 
-            l.editar(new BigDecimal("-25.50"), DIA_14.plusDays(1), "Feira", true);
+            l.editar(new BigDecimal("-25.50"), DIA_14.minusDays(1), "Feira", true, DIA_14);
 
             assertThat(l.getValor()).isEqualByComparingTo("-25.50");
-            assertThat(l.getData()).isEqualTo(DIA_14.plusDays(1));
+            assertThat(l.getData()).isEqualTo(DIA_14.minusDays(1));
             assertThat(l.getDescricao()).isEqualTo("Feira");
             assertThat(l.isIncluidoNoSaldoInicial()).isTrue();
         }
@@ -92,8 +125,51 @@ class LancamentoTest {
         void recusaSinalErrado() {
             Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
 
-            assertThatThrownBy(() -> l.editar(new BigDecimal("10.00"), DIA_14, null, false))
+            assertThatThrownBy(() -> l.editar(new BigDecimal("10.00"), DIA_14, null, false, DIA_14))
                     .isInstanceOf(RegraDeNegocioException.class);
+        }
+
+        @Test
+        void recusaDataDepoisDeHojeENaoMudaNada() {
+            Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
+
+            assertThatThrownBy(() -> l.editar(new BigDecimal("-20.00"), DIA_14.plusDays(1), null, false, DIA_14))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A data não pode ser depois de hoje.");
+            assertThat(l.getData()).isEqualTo(DIA_14);
+            assertThat(l.getValor()).isEqualByComparingTo("-10.00");
+        }
+    }
+
+    @Nested
+    class MarcarComoIncluidoNoSaldoInicial {
+
+        @Test
+        void marcaReceitaOuDespesa() {
+            Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
+
+            l.marcarComoIncluidoNoSaldoInicial();
+
+            assertThat(l.isIncluidoNoSaldoInicial()).isTrue();
+        }
+
+        @Test
+        void marcaSoALinhaDeTransferenciaDaConta() {
+            Transferencia t = Transferencia.criar(
+                    userId, contaId, UUID.randomUUID(), BigDecimal.TEN, DIA_14, null, DIA_14, clock);
+
+            t.saida().marcarComoIncluidoNoSaldoInicial();
+
+            assertThat(t.saida().isIncluidoNoSaldoInicial()).isTrue();
+            assertThat(t.entrada().isIncluidoNoSaldoInicial()).isFalse();
+        }
+
+        @Test
+        void naoMarcaOSaldoInicial() {
+            Lancamento l = saldoInicial("100.00");
+
+            assertThatThrownBy(l::marcarComoIncluidoNoSaldoInicial).isInstanceOf(IllegalStateException.class);
+            assertThat(l.isIncluidoNoSaldoInicial()).isFalse();
         }
     }
 
@@ -113,7 +189,7 @@ class LancamentoTest {
         void naoEEditadoPeloUsuario() {
             Lancamento l = saldoInicial("100.00");
 
-            assertThatThrownBy(() -> l.editar(BigDecimal.ONE, DIA_14, null, false))
+            assertThatThrownBy(() -> l.editar(BigDecimal.ONE, DIA_14, null, false, DIA_14))
                     .isInstanceOf(RegraDeNegocioException.class);
         }
 

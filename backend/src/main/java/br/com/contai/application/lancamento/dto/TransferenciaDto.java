@@ -1,14 +1,16 @@
 package br.com.contai.application.lancamento.dto;
 
+import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.lancamento.model.Transferencia;
 import java.util.UUID;
 
 public record TransferenciaDto(UUID transferenciaId, LancamentoDto saida, LancamentoDto entrada) {
 
-    public static TransferenciaDto de(Transferencia transferencia) {
+    /** A saída aponta para o destino, e a entrada para a origem. */
+    public static TransferenciaDto de(Transferencia transferencia, Conta origem, Conta destino) {
         return new TransferenciaDto(
                 transferencia.transferenciaId(),
-                LancamentoDto.de(transferencia.saida()),
-                LancamentoDto.de(transferencia.entrada()));
+                LancamentoDto.de(transferencia.saida(), OutraContaDto.de(destino)),
+                LancamentoDto.de(transferencia.entrada(), OutraContaDto.de(origem)));
     }
 }

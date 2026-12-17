@@ -1,6 +1,7 @@
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import {
+  perguntaMesmoDia,
   posicaoNaReferencia,
   rotuloDoTipo,
   saldoDisponivel,
@@ -44,12 +45,41 @@ describe('tituloDoLancamento e rotuloDoTipo', () => {
     );
   });
 
-  it('diz o sentido da transferência pelo sinal', () => {
+  it('transferência sem o nome da outra conta diz só o sentido, pelo sinal', () => {
     expect(rotuloDoTipo(linha({ tipo: 'TRANSFERENCIA', valor: '-300.00' }))).toBe(
       'Transferência enviada',
     );
     expect(rotuloDoTipo(linha({ tipo: 'TRANSFERENCIA', valor: '300.00' }))).toBe(
       'Transferência recebida',
+    );
+  });
+});
+
+describe('transferência com a outra conta', () => {
+  const transferencia = (valor: string, descricao: string | null = null) =>
+    lancamentoFalso({
+      tipo: 'TRANSFERENCIA',
+      valor,
+      descricao,
+      transferenciaId: 't-1',
+      outraConta: { id: 'c-2', nome: 'Inter' },
+    });
+
+  it('na origem diz "para", no destino diz "de"', () => {
+    expect(rotuloDoTipo(transferencia('-300.00'))).toBe('Transferência para Inter');
+    expect(rotuloDoTipo(transferencia('300.00'))).toBe('Transferência de Inter');
+  });
+
+  it('sem descrição, o título também diz a outra conta; com descrição, mantém a descrição', () => {
+    expect(tituloDoLancamento(transferencia('-300.00'))).toBe('Transferência para Inter');
+    expect(tituloDoLancamento(transferencia('-300.00', 'Reserva'))).toBe('Reserva');
+  });
+});
+
+describe('perguntaMesmoDia', () => {
+  it('diz o dia em que o saldo foi informado, e não "hoje"', () => {
+    expect(perguntaMesmoDia('2026-12-05')).toBe(
+      'Esse valor já estava no saldo que você informou em 05/12/2026?',
     );
   });
 });
