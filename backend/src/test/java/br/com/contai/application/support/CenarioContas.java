@@ -1,10 +1,13 @@
 package br.com.contai.application.support;
 
+import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
+import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
+import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
@@ -17,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Peças comuns dos testes dos casos de uso de conta e de lançamento: repositórios em memória, relógio parado,
+ * Peças comuns dos testes dos casos de uso de conta, lançamento e categoria: repositórios em memória, relógio parado,
  * duas pessoas (Ana e Bia) e a troca de quem está logado.
  */
 public class CenarioContas {
@@ -35,12 +38,14 @@ public class CenarioContas {
     public final UUID bia = UUID.randomUUID();
     public final ContaRepositoryEmMemoria contas = new ContaRepositoryEmMemoria();
     public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria(contas);
+    public final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
 
     private UUID logado = ana;
 
     public final CurrentUser usuarioLogado = () -> logado;
     public final ContasDoUsuario contasDoUsuario = new ContasDoUsuario(contas, lancamentos, usuarioLogado);
     public final RecalculadorSaldoInicial recalculador = new RecalculadorSaldoInicial(lancamentos);
+    public final CategoriasDoUsuario categoriasDoUsuario = new CategoriasDoUsuario(categorias, usuarioLogado);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;
@@ -62,6 +67,13 @@ public class CenarioContas {
                 Clock.fixed(dataReferencia.atTime(12, 0).atZone(Calendario.FUSO).toInstant(), ZoneOffset.UTC);
         return new CriarContaUseCase(contas, lancamentos, usuarioLogado, new Calendario(naqueleDia), naqueleDia)
                 .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoInformado))
+                .id();
+    }
+
+    /** Categoria criada pelo caso de uso, como o usuário logado; devolve o id. */
+    public UUID categoria(String nome, TipoCategoria tipo) {
+        return new CriarCategoriaUseCase(categoriasDoUsuario, categorias, usuarioLogado, clock)
+                .executar(nome, tipo)
                 .id();
     }
 

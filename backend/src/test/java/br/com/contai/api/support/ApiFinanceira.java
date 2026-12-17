@@ -14,7 +14,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Chamadas a {@code /api/contas}, {@code /api/lancamentos} e {@code /api/transferencias} como um usuário
+ * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias} e {@code /api/categorias}
+ * como um usuário
  * logado. Os métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste
  * conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
@@ -152,6 +153,52 @@ public class ApiFinanceira {
     public MvcTestResult excluirTransferencia(UsuarioLogado quem, UUID transferenciaId) {
         return mvc.delete()
                 .uri("/api/transferencias/{id}", transferenciaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- categorias ----------
+
+    public MvcTestResult listarCategorias(UsuarioLogado quem) {
+        return mvc.get().uri("/api/categorias").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult listarCategoriasArquivadas(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/categorias?arquivadas=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult criarCategoria(UsuarioLogado quem, String nome, String tipo) {
+        return enviar(quem, mvc.post().uri("/api/categorias"), """
+                {"nome":"%s","tipo":"%s"}""".formatted(nome, tipo));
+    }
+
+    /** Categoria que precisa ser criada; devolve o id. */
+    public UUID categoria(UsuarioLogado quem, String nome, String tipo) {
+        MvcTestResult resultado = criarCategoria(quem, nome, tipo);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public MvcTestResult renomearCategoria(UsuarioLogado quem, UUID categoriaId, String nome) {
+        return enviar(quem, mvc.put().uri("/api/categorias/{id}", categoriaId), """
+                {"nome":"%s"}""".formatted(nome));
+    }
+
+    public MvcTestResult arquivarCategoria(UsuarioLogado quem, UUID categoriaId) {
+        return mvc.post()
+                .uri("/api/categorias/{id}/arquivar", categoriaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desarquivarCategoria(UsuarioLogado quem, UUID categoriaId) {
+        return mvc.post()
+                .uri("/api/categorias/{id}/desarquivar", categoriaId)
                 .with(csrf())
                 .cookie(quem.sessao().access())
                 .exchange();
