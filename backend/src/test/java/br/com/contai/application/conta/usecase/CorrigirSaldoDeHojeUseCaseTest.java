@@ -23,7 +23,12 @@ class CorrigirSaldoDeHojeUseCaseTest {
     private final CorrigirSaldoDeHojeUseCase corrigir = new CorrigirSaldoDeHojeUseCase(
             cenario.contasDoUsuario, cenario.contas, cenario.lancamentos, cenario.recalculador, cenario.calendario);
     private final CriarLancamentoUseCase criarLancamento = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
+            cenario.contasDoUsuario,
+            cenario.categoriasDoUsuario,
+            cenario.lancamentos,
+            cenario.recalculador,
+            cenario.calendario,
+            cenario.clock);
     private final CriarTransferenciaUseCase criarTransferencia = new CriarTransferenciaUseCase(
             cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
 
@@ -114,7 +119,8 @@ class CorrigirSaldoDeHojeUseCaseTest {
 
     private UUID despesa(UUID conta, String valor, LocalDate data, boolean incluidoNoSaldoInicial) {
         return criarLancamento
-                .executar(conta, TipoLancamento.DESPESA, new BigDecimal(valor), data, null, incluidoNoSaldoInicial)
+                .executar(
+                        conta, TipoLancamento.DESPESA, new BigDecimal(valor), data, null, null, incluidoNoSaldoInicial)
                 .id();
     }
 

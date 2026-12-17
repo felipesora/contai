@@ -3,6 +3,7 @@ package br.com.contai.infra.categoria.persistence;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.categoria.repository.CategoriaRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,7 +43,22 @@ public class CategoriaRepositoryAdapter implements CategoriaRepository {
     }
 
     @Override
+    public List<Categoria> buscarPorIds(Collection<UUID> ids, UUID userId) {
+        if (ids.isEmpty()) {
+            return List.of(); // "in ()" vazio não é SQL válido
+        }
+        return jpa.findByIdInAndUserId(ids, userId).stream()
+                .map(CategoriaEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
     public void salvar(Categoria categoria) {
         jpa.save(CategoriaEntity.de(categoria));
+    }
+
+    @Override
+    public void excluir(Categoria categoria) {
+        jpa.deleteById(categoria.getId());
     }
 }

@@ -55,13 +55,20 @@ public class LancamentoController {
                 ValorMonetario.ler(request.valor()),
                 request.data(),
                 request.descricao(),
+                request.categoriaId(),
                 request.incluido()));
     }
 
+    /** {@code categoriaId} ausente ou nulo tira a categoria. */
     @PutMapping("/{id}")
     public LancamentoResponse editar(@PathVariable UUID id, @Valid @RequestBody EditarLancamentoRequest request) {
         return LancamentoResponse.de(editar.executar(
-                id, ValorMonetario.ler(request.valor()), request.data(), request.descricao(), request.incluido()));
+                id,
+                ValorMonetario.ler(request.valor()),
+                request.data(),
+                request.descricao(),
+                request.categoriaId(),
+                request.incluido()));
     }
 
     @DeleteMapping("/{id}")

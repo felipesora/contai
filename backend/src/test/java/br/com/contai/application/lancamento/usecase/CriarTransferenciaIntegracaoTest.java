@@ -253,6 +253,16 @@ class CriarTransferenciaIntegracaoTest {
         }
 
         @Override
+        public List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId) {
+            return real.somarPorCategoria(inicio, fim, userId);
+        }
+
+        @Override
+        public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+            return real.existePorCategoria(categoriaId, userId);
+        }
+
+        @Override
         public void excluir(Lancamento lancamento) {
             real.excluir(lancamento);
         }

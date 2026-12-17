@@ -2,6 +2,7 @@ package br.com.contai.domain.categoria.repository;
 
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.categoria.model.TipoCategoria;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,5 +21,13 @@ public interface CategoriaRepository {
     /** Categorias arquivadas, em ordem de tipo e nome. */
     List<Categoria> listarArquivadas(UUID userId);
 
+    /**
+     * As categorias do usuário com esses ids, arquivadas ou não, numa consulta só: o extrato e os totais precisam
+     * do nome de categorias arquivadas, para um lançamento antigo não aparecer como "Sem categoria".
+     */
+    List<Categoria> buscarPorIds(Collection<UUID> ids, UUID userId);
+
     void salvar(Categoria categoria);
+
+    void excluir(Categoria categoria);
 }

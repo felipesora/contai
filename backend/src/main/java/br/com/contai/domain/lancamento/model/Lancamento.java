@@ -1,11 +1,13 @@
 package br.com.contai.domain.lancamento.model;
 
+import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import br.com.contai.domain.shared.model.Dinheiro;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 public class Lancamento {
@@ -20,6 +22,9 @@ public class Lancamento {
     private LocalDate data;
     private String descricao;
     private UUID transferenciaId;
+    /** Só em receita e despesa, e opcional: nulo é "Sem categoria" (ADR 0024). */
+    private UUID categoriaId;
+
     private boolean incluidoNoSaldoInicial;
     private Instant criadoEm;
 
@@ -27,7 +32,8 @@ public class Lancamento {
 
     /**
      * Receita ou despesa. Transferência e saldo inicial têm fábricas próprias. {@code hoje} vem de quem chama,
-     * como em {@code Conta.criar}, porque o relógio da aplicação é UTC.
+     * como em {@code Conta.criar}, porque o relógio da aplicação é UTC. {@code categoria} é opcional; quem chama
+     * já conferiu que ela é do usuário.
      */
     public static Lancamento criar(
             UUID userId,
@@ -36,6 +42,7 @@ public class Lancamento {
             BigDecimal valor,
             LocalDate data,
             String descricao,
+            Categoria categoria,
             boolean incluidoNoSaldoInicial,
             LocalDate hoje,
             Clock clock) {
@@ -43,7 +50,9 @@ public class Lancamento {
             throw new RegraDeNegocioException("Só receita ou despesa são lançadas direto.");
         }
         exigirDataAteHoje(data, hoje);
-        return novo(userId, contaId, tipo, valor, data, descricao, null, incluidoNoSaldoInicial, clock);
+        Lancamento l = novo(userId, contaId, tipo, valor, data, descricao, null, incluidoNoSaldoInicial, clock);
+        l.categoriaId = validarCategoria(categoria, tipo, null);
+        return l;
     }
 
     /** Criado pelo sistema, nunca pelo usuário; o valor vem de Conta.calcularSaldoInicial. */
@@ -73,6 +82,7 @@ public class Lancamento {
             LocalDate data,
             String descricao,
             UUID transferenciaId,
+            UUID categoriaId,
             boolean incluidoNoSaldoInicial,
             Instant criadoEm) {
         Lancamento l = new Lancamento();
@@ -84,6 +94,7 @@ public class Lancamento {
         l.data = data;
         l.descricao = descricao;
         l.transferenciaId = transferenciaId;
+        l.categoriaId = categoriaId;
         l.incluidoNoSaldoInicial = incluidoNoSaldoInicial;
         l.criadoEm = criadoEm;
         return l;
@@ -113,8 +124,14 @@ public class Lancamento {
         return l;
     }
 
+    /** {@code categoria} nula tira a categoria; a mesma que já está no lançamento é mantida mesmo arquivada. */
     public void editar(
-            BigDecimal valor, LocalDate data, String descricao, boolean incluidoNoSaldoInicial, LocalDate hoje) {
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            Categoria categoria,
+            boolean incluidoNoSaldoInicial,
+            LocalDate hoje) {
         if (tipo == TipoLancamento.SALDO_INICIAL) {
             throw new RegraDeNegocioException(
                     "O saldo inicial não é editado direto: corrija o saldo de hoje da conta.");
@@ -125,9 +142,11 @@ public class Lancamento {
         BigDecimal novoValor = validarValor(tipo, valor);
         LocalDate novaData = exigirDataAteHoje(data, hoje);
         String novaDescricao = normalizarDescricao(descricao);
+        UUID novaCategoriaId = validarCategoria(categoria, tipo, categoriaId);
         this.valor = novoValor;
         this.data = novaData;
         this.descricao = novaDescricao;
+        this.categoriaId = novaCategoriaId;
         this.incluidoNoSaldoInicial = incluidoNoSaldoInicial;
     }
 
@@ -163,6 +182,31 @@ public class Lancamento {
         BigDecimal valorValidado = Dinheiro.validar(novoValor);
         this.data = exigirData(novaData);
         this.valor = valorValidado;
+    }
+
+    /**
+     * Regras da categoria do lançamento (ADR 0024), as mesmas ao criar e ao editar. O banco também recusa
+     * categoria de outro usuário ou de outro tipo, pela chave estrangeira de três colunas; aqui a recusa vira 422.
+     */
+    private static UUID validarCategoria(Categoria categoria, TipoLancamento tipo, UUID categoriaAtual) {
+        if (categoria == null) {
+            return null;
+        }
+        if (!categoria.getTipo().name().equals(tipo.name())) {
+            throw new RegraDeNegocioException("A categoria " + categoria.getNome() + " é de "
+                    + nomeDoTipo(categoria.getTipo().name()) + ", e este lançamento é uma "
+                    + nomeDoTipo(tipo.name()) + ".");
+        }
+        // Arquivar tira a categoria das opções, mas não dos lançamentos que já a usam
+        if (categoria.isArquivada() && !categoria.getId().equals(categoriaAtual)) {
+            throw new RegraDeNegocioException(
+                    "A categoria " + categoria.getNome() + " está arquivada. Desarquive-a para usar de novo.");
+        }
+        return categoria.getId();
+    }
+
+    private static String nomeDoTipo(String tipo) {
+        return tipo.toLowerCase(Locale.ROOT);
     }
 
     private static BigDecimal validarValor(TipoLancamento tipo, BigDecimal valor) {
@@ -238,6 +282,10 @@ public class Lancamento {
 
     public UUID getTransferenciaId() {
         return transferenciaId;
+    }
+
+    public UUID getCategoriaId() {
+        return categoriaId;
     }
 
     public boolean isIncluidoNoSaldoInicial() {

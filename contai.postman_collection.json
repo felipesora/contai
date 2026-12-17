@@ -940,13 +940,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-120.50\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-120.50\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "categoriaId é opcional: precisa ser uma categoria de despesa, ativa e sua. Sem ela, o lançamento fica em \"Sem categoria\"."
           },
           "event": [
             {
@@ -984,10 +985,10 @@
                 "{{lancamentoId}}"
               ]
             },
-            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui.",
+            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui. categoriaId ausente ou null tira a categoria. Manter uma categoria já arquivada é permitido; trocar para uma arquivada, não.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1282,6 +1283,50 @@
               ]
             },
             "description": "Volta para a lista de ativas. Se já está ativa, responde 422."
+          }
+        },
+        {
+          "name": "Totais do mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/totais?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "totais"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "Soma de receitas e despesas do mês por categoria, de todas as contas (arquivadas também). Transferências e saldo inicial ficam de fora. Despesas primeiro, \"Sem categoria\" (categoria null) por último em cada tipo."
+          }
+        },
+        {
+          "name": "Excluir categoria",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}"
+              ]
+            },
+            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir."
           }
         }
       ]

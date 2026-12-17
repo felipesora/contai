@@ -37,6 +37,21 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
 
     boolean existsByContaIdAndUserIdAndTipoNot(UUID contaId, UUID userId, TipoLancamento tipo);
 
+    boolean existsByCategoriaIdAndUserId(UUID categoriaId, UUID userId);
+
+    /** Sem join com conta: lançamento de conta arquivada também entra no total do mês. */
+    @Query("""
+            select l.categoriaId as categoriaId, l.tipo as tipo, sum(l.valor) as total
+            from LancamentoEntity l
+            where l.userId = :userId and l.tipo in :tipos and l.data between :inicio and :fim
+            group by l.categoriaId, l.tipo
+            """)
+    List<TotalDaCategoria> somarPorCategoria(
+            @Param("userId") UUID userId,
+            @Param("tipos") Collection<TipoLancamento> tipos,
+            @Param("inicio") LocalDate inicio,
+            @Param("fim") LocalDate fim);
+
     void deleteByContaIdAndUserId(UUID contaId, UUID userId);
 
     @Query("""
@@ -54,6 +69,15 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
         UUID getContaId();
 
         String getNome();
+    }
+
+    interface TotalDaCategoria {
+
+        UUID getCategoriaId();
+
+        TipoLancamento getTipo();
+
+        BigDecimal getTotal();
     }
 
     interface SaldoDaConta {

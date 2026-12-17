@@ -1,6 +1,7 @@
 package br.com.contai.infra.categoria.persistence;
 
 import br.com.contai.domain.categoria.model.TipoCategoria;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,8 @@ interface CategoriaJpaRepository extends JpaRepository<CategoriaEntity, UUID> {
             """)
     Optional<CategoriaEntity> buscarPorNome(
             @Param("userId") UUID userId, @Param("tipo") TipoCategoria tipo, @Param("nome") String nome);
+
+    List<CategoriaEntity> findByIdInAndUserId(Collection<UUID> ids, UUID userId);
 
     List<CategoriaEntity> findByUserIdAndArquivadaFalseOrderByTipoAscNomeAsc(UUID userId);
 

@@ -3,6 +3,8 @@ package br.com.contai.domain.lancamento.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.contai.domain.categoria.model.Categoria;
+import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -25,7 +27,8 @@ class LancamentoTest {
     private final UUID contaId = UUID.randomUUID();
 
     private Lancamento criar(TipoLancamento tipo, String valor) {
-        return Lancamento.criar(userId, contaId, tipo, new BigDecimal(valor), DIA_14, "Mercado", false, DIA_14, clock);
+        return Lancamento.criar(
+                userId, contaId, tipo, new BigDecimal(valor), DIA_14, "Mercado", null, false, DIA_14, clock);
     }
 
     private Lancamento saldoInicial(String valor) {
@@ -68,7 +71,16 @@ class LancamentoTest {
         @Test
         void recusaLancamentoSemData() {
             assertThatThrownBy(() -> Lancamento.criar(
-                            userId, contaId, TipoLancamento.RECEITA, BigDecimal.TEN, null, null, false, DIA_14, clock))
+                            userId,
+                            contaId,
+                            TipoLancamento.RECEITA,
+                            BigDecimal.TEN,
+                            null,
+                            null,
+                            null,
+                            false,
+                            DIA_14,
+                            clock))
                     .isInstanceOf(RegraDeNegocioException.class);
         }
 
@@ -81,6 +93,7 @@ class LancamentoTest {
                             new BigDecimal("-300.00"),
                             DIA_14.plusDays(1),
                             "Aluguel",
+                            null,
                             false,
                             DIA_14,
                             clock))
@@ -98,6 +111,7 @@ class LancamentoTest {
                                     BigDecimal.TEN,
                                     DIA_14.minusYears(1),
                                     null,
+                                    null,
                                     false,
                                     DIA_14,
                                     clock)
@@ -113,7 +127,7 @@ class LancamentoTest {
         void atualizaValorDataDescricaoEResposta() {
             Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
 
-            l.editar(new BigDecimal("-25.50"), DIA_14.minusDays(1), "Feira", true, DIA_14);
+            l.editar(new BigDecimal("-25.50"), DIA_14.minusDays(1), "Feira", null, true, DIA_14);
 
             assertThat(l.getValor()).isEqualByComparingTo("-25.50");
             assertThat(l.getData()).isEqualTo(DIA_14.minusDays(1));
@@ -125,7 +139,7 @@ class LancamentoTest {
         void recusaSinalErrado() {
             Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
 
-            assertThatThrownBy(() -> l.editar(new BigDecimal("10.00"), DIA_14, null, false, DIA_14))
+            assertThatThrownBy(() -> l.editar(new BigDecimal("10.00"), DIA_14, null, null, false, DIA_14))
                     .isInstanceOf(RegraDeNegocioException.class);
         }
 
@@ -133,7 +147,7 @@ class LancamentoTest {
         void recusaDataDepoisDeHojeENaoMudaNada() {
             Lancamento l = criar(TipoLancamento.DESPESA, "-10.00");
 
-            assertThatThrownBy(() -> l.editar(new BigDecimal("-20.00"), DIA_14.plusDays(1), null, false, DIA_14))
+            assertThatThrownBy(() -> l.editar(new BigDecimal("-20.00"), DIA_14.plusDays(1), null, null, false, DIA_14))
                     .isInstanceOf(RegraDeNegocioException.class)
                     .hasMessage("A data não pode ser depois de hoje.");
             assertThat(l.getData()).isEqualTo(DIA_14);
@@ -189,7 +203,7 @@ class LancamentoTest {
         void naoEEditadoPeloUsuario() {
             Lancamento l = saldoInicial("100.00");
 
-            assertThatThrownBy(() -> l.editar(BigDecimal.ONE, DIA_14, null, false, DIA_14))
+            assertThatThrownBy(() -> l.editar(BigDecimal.ONE, DIA_14, null, null, false, DIA_14))
                     .isInstanceOf(RegraDeNegocioException.class);
         }
 
@@ -209,6 +223,142 @@ class LancamentoTest {
 
             assertThatThrownBy(() -> l.recalcularSaldoInicial(BigDecimal.ONE, DIA_14))
                     .isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    /** Tabela de validação da categoria (ADR 0024, issue #126); o 404 fica no caso de uso. */
+    @Nested
+    class CategoriaDoLancamento {
+
+        private final Categoria mercado = Categoria.criar(userId, "Mercado", TipoCategoria.DESPESA, clock);
+        private final Categoria salario = Categoria.criar(userId, "Salário", TipoCategoria.RECEITA, clock);
+
+        private Lancamento despesa(Categoria categoria) {
+            return Lancamento.criar(
+                    userId,
+                    contaId,
+                    TipoLancamento.DESPESA,
+                    new BigDecimal("-50.00"),
+                    DIA_14,
+                    null,
+                    categoria,
+                    false,
+                    DIA_14,
+                    clock);
+        }
+
+        private Categoria arquivada(String nome) {
+            Categoria categoria = Categoria.criar(userId, nome, TipoCategoria.DESPESA, clock);
+            categoria.arquivar();
+            return categoria;
+        }
+
+        private void editar(Lancamento lancamento, Categoria categoria) {
+            lancamento.editar(new BigDecimal("-60.00"), DIA_14, null, categoria, false, DIA_14);
+        }
+
+        @Test
+        void criarSemCategoriaFicaSemCategoria() {
+            assertThat(despesa(null).getCategoriaId()).isNull();
+        }
+
+        @Test
+        void criarComCategoriaDoMesmoTipoGuardaOId() {
+            assertThat(despesa(mercado).getCategoriaId()).isEqualTo(mercado.getId());
+        }
+
+        @Test
+        void criarComCategoriaDeOutroTipoE422() {
+            assertThatThrownBy(() -> despesa(salario))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A categoria Salário é de receita, e este lançamento é uma despesa.");
+        }
+
+        @Test
+        void criarReceitaComCategoriaDeDespesaE422() {
+            assertThatThrownBy(() -> Lancamento.criar(
+                            userId,
+                            contaId,
+                            TipoLancamento.RECEITA,
+                            BigDecimal.TEN,
+                            DIA_14,
+                            null,
+                            mercado,
+                            false,
+                            DIA_14,
+                            clock))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A categoria Mercado é de despesa, e este lançamento é uma receita.");
+        }
+
+        @Test
+        void criarComCategoriaArquivadaE422() {
+            Categoria antiga = arquivada("Antiga");
+
+            assertThatThrownBy(() -> despesa(antiga))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A categoria Antiga está arquivada. Desarquive-a para usar de novo.");
+        }
+
+        @Test
+        void editarTrocaACategoria() {
+            Lancamento lancamento = despesa(mercado);
+            Categoria lazer = Categoria.criar(userId, "Lazer", TipoCategoria.DESPESA, clock);
+
+            editar(lancamento, lazer);
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(lazer.getId());
+        }
+
+        @Test
+        void editarSemCategoriaTiraACategoria() {
+            Lancamento lancamento = despesa(mercado);
+
+            editar(lancamento, null);
+
+            assertThat(lancamento.getCategoriaId()).isNull();
+        }
+
+        @Test
+        void editarComCategoriaDeOutroTipoE422ENaoMudaNada() {
+            Lancamento lancamento = despesa(mercado);
+
+            assertThatThrownBy(() -> editar(lancamento, salario)).isInstanceOf(RegraDeNegocioException.class);
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(mercado.getId());
+            assertThat(lancamento.getValor()).isEqualByComparingTo("-50.00");
+        }
+
+        @Test
+        void editarMantendoACategoriaQueFoiArquivadaFunciona() {
+            Lancamento lancamento = despesa(mercado);
+            mercado.arquivar();
+
+            editar(lancamento, mercado);
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(mercado.getId());
+            assertThat(lancamento.getValor()).isEqualByComparingTo("-60.00");
+        }
+
+        @Test
+        void editarTrocandoParaOutraCategoriaArquivadaE422() {
+            Lancamento lancamento = despesa(mercado);
+            Categoria antiga = arquivada("Antiga");
+
+            assertThatThrownBy(() -> editar(lancamento, antiga))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A categoria Antiga está arquivada. Desarquive-a para usar de novo.");
+            assertThat(lancamento.getCategoriaId()).isEqualTo(mercado.getId());
+        }
+
+        @Test
+        void saldoInicialETransferenciaNuncaTemCategoria() {
+            Transferencia transferencia = Transferencia.criar(
+                    userId, contaId, UUID.randomUUID(), new BigDecimal("10.00"), DIA_14, null, DIA_14, clock);
+
+            assertThat(saldoInicial("100.00").getCategoriaId()).isNull();
+            assertThat(transferencia.saida().getCategoriaId()).isNull();
+            assertThat(transferencia.entrada().getCategoriaId()).isNull();
         }
     }
 }
