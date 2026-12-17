@@ -22,6 +22,9 @@ export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 # A chave só enxerga este bucket e não pode criar outros
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+# Depois de enviar, o rclone 1.60 (Ubuntu 24.04) relê o arquivo pela versão, o que o R2 não aceita (erro 501).
+# Quem confere o envio é o "rclone check" abaixo.
+export RCLONE_CONFIG_R2_NO_HEAD=true
 
 TMP="$(mktemp -d)"
 
@@ -78,6 +81,7 @@ if [ "$(TZ=America/Sao_Paulo date +%d)" = 01 ]; then PASTAS+=(mensal); fi
 
 for pasta in "${PASTAS[@]}"; do
   rclone --config /dev/null copy "$TMP" "r2:$R2_BUCKET/$pasta"
+  rclone --config /dev/null check --one-way "$TMP" "r2:$R2_BUCKET/$pasta"
 done
 
 avisar "" || echo "Backup enviado, mas o aviso ao Healthchecks falhou" >&2
