@@ -1,0 +1,167 @@
+package br.com.contai.domain.recorrencia.model;
+
+import br.com.contai.domain.lancamento.model.Lancamento;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Monta os previstos na hora, sem gravar nada (ADR 0026), a partir das recorrências, das linhas de ocorrência e dos
+ * lançamentos do mês pedido. Java puro e sem relógio: {@code hoje} vem de quem chama.
+ */
+public final class CalculadoraDePrevistos {
+
+    private static final Comparator<Previsto> POR_DATA =
+            Comparator.comparing(Previsto::data).thenComparing(Previsto::nome).thenComparing(Previsto::mesReferencia);
+
+    private CalculadoraDePrevistos() {}
+
+    /**
+     * @param recorrencias todas as do usuário, inclusive as encerradas, que podem ter atrasados e confirmados
+     * @param ocorrencias todas as linhas de ocorrência do usuário
+     * @param lancamentosDoMes os lançamentos com data no mês pedido: os confirmados contam no mês do lançamento
+     */
+    public static Previstos calcular(
+            List<Recorrencia> recorrencias,
+            List<Ocorrencia> ocorrencias,
+            List<Lancamento> lancamentosDoMes,
+            YearMonth mes,
+            LocalDate hoje) {
+        Map<Chave, Ocorrencia> porMes = ocorrencias.stream()
+                .collect(Collectors.toMap(
+                        o -> new Chave(o.getRecorrenciaId(), o.getMesReferencia()), Function.identity()));
+
+        List<Previsto> atrasados = new ArrayList<>();
+        List<Previsto> doMes = new ArrayList<>();
+        for (Recorrencia recorrencia : recorrencias) {
+            atrasados.addAll(atrasadosDe(recorrencia, porMes, hoje));
+            doMes.addAll(pendentesEPuladosNoMes(recorrencia, porMes, mes, hoje));
+        }
+        doMes.addAll(confirmadosNoMes(recorrencias, ocorrencias, lancamentosDoMes, mes));
+
+        atrasados.sort(POR_DATA);
+        doMes.sort(POR_DATA);
+        return new Previstos(List.copyOf(atrasados), List.copyOf(doMes));
+    }
+
+    /**
+     * Do início até o mês seguinte ao de hoje: uma receita de março pode ser antecipada para fevereiro, e um ajuste
+     * leva a data até um mês antes. Depois disso nenhuma data passou ainda.
+     */
+    private static List<Previsto> atrasadosDe(Recorrencia recorrencia, Map<Chave, Ocorrencia> porMes, LocalDate hoje) {
+        YearMonth ultimo = YearMonth.from(hoje).plusMonths(1);
+        if (recorrencia.getFim() != null && recorrencia.getFim().isBefore(ultimo)) {
+            ultimo = recorrencia.getFim();
+        }
+        List<Previsto> atrasados = new ArrayList<>();
+        for (YearMonth ref = recorrencia.getInicio(); !ref.isAfter(ultimo); ref = ref.plusMonths(1)) {
+            Previsto previsto = naoConfirmado(recorrencia, ref, porMes, hoje);
+            if (previsto != null && previsto.situacao() == SituacaoPrevisto.ATRASADO) {
+                atrasados.add(previsto);
+            }
+        }
+        return atrasados;
+    }
+
+    /**
+     * A data pode cair fora do mês de referência, pela regra ou por um ajuste de até um mês: para listar fevereiro,
+     * olha janeiro, fevereiro e março e fica com o que cai em fevereiro. Por isso um mês pode ter duas ocorrências do
+     * mesmo aluguel, ou nenhuma.
+     */
+    private static List<Previsto> pendentesEPuladosNoMes(
+            Recorrencia recorrencia, Map<Chave, Ocorrencia> porMes, YearMonth mes, LocalDate hoje) {
+        List<Previsto> doMes = new ArrayList<>();
+        for (YearMonth ref = mes.minusMonths(1); !ref.isAfter(mes.plusMonths(1)); ref = ref.plusMonths(1)) {
+            Previsto previsto = naoConfirmado(recorrencia, ref, porMes, hoje);
+            if (previsto != null
+                    && previsto.situacao() != SituacaoPrevisto.ATRASADO
+                    && YearMonth.from(previsto.data()).equals(mes)) {
+                doMes.add(previsto);
+            }
+        }
+        return doMes;
+    }
+
+    /** Null se o mês de referência não existe na recorrência ou se já foi confirmado. */
+    private static Previsto naoConfirmado(
+            Recorrencia recorrencia, YearMonth ref, Map<Chave, Ocorrencia> porMes, LocalDate hoje) {
+        if (!recorrencia.temMesDeReferencia(ref)) {
+            return null;
+        }
+        Ocorrencia ocorrencia = porMes.get(new Chave(recorrencia.getId(), ref));
+        if (ocorrencia != null && ocorrencia.isConfirmada()) {
+            return null;
+        }
+        boolean ajustada = ocorrencia != null && ocorrencia.getDataAjustada() != null;
+        LocalDate data = ajustada ? ocorrencia.getDataAjustada() : recorrencia.dataPelaRegra(ref);
+        SituacaoPrevisto situacao;
+        if (ocorrencia != null && ocorrencia.isPulada()) {
+            situacao = SituacaoPrevisto.PULADO;
+        } else if (data.isBefore(hoje)) {
+            situacao = SituacaoPrevisto.ATRASADO;
+        } else if (data.isEqual(hoje)) {
+            situacao = SituacaoPrevisto.A_CONFIRMAR;
+        } else {
+            situacao = SituacaoPrevisto.PREVISTO;
+        }
+        // Valor, conta e categoria atuais: editar a recorrência muda todos os pendentes, inclusive os atrasados
+        return new Previsto(
+                recorrencia.getId(),
+                ref,
+                recorrencia.getNome(),
+                recorrencia.getTipo(),
+                situacao,
+                data,
+                ajustada,
+                recorrencia.getValor(),
+                recorrencia.getContaId(),
+                recorrencia.getCategoriaId(),
+                null);
+    }
+
+    /**
+     * Pela data do lançamento, e não pelo mês de referência: quem confirmou com meses de atraso vê o confirmado no
+     * mês em que o dinheiro entrou ou saiu. Valor, data, conta e categoria são os do lançamento.
+     */
+    private static List<Previsto> confirmadosNoMes(
+            List<Recorrencia> recorrencias,
+            List<Ocorrencia> ocorrencias,
+            List<Lancamento> lancamentosDoMes,
+            YearMonth mes) {
+        Map<UUID, Recorrencia> recorrenciaPorId =
+                recorrencias.stream().collect(Collectors.toMap(Recorrencia::getId, Function.identity()));
+        Map<UUID, Ocorrencia> ocorrenciaPorLancamento = ocorrencias.stream()
+                .filter(Ocorrencia::isConfirmada)
+                .collect(Collectors.toMap(Ocorrencia::getLancamentoId, Function.identity()));
+
+        List<Previsto> confirmados = new ArrayList<>();
+        for (Lancamento lancamento : lancamentosDoMes) {
+            Ocorrencia ocorrencia = ocorrenciaPorLancamento.get(lancamento.getId());
+            if (ocorrencia == null || !YearMonth.from(lancamento.getData()).equals(mes)) {
+                continue;
+            }
+            Recorrencia recorrencia = recorrenciaPorId.get(ocorrencia.getRecorrenciaId());
+            confirmados.add(new Previsto(
+                    recorrencia.getId(),
+                    ocorrencia.getMesReferencia(),
+                    recorrencia.getNome(),
+                    recorrencia.getTipo(),
+                    SituacaoPrevisto.CONFIRMADO,
+                    lancamento.getData(),
+                    false,
+                    lancamento.getValor(),
+                    lancamento.getContaId(),
+                    lancamento.getCategoriaId(),
+                    lancamento.getId()));
+        }
+        return confirmados;
+    }
+
+    private record Chave(UUID recorrenciaId, YearMonth mesReferencia) {}
+}

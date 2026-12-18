@@ -17,6 +17,9 @@ public interface RecorrenciaRepository {
     /** Com fim antes do mês atual, em ordem de nome. */
     List<Recorrencia> listarEncerradas(UUID userId, YearMonth mesAtual);
 
+    /** Todas, encerradas também: uma encerrada ainda pode ter atrasados e confirmados. */
+    List<Recorrencia> listarTodas(UUID userId);
+
     /** Encerrada ou não: a chave estrangeira impede excluir a conta de qualquer uma. */
     boolean existePorConta(UUID contaId, UUID userId);
 
