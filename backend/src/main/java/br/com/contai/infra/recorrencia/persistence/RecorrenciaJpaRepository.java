@@ -1,10 +1,12 @@
 package br.com.contai.infra.recorrencia.persistence;
 
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +14,11 @@ import org.springframework.data.repository.query.Param;
 interface RecorrenciaJpaRepository extends JpaRepository<RecorrenciaEntity, UUID> {
 
     Optional<RecorrenciaEntity> findByIdAndUserId(UUID id, UUID userId);
+
+    /** SELECT ... FOR UPDATE: a linha fica travada até o fim da transação de quem chamou. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RecorrenciaEntity r WHERE r.id = :id AND r.userId = :userId")
+    Optional<RecorrenciaEntity> buscarPorIdTravando(@Param("id") UUID id, @Param("userId") UUID userId);
 
     /** {@code inicioDoMes} é o dia 1 do mês atual: o fim também é gravado no dia 1. */
     @Query("""

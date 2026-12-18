@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class RecorrenciaRepositoryAdapter implements RecorrenciaRepository {
@@ -20,6 +22,13 @@ public class RecorrenciaRepositoryAdapter implements RecorrenciaRepository {
     @Override
     public Optional<Recorrencia> buscarPorId(UUID id, UUID userId) {
         return jpa.findByIdAndUserId(id, userId).map(RecorrenciaEntity::paraDominio);
+    }
+
+    /** MANDATORY: fora de transação, a trava seria solta logo depois do SELECT e não protegeria nada. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Recorrencia> buscarPorIdTravando(UUID id, UUID userId) {
+        return jpa.buscarPorIdTravando(id, userId).map(RecorrenciaEntity::paraDominio);
     }
 
     @Override
@@ -56,5 +65,11 @@ public class RecorrenciaRepositoryAdapter implements RecorrenciaRepository {
     @Override
     public void salvar(Recorrencia recorrencia) {
         jpa.save(RecorrenciaEntity.de(recorrencia));
+    }
+
+    /** As linhas de ocorrência saem junto, pelo ON DELETE CASCADE da V5. */
+    @Override
+    public void excluir(Recorrencia recorrencia) {
+        jpa.deleteById(recorrencia.getId());
     }
 }

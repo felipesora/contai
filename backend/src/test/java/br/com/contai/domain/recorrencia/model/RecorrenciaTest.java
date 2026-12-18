@@ -377,6 +377,85 @@ class RecorrenciaTest {
         assertThat(r.getNome()).isEqualTo("Salário");
     }
 
+    // ---------- encerrar ----------
+
+    @Test
+    void encerrarGravaOUltimoMes() {
+        Recorrencia r = salario().criar();
+
+        r.encerrar(YearMonth.of(2027, 3), null, DEZEMBRO);
+
+        assertThat(r.getFim()).isEqualTo(YearMonth.of(2027, 3));
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 3))).isTrue();
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 4))).isFalse();
+    }
+
+    @Test
+    void encerrarNumMesPassadoDescartaOsAtrasados() {
+        Recorrencia r = salario().criar();
+
+        r.encerrar(JANEIRO, null, YearMonth.of(2027, 5));
+
+        assertThat(r.isEncerrada(YearMonth.of(2027, 5))).isTrue();
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 2))).isFalse();
+    }
+
+    @Test
+    void encerrarNoUltimoConfirmadoEPermitido() {
+        Recorrencia r = salario().criar();
+
+        r.encerrar(YearMonth.of(2027, 2), YearMonth.of(2027, 2), DEZEMBRO);
+
+        assertThat(r.getFim()).isEqualTo(YearMonth.of(2027, 2));
+    }
+
+    @Test
+    void encerrarAntesDoInicioERecusado() {
+        Recorrencia r = salario().criar();
+
+        assertThatThrownBy(() -> r.encerrar(DEZEMBRO, null, DEZEMBRO))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O último mês não pode ser antes do início, 01/2027.");
+        assertThat(r.getFim()).isNull();
+    }
+
+    @Test
+    void encerrarAntesDoUltimoConfirmadoERecusado() {
+        Recorrencia r = salario().criar();
+
+        assertThatThrownBy(() -> r.encerrar(JANEIRO, YearMonth.of(2027, 2), DEZEMBRO))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O último mês não pode ser antes de 02/2027, que já foi confirmado.");
+        assertThat(r.getFim()).isNull();
+    }
+
+    @Test
+    void encerrarJaEncerradaERecusado() {
+        Recorrencia r = salario().periodo(DEZEMBRO, DEZEMBRO).criar();
+
+        assertThatThrownBy(() -> r.encerrar(DEZEMBRO, null, JANEIRO))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A recorrência já está encerrada.");
+    }
+
+    @Test
+    void encerrarSemUltimoMesERecusado() {
+        Recorrencia r = salario().criar();
+
+        assertThatThrownBy(() -> r.encerrar(null, null, DEZEMBRO))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Informe o último mês da recorrência.");
+    }
+
+    @Test
+    void encerrarComFimFuturoAindaNaoEncerradaMudaOFim() {
+        Recorrencia r = salario().periodo(JANEIRO, YearMonth.of(2027, 6)).criar();
+
+        r.encerrar(YearMonth.of(2027, 3), null, DEZEMBRO);
+
+        assertThat(r.getFim()).isEqualTo(YearMonth.of(2027, 3));
+    }
+
     // ---------- auxiliares ----------
 
     private Conta conta(String nome, boolean arquivada) {

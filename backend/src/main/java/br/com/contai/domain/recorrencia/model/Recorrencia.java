@@ -128,6 +128,34 @@ public class Recorrencia {
         this.regra = novaRegra;
     }
 
+    /**
+     * A pessoa escolhe o último mês de referência. Pode ser um mês passado: os atrasados depois dele somem, e é
+     * assim que se descarta uma recorrência esquecida. Os confirmados ficam, por isso o último mês não pode ser
+     * anterior a eles.
+     *
+     * @param ultimoConfirmado o mês de referência mais recente já confirmado, ou nulo
+     */
+    public void encerrar(YearMonth ultimoMes, YearMonth ultimoConfirmado, YearMonth mesAtual) {
+        if (isEncerrada(mesAtual)) {
+            throw new RegraDeNegocioException("A recorrência já está encerrada.");
+        }
+        if (ultimoMes == null) {
+            throw new RegraDeNegocioException("Informe o último mês da recorrência.");
+        }
+        if (ultimoMes.isBefore(inicio)) {
+            throw new RegraDeNegocioException("O último mês não pode ser antes do início, " + formatar(inicio) + ".");
+        }
+        if (ultimoConfirmado != null && ultimoMes.isBefore(ultimoConfirmado)) {
+            throw new RegraDeNegocioException(
+                    "O último mês não pode ser antes de " + formatar(ultimoConfirmado) + ", que já foi confirmado.");
+        }
+        this.fim = ultimoMes;
+    }
+
+    private static String formatar(YearMonth mes) {
+        return "%02d/%d".formatted(mes.getMonthValue(), mes.getYear());
+    }
+
     /** O fim é o último mês de referência, inclusive: no próprio mês do fim ela ainda não está encerrada. */
     public boolean isEncerrada(YearMonth mesAtual) {
         return fim != null && fim.isBefore(mesAtual);

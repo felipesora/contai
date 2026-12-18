@@ -46,12 +46,58 @@ public class Lancamento {
             boolean incluidoNoSaldoInicial,
             LocalDate hoje,
             Clock clock) {
+        return receitaOuDespesa(
+                userId, contaId, tipo, valor, data, descricao, categoria, null, incluidoNoSaldoInicial, hoje, clock);
+    }
+
+    /**
+     * Confirmação de um previsto: as mesmas regras do {@link #criar}, mas a categoria é a da recorrência, e por
+     * isso vale mesmo arquivada depois do cadastro, como a categoria atual no {@link #editar}.
+     */
+    public static Lancamento criarPelaRecorrencia(
+            UUID userId,
+            UUID contaId,
+            TipoLancamento tipo,
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            Categoria categoriaDaRecorrencia,
+            boolean incluidoNoSaldoInicial,
+            LocalDate hoje,
+            Clock clock) {
+        UUID categoriaEmUso = categoriaDaRecorrencia == null ? null : categoriaDaRecorrencia.getId();
+        return receitaOuDespesa(
+                userId,
+                contaId,
+                tipo,
+                valor,
+                data,
+                descricao,
+                categoriaDaRecorrencia,
+                categoriaEmUso,
+                incluidoNoSaldoInicial,
+                hoje,
+                clock);
+    }
+
+    private static Lancamento receitaOuDespesa(
+            UUID userId,
+            UUID contaId,
+            TipoLancamento tipo,
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            Categoria categoria,
+            UUID categoriaEmUso,
+            boolean incluidoNoSaldoInicial,
+            LocalDate hoje,
+            Clock clock) {
         if (tipo != TipoLancamento.RECEITA && tipo != TipoLancamento.DESPESA) {
             throw new RegraDeNegocioException("Só receita ou despesa são lançadas direto.");
         }
         exigirDataAteHoje(data, hoje);
         Lancamento l = novo(userId, contaId, tipo, valor, data, descricao, null, incluidoNoSaldoInicial, clock);
-        l.categoriaId = validarCategoria(categoria, tipo, null);
+        l.categoriaId = validarCategoria(categoria, tipo, categoriaEmUso);
         return l;
     }
 

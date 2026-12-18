@@ -245,4 +245,37 @@ class RecorrenciaRepositoryAdapterTest {
         assertThat(lida.getValor()).isEqualByComparingTo("-1600.00");
         assertThat(lida.getRegra()).isEqualTo(RegraDeData.ultimoDia());
     }
+
+    @Test
+    void encerrarGravaOFim() {
+        Recorrencia r = guardar(ana, contaDaAna, "Aluguel", null);
+
+        r.encerrar(YearMonth.of(2027, 3), null, DEZEMBRO);
+        repository.salvar(r);
+        sincronizar();
+
+        assertThat(repository.buscarPorId(r.getId(), ana).orElseThrow().getFim())
+                .isEqualTo(YearMonth.of(2027, 3));
+    }
+
+    @Test
+    void excluirApagaARecorrencia() {
+        Recorrencia r = guardar(ana, contaDaAna, "Aluguel", null);
+        Recorrencia outra = guardar(ana, contaDaAna, "Luz", null);
+
+        repository.excluir(r);
+        sincronizar();
+
+        assertThat(repository.buscarPorId(r.getId(), ana)).isEmpty();
+        assertThat(repository.buscarPorId(outra.getId(), ana)).isPresent();
+    }
+
+    @Test
+    void buscarTravandoDentroDaTransacaoSoAchaADoUsuario() {
+        // O DataJpaTest roda dentro de uma transação, então o MANDATORY é atendido
+        Recorrencia r = guardar(ana, contaDaAna, "Aluguel", null);
+
+        assertThat(repository.buscarPorIdTravando(r.getId(), ana)).isPresent();
+        assertThat(repository.buscarPorIdTravando(r.getId(), bia)).isEmpty();
+    }
 }

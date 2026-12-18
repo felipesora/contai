@@ -273,19 +273,8 @@ class PrevistosIntegracaoTest {
                 {"doMes":[{"situacao":"PREVISTO","valor":"4000.00","lancamentoId":null}]}""");
     }
 
-    /**
-     * A confirmação pela API é da issue #154; aqui o lançamento vem da API, com a data de hoje, e a ligação com o mês
-     * de referência é gravada direto no banco.
-     */
+    /** Pela API de confirmação, com a data de hoje: o lançamento conta no mês atual. */
     private UUID confirmar(YearMonth mesReferencia, String valor) {
-        UUID lancamento = api.lancamento(usuario, conta, "RECEITA", valor, hoje, categoria);
-        jdbc.update(
-                "INSERT INTO recorrencia_ocorrencia (user_id, recorrencia_id, mes_referencia, lancamento_id)"
-                        + " VALUES (?, ?, ?, ?)",
-                usuario.id(),
-                salario,
-                mesReferencia.atDay(1),
-                lancamento);
-        return lancamento;
+        return api.confirmado(usuario, salario, mesReferencia, valor, hoje, conta);
     }
 }

@@ -381,6 +381,47 @@ public class ApiFinanceira {
                 {"data":%s}""".formatted(data == null ? "null" : "\"" + data + "\""));
     }
 
+    public MvcTestResult confirmar(
+            UsuarioLogado quem,
+            UUID recorrenciaId,
+            YearMonth mesReferencia,
+            String valor,
+            LocalDate data,
+            UUID contaId,
+            boolean incluidoNoSaldoInicial) {
+        return enviar(
+                quem,
+                mvc.post().uri("/api/recorrencias/{id}/previstos/{mes}/confirmar", recorrenciaId, mesReferencia),
+                """
+                {"valor":"%s","data":"%s","contaId":"%s","incluidoNoSaldoInicial":%s}""".formatted(valor, data, contaId, incluidoNoSaldoInicial));
+    }
+
+    /** Confirmação que precisa dar certo, fora do saldo informado; devolve o id do lançamento. */
+    public UUID confirmado(
+            UsuarioLogado quem,
+            UUID recorrenciaId,
+            YearMonth mesReferencia,
+            String valor,
+            LocalDate data,
+            UUID contaId) {
+        MvcTestResult resultado = confirmar(quem, recorrenciaId, mesReferencia, valor, data, contaId, false);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public MvcTestResult encerrar(UsuarioLogado quem, UUID recorrenciaId, YearMonth ultimoMes) {
+        return enviar(quem, mvc.post().uri("/api/recorrencias/{id}/encerrar", recorrenciaId), """
+                {"ultimoMes":"%s"}""".formatted(ultimoMes));
+    }
+
+    public MvcTestResult excluirRecorrencia(UsuarioLogado quem, UUID recorrenciaId) {
+        return mvc.delete()
+                .uri("/api/recorrencias/{id}", recorrenciaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     // ---------- utilitários ----------
 
     public static String corpo(MvcTestResult resultado) {

@@ -14,5 +14,8 @@ public interface OcorrenciaRepository {
     /** Todas as linhas do usuário, de qualquer recorrência e mês: os atrasados podem ser de qualquer mês. */
     List<Ocorrencia> listarPorUsuario(UUID userId);
 
+    /** O mês de referência confirmado mais recente da recorrência, se houver. */
+    Optional<YearMonth> ultimoMesConfirmado(UUID recorrenciaId, UUID userId);
+
     void salvar(Ocorrencia ocorrencia);
 }

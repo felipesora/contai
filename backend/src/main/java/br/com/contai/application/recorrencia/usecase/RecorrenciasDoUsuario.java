@@ -30,6 +30,13 @@ public class RecorrenciasDoUsuario {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Recorrência não encontrada."));
     }
 
+    /** Como o {@link #buscar}, travando a linha até o fim da transação: ver o RecorrenciaRepository. */
+    public Recorrencia buscarTravando(UUID recorrenciaId) {
+        return recorrenciaRepository
+                .buscarPorIdTravando(recorrenciaId, currentUser.id())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Recorrência não encontrada."));
+    }
+
     /** O mês de hoje em São Paulo: o relógio da aplicação é UTC, e no dia 31 às 22h já seria o mês seguinte. */
     public YearMonth mesAtual() {
         return YearMonth.from(calendario.hoje());

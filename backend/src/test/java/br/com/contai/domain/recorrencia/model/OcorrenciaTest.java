@@ -132,4 +132,41 @@ class OcorrenciaTest {
                 .hasMessage("Este mês foi pulado. Desfaça o pulo para ajustar a data.");
         assertThatThrownBy(() -> o.ajustarData(null)).isInstanceOf(RegraDeNegocioException.class);
     }
+
+    // ---------- confirmar ----------
+
+    @Test
+    void confirmarLigaOLancamentoEMantemADataAjustada() {
+        Ocorrencia o = nova();
+        o.ajustarData(LocalDate.of(2027, 1, 11));
+        UUID lancamento = UUID.randomUUID();
+
+        o.confirmar(lancamento);
+
+        assertThat(o.isConfirmada()).isTrue();
+        assertThat(o.getLancamentoId()).isEqualTo(lancamento);
+        assertThat(o.getDataAjustada()).isEqualTo(LocalDate.of(2027, 1, 11));
+    }
+
+    @Test
+    void confirmarDeNovoERecusado() {
+        Ocorrencia o = confirmada();
+        UUID antes = o.getLancamentoId();
+
+        assertThatThrownBy(() -> o.confirmar(UUID.randomUUID()))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Este mês já foi confirmado.");
+        assertThat(o.getLancamentoId()).isEqualTo(antes);
+    }
+
+    @Test
+    void confirmarPuladoERecusado() {
+        Ocorrencia o = nova();
+        o.pular();
+
+        assertThatThrownBy(() -> o.confirmar(UUID.randomUUID()))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Este mês foi pulado. Desfaça o pulo para confirmar.");
+        assertThat(o.isConfirmada()).isFalse();
+    }
 }

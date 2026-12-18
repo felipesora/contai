@@ -31,6 +31,11 @@ public class OcorrenciaRepositoryAdapter implements OcorrenciaRepository {
     }
 
     @Override
+    public Optional<YearMonth> ultimoMesConfirmado(UUID recorrenciaId, UUID userId) {
+        return jpa.ultimoMesConfirmado(recorrenciaId, userId).map(YearMonth::from);
+    }
+
+    @Override
     public void salvar(Ocorrencia ocorrencia) {
         jpa.save(OcorrenciaEntity.de(ocorrencia));
     }
