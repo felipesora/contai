@@ -3,6 +3,7 @@ package br.com.contai.application.support;
 import br.com.contai.domain.recorrencia.model.Ocorrencia;
 import br.com.contai.domain.recorrencia.repository.OcorrenciaRepository;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,15 @@ public class OcorrenciaRepositoryEmMemoria implements OcorrenciaRepository {
                 .filter(o -> o.getUserId().equals(userId))
                 .map(OcorrenciaRepositoryEmMemoria::copiar)
                 .toList();
+    }
+
+    @Override
+    public Optional<YearMonth> ultimoMesConfirmado(UUID recorrenciaId, UUID userId) {
+        return porId.values().stream()
+                .filter(o ->
+                        o.getUserId().equals(userId) && o.getRecorrenciaId().equals(recorrenciaId) && o.isConfirmada())
+                .map(Ocorrencia::getMesReferencia)
+                .max(Comparator.naturalOrder());
     }
 
     @Override

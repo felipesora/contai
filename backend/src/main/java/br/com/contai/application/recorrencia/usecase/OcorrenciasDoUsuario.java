@@ -36,14 +36,29 @@ public class OcorrenciasDoUsuario {
 
     /** A linha que já existe, ou uma nova, ainda não gravada. */
     public Ocorrencia buscarOuCriar(UUID recorrenciaId, YearMonth mesReferencia) {
-        Recorrencia recorrencia = recorrenciaComOMes(recorrenciaId, mesReferencia);
+        return buscarOuCriar(recorrenciaComOMes(recorrenciaId, mesReferencia), mesReferencia);
+    }
+
+    /**
+     * Para confirmar: a recorrência travada até o fim da transação, já conferido o mês de referência. Use com
+     * {@link #buscarOuCriar(Recorrencia, YearMonth)}, que lê a ocorrência depois da trava.
+     */
+    public Recorrencia travarComOMes(UUID recorrenciaId, YearMonth mesReferencia) {
+        return exigirMes(recorrencias.buscarTravando(recorrenciaId), mesReferencia);
+    }
+
+    /** A linha que já existe, ou uma nova, ainda não gravada, de uma recorrência já buscada. */
+    public Ocorrencia buscarOuCriar(Recorrencia recorrencia, YearMonth mesReferencia) {
         return ocorrenciaRepository
                 .buscar(recorrencia.getId(), mesReferencia, recorrencia.getUserId())
                 .orElseGet(() -> Ocorrencia.nova(recorrencia.getUserId(), recorrencia.getId(), mesReferencia, clock));
     }
 
     private Recorrencia recorrenciaComOMes(UUID recorrenciaId, YearMonth mesReferencia) {
-        Recorrencia recorrencia = recorrencias.buscar(recorrenciaId);
+        return exigirMes(recorrencias.buscar(recorrenciaId), mesReferencia);
+    }
+
+    private static Recorrencia exigirMes(Recorrencia recorrencia, YearMonth mesReferencia) {
         if (!recorrencia.temMesDeReferencia(mesReferencia)) {
             throw new RecursoNaoEncontradoException("Esta recorrência não tem ocorrência em " + mesReferencia + ".");
         }

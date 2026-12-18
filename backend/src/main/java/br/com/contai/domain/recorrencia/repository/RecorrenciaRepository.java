@@ -26,5 +26,14 @@ public interface RecorrenciaRepository {
     /** Encerrada ou não: a chave estrangeira impede excluir a categoria de qualquer uma. */
     boolean existePorCategoria(UUID categoriaId, UUID userId);
 
+    /**
+     * Como o {@link #buscarPorId}, mas trava a linha até o fim da transação (SELECT ... FOR UPDATE). Quem confirma,
+     * encerra ou exclui espera quem chegou antes: dois toques em "Recebi" não criam dois lançamentos. Exige
+     * transação aberta.
+     */
+    Optional<Recorrencia> buscarPorIdTravando(UUID id, UUID userId);
+
     void salvar(Recorrencia recorrencia);
+
+    void excluir(Recorrencia recorrencia);
 }

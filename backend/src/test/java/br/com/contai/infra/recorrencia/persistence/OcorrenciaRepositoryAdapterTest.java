@@ -6,6 +6,9 @@ import br.com.contai.TestcontainersConfiguration;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
+import br.com.contai.domain.lancamento.model.Lancamento;
+import br.com.contai.domain.lancamento.model.TipoLancamento;
+import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import br.com.contai.domain.recorrencia.model.Frequencia;
 import br.com.contai.domain.recorrencia.model.Ocorrencia;
 import br.com.contai.domain.recorrencia.model.Recorrencia;
@@ -16,6 +19,7 @@ import br.com.contai.domain.shared.model.TipoMovimento;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import br.com.contai.infra.conta.persistence.ContaRepositoryAdapter;
+import br.com.contai.infra.lancamento.persistence.LancamentoRepositoryAdapter;
 import br.com.contai.infra.usuario.persistence.UsuarioRepositoryAdapter;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -40,6 +44,7 @@ import org.springframework.test.context.ActiveProfiles;
     TestcontainersConfiguration.class,
     UsuarioRepositoryAdapter.class,
     ContaRepositoryAdapter.class,
+    LancamentoRepositoryAdapter.class,
     RecorrenciaRepositoryAdapter.class,
     OcorrenciaRepositoryAdapter.class
 })
@@ -59,6 +64,9 @@ class OcorrenciaRepositoryAdapterTest {
 
     @Autowired
     ContaRepository contaRepository;
+
+    @Autowired
+    LancamentoRepository lancamentoRepository;
 
     @Autowired
     TestEntityManager em;
@@ -130,6 +138,44 @@ class OcorrenciaRepositoryAdapterTest {
         assertThat(repository.listarPorUsuario(ana))
                 .extracting(Ocorrencia::getRecorrenciaId)
                 .containsExactly(salarioDaAna);
+    }
+
+    @Test
+    void ultimoMesConfirmadoIgnoraPendentesEPulados() {
+        assertThat(repository.ultimoMesConfirmado(salarioDaAna, ana)).isEmpty();
+
+        repository.salvar(confirmada(JANEIRO));
+        repository.salvar(confirmada(JANEIRO.plusMonths(1)));
+        repository.salvar(Ocorrencia.nova(ana, salarioDaAna, JANEIRO.plusMonths(2), clock));
+        Ocorrencia pulada = Ocorrencia.nova(ana, salarioDaAna, JANEIRO.plusMonths(3), clock);
+        pulada.pular();
+        repository.salvar(pulada);
+        sincronizar();
+
+        assertThat(repository.ultimoMesConfirmado(salarioDaAna, ana)).contains(JANEIRO.plusMonths(1));
+        assertThat(repository.ultimoMesConfirmado(salarioDaAna, bia)).isEmpty();
+    }
+
+    private Ocorrencia confirmada(YearMonth mes) {
+        UUID contaId = recorrenciaRepository
+                .buscarPorId(salarioDaAna, ana)
+                .orElseThrow()
+                .getContaId();
+        Lancamento lancamento = Lancamento.criar(
+                ana,
+                contaId,
+                TipoLancamento.RECEITA,
+                new BigDecimal("4000.00"),
+                LocalDate.of(2026, 12, 14),
+                "Salário",
+                null,
+                false,
+                LocalDate.of(2026, 12, 14),
+                clock);
+        lancamentoRepository.salvar(lancamento);
+        Ocorrencia ocorrencia = Ocorrencia.nova(ana, salarioDaAna, mes, clock);
+        ocorrencia.confirmar(lancamento.getId());
+        return ocorrencia;
     }
 
     private UUID usuario(String email) {

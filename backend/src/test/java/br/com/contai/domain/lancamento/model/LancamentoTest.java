@@ -480,4 +480,59 @@ class LancamentoTest {
             assertThat(saldo.getCategoriaId()).isNull();
         }
     }
+
+    /** Confirmação de previsto (issue #154): as regras do criar, com a categoria da recorrência. */
+    @Nested
+    class PelaRecorrencia {
+
+        private Lancamento salario(Categoria categoria, String valor, LocalDate data) {
+            return Lancamento.criarPelaRecorrencia(
+                    userId,
+                    contaId,
+                    TipoLancamento.RECEITA,
+                    new BigDecimal(valor),
+                    data,
+                    "Salário",
+                    categoria,
+                    true,
+                    DIA_14,
+                    clock);
+        }
+
+        @Test
+        void criaComACategoriaDaRecorrencia() {
+            Categoria salario = Categoria.criar(userId, "Salário", TipoCategoria.RECEITA, clock);
+
+            Lancamento l = salario(salario, "4000.00", DIA_14);
+
+            assertThat(l.getTipo()).isEqualTo(TipoLancamento.RECEITA);
+            assertThat(l.getDescricao()).isEqualTo("Salário");
+            assertThat(l.getCategoriaId()).isEqualTo(salario.getId());
+            assertThat(l.isIncluidoNoSaldoInicial()).isTrue();
+        }
+
+        @Test
+        void aceitaACategoriaArquivadaDepoisDoCadastro() {
+            Categoria salario = Categoria.criar(userId, "Salário", TipoCategoria.RECEITA, clock);
+            salario.arquivar();
+
+            assertThat(salario(salario, "4000.00", DIA_14).getCategoriaId()).isEqualTo(salario.getId());
+        }
+
+        @Test
+        void semCategoriaFicaSemCategoria() {
+            assertThat(salario(null, "4000.00", DIA_14).getCategoriaId()).isNull();
+        }
+
+        @Test
+        void recusaDataFutura() {
+            assertThatThrownBy(() -> salario(null, "4000.00", DIA_14.plusDays(1)))
+                    .isInstanceOf(RegraDeNegocioException.class);
+        }
+
+        @Test
+        void recusaValorComSinalErrado() {
+            assertThatThrownBy(() -> salario(null, "-4000.00", DIA_14)).isInstanceOf(RegraDeNegocioException.class);
+        }
+    }
 }

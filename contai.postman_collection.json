@@ -1568,6 +1568,59 @@
               }
             }
           }
+        },
+        {
+          "name": "Encerrar recorrência",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/encerrar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "encerrar"
+              ]
+            },
+            "description": "200, a recorrência. ultimoMes é o último mês de referência, inclusive, e pode ser passado: os atrasados depois dele somem. Antes do início, antes do último mês confirmado ou recorrência já encerrada: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ultimoMes\": \"2027-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir recorrência",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}"
+              ]
+            },
+            "description": "204. Com algum mês confirmado: 422, e o caminho é encerrar."
+          }
         }
       ]
     },
@@ -1672,6 +1725,42 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"data\": \"2027-01-11\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirmar mês",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "confirmar"
+              ]
+            },
+            "description": "Cria a receita ou despesa e responde 201 no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"4000.00\",\n  \"data\": \"2027-01-07\",\n  \"contaId\": \"{{contaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

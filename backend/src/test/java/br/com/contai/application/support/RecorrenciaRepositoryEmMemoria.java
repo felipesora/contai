@@ -22,6 +22,12 @@ public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
                 .map(RecorrenciaRepositoryEmMemoria::copiar);
     }
 
+    /** Aqui não há concorrência: trava nenhuma, só a mesma busca. */
+    @Override
+    public Optional<Recorrencia> buscarPorIdTravando(UUID id, UUID userId) {
+        return buscarPorId(id, userId);
+    }
+
     @Override
     public List<Recorrencia> listarNaoEncerradas(UUID userId, YearMonth mesAtual) {
         return listar(userId, mesAtual, false);
@@ -63,6 +69,12 @@ public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
     @Override
     public void salvar(Recorrencia recorrencia) {
         porId.put(recorrencia.getId(), copiar(recorrencia));
+    }
+
+    /** Não apaga as ocorrências: o ON DELETE CASCADE do banco é conferido nos testes de integração. */
+    @Override
+    public void excluir(Recorrencia recorrencia) {
+        porId.remove(recorrencia.getId());
     }
 
     /** O que está guardado, sem filtro de usuário: só para as verificações dos testes. */

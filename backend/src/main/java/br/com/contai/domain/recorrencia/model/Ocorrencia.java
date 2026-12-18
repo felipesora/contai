@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -67,6 +68,20 @@ public class Ocorrencia {
             throw new RegraDeNegocioException("Este mês já foi confirmado e não pode ser pulado.");
         }
         this.pulada = true;
+    }
+
+    /**
+     * Liga o mês ao lançamento criado. A data ajustada fica: se o lançamento for excluído, o previsto volta com ela
+     * (ADR 0026).
+     */
+    public void confirmar(UUID lancamentoId) {
+        if (isConfirmada()) {
+            throw new RegraDeNegocioException("Este mês já foi confirmado.");
+        }
+        if (pulada) {
+            throw new RegraDeNegocioException("Este mês foi pulado. Desfaça o pulo para confirmar.");
+        }
+        this.lancamentoId = Objects.requireNonNull(lancamentoId);
     }
 
     /** Volta a esperar confirmação. Sem pulo, não muda nada. */
