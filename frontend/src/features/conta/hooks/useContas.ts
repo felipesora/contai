@@ -49,8 +49,8 @@ export function useExtrato(contaId: string, mes: Mes, { ativo = true } = {}) {
 
 /**
  * Toda escrita pode mudar o saldo das contas e o extrato: o saldo inicial é recalculado no backend
- * (ADR 0022), e uma transferência mexe em duas contas. Por isso invalida as duas listas, e também os
- * totais das categorias no mês, que somam os lançamentos.
+ * (ADR 0022), e uma transferência mexe em duas contas. Por isso invalida as duas listas, e também as
+ * categorias, cujos totais do mês somam os lançamentos.
  *
  * `antesDeAtualizar` roda antes de recarregar as listas. Serve para sair da tela de uma conta que deixou
  * de existir: o onSuccess de quem chama só roda depois da recarga, e a tela mostraria "Conta não
@@ -68,7 +68,7 @@ function useEscrita<TDados, TResultado>(
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.contas }),
         queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
-        queryClient.invalidateQueries({ queryKey: CHAVES.totaisDasCategorias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
       ]);
     },
   });

@@ -49,9 +49,10 @@ function Editar({ conta, lancamento }: { conta: Conta; lancamento: Lancamento })
         enviando={editar.isPending}
         erro={editar.error}
         textoBotao="Salvar alterações"
-        aoEnviar={({ valor, data, descricao, incluidoNoSaldoInicial }, aoErro) =>
+        // O categoriaId vai sempre: para a API, ausente tira a categoria do lançamento.
+        aoEnviar={({ valor, data, descricao, categoriaId, incluidoNoSaldoInicial }, aoErro) =>
           editar.mutate(
-            { valor, data, descricao, incluidoNoSaldoInicial },
+            { valor, data, descricao, categoriaId, incluidoNoSaldoInicial },
             {
               onSuccess: () => {
                 // A data pode ter mudado de mês: o extrato abre onde o lançamento está agora

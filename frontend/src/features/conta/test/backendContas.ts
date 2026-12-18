@@ -1,4 +1,5 @@
-import { ROTAS_AUTH, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import type { Categoria } from '@/api/categorias';
+import { ROTAS_AUTH, ROTAS_CATEGORIAS, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { backendFalso } from '@/test/backendFalso';
 import { usuarioFalso } from '@/test/usuarios';
@@ -7,12 +8,13 @@ type Rota = Parameters<typeof backendFalso>[0][string];
 
 /**
  * Backend falso das telas de conta: o /me de um usuário aprovado, a lista de contas ativas, a de
- * arquivadas e o extrato de cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
+ * arquivadas, as categorias ativas (opções do formulário de lançamento) e o extrato de cada conta no mês. `extras` acrescenta ou troca rotas (POST, PUT, erros). `corpos` guarda o JSON
  * enviado em cada escrita, por URL, para o teste conferir o que a tela mandou.
  */
 export function backendContas({
   contas = [] as Conta[],
   arquivadas = [] as Conta[],
+  categorias = [] as Categoria[],
   extratos = {} as Record<string, Lancamento[]>,
   extras = {} as Record<string, Rota>,
 } = {}) {
@@ -28,6 +30,7 @@ export function backendContas({
     [ROTAS_AUTH.me]: () => Response.json(usuarioFalso()),
     [ROTAS_CONTAS.contas]: () => Response.json(contas),
     [ROTAS_CONTAS.arquivadas]: () => Response.json(arquivadas),
+    [ROTAS_CATEGORIAS.categorias]: () => Response.json(categorias),
     ...Object.fromEntries(
       Object.entries(extratos).map(([url, linhas]) => [url, () => Response.json(linhas)]),
     ),

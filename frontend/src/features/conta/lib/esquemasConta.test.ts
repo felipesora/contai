@@ -44,6 +44,7 @@ describe('esquemaNovoLancamento', () => {
     valor: '120,50',
     data: '2026-12-15',
     descricao: 'Luz',
+    categoriaId: '',
     jaEstavaNoSaldo: 'nao',
   };
 
@@ -84,6 +85,7 @@ describe('data do lançamento e da transferência', () => {
       valor: '10',
       data,
       descricao: '',
+      categoriaId: '',
       jaEstavaNoSaldo: 'nao',
     });
   const transferencia = (data: string) =>
