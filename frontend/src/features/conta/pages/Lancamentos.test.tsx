@@ -4,7 +4,9 @@ import App from '@/App';
 import { ROTAS_LANCAMENTOS } from '@/api/rotas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { backendContas, porMetodo } from '@/features/conta/test/backendContas';
-import { contaFalsa, itemDoMesFalso } from '@/features/conta/test/dadosFalsos';
+import { urlExtrato } from '@/features/conta/test/backendContas';
+import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { hojeIso } from '@/lib/datas';
 import { erroJson } from '@/test/backendFalso';
 import { formatarMes, mesAtual, somarMeses } from '@/lib/mes';
 import { renderComApp } from '@/test/renderComApp';
@@ -255,5 +257,168 @@ describe('Lancamentos', () => {
       'href',
       '/contas/nova',
     );
+  });
+});
+
+describe('Lancamentos com filtros', () => {
+  const hoje = hojeIso();
+  const nubankConta = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: '2020-01-01' });
+  const interConta = contaFalsa({ id: 'c-2', nome: 'Inter', dataReferencia: '2020-01-01' });
+  const categorias = [
+    { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA' as const, arquivada: false },
+    { id: 'cat-t', nome: 'Trabalho', tipo: 'RECEITA' as const, arquivada: false },
+  ];
+  const doMesComFiltros = [
+    itemDoMesFalso({
+      id: 'l-1',
+      data: hoje,
+      descricao: 'Salário',
+      valor: '4000.00',
+      categoria: { id: 'cat-t', nome: 'Trabalho' },
+    }),
+    itemDoMesFalso({
+      id: 'l-2',
+      tipo: 'DESPESA',
+      data: hoje,
+      descricao: 'Feira da Saúde',
+      valor: '-80.00',
+      conta: inter,
+      categoria: { id: 'cat-m', nome: 'Mercado' },
+    }),
+    itemDoMesFalso({
+      id: 'l-3',
+      tipo: 'DESPESA',
+      data: hoje,
+      descricao: 'Padaria',
+      valor: '-20.00',
+    }),
+    itemDoMesFalso({
+      id: 'l-4',
+      transferenciaId: 't-1',
+      tipo: 'TRANSFERENCIA',
+      data: hoje,
+      descricao: 'Reserva',
+      valor: '300.00',
+      contaDestino: inter,
+    }),
+  ];
+
+  function backend() {
+    return backendContas({
+      contas: [nubankConta, interConta],
+      categorias,
+      doMes: { [mes]: doMesComFiltros },
+      extratos: {
+        [urlExtrato('c-1', mes)]: [
+          lancamentoFalso({
+            id: 'l-3',
+            tipo: 'DESPESA',
+            valor: '-20.00',
+            data: hoje,
+            descricao: 'Padaria',
+          }),
+        ],
+      },
+      extras: {
+        [ROTAS_LANCAMENTOS.lancamento('l-3')]: porMetodo({
+          PUT: () => Response.json(lancamentoFalso({ id: 'l-3' })),
+        }),
+      },
+    });
+  }
+
+  const titulos = async () =>
+    within(await lista())
+      .getAllByRole('listitem')
+      .map((linha) => linha.querySelector('p span')?.textContent);
+
+  it('filtrar por uma categoria muda a lista e os totais', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await lista();
+
+    expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 100,00');
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Mercado (despesa)');
+
+    expect(await titulos()).toEqual(['Feira da Saúde']);
+    expect(screen.getByTestId('total-receitas')).toHaveTextContent('R$ 0,00');
+    expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 80,00');
+    expect(screen.getByTestId('total-diferenca')).toHaveTextContent('-R$ 80,00');
+  });
+
+  it('lê os filtros da URL', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?conta=c-1&tipo=DESPESA&busca=PADARIA' });
+
+    expect(await titulos()).toEqual(['Padaria']);
+    expect(screen.getByLabelText('Conta')).toHaveValue('c-1');
+    expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
+    expect(screen.getByLabelText('Buscar na descrição')).toHaveValue('PADARIA');
+  });
+
+  it('ignora valor inválido na URL, sem quebrar a tela', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?tipo=XYZ&conta=nao-existe&categoria=cat-x' });
+
+    expect(await titulos()).toHaveLength(4);
+    expect(screen.getByLabelText('Tipo')).toHaveValue('');
+    expect(screen.getByLabelText('Conta')).toHaveValue('');
+    expect(screen.getByLabelText('Categoria')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('"Limpar filtros" só aparece com filtro e volta a mostrar tudo', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await lista();
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Transferência');
+    expect(await titulos()).toEqual(['Reserva']);
+    expect(screen.getByLabelText('Categoria')).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(await titulos()).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('nenhum resultado: avisa e oferece limpar', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await lista();
+
+    await userEvent.type(screen.getByLabelText('Buscar na descrição'), 'nada disso');
+    expect(await screen.findByText('Nenhum lançamento com esses filtros.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(await titulos()).toHaveLength(4);
+  });
+
+  it('trocar o tipo volta a categoria para "Todas" quando ela perde o sentido', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?categoria=cat-m' });
+    await lista();
+    expect(screen.getByLabelText('Categoria')).toHaveValue('cat-m');
+
+    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Receita');
+    expect(screen.getByLabelText('Categoria')).toHaveValue('');
+    expect(await titulos()).toEqual(['Salário']);
+  });
+
+  it('editar um lançamento e salvar volta para a lista com os filtros', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?categoria=sem&tipo=DESPESA' });
+
+    await userEvent.click(within(await lista()).getByRole('link', { name: 'Editar Padaria' }));
+    await screen.findByLabelText('Valor');
+    expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
+      'href',
+      '/lancamentos?tipo=DESPESA&categoria=sem',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+    expect(await titulos()).toEqual(['Padaria']);
+    expect(screen.getByLabelText('Categoria')).toHaveValue('sem');
+    expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
   });
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
@@ -9,6 +9,7 @@ import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
+import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
 import { useContas, useLancamentosDoMes } from '@/features/conta/hooks/useContas';
 import {
   contasDoItem,
@@ -16,12 +17,28 @@ import {
   tituloDoItemDoMes,
   totaisDoMes,
 } from '@/features/conta/lib/regrasConta';
-import { estadoDeVolta } from '@/features/conta/lib/voltarPara';
+import {
+  categoriasDoFiltro,
+  filtrarLancamentos,
+  lerFiltros,
+  mudarFiltros,
+  opcoesDeCategoria,
+  opcoesDeConta,
+  parametrosDosFiltros,
+  SEM_FILTROS,
+  temFiltro,
+  type Filtros,
+} from '@/features/conta/lib/filtrosLancamentos';
+import { estadoDeVolta, type EstadoDeVolta } from '@/features/conta/lib/voltarPara';
+import { useCategorias } from '@/hooks/useCategorias';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes } from '@/lib/mes';
+
+const BOTAO_TEXTO =
+  'font-semibold text-marca underline decoration-marca/30 underline-offset-4 hover:text-texto hover:decoration-current';
 
 const ACAO_DA_LINHA =
   'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
@@ -30,9 +47,29 @@ const ACAO_DA_LINHA =
 export function Lancamentos() {
   const { mes } = useMes();
   const lancamentos = useLancamentosDoMes(mes);
-  // Só para o estado vazio: sem conta ativa, o convite é criar a primeira
+  // Sem conta ativa, o convite é criar a primeira. As ativas também são as opções do filtro de conta
   const contas = useContas();
+  const categoriasAtivas = useCategorias();
   const [aExcluir, setAExcluir] = useState<LancamentoDoMes | null>(null);
+
+  // Filtros na URL: depois de editar um lançamento, a pessoa volta para a lista como deixou
+  const [parametros, setParametros] = useSearchParams();
+  const itens = lancamentos.data ?? [];
+  const opcoesConta = opcoesDeConta(contas.data ?? [], itens);
+  const categorias = categoriasDoFiltro(categoriasAtivas.data ?? [], itens);
+  const filtros = lerFiltros(parametros, opcoesConta, categorias);
+  const visiveis = filtrarLancamentos(itens, filtros);
+  const filtrando = temFiltro(filtros);
+  const estadoVolta = estadoDeVolta('lancamentos', parametros.toString());
+
+  function mudar(mudanca: Partial<Filtros>) {
+    // Na busca, cada letra troca a entrada do histórico em vez de criar uma: o Voltar continua útil
+    setParametros(parametrosDosFiltros(mudarFiltros(filtros, mudanca, categorias)), {
+      replace: 'busca' in mudanca,
+    });
+  }
+
+  const limpar = () => setParametros(parametrosDosFiltros(SEM_FILTROS));
 
   return (
     <section className="space-y-6">
@@ -67,15 +104,45 @@ export function Lancamentos() {
 
       {lancamentos.isSuccess && lancamentos.data.length > 0 && (
         <>
-          <Totais itens={lancamentos.data} />
-          <ul
-            aria-label="Lançamentos do mês"
-            className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-          >
-            {lancamentos.data.map((item) => (
-              <Linha key={item.id} item={item} aoExcluir={() => setAExcluir(item)} />
-            ))}
-          </ul>
+          <div className="space-y-3">
+            <FiltrosLancamentos
+              filtros={filtros}
+              opcoesConta={opcoesConta}
+              opcoesCategoria={opcoesDeCategoria(categorias, filtros.tipo)}
+              aoMudar={mudar}
+            />
+            {filtrando && visiveis.length > 0 && (
+              <button type="button" className={BOTAO_TEXTO} onClick={limpar}>
+                Limpar filtros
+              </button>
+            )}
+          </div>
+
+          {/* Os totais seguem os filtros: filtrando por Mercado, mostram só o gasto com Mercado */}
+          <Totais itens={visiveis} />
+
+          {visiveis.length === 0 ? (
+            <Vazio>
+              <p>Nenhum lançamento com esses filtros.</p>
+              <button type="button" className={`mt-2 ${BOTAO_TEXTO}`} onClick={limpar}>
+                Limpar filtros
+              </button>
+            </Vazio>
+          ) : (
+            <ul
+              aria-label="Lançamentos do mês"
+              className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
+            >
+              {visiveis.map((item) => (
+                <Linha
+                  key={item.id}
+                  item={item}
+                  estadoVolta={estadoVolta}
+                  aoExcluir={() => setAExcluir(item)}
+                />
+              ))}
+            </ul>
+          )}
         </>
       )}
 
@@ -129,7 +196,9 @@ function Totais({ itens }: { itens: LancamentoDoMes[] }) {
   );
 }
 
-function Linha({ item, aoExcluir }: { item: LancamentoDoMes; aoExcluir: () => void }) {
+type PropsLinha = { item: LancamentoDoMes; estadoVolta: EstadoDeVolta; aoExcluir: () => void };
+
+function Linha({ item, estadoVolta, aoExcluir }: PropsLinha) {
   const titulo = tituloDoItemDoMes(item);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
   const somenteConsulta = itemSomenteConsulta(item);
@@ -161,7 +230,7 @@ function Linha({ item, aoExcluir }: { item: LancamentoDoMes; aoExcluir: () => vo
         <div className="flex shrink-0">
           <Link
             to={editarEm}
-            state={estadoDeVolta('lancamentos')}
+            state={estadoVolta}
             aria-label={`Editar ${titulo}`}
             className={ACAO_DA_LINHA}
           >
