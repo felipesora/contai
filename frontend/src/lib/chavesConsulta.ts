@@ -8,6 +8,8 @@ export const CHAVES = {
   contas: ['contas'],
   contasArquivadas: ['contas', 'arquivadas'],
   extrato: ['extrato'],
+  /** Lançamentos do mês de todas as contas; a consulta acrescenta o mês. */
+  lancamentosDoMes: ['lancamentosDoMes'],
   categorias: ['categorias'],
   categoriasArquivadas: ['categorias', 'arquivadas'],
   totaisDoMes: (mes: Mes) => ['categorias', 'totais', mes],

@@ -37,6 +37,25 @@ export const esquemaLancamento = z.object({
   categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
 });
 
+const esquemaContaDoItem = z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() });
+
+/**
+ * Item de GET /api/lancamentos/do-mes. Receita e despesa têm o valor com sinal. A transferência é um item
+ * só: `id` é o da linha de saída, `conta` é a origem, `contaDestino` o destino e `valor` é positivo.
+ */
+export const esquemaLancamentoDoMes = z.object({
+  id: z.string(),
+  transferenciaId: z.string().nullable(),
+  tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA']),
+  investimento: z.boolean(),
+  valor: esquemaValor,
+  data: esquemaData,
+  descricao: z.string().nullable(),
+  conta: esquemaContaDoItem,
+  contaDestino: esquemaContaDoItem.nullable(),
+  categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
+});
+
 const esquemaTransferencia = z.object({
   transferenciaId: z.string(),
   saida: esquemaLancamento,
@@ -47,6 +66,7 @@ export type Conta = z.infer<typeof esquemaConta>;
 export type TipoConta = Conta['tipo'];
 export type Lancamento = z.infer<typeof esquemaLancamento>;
 export type TipoLancamento = Lancamento['tipo'];
+export type LancamentoDoMes = z.infer<typeof esquemaLancamentoDoMes>;
 
 export type DadosNovaConta = {
   nome: string;
@@ -136,6 +156,12 @@ export async function desarquivarConta(contaId: string) {
 export async function listarExtrato(contaId: string, mes: Mes) {
   const dados = await api<unknown>(ROTAS_LANCAMENTOS.extrato(contaId, mes));
   return validarResposta(z.array(esquemaLancamento), dados);
+}
+
+/** Receitas, despesas e transferências do mês de todas as contas, do mais novo para o mais antigo. */
+export async function listarLancamentosDoMes(mes: Mes) {
+  const dados = await api<unknown>(ROTAS_LANCAMENTOS.doMes(mes));
+  return validarResposta(z.array(esquemaLancamentoDoMes), dados);
 }
 
 export async function criarLancamento(dados: DadosNovoLancamento) {

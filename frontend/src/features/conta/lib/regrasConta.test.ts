@@ -1,11 +1,15 @@
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import {
+  contasDoItem,
+  itemSomenteConsulta,
   perguntaMesmoDia,
   posicaoNaReferencia,
   rotuloDoTipo,
   saldoDisponivel,
+  tituloDoItemDoMes,
   tituloDoLancamento,
+  totaisDoMes,
 } from './regrasConta';
 
 describe('saldoDisponivel', () => {
@@ -81,5 +85,94 @@ describe('perguntaMesmoDia', () => {
     expect(perguntaMesmoDia('2026-12-05')).toBe(
       'Esse valor já estava no saldo que você informou em 05/12/2026?',
     );
+  });
+});
+
+// ---------- tela Lançamentos (#137) ----------
+
+const nubank = { id: 'c-1', nome: 'Nubank', arquivada: false };
+const inter = { id: 'c-2', nome: 'Inter', arquivada: false };
+const tesouro = { id: 'c-3', nome: 'Tesouro', arquivada: false };
+
+describe('totaisDoMes', () => {
+  it('soma receitas e despesas, sem transferência nem investimento, e com conta arquivada', () => {
+    const totais = totaisDoMes([
+      itemDoMesFalso({ tipo: 'RECEITA', valor: '4000.00' }),
+      itemDoMesFalso({ tipo: 'RECEITA', valor: '0.10' }),
+      itemDoMesFalso({ tipo: 'DESPESA', valor: '-0.20' }),
+      itemDoMesFalso({
+        tipo: 'DESPESA',
+        valor: '-120.50',
+        conta: { id: 'c-9', nome: 'Antiga', arquivada: true },
+      }),
+      itemDoMesFalso({ tipo: 'TRANSFERENCIA', valor: '300.00', contaDestino: inter }),
+      itemDoMesFalso({
+        tipo: 'TRANSFERENCIA',
+        investimento: true,
+        valor: '500.00',
+        contaDestino: tesouro,
+      }),
+    ]);
+
+    expect(totais).toEqual({ receitas: '4000.10', despesas: '-120.70', diferenca: '3879.40' });
+  });
+
+  it('sem receita nem despesa dá zero', () => {
+    expect(totaisDoMes([])).toEqual({ receitas: '0.00', despesas: '0.00', diferenca: '0.00' });
+  });
+});
+
+describe('tituloDoItemDoMes', () => {
+  it('usa a descrição quando tem', () => {
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira' }))).toBe('Feira');
+  });
+
+  it('sem descrição, diz o que o item é', () => {
+    const sem = { descricao: null };
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'RECEITA' }))).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'DESPESA' }))).toBe('Despesa');
+    expect(
+      tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'TRANSFERENCIA', contaDestino: inter })),
+    ).toBe('Transferência');
+    expect(
+      tituloDoItemDoMes(
+        itemDoMesFalso({
+          ...sem,
+          tipo: 'TRANSFERENCIA',
+          investimento: true,
+          contaDestino: tesouro,
+        }),
+      ),
+    ).toBe('Investimento');
+  });
+});
+
+describe('contasDoItem e itemSomenteConsulta', () => {
+  it('receita e despesa mostram a conta; a transferência, origem → destino', () => {
+    expect(contasDoItem(itemDoMesFalso({ conta: nubank }))).toBe('Nubank');
+    expect(
+      contasDoItem(itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: nubank, contaDestino: inter })),
+    ).toBe('Nubank → Inter');
+  });
+
+  it('fica só para consulta se a conta, ou qualquer uma das duas da transferência, está arquivada', () => {
+    const arquivada = { ...inter, arquivada: true };
+    expect(itemSomenteConsulta(itemDoMesFalso({ conta: nubank }))).toBe(false);
+    expect(itemSomenteConsulta(itemDoMesFalso({ conta: arquivada }))).toBe(true);
+    expect(
+      itemSomenteConsulta(
+        itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: nubank, contaDestino: inter }),
+      ),
+    ).toBe(false);
+    expect(
+      itemSomenteConsulta(
+        itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: nubank, contaDestino: arquivada }),
+      ),
+    ).toBe(true);
+    expect(
+      itemSomenteConsulta(
+        itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: arquivada, contaDestino: nubank }),
+      ),
+    ).toBe(true);
   });
 });

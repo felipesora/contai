@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
-import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { DATA_FUTURA } from '@/features/conta/lib/esquemasConta';
 import { perguntaMesmoDia } from '@/features/conta/lib/regrasConta';
 import { hojeIso } from '@/lib/datas';
@@ -239,5 +239,47 @@ describe('EditarLancamento: categoria', () => {
 
     expect(screen.getByLabelText('Categoria')).toHaveValue('cat-m');
     expect(opcoes()).toEqual(['Sem categoria', 'Mercado']);
+  });
+});
+
+describe('EditarLancamento aberto pela tela Lançamentos', () => {
+  async function abrirPelaTelaLancamentos() {
+    const { corpos } = backendContas({
+      contas: [nubank],
+      extratos: { [urlExtrato('c-1', mes)]: [luz] },
+      doMes: {
+        [mes]: [
+          itemDoMesFalso({
+            id: 'l-2',
+            tipo: 'DESPESA',
+            valor: '-120.50',
+            data: hoje,
+            descricao: 'Luz',
+          }),
+        ],
+      },
+      extras: {
+        [ROTAS_LANCAMENTOS.lancamento('l-2')]: porMetodo({
+          PUT: () => Response.json(lancamentoFalso({ id: 'l-2' })),
+        }),
+      },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await userEvent.click(await screen.findByRole('link', { name: 'Editar Luz' }));
+    await screen.findByLabelText('Valor');
+    return corpos;
+  }
+
+  it('salvar volta para Lançamentos, não para o extrato', async () => {
+    const corpos = await abrirPelaTelaLancamentos();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+    expect(corpos[ROTAS_LANCAMENTOS.lancamento('l-2')]).toMatchObject({ valor: '-120.50' });
+  });
+
+  it('"Voltar" leva para Lançamentos', async () => {
+    await abrirPelaTelaLancamentos();
+    expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute('href', '/lancamentos');
   });
 });

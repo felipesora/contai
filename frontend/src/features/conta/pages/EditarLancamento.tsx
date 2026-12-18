@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
@@ -6,6 +6,7 @@ import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
 import { useEditarLancamento } from '@/features/conta/hooks/useContas';
 import { useMes } from '@/hooks/useMes';
+import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
 
 /** Rota: /contas/:contaId/lancamentos/:lancamentoId/editar?mes=AAAA-MM */
@@ -33,16 +34,14 @@ export function EditarLancamento() {
 
 function Editar({ conta, lancamento }: { conta: Conta; lancamento: Lancamento }) {
   const navigate = useNavigate();
+  // Quem abriu a edição pela tela Lançamentos volta para ela; sem isso, volta para o extrato
+  const voltarPara = destinoDeVolta(useLocation().state, `/contas/${conta.id}`);
   const { setMes } = useMes();
   const editar = useEditarLancamento(lancamento.id);
 
   return (
     <>
-      <CabecalhoTela
-        titulo="Editar lançamento"
-        subtitulo={conta.nome}
-        voltarPara={`/contas/${conta.id}`}
-      />
+      <CabecalhoTela titulo="Editar lançamento" subtitulo={conta.nome} voltarPara={voltarPara} />
       <FormularioLancamento
         conta={conta}
         lancamento={lancamento}
@@ -55,9 +54,9 @@ function Editar({ conta, lancamento }: { conta: Conta; lancamento: Lancamento })
             { valor, data, descricao, categoriaId, incluidoNoSaldoInicial },
             {
               onSuccess: () => {
-                // A data pode ter mudado de mês: o extrato abre onde o lançamento está agora
+                // A data pode ter mudado de mês: a tela de volta abre onde o lançamento está agora
                 setMes(mesDaData(data));
-                navigate(`/contas/${conta.id}`);
+                navigate(voltarPara);
               },
               onError: aoErro,
             },

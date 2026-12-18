@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
-import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
@@ -100,5 +100,52 @@ describe('EditarTransferencia', () => {
     backend({ linhas: [] });
     renderComApp(<App />, { rota: `/contas/c-1/transferencias/t-1/editar?mes=${mes}` });
     expect(await screen.findByText(/Transferência não encontrada/)).toBeInTheDocument();
+  });
+});
+
+describe('EditarTransferencia aberta pela tela Lançamentos', () => {
+  async function abrirPelaTelaLancamentos() {
+    backendContas({
+      contas: [nubank, inter],
+      extratos: { [urlExtrato('c-1', mes)]: [linha('-300.00')] },
+      doMes: {
+        [mes]: [
+          itemDoMesFalso({
+            id: 'l-5',
+            transferenciaId: 't-1',
+            tipo: 'TRANSFERENCIA',
+            valor: '300.00',
+            data: hoje,
+            descricao: 'Reserva',
+            contaDestino: { id: 'c-2', nome: 'Inter', arquivada: false },
+          }),
+        ],
+      },
+      extras: {
+        [ROTAS_LANCAMENTOS.transferencia('t-1')]: porMetodo({
+          PUT: () =>
+            Response.json({
+              transferenciaId: 't-1',
+              saida: linha('-300.00'),
+              entrada: linha('300.00'),
+            }),
+        }),
+      },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await userEvent.click(await screen.findByRole('link', { name: 'Editar Reserva' }));
+    await screen.findByLabelText('Valor');
+  }
+
+  it('salvar volta para Lançamentos, não para o extrato', async () => {
+    await abrirPelaTelaLancamentos();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+  });
+
+  it('"Voltar" leva para Lançamentos', async () => {
+    await abrirPelaTelaLancamentos();
+    expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute('href', '/lancamentos');
   });
 });

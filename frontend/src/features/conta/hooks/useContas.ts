@@ -15,6 +15,7 @@ import {
   listarContas,
   listarContasArquivadas,
   listarExtrato,
+  listarLancamentosDoMes,
   type Conta,
   type DadosEditarConta,
   type DadosEditarLancamento,
@@ -47,10 +48,17 @@ export function useExtrato(contaId: string, mes: Mes, { ativo = true } = {}) {
   });
 }
 
+export function useLancamentosDoMes(mes: Mes) {
+  return useQuery({
+    queryKey: [...CHAVES.lancamentosDoMes, mes],
+    queryFn: () => listarLancamentosDoMes(mes),
+  });
+}
+
 /**
  * Toda escrita pode mudar o saldo das contas e o extrato: o saldo inicial é recalculado no backend
- * (ADR 0022), e uma transferência mexe em duas contas. Por isso invalida as duas listas, e também as
- * categorias, cujos totais do mês somam os lançamentos.
+ * (ADR 0022), e uma transferência mexe em duas contas. Por isso invalida as listas de contas, o extrato e
+ * os lançamentos do mês, e também as categorias, cujos totais do mês somam os lançamentos.
  *
  * `antesDeAtualizar` roda antes de recarregar as listas. Serve para sair da tela de uma conta que deixou
  * de existir: o onSuccess de quem chama só roda depois da recarga, e a tela mostraria "Conta não
@@ -68,6 +76,7 @@ function useEscrita<TDados, TResultado>(
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.contas }),
         queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
         queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
       ]);
     },
@@ -120,7 +129,11 @@ export function useDesarquivarConta(conta: Conta, aoConcluir: () => void) {
       queryClient.setQueryData<Conta[]>(CHAVES.contas, (ativas) =>
         ativas ? [...ativas, { ...conta, arquivada: false }] : ativas,
       );
-      return queryClient.invalidateQueries({ queryKey: CHAVES.contas });
+      // Os lançamentos do mês dizem se a conta está arquivada: as linhas dela voltam a ter ações
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: CHAVES.contas }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
+      ]);
     },
   });
 }

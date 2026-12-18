@@ -1,4 +1,4 @@
-import type { Conta, Lancamento, TipoConta } from '@/features/conta/api/contas';
+import type { Conta, Lancamento, LancamentoDoMes, TipoConta } from '@/features/conta/api/contas';
 import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData } from '@/lib/formatadores';
 
@@ -58,4 +58,42 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
     }
   }
+}
+
+export type TotaisDoMes = { receitas: ValorApi; despesas: ValorApi; diferenca: ValorApi };
+
+/**
+ * Totais da tela Lançamentos. Só receita e despesa entram: transferência e investimento não são ganho nem
+ * gasto, só mudam o dinheiro de lugar. Lançamento de conta arquivada entra, como nos totais por categoria.
+ * As despesas vêm negativas, então a diferença é a soma das duas.
+ */
+export function totaisDoMes(itens: LancamentoDoMes[]): TotaisDoMes {
+  const valoresDo = (tipo: LancamentoDoMes['tipo']) =>
+    itens.filter((item) => item.tipo === tipo).map((item) => item.valor);
+  const receitas = somar(valoresDo('RECEITA'));
+  const despesas = somar(valoresDo('DESPESA'));
+  return { receitas, despesas, diferenca: somar([receitas, despesas]) };
+}
+
+/** Título da linha na tela Lançamentos: a descrição, ou o que o item é quando não tem descrição. */
+export function tituloDoItemDoMes(item: LancamentoDoMes): string {
+  if (item.descricao) return item.descricao;
+  switch (item.tipo) {
+    case 'RECEITA':
+      return 'Receita';
+    case 'DESPESA':
+      return 'Despesa';
+    case 'TRANSFERENCIA':
+      return item.investimento ? 'Investimento' : 'Transferência';
+  }
+}
+
+/** "Nubank" na receita e na despesa; "Nubank → Inter" na transferência. */
+export function contasDoItem(item: LancamentoDoMes): string {
+  return item.contaDestino ? `${item.conta.nome} → ${item.contaDestino.nome}` : item.conta.nome;
+}
+
+/** Conta arquivada é só para consulta; na transferência, basta uma das duas estar arquivada. */
+export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
+  return item.conta.arquivada || item.contaDestino?.arquivada === true;
 }

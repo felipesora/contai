@@ -23,6 +23,7 @@ export const ROTAS_LANCAMENTOS = {
   lancamentos: '/api/lancamentos',
   extrato: (contaId: string, mes: string) =>
     `/api/lancamentos?${new URLSearchParams({ contaId, mes })}`,
+  doMes: (mes: string) => `/api/lancamentos/do-mes?${new URLSearchParams({ mes })}`,
   lancamento: (lancamentoId: string) => `/api/lancamentos/${id(lancamentoId)}`,
   transferencias: '/api/transferencias',
   transferencia: (transferenciaId: string) => `/api/transferencias/${id(transferenciaId)}`,
