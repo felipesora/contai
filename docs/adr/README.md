@@ -37,3 +37,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md) | Saldo inicial pelo saldo de hoje e transferência em duas linhas | Proposta |
 | [0023](0023-backup-alerta-externo-e-trava.md) | Alerta de backup fora da VPS e trava contra exclusão | Proposta |
 | [0024](0024-categorias-por-usuario.md) | Categorias por usuário, opcionais e com tipo fixo | Proposta |
+| [0025](0025-dias-uteis-e-feriados-nacionais.md) | Dias úteis por tipo de movimento e feriados nacionais calculados no código | Proposta |
