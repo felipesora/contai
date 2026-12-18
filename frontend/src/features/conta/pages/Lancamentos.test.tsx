@@ -86,6 +86,9 @@ describe('Lancamentos', () => {
 
     expect(transferencia).toHaveTextContent('Reserva');
     expect(transferencia).toHaveTextContent('Nubank → Inter');
+    const valorTransferencia = within(transferencia).getByText('R$ 300,00');
+    expect(valorTransferencia).not.toHaveClass('text-erro');
+    expect(transferencia).not.toHaveTextContent('-R$');
     expect(transferencia).not.toHaveTextContent('categoria');
 
     expect(investimento).toHaveTextContent('Investimento');
