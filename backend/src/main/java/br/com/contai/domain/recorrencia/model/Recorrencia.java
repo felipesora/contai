@@ -9,6 +9,7 @@ import br.com.contai.domain.shared.model.TipoMovimento;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Locale;
 import java.util.UUID;
@@ -130,6 +131,22 @@ public class Recorrencia {
     /** O fim é o último mês de referência, inclusive: no próprio mês do fim ela ainda não está encerrada. */
     public boolean isEncerrada(YearMonth mesAtual) {
         return fim != null && fim.isBefore(mesAtual);
+    }
+
+    /** Se existe uma ocorrência com esse mês de referência: entre o início e o fim e, na anual, só o mês dela. */
+    public boolean temMesDeReferencia(YearMonth mesReferencia) {
+        if (mesReferencia.isBefore(inicio) || (fim != null && mesReferencia.isAfter(fim))) {
+            return false;
+        }
+        return frequencia == Frequencia.MENSAL || mesReferencia.getMonthValue() == mesDoAno;
+    }
+
+    /**
+     * O dia pela regra, já ajustado para dia de banco (ADR 0025). Pode cair fora do mês de referência: o aluguel do
+     * dia 31 de janeiro de 2027, que é domingo, cai em 01/02 e continua sendo a ocorrência de janeiro.
+     */
+    public LocalDate dataPelaRegra(YearMonth mesReferencia) {
+        return regra.dataEm(mesReferencia, tipo);
     }
 
     private static String normalizarNome(String nome) {

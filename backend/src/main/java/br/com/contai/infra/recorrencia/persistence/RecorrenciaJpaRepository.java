@@ -29,6 +29,8 @@ interface RecorrenciaJpaRepository extends JpaRepository<RecorrenciaEntity, UUID
             """)
     List<RecorrenciaEntity> listarEncerradas(@Param("userId") UUID userId, @Param("inicioDoMes") LocalDate inicioDoMes);
 
+    List<RecorrenciaEntity> findByUserId(UUID userId);
+
     boolean existsByContaIdAndUserId(UUID contaId, UUID userId);
 
     boolean existsByCategoriaIdAndUserId(UUID categoriaId, UUID userId);

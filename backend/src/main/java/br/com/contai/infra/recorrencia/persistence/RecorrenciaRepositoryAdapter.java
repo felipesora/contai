@@ -37,6 +37,13 @@ public class RecorrenciaRepositoryAdapter implements RecorrenciaRepository {
     }
 
     @Override
+    public List<Recorrencia> listarTodas(UUID userId) {
+        return jpa.findByUserId(userId).stream()
+                .map(RecorrenciaEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
     public boolean existePorConta(UUID contaId, UUID userId) {
         return jpa.existsByContaIdAndUserId(contaId, userId);
     }

@@ -5,6 +5,7 @@ import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
+import br.com.contai.application.recorrencia.usecase.OcorrenciasDoUsuario;
 import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
@@ -44,6 +45,7 @@ public class CenarioContas {
     public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria(contas);
     public final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
     public final RecorrenciaRepositoryEmMemoria recorrencias = new RecorrenciaRepositoryEmMemoria();
+    public final OcorrenciaRepositoryEmMemoria ocorrencias = new OcorrenciaRepositoryEmMemoria();
 
     private UUID logado = ana;
 
@@ -53,6 +55,8 @@ public class CenarioContas {
     public final CategoriasDoUsuario categoriasDoUsuario = new CategoriasDoUsuario(categorias, usuarioLogado);
     public final RecorrenciasDoUsuario recorrenciasDoUsuario =
             new RecorrenciasDoUsuario(recorrencias, usuarioLogado, calendario);
+    public final OcorrenciasDoUsuario ocorrenciasDoUsuario =
+            new OcorrenciasDoUsuario(recorrenciasDoUsuario, ocorrencias, clock);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;

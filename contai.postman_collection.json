@@ -127,6 +127,10 @@
     {
       "key": "recorrenciaId",
       "value": ""
+    },
+    {
+      "key": "mesReferencia",
+      "value": "2027-01"
     }
   ],
   "item": [
@@ -1557,6 +1561,117 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Previstos",
+      "description": "Previstos das recorrências (ADR 0026), calculados na hora. Atrasados vêm em qualquer mês; o resto é do mês pedido. Pular e ajustar a data valem só para o mês de referência ({{mesReferencia}}, yyyy-MM), que é o mês da regra, e não o do dia em que caiu. Mês de referência fora da recorrência ou recorrência de outro usuário: 404.",
+      "item": [
+        {
+          "name": "Previstos do mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/previstos?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "previstos"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "atrasados: os vencidos e não confirmados, de qualquer mês. doMes: os que caem no mês (PREVISTO, A_CONFIRMAR, PULADO) e os confirmados por lançamento do mês (CONFIRMADO, com valor, data e conta do lançamento)."
+          }
+        },
+        {
+          "name": "Pular mês",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/pular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "pular"
+              ]
+            },
+            "description": "204. Já pulado: 204 sem mudar nada. Confirmado: 422."
+          }
+        },
+        {
+          "name": "Desfazer pulo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/desfazer-pulo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "desfazer-pulo"
+              ]
+            },
+            "description": "204. Sem pulo: 204 sem mudar nada."
+          }
+        },
+        {
+          "name": "Ajustar data",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "data"
+              ]
+            },
+            "description": "data null volta para a regra. A data fica entre o primeiro dia do mês anterior e o último do seguinte ao mês de referência; fora disso, 422. Confirmado ou pulado: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2027-01-11\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

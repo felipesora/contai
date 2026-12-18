@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias} e
- * {@code /api/recorrencias} como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
+ * {@code /api/recorrencias} (com os previstos) como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
  * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
@@ -340,6 +340,45 @@ public class ApiFinanceira {
         return editarRecorrencia(quem, recorrenciaId, """
                 {"nome":"Salário novo","valor":"4500.00","contaId":"%s","categoriaId":%s,
                  "regra":{"tipo":"ULTIMO_DIA","numero":null}}""".formatted(contaId, jsonOuNull(categoriaId)));
+    }
+
+    // ---------- previstos ----------
+
+    public MvcTestResult previstos(UsuarioLogado quem, YearMonth mes) {
+        return previstos(quem, mes.toString());
+    }
+
+    /** Com o {@code mes} como texto, para testar o formato. */
+    public MvcTestResult previstos(UsuarioLogado quem, String mes) {
+        return mvc.get()
+                .uri("/api/recorrencias/previstos?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult pular(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia) {
+        return mvc.post()
+                .uri("/api/recorrencias/{id}/previstos/{mes}/pular", recorrenciaId, mesReferencia)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desfazerPulo(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia) {
+        return mvc.post()
+                .uri("/api/recorrencias/{id}/previstos/{mes}/desfazer-pulo", recorrenciaId, mesReferencia)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** {@code data} nula vai como null no JSON e volta o mês para a regra. */
+    public MvcTestResult ajustarData(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia, LocalDate data) {
+        return enviar(
+                quem,
+                mvc.put().uri("/api/recorrencias/{id}/previstos/{mes}/data", recorrenciaId, mesReferencia),
+                """
+                {"data":%s}""".formatted(data == null ? "null" : "\"" + data + "\""));
     }
 
     // ---------- utilitários ----------

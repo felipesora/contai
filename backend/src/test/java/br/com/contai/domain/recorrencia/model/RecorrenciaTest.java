@@ -229,6 +229,43 @@ class RecorrenciaTest {
         assertThat(r.isEncerrada(YearMonth.of(2027, 7))).isTrue();
     }
 
+    // ---------- mês de referência ----------
+
+    @Test
+    void mensalTemTodoMesEntreOInicioEOFim() {
+        Recorrencia r = salario().periodo(JANEIRO, YearMonth.of(2027, 6)).criar();
+
+        assertThat(r.temMesDeReferencia(DEZEMBRO)).isFalse();
+        assertThat(r.temMesDeReferencia(JANEIRO)).isTrue();
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 6))).isTrue();
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 7))).isFalse();
+    }
+
+    @Test
+    void anualSoTemOMesDela() {
+        Recorrencia r = salario().frequencia(Frequencia.ANUAL, 3).criar();
+
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 2))).isFalse();
+        assertThat(r.temMesDeReferencia(YearMonth.of(2027, 3))).isTrue();
+        assertThat(r.temMesDeReferencia(YearMonth.of(2030, 3))).isTrue();
+    }
+
+    @Test
+    void dataPelaRegraUsaOTipoParaAjustarODia() {
+        // 31/01/2027 é domingo: receita antecipa para o dia de banco anterior, sexta 29/01; despesa passa para
+        // segunda, 01/02
+        Recorrencia receita = salario().regra(RegraDeData.diaFixo(31)).criar();
+        Recorrencia despesa = salario()
+                .tipo(TipoMovimento.DESPESA)
+                .valor("-1500.00")
+                .categoria(null)
+                .regra(RegraDeData.diaFixo(31))
+                .criar();
+
+        assertThat(receita.dataPelaRegra(JANEIRO)).isEqualTo(LocalDate.of(2027, 1, 29));
+        assertThat(despesa.dataPelaRegra(JANEIRO)).isEqualTo(LocalDate.of(2027, 2, 1));
+    }
+
     // ---------- editar ----------
 
     @Test

@@ -41,6 +41,14 @@ public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
     }
 
     @Override
+    public List<Recorrencia> listarTodas(UUID userId) {
+        return porId.values().stream()
+                .filter(r -> r.getUserId().equals(userId))
+                .map(RecorrenciaRepositoryEmMemoria::copiar)
+                .toList();
+    }
+
+    @Override
     public boolean existePorConta(UUID contaId, UUID userId) {
         return porId.values().stream()
                 .anyMatch(r -> r.getUserId().equals(userId) && r.getContaId().equals(contaId));
