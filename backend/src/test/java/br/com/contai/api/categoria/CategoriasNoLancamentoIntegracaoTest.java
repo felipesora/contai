@@ -159,6 +159,138 @@ class CategoriasNoLancamentoIntegracaoTest {
                 .containsOnlyNulls();
     }
 
+    // ---------- trocar só a categoria (#136) ----------
+
+    private String totalDaCategoria(String nome) {
+        List<String> totais = JsonPath.read(
+                corpo(api.totaisDoMes(usuario, mes)), "$[?(@.categoria.nome == '%s')].total".formatted(nome));
+        return totais.isEmpty() ? null : totais.getFirst();
+    }
+
+    private String totalSemCategoria() {
+        List<String> totais = JsonPath.read(
+                corpo(api.totaisDoMes(usuario, mes)), "$[?(@.categoria == null && @.tipo == 'DESPESA')].total");
+        return totais.isEmpty() ? null : totais.getFirst();
+    }
+
+    private static void regraDeNegocio(MvcTestResult resultado, String mensagem) {
+        assertThat(resultado).hasStatus(422);
+        assertThat(resultado).bodyJson().extractingPath("$.erro").isEqualTo("REGRA_DE_NEGOCIO");
+        assertThat(resultado).bodyJson().extractingPath("$.mensagem").isEqualTo(mensagem);
+    }
+
+    @Test
+    void trocaETiraACategoriaSemEnviarOsOutrosCampos() {
+        UUID conta = api.conta(usuario, "1000.00");
+        UUID lazer = api.categoriaChamada(usuario, "Lazer", "DESPESA");
+        UUID despesa = api.lancamento(usuario, conta, "DESPESA", "-50.00", hoje, mercado);
+        assertThat(api.saldoAtual(usuario, conta)).isEqualTo("950.00");
+
+        MvcTestResult trocado = api.trocarCategoria(usuario, despesa, lazer);
+
+        assertThat(trocado).hasStatusOk();
+        assertThat(trocado).bodyJson().extractingPath("$.id").isEqualTo(despesa.toString());
+        assertThat(trocado).bodyJson().extractingPath("$.categoria.id").isEqualTo(lazer.toString());
+        assertThat(trocado).bodyJson().extractingPath("$.categoria.nome").isEqualTo("Lazer");
+        assertThat(trocado).bodyJson().extractingPath("$.valor").isEqualTo("-50.00");
+        assertThat(trocado).bodyJson().extractingPath("$.data").isEqualTo(hoje.toString());
+        assertThat(trocado).bodyJson().extractingPath("$.descricao").isEqualTo("Teste");
+        assertThat(trocado)
+                .bodyJson()
+                .extractingPath("$.incluidoNoSaldoInicial")
+                .isEqualTo(false);
+        assertThat(nomeDaCategoria(api.listarLancamentos(usuario, conta, mes), despesa))
+                .isEqualTo("Lazer");
+        assertThat(totalDaCategoria("Lazer")).isEqualTo("-50.00");
+        assertThat(totalDaCategoria("Mercado")).isNull();
+        assertThat(api.saldoAtual(usuario, conta)).isEqualTo("950.00");
+
+        MvcTestResult tirado = api.trocarCategoria(usuario, despesa, (UUID) null);
+
+        assertThat(tirado)
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.categoria")
+                .isNull();
+        assertThat(tirado).bodyJson().extractingPath("$.valor").isEqualTo("-50.00");
+        assertThat(nomeDaCategoria(api.listarLancamentos(usuario, conta, mes), despesa))
+                .isNull();
+        assertThat(totalDaCategoria("Lazer")).isNull();
+        assertThat(totalSemCategoria()).isEqualTo("-50.00");
+        assertThat(api.saldoAtual(usuario, conta)).isEqualTo("950.00");
+    }
+
+    @Test
+    void categoriaAusenteNoCorpoDeixaSemCategoria() {
+        UUID conta = api.conta(usuario, "1000.00");
+        UUID despesa = api.lancamento(usuario, conta, "DESPESA", "-50.00", hoje, mercado);
+
+        assertThat(api.trocarCategoria(usuario, despesa, "{}"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.categoria")
+                .isNull();
+    }
+
+    @Test
+    void trocarCategoriaRecusaTransferenciaSaldoInicialTipoDiferenteArquivadaEContaArquivada() {
+        UUID conta = api.conta(usuario, "1000.00");
+        UUID reserva = api.conta(usuario, "0.00");
+        UUID salario = api.categoriaChamada(usuario, "Salário", "RECEITA");
+        UUID antiga = api.categoria(usuario, "Antiga", "DESPESA");
+        assertThat(api.arquivarCategoria(usuario, antiga)).hasStatus(204);
+        UUID despesa = api.lancamento(usuario, conta, "DESPESA", "-50.00", hoje, mercado);
+        MvcTestResult transferencia = api.criarTransferencia(usuario, conta, reserva, "100.00", hoje);
+        assertThat(transferencia).hasStatus(201);
+        UUID saida = UUID.fromString(ler(transferencia, "$.saida.id"));
+        List<String> saldosIniciais =
+                JsonPath.read(corpo(api.listarLancamentos(usuario, conta, mes)), "$[?(@.tipo == 'SALDO_INICIAL')].id");
+        UUID saldoInicial = UUID.fromString(saldosIniciais.getFirst());
+
+        regraDeNegocio(
+                api.trocarCategoria(usuario, saida, mercado), "Transferência e saldo inicial não têm categoria.");
+        regraDeNegocio(
+                api.trocarCategoria(usuario, saida, (UUID) null), "Transferência e saldo inicial não têm categoria.");
+        regraDeNegocio(
+                api.trocarCategoria(usuario, saldoInicial, (UUID) null),
+                "Transferência e saldo inicial não têm categoria.");
+        regraDeNegocio(
+                api.trocarCategoria(usuario, despesa, salario),
+                "A categoria Salário é de receita, e este lançamento é uma despesa.");
+        regraDeNegocio(
+                api.trocarCategoria(usuario, despesa, antiga),
+                "A categoria Antiga está arquivada. Desarquive-a para usar de novo.");
+        assertThat(api.arquivarConta(usuario, conta)).hasStatus(204);
+        regraDeNegocio(api.trocarCategoria(usuario, despesa, (UUID) null), "A conta está arquivada.");
+
+        assertThat(nomeDaCategoria(api.listarLancamentos(usuario, conta, mes), despesa))
+                .isEqualTo("Mercado");
+    }
+
+    @Test
+    void trocarCategoriaInexistenteE404() {
+        UUID conta = api.conta(usuario, "1000.00");
+        UUID despesa = api.lancamento(usuario, conta, "DESPESA", "-50.00", hoje, mercado);
+
+        assertThat(api.trocarCategoria(usuario, despesa, UUID.randomUUID())).hasStatus(404);
+        assertThat(api.trocarCategoria(usuario, UUID.randomUUID(), mercado)).hasStatus(404);
+    }
+
+    @Test
+    void trocarCategoriaSemCsrfERecusado() {
+        UUID conta = api.conta(usuario, "1000.00");
+        UUID despesa = api.lancamento(usuario, conta, "DESPESA", "-50.00", hoje, mercado);
+
+        assertThat(api.trocarCategoriaSemCsrf(usuario, despesa, null))
+                .hasStatus(403)
+                .bodyJson()
+                .extractingPath("$.erro")
+                .isEqualTo("ACESSO_NEGADO");
+
+        assertThat(nomeDaCategoria(api.listarLancamentos(usuario, conta, mes), despesa))
+                .isEqualTo("Mercado");
+    }
+
     // ---------- totais do mês ----------
 
     @Test

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ContAI API",
-    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`, `categoriaId`...) para as seguintes usarem.",
+    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT, PATCH e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`, `categoriaId`...) para as seguintes usarem.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -10,7 +10,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// CSRF (Spring Security, modo SPA): POST, PUT e DELETE precisam do header X-XSRF-TOKEN",
+          "// CSRF (Spring Security, modo SPA): POST, PUT, PATCH e DELETE precisam do header X-XSRF-TOKEN",
           "// com o valor do cookie XSRF-TOKEN. Sem token guardado, busca um em /api/auth/csrf antes.",
           "const metodo = pm.request.method;",
           "if (['GET', 'HEAD', 'OPTIONS'].includes(metodo)) {",
@@ -1014,6 +1014,40 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trocar categoria do lançamento",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos/{{lancamentoId}}/categoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos",
+                "{{lancamentoId}}",
+                "categoria"
+              ]
+            },
+            "description": "Troca só a categoria de uma receita ou despesa, sem enviar valor, data, descrição nem incluidoNoSaldoInicial. categoriaId ausente ou null deixa o lançamento \"Sem categoria\". Responde o lançamento no formato do PUT. 404: lançamento ou categoria que não existe ou é de outro usuário. 422: transferência, saldo inicial, conta arquivada, categoria de outro tipo ou categoria arquivada que o lançamento não usa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoriaId\": \"{{categoriaId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

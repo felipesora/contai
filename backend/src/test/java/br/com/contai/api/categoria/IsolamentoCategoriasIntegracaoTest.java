@@ -169,6 +169,39 @@ class IsolamentoCategoriasIntegracaoTest {
     }
 
     @Test
+    void aNaoTrocaACategoriaDeLancamentoDoB() {
+        UUID petsDeB = api.categoria(b, "Pets", "DESPESA");
+        UUID contaDeB = api.conta(b, "100.00");
+        UUID despesaDeB = api.lancamento(b, contaDeB, "DESPESA", "-10.00", calendario.hoje(), petsDeB);
+        UUID categoriaDeA = api.categoria(a, "Viagem", "DESPESA");
+
+        naoEncontrado(api.trocarCategoria(a, despesaDeB, categoriaDeA));
+        naoEncontrado(api.trocarCategoria(a, despesaDeB, (UUID) null));
+
+        assertThat(api.listarLancamentos(b, contaDeB, YearMonth.from(calendario.hoje())))
+                .bodyJson()
+                .extractingPath("$[?(@.tipo == 'DESPESA')].categoria.id")
+                .asArray()
+                .containsExactly(petsDeB.toString());
+    }
+
+    @Test
+    void aNaoTrocaParaCategoriaDoB() {
+        LocalDate hoje = calendario.hoje();
+        UUID daB = api.categoria(b, "Pets", "DESPESA");
+        UUID contaDeA = api.conta(a, "100.00");
+        UUID despesaDeA = api.lancamento(a, contaDeA, "DESPESA", "-10.00", hoje, null);
+
+        naoEncontrado(api.trocarCategoria(a, despesaDeA, daB));
+
+        assertThat(api.listarLancamentos(a, contaDeA, YearMonth.from(hoje)))
+                .bodyJson()
+                .extractingPath("$[?(@.tipo == 'DESPESA')].categoria")
+                .asArray()
+                .containsExactly((Object) null);
+    }
+
+    @Test
     void aNaoExcluiCategoriaDoB() {
         UUID daB = api.categoria(b, "Pets", "DESPESA");
 
