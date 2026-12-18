@@ -873,6 +873,31 @@
           }
         },
         {
+          "name": "Lançamentos do mês (todas as contas)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos/do-mes?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos",
+                "do-mes"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo e investimento = true quando sai de uma conta comum para uma de investimento. O saldo inicial não vem."
+          }
+        },
+        {
           "name": "Criar receita",
           "request": {
             "method": "POST",

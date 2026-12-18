@@ -156,6 +156,58 @@ class LancamentoRepositoryAdapterTest {
                 .containsExactly(LocalDate.of(2026, 12, 5), DIA_14, LocalDate.of(2026, 12, 20));
     }
 
+    // ---------- lançamentos do mês (#135) ----------
+
+    private Lancamento lancarAs(UUID userId, UUID contaId, String valor, LocalDate data, String horaUtc) {
+        Clock criadoAs = Clock.fixed(Instant.parse("2026-12-14T" + horaUtc + ":00Z"), ZoneOffset.UTC);
+        TipoLancamento tipo = new BigDecimal(valor).signum() > 0 ? TipoLancamento.RECEITA : TipoLancamento.DESPESA;
+        Lancamento lancamento = Lancamento.criar(
+                userId, contaId, tipo, new BigDecimal(valor), data, valor, null, false, data, criadoAs);
+        repository.salvar(lancamento);
+        sincronizar();
+        return lancamento;
+    }
+
+    @Test
+    void listarPorPeriodoTrazTodasAsContasDoMesSemSaldoInicialDoMaisNovoParaOMaisAntigo() {
+        // Criados fora de ordem: na mesma data, quem foi criado depois vem antes
+        lancarAs(ana, nubank, "-1.00", DIA_14, "10:00");
+        lancarAs(ana, inter, "-3.00", DIA_14, "12:00");
+        lancarAs(ana, nubank, "-2.00", DIA_14, "11:00");
+        lancarAs(ana, inter, "4.00", LocalDate.of(2026, 12, 20), "09:00");
+        lancarAs(ana, nubank, "-5.00", LocalDate.of(2026, 12, 1), "13:00");
+        // Fora: outro mês e outro usuário; os SALDO_INICIAL de 14/12 vêm do @BeforeEach
+        lancarAs(ana, nubank, "-90.00", LocalDate.of(2026, 11, 30), "14:00");
+        lancarAs(ana, inter, "-91.00", LocalDate.of(2027, 1, 1), "14:00");
+        lancarAs(bia, contaDaBia, "-70.00", DIA_14, "15:00");
+
+        List<Lancamento> dezembro =
+                repository.listarPorPeriodo(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), ana);
+
+        assertThat(dezembro)
+                .extracting(Lancamento::getDescricao)
+                .containsExactly("4.00", "-3.00", "-2.00", "-1.00", "-5.00");
+    }
+
+    @Test
+    void listarPorPeriodoTrazContaArquivadaEAsDuasLinhasDaTransferencia() {
+        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
+        repository.salvar(t.saida());
+        repository.salvar(t.entrada());
+        Conta contaInter = contaRepository.buscarPorId(inter, ana).orElseThrow();
+        contaInter.arquivar();
+        contaRepository.salvar(contaInter);
+        sincronizar();
+
+        List<Lancamento> dezembro =
+                repository.listarPorPeriodo(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), ana);
+
+        assertThat(dezembro).hasSize(2);
+        assertThat(Transferencia.deLinhas(dezembro).entrada().getContaId()).isEqualTo(inter);
+        assertThat(repository.listarPorPeriodo(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), bia))
+                .isEmpty();
+    }
+
     @Test
     void listarPorTransferenciaTrazAsDuasLinhas() {
         Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);

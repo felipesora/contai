@@ -21,6 +21,13 @@ public interface LancamentoRepository {
     /** Extrato: lançamentos entre as duas datas, inclusive, por data e depois por ordem de criação. */
     List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId);
 
+    /**
+     * Lançamentos de todas as contas do usuário entre as duas datas, inclusive, arquivadas também. Sem o
+     * SALDO_INICIAL, que é um ajuste do app. Do mais novo para o mais antigo: por data e, na mesma data, por ordem
+     * de criação.
+     */
+    List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId);
+
     /** As duas linhas de uma transferência. */
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 

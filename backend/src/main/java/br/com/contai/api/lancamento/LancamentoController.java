@@ -2,11 +2,13 @@ package br.com.contai.api.lancamento;
 
 import br.com.contai.api.lancamento.dto.CriarLancamentoRequest;
 import br.com.contai.api.lancamento.dto.EditarLancamentoRequest;
+import br.com.contai.api.lancamento.dto.LancamentoDoMesResponse;
 import br.com.contai.api.lancamento.dto.LancamentoResponse;
 import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.lancamento.usecase.CriarLancamentoUseCase;
 import br.com.contai.application.lancamento.usecase.EditarLancamentoUseCase;
 import br.com.contai.application.lancamento.usecase.ExcluirLancamentoUseCase;
+import br.com.contai.application.lancamento.usecase.LancamentosDoMesUseCase;
 import br.com.contai.application.lancamento.usecase.ListarLancamentosUseCase;
 import jakarta.validation.Valid;
 import java.time.YearMonth;
@@ -25,16 +27,19 @@ public class LancamentoController {
     private final CriarLancamentoUseCase criar;
     private final EditarLancamentoUseCase editar;
     private final ExcluirLancamentoUseCase excluir;
+    private final LancamentosDoMesUseCase doMes;
 
     public LancamentoController(
             ListarLancamentosUseCase listar,
             CriarLancamentoUseCase criar,
             EditarLancamentoUseCase editar,
-            ExcluirLancamentoUseCase excluir) {
+            ExcluirLancamentoUseCase excluir,
+            LancamentosDoMesUseCase doMes) {
         this.listar = listar;
         this.criar = criar;
         this.editar = editar;
         this.excluir = excluir;
+        this.doMes = doMes;
     }
 
     /** Extrato da conta no mês: {@code GET /api/lancamentos?contaId=...&mes=2026-12}. */
@@ -44,6 +49,15 @@ public class LancamentoController {
         return listar.executar(contaId, mes).stream()
                 .map(LancamentoResponse::de)
                 .toList();
+    }
+
+    /**
+     * Lançamentos do mês de todas as contas, do mais novo para o mais antigo:
+     * {@code GET /api/lancamentos/do-mes?mes=2026-12}. A transferência vem como um item só; o saldo inicial não vem.
+     */
+    @GetMapping("/do-mes")
+    public List<LancamentoDoMesResponse> doMes(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes) {
+        return doMes.executar(mes).stream().map(LancamentoDoMesResponse::de).toList();
     }
 
     @PostMapping

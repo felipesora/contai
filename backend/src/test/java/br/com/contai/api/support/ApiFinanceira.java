@@ -45,6 +45,14 @@ public class ApiFinanceira {
         return UUID.fromString(ler(resultado, "$.id"));
     }
 
+    /** Conta de investimento com o saldo de hoje informado; devolve o id. */
+    public UUID contaDeInvestimento(UsuarioLogado quem, String nome, String saldoDeHoje) {
+        MvcTestResult resultado = enviar(quem, mvc.post().uri("/api/contas"), """
+                {"nome":"%s","tipo":"INVESTIMENTO","instituicao":"Banco","produto":"CDB","saldoDeHoje":"%s"}""".formatted(nome, saldoDeHoje));
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
     public MvcTestResult editarConta(UsuarioLogado quem, UUID contaId, String nome) {
         return enviar(quem, mvc.put().uri("/api/contas/{id}", contaId), """
                 {"nome":"%s","instituicao":"Outro banco"}""".formatted(nome));
@@ -100,6 +108,14 @@ public class ApiFinanceira {
     public MvcTestResult listarLancamentos(UsuarioLogado quem, UUID contaId, YearMonth mes) {
         return mvc.get()
                 .uri("/api/lancamentos?contaId={contaId}&mes={mes}", contaId, mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Lançamentos do mês de todas as contas. */
+    public MvcTestResult lancamentosDoMes(UsuarioLogado quem, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/lancamentos/do-mes?mes={mes}", mes)
                 .cookie(quem.sessao().access())
                 .exchange();
     }

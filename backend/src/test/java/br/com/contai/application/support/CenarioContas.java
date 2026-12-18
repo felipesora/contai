@@ -58,6 +58,13 @@ public class CenarioContas {
                 .id();
     }
 
+    /** Conta de investimento criada pelo caso de uso, como o usuário logado, já com o SALDO_INICIAL. */
+    public UUID contaDeInvestimento(String nome, String saldoDeHoje) {
+        return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
+                .executar(nome, TipoConta.INVESTIMENTO, null, "CDB", new BigDecimal(saldoDeHoje))
+                .id();
+    }
+
     /**
      * Conta criada pelo caso de uso num dia anterior, com o saldo informado naquele dia. Lançamento de hoje fica
      * depois da data de referência e muda o saldo, sem precisar de data futura.
