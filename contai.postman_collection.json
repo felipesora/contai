@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ContAI API",
-    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`...) para as seguintes usarem.",
+    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`, `categoriaId`...) para as seguintes usarem.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -118,6 +118,10 @@
     },
     {
       "key": "transferenciaId",
+      "value": ""
+    },
+    {
+      "key": "categoriaId",
       "value": ""
     }
   ],
@@ -1111,6 +1115,173 @@
                 "{{transferenciaId}}"
               ]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorias",
+      "description": "Categorias de receita e despesa do usuário logado (ADR 0024). O tipo não muda depois de criado, e o nome não se repete no mesmo tipo, sem diferenciar maiúsculas e contando as arquivadas.",
+      "item": [
+        {
+          "name": "Listar categorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias"
+              ]
+            },
+            "description": "Só as ativas, em ordem de tipo e nome. Sem o parâmetro arquivadas, a lista não traz as arquivadas."
+          }
+        },
+        {
+          "name": "Listar categorias arquivadas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias?arquivadas=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias"
+              ],
+              "query": [
+                {
+                  "key": "arquivadas",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só as categorias arquivadas, em ordem de tipo e nome."
+          }
+        },
+        {
+          "name": "Criar categoria",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias"
+              ]
+            },
+            "description": "tipo: RECEITA ou DESPESA. Nome repetido no mesmo tipo, mesmo de uma arquivada, responde 422. Guarda o id em categoriaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pets\",\n  \"tipo\": \"DESPESA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('categoriaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renomear categoria",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}"
+              ]
+            },
+            "description": "Só o nome muda. Renomear muda o nome também nos lançamentos antigos. Categoria arquivada precisa ser desarquivada antes (422).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Animais\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Arquivar categoria",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}/arquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}",
+                "arquivar"
+              ]
+            },
+            "description": "Tira a categoria das opções, mas ela continua nos lançamentos que já a usam."
+          }
+        },
+        {
+          "name": "Desarquivar categoria",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}/desarquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}",
+                "desarquivar"
+              ]
+            },
+            "description": "Volta para a lista de ativas. Se já está ativa, responde 422."
           }
         }
       ]
