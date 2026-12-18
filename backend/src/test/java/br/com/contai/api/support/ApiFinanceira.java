@@ -14,10 +14,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias} e {@code /api/categorias}
- * como um usuário
- * logado. Os métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste
- * conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
+ * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias} e
+ * {@code /api/recorrencias} como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
+ * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
 
@@ -294,6 +293,53 @@ public class ApiFinanceira {
                 JsonPath.read(corpo(resultado), "$[?(@.nome == '%s' && @.tipo == '%s')].id".formatted(nome, tipo));
         assertThat(ids).hasSize(1);
         return UUID.fromString(ids.getFirst());
+    }
+
+    // ---------- recorrências ----------
+
+    public MvcTestResult listarRecorrencias(UsuarioLogado quem) {
+        return mvc.get().uri("/api/recorrencias").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult listarRecorrenciasEncerradas(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/recorrencias?encerradas=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarRecorrencia(UsuarioLogado quem, String json) {
+        return enviar(quem, mvc.post().uri("/api/recorrencias"), json);
+    }
+
+    /**
+     * Salário mensal de 4.000 no 5º dia útil, começando em {@code inicio}; {@code categoriaId} nulo vai como null no
+     * JSON.
+     */
+    public MvcTestResult criarSalario(UsuarioLogado quem, UUID contaId, UUID categoriaId, YearMonth inicio) {
+        return criarRecorrencia(quem, """
+                {"nome":"Salário","tipo":"RECEITA","valor":"4000.00","contaId":"%s","categoriaId":%s,
+                 "frequencia":"MENSAL","regra":{"tipo":"DIA_UTIL","numero":5},"inicio":"%s"}""".formatted(contaId, jsonOuNull(categoriaId), inicio));
+    }
+
+    /** Salário que precisa ser criado; devolve o id. */
+    public UUID salario(UsuarioLogado quem, UUID contaId, UUID categoriaId, YearMonth inicio) {
+        MvcTestResult resultado = criarSalario(quem, contaId, categoriaId, inicio);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult editarRecorrencia(UsuarioLogado quem, UUID recorrenciaId, String json) {
+        return enviar(quem, mvc.put().uri("/api/recorrencias/{id}", recorrenciaId), json);
+    }
+
+    /** Muda o valor do salário para 4.500 e a regra para o último dia, na conta e categoria dadas. */
+    public MvcTestResult editarSalario(UsuarioLogado quem, UUID recorrenciaId, UUID contaId, UUID categoriaId) {
+        return editarRecorrencia(quem, recorrenciaId, """
+                {"nome":"Salário novo","valor":"4500.00","contaId":"%s","categoriaId":%s,
+                 "regra":{"tipo":"ULTIMO_DIA","numero":null}}""".formatted(contaId, jsonOuNull(categoriaId)));
     }
 
     // ---------- utilitários ----------

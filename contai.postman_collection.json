@@ -123,6 +123,10 @@
     {
       "key": "categoriaId",
       "value": ""
+    },
+    {
+      "key": "recorrenciaId",
+      "value": ""
     }
   ],
   "item": [
@@ -835,7 +839,7 @@
                 "{{contaId}}"
               ]
             },
-            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive."
+            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive. Conta usada por uma recorrência também responde 422."
           }
         }
       ]
@@ -1385,7 +1389,180 @@
                 "{{categoriaId}}"
               ]
             },
-            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir."
+            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir. Categoria usada por uma recorrência também responde 422."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recorrências",
+      "description": "Receitas e despesas que se repetem, de uma conta (ADR 0026). O previsto de cada mês é calculado, e não gravado: editar vale para todos os previstos ainda não confirmados. Excluir uma conta ou categoria usada por uma recorrência responde 422: arquive.",
+      "item": [
+        {
+          "name": "Listar recorrências",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "As recorrências não encerradas, em ordem de nome, com a conta e a categoria. Encerrada é a que tem fim antes do mês atual."
+          }
+        },
+        {
+          "name": "Listar recorrências encerradas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias?encerradas=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ],
+              "query": [
+                {
+                  "key": "encerradas",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só as encerradas: fim antes do mês atual."
+          }
+        },
+        {
+          "name": "Criar salário (5º dia útil)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "Receita mensal no 5º dia útil, na conta contaId e na categoria categoriaId (de receita; ou mande null). inicio é o mês atual ou um futuro, no formato yyyy-MM; fim é opcional e inclusivo. Valor com sinal: receita positiva, despesa negativa. Guarda o id em recorrenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Salário\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"frequencia\": \"MENSAL\",\n  \"regra\": {\n    \"tipo\": \"DIA_UTIL\",\n    \"numero\": 5\n  },\n  \"inicio\": \"{{mes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('recorrenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar IPVA (anual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "Despesa anual: mesDoAno (1 a 12) é o mês em que cai. Regra: DIA_FIXO (1 a 31), DIA_UTIL (1 a 15) ou ULTIMO_DIA (sem número). Guarda o id em recorrenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"IPVA\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-1800.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"frequencia\": \"ANUAL\",\n  \"mesDoAno\": 3,\n  \"regra\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 20\n  },\n  \"inicio\": \"{{mes}}\",\n  \"fim\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('recorrenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar recorrência",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}"
+              ]
+            },
+            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
