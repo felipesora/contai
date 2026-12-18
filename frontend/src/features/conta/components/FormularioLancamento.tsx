@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Categoria } from '@/api/categorias';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
@@ -12,6 +11,7 @@ import { GrupoOpcoes } from '@/features/conta/components/GrupoOpcoes';
 import { esquemaNovoLancamento, type FormNovoLancamento } from '@/features/conta/lib/esquemasConta';
 import {
   AVISO_LANCAMENTO_ANTERIOR,
+  opcoesDeCategoriaDoLancamento,
   perguntaMesmoDia,
   posicaoNaReferencia,
 } from '@/features/conta/lib/regrasConta';
@@ -42,8 +42,6 @@ export type ValoresLancamento = {
   categoriaId: string | null;
   incluidoNoSaldoInicial: boolean;
 };
-
-const SEM_CATEGORIA = { valor: '', rotulo: 'Sem categoria' };
 
 /**
  * De uma conta (`conta`): o lançamento é dela, e o tipo se escolhe aqui. Da tela Lançamentos (`contas`):
@@ -109,7 +107,11 @@ export function FormularioLancamento({
   // O aviso de data e a pergunta do saldo dependem da conta: sem conta escolhida, não aparecem
   const contaEscolhida = conta ?? contas?.find((c) => c.id === contaId);
   const categorias = useCategorias();
-  const opcoesCategoria = opcoesDeCategoria(tipo, categorias.data, lancamento?.categoria ?? null);
+  const opcoesCategoria = opcoesDeCategoriaDoLancamento(
+    tipo,
+    categorias.data,
+    lancamento?.categoria ?? null,
+  );
   const posicao =
     data && contaEscolhida ? posicaoNaReferencia(data, contaEscolhida.dataReferencia) : 'depois';
 
@@ -216,24 +218,4 @@ export function FormularioLancamento({
       </BotaoEnviar>
     </form>
   );
-}
-
-/**
- * "Sem categoria" e as ativas do tipo. Na edição, a categoria atual entra mesmo fora das ativas: ela
- * precisa estar nas opções desde o início, para o select abrir com ela escolhida antes de a lista
- * chegar ou se a lista falhar. Com a lista carregada, estar fora das ativas quer dizer arquivada.
- */
-function opcoesDeCategoria(
-  tipo: 'RECEITA' | 'DESPESA',
-  ativas: Categoria[] | undefined,
-  atual: { id: string; nome: string } | null,
-) {
-  const doTipo = (ativas ?? [])
-    .filter((c) => c.tipo === tipo)
-    .map((c) => ({ valor: c.id, rotulo: c.nome }));
-  const atualFora = atual && !doTipo.some((o) => o.valor === atual.id);
-  const opcaoAtual = atualFora
-    ? [{ valor: atual.id, rotulo: ativas ? `${atual.nome} (arquivada)` : atual.nome }]
-    : [];
-  return [SEM_CATEGORIA, ...opcaoAtual, ...doTipo];
 }

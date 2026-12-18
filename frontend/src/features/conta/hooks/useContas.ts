@@ -16,6 +16,7 @@ import {
   listarContasArquivadas,
   listarExtrato,
   listarLancamentosDoMes,
+  trocarCategoria,
   type Conta,
   type DadosEditarConta,
   type DadosEditarLancamento,
@@ -140,6 +141,11 @@ export function useDesarquivarConta(conta: Conta, aoConcluir: () => void) {
 
 export function useEditarLancamento(lancamentoId: string) {
   return useEscrita((dados: DadosEditarLancamento) => editarLancamento(lancamentoId, dados));
+}
+
+/** Na lista de Lançamentos: cada linha tem a sua, para só ela ficar desativada enquanto salva. */
+export function useTrocarCategoria(lancamentoId: string) {
+  return useEscrita((categoriaId: string | null) => trocarCategoria(lancamentoId, categoriaId));
 }
 
 export function useExcluirLancamento() {

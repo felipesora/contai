@@ -201,3 +201,12 @@ export async function editarTransferencia(
 export async function excluirTransferencia(transferenciaId: string) {
   await api<void>(ROTAS_LANCAMENTOS.transferencia(transferenciaId), { method: 'DELETE' });
 }
+
+/** Só a categoria, sem mexer no resto. `null` é "Sem categoria". */
+export async function trocarCategoria(lancamentoId: string, categoriaId: string | null) {
+  const resposta = await api<unknown>(
+    ROTAS_LANCAMENTOS.categoria(lancamentoId),
+    enviar('PATCH', { categoriaId }),
+  );
+  return validarResposta(esquemaLancamento, resposta);
+}
