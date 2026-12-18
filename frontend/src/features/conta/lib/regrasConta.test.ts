@@ -1,6 +1,8 @@
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import {
+  contaQueFalta,
+  contasDaTransferencia,
   contasDoItem,
   itemSomenteConsulta,
   perguntaMesmoDia,
@@ -174,5 +176,40 @@ describe('contasDoItem e itemSomenteConsulta', () => {
         itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: arquivada, contaDestino: nubank }),
       ),
     ).toBe(true);
+  });
+});
+
+// ---------- Novo lançamento pela tela Lançamentos (#139) ----------
+
+describe('contasDaTransferencia e contaQueFalta', () => {
+  const corrente = contaFalsa({ id: 'c-1', tipo: 'CORRENTE' });
+  const dinheiro = contaFalsa({ id: 'c-2', tipo: 'DINHEIRO' });
+  const cdb = contaFalsa({ id: 'c-3', tipo: 'INVESTIMENTO' });
+  const ids = (contas: Conta[]) => contas.map((c) => c.id);
+
+  it('transferência: qualquer ativa dos dois lados; investimento: de comum para investimento', () => {
+    const contas = [corrente, dinheiro, cdb];
+    const transferencia = contasDaTransferencia(contas, 'transferencia');
+    expect(ids(transferencia.origem)).toEqual(['c-1', 'c-2', 'c-3']);
+    expect(ids(transferencia.destino)).toEqual(['c-1', 'c-2', 'c-3']);
+
+    const investimento = contasDaTransferencia(contas, 'investimento');
+    expect(ids(investimento.origem)).toEqual(['c-1', 'c-2']);
+    expect(ids(investimento.destino)).toEqual(['c-3']);
+  });
+
+  it('diz qual conta falta para cada opção', () => {
+    expect(contaQueFalta([], 'DESPESA')).toBe('nenhuma');
+    expect(contaQueFalta([], 'INVESTIMENTO')).toBe('nenhuma');
+    expect(contaQueFalta([corrente], 'DESPESA')).toBeNull();
+    expect(contaQueFalta([cdb], 'RECEITA')).toBeNull();
+    expect(contaQueFalta([corrente], 'TRANSFERENCIA')).toBe('segunda');
+    expect(contaQueFalta([corrente, cdb], 'TRANSFERENCIA')).toBeNull();
+    expect(contaQueFalta([corrente, dinheiro], 'INVESTIMENTO')).toBe('investimento');
+    expect(contaQueFalta([cdb], 'INVESTIMENTO')).toBe('comum');
+    expect(
+      contaQueFalta([cdb, contaFalsa({ id: 'c-4', tipo: 'INVESTIMENTO' })], 'INVESTIMENTO'),
+    ).toBe('comum');
+    expect(contaQueFalta([corrente, cdb], 'INVESTIMENTO')).toBeNull();
   });
 });

@@ -40,6 +40,7 @@ describe('esquemaNovaConta', () => {
 
 describe('esquemaNovoLancamento', () => {
   const valido = {
+    contaId: 'c-1',
     tipo: 'DESPESA',
     valor: '120,50',
     data: '2026-12-15',
@@ -55,6 +56,10 @@ describe('esquemaNovoLancamento', () => {
   it('recusa valor zero ou negativo: o sinal vem do tipo', () => {
     expect(erros(esquemaNovoLancamento.safeParse({ ...valido, valor: '0,00' }))).toEqual(['valor']);
     expect(erros(esquemaNovoLancamento.safeParse({ ...valido, valor: '-10' }))).toEqual(['valor']);
+  });
+
+  it('exige a conta', () => {
+    expect(erros(esquemaNovoLancamento.safeParse({ ...valido, contaId: '' }))).toEqual(['contaId']);
   });
 });
 
@@ -81,6 +86,7 @@ describe('data do lançamento e da transferência', () => {
 
   const lancamento = (data: string) =>
     esquemaNovoLancamento.safeParse({
+      contaId: 'c-1',
       tipo: 'DESPESA',
       valor: '10',
       data,

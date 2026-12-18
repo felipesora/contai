@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
@@ -10,7 +11,12 @@ import {
   esquemaNovaTransferencia,
   type FormNovaTransferencia,
 } from '@/features/conta/lib/esquemasConta';
-import { AVISO_LANCAMENTO_ANTERIOR, posicaoNaReferencia } from '@/features/conta/lib/regrasConta';
+import {
+  AVISO_LANCAMENTO_ANTERIOR,
+  contasDaTransferencia,
+  posicaoNaReferencia,
+  type ModoTransferencia,
+} from '@/features/conta/lib/regrasConta';
 import { hojeIso } from '@/lib/datas';
 import { ehNegativo, lerValorDigitado, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
@@ -33,8 +39,14 @@ export type ValoresTransferencia = {
 };
 
 type Props = {
-  conta: Conta;
+  /**
+   * A conta de onde se abriu a tela: vem como origem, e o destino, como a primeira outra. Sem ela (tela
+   * Lançamentos), cada campo começa vazio, a não ser que só tenha uma opção.
+   */
+  conta?: Conta;
   contas: Conta[];
+  /** Investimento: sai de conta comum e vai para conta de investimento. */
+  modo?: ModoTransferencia;
   /** Na edição, a linha desta conta; origem e destino ficam só para leitura. */
   linha?: Lancamento;
   enviando: boolean;
@@ -61,6 +73,7 @@ function pontas(conta: Conta, linha: Lancamento) {
 export function FormularioTransferencia({
   conta,
   contas,
+  modo = 'transferencia',
   linha,
   enviando,
   erro,
@@ -68,24 +81,47 @@ export function FormularioTransferencia({
   textoEnviando,
   aoEnviar,
 }: Props) {
-  const outras = contas.filter((c) => c.id !== conta.id);
-  const naEdicao = linha ? pontas(conta, linha) : null;
+  const naEdicao = conta && linha ? pontas(conta, linha) : null;
+  const { origem, destino } = contasDaTransferencia(contas, modo);
   const {
     register,
     handleSubmit,
     setError,
+    getValues,
+    setValue,
     control,
     formState: { errors },
   } = useForm<FormNovaTransferencia>({
     resolver: zodResolver(esquemaNovaTransferencia),
     defaultValues: {
-      contaOrigemId: naEdicao?.origem.id ?? conta.id,
-      contaDestinoId: naEdicao?.destino.id ?? outras[0]?.id ?? '',
+      contaOrigemId: naEdicao?.origem.id ?? conta?.id ?? unicaOuNenhuma(origem),
+      contaDestinoId:
+        naEdicao?.destino.id ??
+        (conta ? (contas.find((c) => c.id !== conta.id)?.id ?? '') : unicaOuNenhuma(destino)),
       valor: linha ? valorParaDigitar(linha.valor) : '',
       data: linha?.data ?? hojeIso(),
       descricao: linha?.descricao ?? '',
     },
   });
+
+  // Trocar entre transferência e investimento muda as opções: a conta que saiu delas não pode continuar
+  // escolhida por baixo do select. Valor, data e descrição ficam.
+  const idsOrigem = origem.map((c) => c.id).join();
+  const idsDestino = destino.map((c) => c.id).join();
+  const editando = naEdicao !== null;
+  useEffect(() => {
+    if (editando) return;
+    const campos = [
+      ['contaOrigemId', idsOrigem],
+      ['contaDestinoId', idsDestino],
+    ] as const;
+    for (const [campo, ids] of campos) {
+      const validos = ids ? ids.split(',') : [];
+      if (!validos.includes(getValues(campo))) {
+        setValue(campo, validos.length === 1 ? validos[0] : '');
+      }
+    }
+  }, [editando, idsOrigem, idsDestino, getValues, setValue]);
 
   // Antes da data de referência de qualquer das duas contas, a transferência só entra no histórico dela.
   const [data, origemId, destinoId] = useWatch({
@@ -111,7 +147,10 @@ export function FormularioTransferencia({
   );
 
   const mostrarErroGeral = erro !== null && errosDeCampo(erro, CAMPOS_DO_BACKEND).length === 0;
-  const opcoes = contas.map((c) => ({ valor: c.id, rotulo: c.nome }));
+  const opcoes = (lista: Conta[]) => [
+    ...(conta || lista.length === 1 ? [] : [{ valor: '', rotulo: 'Escolha a conta' }]),
+    ...lista.map((c) => ({ valor: c.id, rotulo: c.nome })),
+  ];
 
   return (
     <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
@@ -135,13 +174,13 @@ export function FormularioTransferencia({
         <>
           <CampoSelecao
             rotulo="Sai de"
-            opcoes={opcoes}
+            opcoes={opcoes(origem)}
             erro={errors.contaOrigemId?.message}
             {...register('contaOrigemId')}
           />
           <CampoSelecao
             rotulo="Vai para"
-            opcoes={opcoes}
+            opcoes={opcoes(destino)}
             erro={errors.contaDestinoId?.message}
             {...register('contaDestinoId')}
           />
@@ -174,4 +213,8 @@ export function FormularioTransferencia({
       </BotaoEnviar>
     </form>
   );
+}
+
+function unicaOuNenhuma(opcoes: Conta[]) {
+  return opcoes.length === 1 ? opcoes[0].id : '';
 }
