@@ -150,6 +150,19 @@ public class Lancamento {
         this.incluidoNoSaldoInicial = incluidoNoSaldoInicial;
     }
 
+    /**
+     * Troca só a categoria, sem mexer em valor, data, descrição nem na inclusão no saldo informado: a tela troca a
+     * categoria na lista sem reenviar o resto. {@code categoria} nula tira a categoria; a mesma que já está no
+     * lançamento é mantida mesmo arquivada.
+     */
+    public void trocarCategoria(Categoria categoria) {
+        // Antes do validarCategoria, que aceitaria nulo sem reclamar
+        if (tipo != TipoLancamento.RECEITA && tipo != TipoLancamento.DESPESA) {
+            throw new RegraDeNegocioException("Transferência e saldo inicial não têm categoria.");
+        }
+        this.categoriaId = validarCategoria(categoria, tipo, categoriaId);
+    }
+
     /** Usado só pela Transferencia, que edita as duas linhas juntas. */
     void editarLinhaDeTransferencia(BigDecimal valor, LocalDate data, String descricao) {
         if (tipo != TipoLancamento.TRANSFERENCIA) {

@@ -361,4 +361,123 @@ class LancamentoTest {
             assertThat(transferencia.entrada().getCategoriaId()).isNull();
         }
     }
+
+    /** Troca só da categoria (issue #136): as mesmas regras de criar e editar, sem mexer no resto. */
+    @Nested
+    class TrocarCategoria {
+
+        private final Categoria mercado = Categoria.criar(userId, "Mercado", TipoCategoria.DESPESA, clock);
+        private final Categoria lazer = Categoria.criar(userId, "Lazer", TipoCategoria.DESPESA, clock);
+        private final Categoria salario = Categoria.criar(userId, "Salário", TipoCategoria.RECEITA, clock);
+
+        private Lancamento despesaCom(Categoria categoria) {
+            return Lancamento.criar(
+                    userId,
+                    contaId,
+                    TipoLancamento.DESPESA,
+                    new BigDecimal("-50.00"),
+                    DIA_14,
+                    "Feira",
+                    categoria,
+                    true,
+                    DIA_14,
+                    clock);
+        }
+
+        private Lancamento linhaDeTransferencia() {
+            return Transferencia.criar(
+                            userId, contaId, UUID.randomUUID(), new BigDecimal("30.00"), DIA_14, null, DIA_14, clock)
+                    .saida();
+        }
+
+        private void naoMudouOResto(Lancamento lancamento) {
+            assertThat(lancamento.getValor()).isEqualByComparingTo("-50.00");
+            assertThat(lancamento.getData()).isEqualTo(DIA_14);
+            assertThat(lancamento.getDescricao()).isEqualTo("Feira");
+            assertThat(lancamento.isIncluidoNoSaldoInicial()).isTrue();
+        }
+
+        @Test
+        void trocaACategoriaENaoMudaOResto() {
+            Lancamento lancamento = despesaCom(mercado);
+
+            lancamento.trocarCategoria(lazer);
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(lazer.getId());
+            naoMudouOResto(lancamento);
+        }
+
+        @Test
+        void categoriaNulaTiraACategoriaENaoMudaOResto() {
+            Lancamento lancamento = despesaCom(mercado);
+
+            lancamento.trocarCategoria(null);
+
+            assertThat(lancamento.getCategoriaId()).isNull();
+            naoMudouOResto(lancamento);
+        }
+
+        @Test
+        void receitaRecebeCategoriaDeReceita() {
+            Lancamento receita = criar(TipoLancamento.RECEITA, "4000.00");
+
+            receita.trocarCategoria(salario);
+
+            assertThat(receita.getCategoriaId()).isEqualTo(salario.getId());
+        }
+
+        @Test
+        void categoriaDeOutroTipoE422ENaoMuda() {
+            Lancamento lancamento = despesaCom(mercado);
+
+            assertThatThrownBy(() -> lancamento.trocarCategoria(salario))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A categoria Salário é de receita, e este lançamento é uma despesa.");
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(mercado.getId());
+        }
+
+        @Test
+        void categoriaArquivadaQueOLancamentoNaoUsaE422ENaoMuda() {
+            Lancamento lancamento = despesaCom(mercado);
+            lazer.arquivar();
+
+            assertThatThrownBy(() -> lancamento.trocarCategoria(lazer))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("A categoria Lazer está arquivada. Desarquive-a para usar de novo.");
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(mercado.getId());
+        }
+
+        @Test
+        void categoriaArquivadaQueOLancamentoJaUsaEMantida() {
+            Lancamento lancamento = despesaCom(mercado);
+            mercado.arquivar();
+
+            lancamento.trocarCategoria(mercado);
+
+            assertThat(lancamento.getCategoriaId()).isEqualTo(mercado.getId());
+        }
+
+        @Test
+        void transferenciaE422ComCategoriaESemCategoria() {
+            Lancamento linha = linhaDeTransferencia();
+
+            assertThatThrownBy(() -> linha.trocarCategoria(mercado))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("Transferência e saldo inicial não têm categoria.");
+            assertThatThrownBy(() -> linha.trocarCategoria(null))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessage("Transferência e saldo inicial não têm categoria.");
+        }
+
+        @Test
+        void saldoInicialE422ComCategoriaESemCategoria() {
+            Lancamento saldo = saldoInicial("100.00");
+
+            assertThatThrownBy(() -> saldo.trocarCategoria(mercado)).isInstanceOf(RegraDeNegocioException.class);
+            assertThatThrownBy(() -> saldo.trocarCategoria(null)).isInstanceOf(RegraDeNegocioException.class);
+            assertThat(saldo.getCategoriaId()).isNull();
+        }
+    }
 }

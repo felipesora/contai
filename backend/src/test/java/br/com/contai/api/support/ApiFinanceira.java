@@ -167,6 +167,28 @@ public class ApiFinanceira {
                         valor, data, jsonOuNull(categoriaId)));
     }
 
+    /** {@code PATCH /api/lancamentos/{id}/categoria}; {@code categoriaId} nulo vai como null no JSON. */
+    public MvcTestResult trocarCategoria(UsuarioLogado quem, UUID lancamentoId, UUID categoriaId) {
+        return trocarCategoria(quem, lancamentoId, """
+                {"categoriaId":%s}""".formatted(jsonOuNull(categoriaId)));
+    }
+
+    /** Com o corpo exato, para testar o campo ausente ({@code {}}). */
+    public MvcTestResult trocarCategoria(UsuarioLogado quem, UUID lancamentoId, String json) {
+        return enviar(quem, mvc.patch().uri("/api/lancamentos/{id}/categoria", lancamentoId), json);
+    }
+
+    /** Como o {@link #trocarCategoria}, mas sem o token CSRF. */
+    public MvcTestResult trocarCategoriaSemCsrf(UsuarioLogado quem, UUID lancamentoId, UUID categoriaId) {
+        return mvc.patch()
+                .uri("/api/lancamentos/{id}/categoria", lancamentoId)
+                .cookie(quem.sessao().access())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"categoriaId":%s}""".formatted(jsonOuNull(categoriaId)))
+                .exchange();
+    }
+
     public MvcTestResult excluirLancamento(UsuarioLogado quem, UUID lancamentoId) {
         return mvc.delete()
                 .uri("/api/lancamentos/{id}", lancamentoId)

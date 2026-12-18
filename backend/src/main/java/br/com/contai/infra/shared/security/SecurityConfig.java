@@ -10,6 +10,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
@@ -18,6 +19,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.security.web.csrf.CsrfFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -33,7 +35,7 @@ public class SecurityConfig {
 
         http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Configuração para SPA: cookie XSRF-TOKEN legível pelo JS; o React devolve no header X-XSRF-TOKEN
-                .csrf(csrf -> csrf.spa())
+                .csrf(csrf -> csrf.spa().withObjectPostProcessor(exigirCsrfMesmoComToken()))
                 .httpBasic(b -> b.disable())
                 .formLogin(f -> f.disable())
                 .logout(l -> l.disable()) // o logout é o nosso endpoint, não o do Spring
@@ -66,6 +68,22 @@ public class SecurityConfig {
                         .access(acessoCompleto(false)));
 
         return http.build();
+    }
+
+    /**
+     * O oauth2ResourceServer desliga o CSRF quando a requisição traz o token, pensando num header Authorization, que
+     * o navegador nunca manda sozinho. Aqui o token vem do cookie access_token (ADR 0018), que o navegador manda
+     * sozinho: sem isto, nenhuma escrita de quem está logado exigiria o X-XSRF-TOKEN. Roda depois de o filtro ser
+     * montado e troca o matcher pelo padrão: todo método que não é GET, HEAD, TRACE ou OPTIONS exige o token.
+     */
+    private static ObjectPostProcessor<CsrfFilter> exigirCsrfMesmoComToken() {
+        return new ObjectPostProcessor<>() {
+            @Override
+            public <O extends CsrfFilter> O postProcess(O filtro) {
+                filtro.setRequireCsrfProtectionMatcher(CsrfFilter.DEFAULT_CSRF_MATCHER);
+                return filtro;
+            }
+        };
     }
 
     /** APROVADO e sem senha temporária; com exigirAdmin, também ADMIN. */
