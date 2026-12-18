@@ -35,12 +35,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
@@ -173,15 +175,15 @@ class ConfirmarPrevistoSemTransacaoTest {
         return YearMonth.from(calendario.hoje());
     }
 
-    /** Um toque em "Recebi": o caso de uso numa transação só, como o proxy do Spring faria. */
-    private Throwable tocar(CyclicBarrier largada) {
+    /** Um toque em "Recebi": o caso de uso numa transação só, como o proxy do Spring faria. Devolve o erro, se houve. */
+    private Optional<RuntimeException> tocar(CyclicBarrier largada) {
         aguardar(largada);
         try {
             transacao.executeWithoutResult(status -> confirmar.executar(
                     salario, mesAtual(), new BigDecimal("4000.00"), calendario.hoje(), conta, false));
-            return null;
+            return Optional.empty();
         } catch (RuntimeException e) {
-            return e;
+            return Optional.of(e);
         }
     }
 
@@ -190,13 +192,14 @@ class ConfirmarPrevistoSemTransacaoTest {
         // Os dois toques partem juntos (barreira); quem trava primeiro varia a cada repetição
         CyclicBarrier largada = new CyclicBarrier(2);
 
-        CompletableFuture<Throwable> primeiro = CompletableFuture.supplyAsync(() -> tocar(largada), toques);
-        CompletableFuture<Throwable> segundo = CompletableFuture.supplyAsync(() -> tocar(largada), toques);
-        List<Throwable> erros = List.of(
+        CompletableFuture<Optional<RuntimeException>> primeiro =
+                CompletableFuture.supplyAsync(() -> tocar(largada), toques);
+        CompletableFuture<Optional<RuntimeException>> segundo =
+                CompletableFuture.supplyAsync(() -> tocar(largada), toques);
+        List<RuntimeException> erros = Stream.of(
                         primeiro.get(ESPERA_MAXIMA_SEGUNDOS, TimeUnit.SECONDS),
                         segundo.get(ESPERA_MAXIMA_SEGUNDOS, TimeUnit.SECONDS))
-                .stream()
-                .filter(e -> e != null)
+                .flatMap(Optional::stream)
                 .toList();
 
         // Um vence; o outro recebe a regra de negócio (422), e não o erro da UNIQUE do banco (500)
