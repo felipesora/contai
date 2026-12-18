@@ -1,10 +1,13 @@
+import type { Categoria } from '@/api/categorias';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import {
   contaQueFalta,
   contasDaTransferencia,
   contasDoItem,
+  idDoCampoDeCategoria,
   itemSomenteConsulta,
+  opcoesDeCategoriaDoLancamento,
   perguntaMesmoDia,
   posicaoNaReferencia,
   rotuloDoTipo,
@@ -211,5 +214,38 @@ describe('contasDaTransferencia e contaQueFalta', () => {
       contaQueFalta([cdb, contaFalsa({ id: 'c-4', tipo: 'INVESTIMENTO' })], 'INVESTIMENTO'),
     ).toBe('comum');
     expect(contaQueFalta([corrente, cdb], 'INVESTIMENTO')).toBeNull();
+  });
+});
+
+// ---------- Categoria na lista de Lançamentos (#140) ----------
+
+describe('opcoesDeCategoriaDoLancamento', () => {
+  const ativas: Categoria[] = [
+    { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA', arquivada: false },
+    { id: 'cat-t', nome: 'Trabalho', tipo: 'RECEITA', arquivada: false },
+  ];
+
+  it('"Sem categoria" e as ativas do mesmo tipo', () => {
+    expect(opcoesDeCategoriaDoLancamento('DESPESA', ativas, null)).toEqual([
+      { valor: '', rotulo: 'Sem categoria' },
+      { valor: 'cat-m', rotulo: 'Mercado' },
+    ]);
+  });
+
+  it('a atual fora das ativas é arquivada; sem a lista, aparece só com o nome', () => {
+    const bicos = { id: 'cat-b', nome: 'Bicos' };
+    expect(opcoesDeCategoriaDoLancamento('RECEITA', ativas, bicos)).toEqual([
+      { valor: '', rotulo: 'Sem categoria' },
+      { valor: 'cat-b', rotulo: 'Bicos (arquivada)' },
+      { valor: 'cat-t', rotulo: 'Trabalho' },
+    ]);
+    expect(opcoesDeCategoriaDoLancamento('RECEITA', undefined, bicos)).toEqual([
+      { valor: '', rotulo: 'Sem categoria' },
+      { valor: 'cat-b', rotulo: 'Bicos' },
+    ]);
+  });
+
+  it('o id do campo de cada linha é único por lançamento', () => {
+    expect(idDoCampoDeCategoria('l-1')).toBe('categoria-l-1');
   });
 });

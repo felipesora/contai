@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
@@ -7,12 +8,15 @@ import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
+import type { Categoria } from '@/api/categorias';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
+import { CategoriaDaLinha } from '@/features/conta/components/CategoriaDaLinha';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
 import { useContas, useLancamentosDoMes } from '@/features/conta/hooks/useContas';
 import {
   contasDoItem,
+  idDoCampoDeCategoria,
   itemSomenteConsulta,
   tituloDoItemDoMes,
   totaisDoMes,
@@ -33,6 +37,7 @@ import { estadoDeVolta, type EstadoDeVolta } from '@/features/conta/lib/voltarPa
 import { useCategorias } from '@/hooks/useCategorias';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
+import { CHAVES } from '@/lib/chavesConsulta';
 import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
@@ -71,6 +76,38 @@ export function Lancamentos() {
   }
 
   const limpar = () => setParametros(parametrosDosFiltros(SEM_FILTROS));
+
+  // Com o filtro "Sem categoria", a linha classificada some da lista. O foco não pode ir para o nada:
+  // vai para o campo da próxima linha que tem campo ou, se não houver, para o título da lista.
+  const tituloDaLista = useRef<HTMLHeadingElement>(null);
+  const classificando = useRef<{ id: string; seguintes: string[] } | null>(null);
+  const idsVisiveis = visiveis.map((item) => item.id).join();
+  useEffect(() => {
+    const atual = classificando.current;
+    if (!atual || idsVisiveis.split(',').includes(atual.id)) return;
+    classificando.current = null;
+    const proximo = atual.seguintes
+      .map((id) => document.getElementById(idDoCampoDeCategoria(id)))
+      .find((campo) => campo !== null);
+    (proximo ?? tituloDaLista.current)?.focus();
+  }, [idsVisiveis]);
+
+  function marcarClassificando(id: string) {
+    const ids = visiveis.map((item) => item.id);
+    classificando.current = { id, seguintes: ids.slice(ids.indexOf(id) + 1) };
+  }
+
+  // Se a linha continua na lista (sem filtro ou com erro), o foco fica onde está. Aqui os dados já
+  // recarregaram no cache, mas a lista ainda não foi redesenhada: por isso a conferência é no cache.
+  const queryClient = useQueryClient();
+  function terminouDeClassificar(id: string) {
+    if (classificando.current?.id !== id) return;
+    const recarregados =
+      queryClient.getQueryData<LancamentoDoMes[]>([...CHAVES.lancamentosDoMes, mes]) ?? [];
+    if (filtrarLancamentos(recarregados, filtros).some((item) => item.id === id)) {
+      classificando.current = null;
+    }
+  }
 
   return (
     <section className="space-y-6">
@@ -127,6 +164,9 @@ export function Lancamentos() {
           {/* Os totais seguem os filtros: filtrando por Mercado, mostram só o gasto com Mercado */}
           <Totais itens={visiveis} />
 
+          <h2 id="titulo-da-lista" ref={tituloDaLista} tabIndex={-1} className="sr-only">
+            Lançamentos do mês
+          </h2>
           {visiveis.length === 0 ? (
             <Vazio>
               <p>Nenhum lançamento com esses filtros.</p>
@@ -136,7 +176,7 @@ export function Lancamentos() {
             </Vazio>
           ) : (
             <ul
-              aria-label="Lançamentos do mês"
+              aria-labelledby="titulo-da-lista"
               className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
             >
               {visiveis.map((item) => (
@@ -144,6 +184,9 @@ export function Lancamentos() {
                   key={item.id}
                   item={item}
                   estadoVolta={estadoVolta}
+                  categorias={categoriasAtivas.data}
+                  aoEscolherCategoria={() => marcarClassificando(item.id)}
+                  aoTerminarCategoria={() => terminouDeClassificar(item.id)}
                   aoExcluir={() => setAExcluir(item)}
                 />
               ))}
@@ -202,9 +245,24 @@ function Totais({ itens }: { itens: LancamentoDoMes[] }) {
   );
 }
 
-type PropsLinha = { item: LancamentoDoMes; estadoVolta: EstadoDeVolta; aoExcluir: () => void };
+type PropsLinha = {
+  item: LancamentoDoMes;
+  estadoVolta: EstadoDeVolta;
+  /** Ativas; sem a lista (carregando ou com erro), a categoria aparece só como texto. */
+  categorias: Categoria[] | undefined;
+  aoEscolherCategoria: () => void;
+  aoTerminarCategoria: () => void;
+  aoExcluir: () => void;
+};
 
-function Linha({ item, estadoVolta, aoExcluir }: PropsLinha) {
+function Linha({
+  item,
+  estadoVolta,
+  categorias,
+  aoEscolherCategoria,
+  aoTerminarCategoria,
+  aoExcluir,
+}: PropsLinha) {
   const titulo = tituloDoItemDoMes(item);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
   const somenteConsulta = itemSomenteConsulta(item);
@@ -213,7 +271,10 @@ function Linha({ item, estadoVolta, aoExcluir }: PropsLinha) {
   const editarEm = ehTransferencia
     ? `/contas/${item.conta.id}/transferencias/${item.transferenciaId}/editar?mes=${mesDoItem}`
     : `/contas/${item.conta.id}/lancamentos/${item.id}/editar?mes=${mesDoItem}`;
-  const categoria = ehTransferencia ? null : (item.categoria?.nome ?? 'Sem categoria');
+  // Receita e despesa de conta ativa trocam a categoria ali mesmo; o resto mostra só o texto
+  const trocaCategoria = !ehTransferencia && !somenteConsulta && categorias !== undefined;
+  const categoria =
+    ehTransferencia || trocaCategoria ? null : (item.categoria?.nome ?? 'Sem categoria');
 
   return (
     <li className="flex items-center justify-between gap-3 p-4">
@@ -229,6 +290,15 @@ function Linha({ item, estadoVolta, aoExcluir }: PropsLinha) {
         <p className="text-sm text-texto-suave">
           {[formatarData(item.data), contasDoItem(item), categoria].filter(Boolean).join(' · ')}
         </p>
+        {trocaCategoria && (
+          <CategoriaDaLinha
+            item={item}
+            titulo={titulo}
+            categorias={categorias}
+            aoEscolher={aoEscolherCategoria}
+            aoTerminar={aoTerminarCategoria}
+          />
+        )}
       </div>
       {/* A transferência chega positiva: sai sem sinal e sem cor, porque não é ganho nem gasto */}
       <Valor valor={item.valor} className="font-semibold" />

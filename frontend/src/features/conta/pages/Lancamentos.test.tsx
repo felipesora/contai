@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { backendContas, porMetodo } from '@/features/conta/test/backendContas';
 import { urlExtrato } from '@/features/conta/test/backendContas';
@@ -69,6 +69,7 @@ describe('Lancamentos', () => {
   it('lista receita, despesa, transferência e investimento de todas as contas, com conta e categoria', async () => {
     backendContas({
       contas: [contaFalsa()],
+      categorias: [{ id: 'cat-1', nome: 'Trabalho', tipo: 'RECEITA', arquivada: false }],
       doMes: { [mes]: [salario, mercado, reserva, aporte] },
     });
     renderComApp(<App />, { rota: '/lancamentos' });
@@ -79,11 +80,16 @@ describe('Lancamentos', () => {
     );
 
     expect(receita).toHaveTextContent('Salário');
-    expect(receita).toHaveTextContent('Nubank · Trabalho');
+    expect(receita).toHaveTextContent('Nubank');
+    expect(
+      await within(receita).findByRole('combobox', { name: 'Categoria de Salário' }),
+    ).toHaveDisplayValue('Trabalho');
     expect(receita).toHaveTextContent('R$ 4.000,00');
 
     expect(despesa).toHaveTextContent('Despesa');
-    expect(despesa).toHaveTextContent('Nubank · Sem categoria');
+    expect(
+      within(despesa).getByRole('combobox', { name: 'Categoria de Despesa' }),
+    ).toHaveDisplayValue('Sem categoria');
     expect(despesa).toHaveTextContent('-R$ 120,50');
 
     expect(transferencia).toHaveTextContent('Reserva');
@@ -420,5 +426,179 @@ describe('Lancamentos com filtros', () => {
     expect(await titulos()).toEqual(['Padaria']);
     expect(screen.getByLabelText('Categoria')).toHaveValue('sem');
     expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
+  });
+});
+
+describe('Lancamentos: trocar a categoria na lista', () => {
+  const categoriasAtivas = [
+    { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA' as const, arquivada: false },
+    { id: 'cat-p', nome: 'Presentes', tipo: 'DESPESA' as const, arquivada: false },
+    { id: 'cat-t', nome: 'Trabalho', tipo: 'RECEITA' as const, arquivada: false },
+  ];
+  const feira = itemDoMesFalso({
+    id: 'l-feira',
+    tipo: 'DESPESA',
+    data: dataDoMes,
+    descricao: 'Feira',
+    valor: '-80.00',
+  });
+  const padaria = itemDoMesFalso({
+    id: 'l-padaria',
+    tipo: 'DESPESA',
+    data: dataDoMes,
+    descricao: 'Padaria',
+    valor: '-20.00',
+  });
+  // Bicos foi arquivada depois de usada: continua sendo a categoria do lançamento
+  const bicos = itemDoMesFalso({
+    id: 'l-bicos',
+    data: dataDoMes,
+    descricao: 'Bico',
+    valor: '300.00',
+    categoria: { id: 'cat-b', nome: 'Bicos' },
+  });
+
+  type Rota = Parameters<typeof porMetodo>[0]['PATCH'];
+
+  /** O PATCH grava a categoria nova, e a lista recarregada já vem com ela. */
+  function backend({
+    patch = {},
+    categorias = () => Response.json(categoriasAtivas),
+  }: { patch?: Record<string, Rota>; categorias?: () => Response } = {}) {
+    let itens: LancamentoDoMes[] = [feira, padaria, bicos, reserva, aporte, daArquivada];
+    const gravar =
+      (id: string): Rota =>
+      (init) => {
+        const { categoriaId } = JSON.parse(String(init?.body)) as { categoriaId: string | null };
+        const nome = categoriasAtivas.find((c) => c.id === categoriaId)?.nome ?? '';
+        itens = itens.map((item) =>
+          item.id === id
+            ? { ...item, categoria: categoriaId ? { id: categoriaId, nome } : null }
+            : item,
+        );
+        return Response.json(lancamentoFalso({ id }));
+      };
+    return backendContas({
+      contas: [contaFalsa()],
+      extras: {
+        [ROTAS_CATEGORIAS.categorias]: categorias,
+        [ROTAS_LANCAMENTOS.doMes(mes)]: () => Response.json(itens),
+        ...Object.fromEntries(
+          ['l-feira', 'l-padaria', 'l-bicos'].map((id) => [
+            ROTAS_LANCAMENTOS.categoria(id),
+            porMetodo({ PATCH: patch[id] ?? gravar(id) }),
+          ]),
+        ),
+      },
+    });
+  }
+
+  const campo = (titulo: string) =>
+    screen.findByRole('combobox', { name: `Categoria de ${titulo}` });
+  const opcoesDe = async (titulo: string) =>
+    within(await campo(titulo))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+
+  it('escolher já salva: trocar e tirar a categoria', async () => {
+    const { corpos } = backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    await userEvent.selectOptions(await campo('Feira'), 'Mercado');
+    await waitFor(() => expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled());
+    expect(corpos[ROTAS_LANCAMENTOS.categoria('l-feira')]).toEqual({ categoriaId: 'cat-m' });
+    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Mercado');
+
+    await userEvent.selectOptions(await campo('Feira'), 'Sem categoria');
+    await waitFor(() => expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled());
+    expect(corpos[ROTAS_LANCAMENTOS.categoria('l-feira')]).toEqual({ categoriaId: null });
+    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Sem categoria');
+  });
+
+  it('só as categorias do mesmo tipo, e a atual arquivada com "(arquivada)"', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    expect(await opcoesDe('Feira')).toEqual(['Sem categoria', 'Mercado', 'Presentes']);
+    expect(await opcoesDe('Bico')).toEqual(['Sem categoria', 'Bicos (arquivada)', 'Trabalho']);
+    expect(await campo('Bico')).toHaveDisplayValue('Bicos (arquivada)');
+  });
+
+  it('sem campo em transferência, investimento e conta arquivada', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await campo('Feira');
+
+    const linhas = within(await lista()).getAllByRole('listitem');
+    const [, , , transferencia, investimento, arquivada] = linhas;
+    for (const linha of [transferencia, investimento, arquivada]) {
+      expect(within(linha).queryByRole('combobox')).not.toBeInTheDocument();
+    }
+    expect(arquivada).toHaveTextContent('Sem categoria');
+  });
+
+  it('enquanto salva, só o campo daquela linha fica desativado', async () => {
+    let responder: (resposta: Response) => void = () => {};
+    backend({
+      patch: { 'l-feira': () => new Promise<Response>((resolver) => (responder = resolver)) },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    await userEvent.selectOptions(await campo('Feira'), 'Mercado');
+    expect(screen.getByLabelText('Categoria de Feira')).toBeDisabled();
+    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Mercado');
+    expect(screen.getByLabelText('Categoria de Padaria')).toBeEnabled();
+
+    responder(Response.json(lancamentoFalso({ id: 'l-feira' })));
+    await waitFor(() => expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled());
+  });
+
+  it('erro da API volta a categoria anterior e mostra a mensagem na linha', async () => {
+    backend({ patch: { 'l-feira': () => erroJson(422, 'A categoria está arquivada.') } });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    await userEvent.selectOptions(await campo('Feira'), 'Mercado');
+
+    const linha = (await campo('Feira')).closest('li')!;
+    expect(await within(linha).findByRole('alert')).toHaveTextContent(
+      'Não foi possível trocar a categoria: A categoria está arquivada.',
+    );
+    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Sem categoria');
+    expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled();
+  });
+
+  it('com o filtro "Sem categoria", a linha some, os totais mudam e o foco vai para a próxima', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?categoria=sem' });
+
+    // Feira, Padaria e a Anuidade da conta arquivada, que fica sem campo
+    await campo('Feira');
+    expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 110,00');
+
+    await userEvent.selectOptions(await campo('Feira'), 'Mercado');
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Categoria de Feira')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 30,00');
+    expect(screen.getByLabelText('Categoria de Padaria')).toHaveFocus();
+
+    // Sem próxima linha com campo, o foco vai para o título da lista
+    await userEvent.selectOptions(screen.getByLabelText('Categoria de Padaria'), 'Presentes');
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Categoria de Padaria')).not.toBeInTheDocument(),
+    );
+    expect(within(await lista()).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus();
+  });
+
+  it('se as categorias não carregam, mostra o nome atual como texto e o resto funciona', async () => {
+    backend({ categorias: () => erroJson(500, 'Erro interno') });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    const linhas = within(await lista()).getAllByRole('listitem');
+    await waitFor(() => expect(linhas[2]).toHaveTextContent('Bicos'));
+    expect(screen.queryByRole('combobox', { name: /^Categoria de/ })).not.toBeInTheDocument();
+    expect(linhas[0]).toHaveTextContent('Sem categoria');
+    expect(within(linhas[0]).getByRole('link', { name: 'Editar Feira' })).toBeInTheDocument();
   });
 });
