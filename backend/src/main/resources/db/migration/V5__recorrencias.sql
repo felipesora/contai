@@ -22,14 +22,15 @@ CREATE TABLE recorrencia (
         (tipo = 'RECEITA' AND valor > 0) OR
         (tipo = 'DESPESA' AND valor < 0)
     ),
+    -- Os IS NOT NULL são necessários: NULL BETWEEN dá nulo, e um CHECK nulo é aceito, não recusado
     CONSTRAINT recorrencia_frequencia_check CHECK (
         (frequencia = 'MENSAL' AND mes_do_ano IS NULL) OR
-        (frequencia = 'ANUAL'  AND mes_do_ano BETWEEN 1 AND 12)
+        (frequencia = 'ANUAL'  AND mes_do_ano IS NOT NULL AND mes_do_ano BETWEEN 1 AND 12)
     ),
     -- Mesmos limites de RegraDeData (ADR 0025)
     CONSTRAINT recorrencia_regra_check CHECK (
-        (regra_tipo = 'DIA_FIXO'   AND regra_numero BETWEEN 1 AND 31) OR
-        (regra_tipo = 'DIA_UTIL'   AND regra_numero BETWEEN 1 AND 15) OR
+        (regra_tipo = 'DIA_FIXO'   AND regra_numero IS NOT NULL AND regra_numero BETWEEN 1 AND 31) OR
+        (regra_tipo = 'DIA_UTIL'   AND regra_numero IS NOT NULL AND regra_numero BETWEEN 1 AND 15) OR
         (regra_tipo = 'ULTIMO_DIA' AND regra_numero IS NULL)
     ),
     CONSTRAINT recorrencia_inicio_check CHECK (EXTRACT(DAY FROM inicio) = 1),
