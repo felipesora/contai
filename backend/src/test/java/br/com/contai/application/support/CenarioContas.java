@@ -5,6 +5,7 @@ import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
+import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.categoria.model.TipoCategoria;
@@ -15,13 +16,14 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Peças comuns dos testes dos casos de uso de conta, lançamento e categoria: repositórios em memória, relógio parado,
- * duas pessoas (Ana e Bia) e a troca de quem está logado.
+ * Peças comuns dos testes dos casos de uso de conta, lançamento, categoria e recorrência: repositórios em memória,
+ * relógio parado, duas pessoas (Ana e Bia) e a troca de quem está logado.
  */
 public class CenarioContas {
 
@@ -31,6 +33,8 @@ public class CenarioContas {
     public static final LocalDate AMANHA = HOJE.plusDays(1);
     /** Data de referência de uma conta criada antes de hoje: ver {@link #conta(String, String, LocalDate)}. */
     public static final LocalDate DIA_10 = LocalDate.of(2026, 12, 10);
+    /** O mês de {@link #HOJE} em São Paulo. */
+    public static final YearMonth MES_ATUAL = YearMonth.of(2026, 12);
 
     public final Clock clock = Clock.fixed(AGORA, ZoneOffset.UTC);
     public final Calendario calendario = new Calendario(clock);
@@ -39,6 +43,7 @@ public class CenarioContas {
     public final ContaRepositoryEmMemoria contas = new ContaRepositoryEmMemoria();
     public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria(contas);
     public final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
+    public final RecorrenciaRepositoryEmMemoria recorrencias = new RecorrenciaRepositoryEmMemoria();
 
     private UUID logado = ana;
 
@@ -46,6 +51,8 @@ public class CenarioContas {
     public final ContasDoUsuario contasDoUsuario = new ContasDoUsuario(contas, lancamentos, usuarioLogado);
     public final RecalculadorSaldoInicial recalculador = new RecalculadorSaldoInicial(lancamentos);
     public final CategoriasDoUsuario categoriasDoUsuario = new CategoriasDoUsuario(categorias, usuarioLogado);
+    public final RecorrenciasDoUsuario recorrenciasDoUsuario =
+            new RecorrenciasDoUsuario(recorrencias, usuarioLogado, calendario);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;
