@@ -10,14 +10,13 @@ import { Vazio } from '@/components/ui/Vazio';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
+import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { Valor } from '@/components/ui/Valor';
 import {
   useArquivarConta,
   useDesarquivarConta,
   useExcluirConta,
-  useExcluirLancamento,
-  useExcluirTransferencia,
   useExtrato,
 } from '@/features/conta/hooks/useContas';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
@@ -186,7 +185,23 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         />
       )}
       {aExcluir && (
-        <DialogoExcluirLancamento lancamento={aExcluir} aoFechar={() => setAExcluir(null)} />
+        <DialogoExcluirLancamento
+          titulo={tituloDoLancamento(aExcluir)}
+          valor={aExcluir.valor}
+          data={aExcluir.data}
+          exclusao={
+            aExcluir.tipo === 'TRANSFERENCIA'
+              ? {
+                  tipo: 'transferencia',
+                  transferenciaId: aExcluir.transferenciaId!,
+                  aviso: `A transferência sai das duas contas: desta e de ${
+                    aExcluir.outraConta?.nome ?? 'outra conta'
+                  }.`,
+                }
+              : { tipo: 'lancamento', lancamentoId: aExcluir.id }
+          }
+          aoFechar={() => setAExcluir(null)}
+        />
       )}
     </>
   );
@@ -315,46 +330,6 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
         poderão mais ser alterados. Ela fica em Contas › Contas arquivadas, onde dá para consultar e
         desarquivar.
       </p>
-    </DialogoConfirmacao>
-  );
-}
-
-function DialogoExcluirLancamento({
-  lancamento,
-  aoFechar,
-}: {
-  lancamento: Lancamento;
-  aoFechar: () => void;
-}) {
-  const excluirLancamento = useExcluirLancamento();
-  const excluirTransferencia = useExcluirTransferencia();
-  const ehTransferencia = lancamento.tipo === 'TRANSFERENCIA';
-  const excluir = ehTransferencia ? excluirTransferencia : excluirLancamento;
-
-  return (
-    <DialogoConfirmacao
-      titulo={ehTransferencia ? 'Excluir transferência' : 'Excluir lançamento'}
-      textoConfirmar="Excluir"
-      perigo
-      confirmando={excluir.isPending}
-      erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
-      aoConfirmar={() =>
-        excluir.mutate(ehTransferencia ? lancamento.transferenciaId! : lancamento.id, {
-          onSuccess: aoFechar,
-        })
-      }
-      aoCancelar={aoFechar}
-    >
-      <p className="font-semibold text-texto">{tituloDoLancamento(lancamento)}</p>
-      <p>
-        <Valor valor={lancamento.valor} /> · {formatarData(lancamento.data)}
-      </p>
-      {ehTransferencia && (
-        <p className="mt-2">
-          A transferência sai das duas contas: desta e de{' '}
-          {lancamento.outraConta?.nome ?? 'outra conta'}.
-        </p>
-      )}
     </DialogoConfirmacao>
   );
 }

@@ -23,7 +23,7 @@ export function useTotaisDoMes(mes: Mes) {
 /** Toda escrita invalida `categorias`: a lista de ativas, a de arquivadas e os totais começam com ela. */
 function useEscrita<TDados, TResultado>(
   acao: (dados: TDados) => Promise<TResultado>,
-  { invalidarExtrato = false } = {},
+  { invalidarLancamentos = false } = {},
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -31,7 +31,9 @@ function useEscrita<TDados, TResultado>(
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
-        invalidarExtrato && queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
+        invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
+        invalidarLancamentos &&
+          queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
       ]),
   });
 }
@@ -40,10 +42,13 @@ export function useCriarCategoria() {
   return useEscrita((dados: DadosNovaCategoria) => criarCategoria(dados));
 }
 
-/** O extrato mostra o nome da categoria de cada lançamento: o nome novo precisa aparecer lá também. */
+/**
+ * O extrato e os lançamentos do mês mostram o nome da categoria de cada lançamento: o nome novo precisa
+ * aparecer lá também.
+ */
 export function useRenomearCategoria(categoriaId: string) {
   return useEscrita((nome: string) => renomearCategoria(categoriaId, nome), {
-    invalidarExtrato: true,
+    invalidarLancamentos: true,
   });
 }
 
