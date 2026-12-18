@@ -6,7 +6,9 @@ import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -47,6 +49,21 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
                 .sorted(Comparator.comparing(Lancamento::getData))
                 .toList();
+    }
+
+    /** Na mesma data e no mesmo criadoEm (o relógio dos testes é parado), o inserido depois vem antes. */
+    @Override
+    public List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+        List<Lancamento> doPeriodo = new ArrayList<>(doUsuario(userId)
+                .filter(l -> l.getTipo() != TipoLancamento.SALDO_INICIAL)
+                .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
+                .toList());
+        Collections.reverse(doPeriodo);
+        // sort é estável: o reverse acima garante o desempate pela ordem de inserção, do mais novo para o mais antigo
+        doPeriodo.sort(Comparator.comparing(Lancamento::getData)
+                .thenComparing(Lancamento::getCriadoEm)
+                .reversed());
+        return doPeriodo;
     }
 
     @Override

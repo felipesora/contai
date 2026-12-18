@@ -1,6 +1,7 @@
 package br.com.contai.domain.conta.repository;
 
 import br.com.contai.domain.conta.model.Conta;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,12 @@ public interface ContaRepository {
 
     /** Contas arquivadas, em ordem de nome. */
     List<Conta> listarArquivadas(UUID userId);
+
+    /**
+     * As contas do usuário com esses ids, arquivadas ou não, numa consulta só: os lançamentos do mês precisam do
+     * nome de contas arquivadas, para o histórico continuar igual.
+     */
+    List<Conta> buscarPorIds(Collection<UUID> ids, UUID userId);
 
     void salvar(Conta conta);
 

@@ -21,6 +21,9 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
     List<LancamentoEntity> findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(
             UUID contaId, UUID userId, LocalDate inicio, LocalDate fim);
 
+    List<LancamentoEntity> findByUserIdAndTipoNotAndDataBetweenOrderByDataDescCriadoEmDesc(
+            UUID userId, TipoLancamento tipo, LocalDate inicio, LocalDate fim);
+
     List<LancamentoEntity> findByTransferenciaIdAndUserId(UUID transferenciaId, UUID userId);
 
     /** Junta com a conta para trazer o nome; o userId filtra as duas tabelas. */

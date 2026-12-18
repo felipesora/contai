@@ -40,6 +40,13 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
                 jpa.findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(contaId, userId, inicio, fim));
     }
 
+    // Sem join com conta: lançamento de conta arquivada também entra
+    @Override
+    public List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+        return paraDominio(jpa.findByUserIdAndTipoNotAndDataBetweenOrderByDataDescCriadoEmDesc(
+                userId, TipoLancamento.SALDO_INICIAL, inicio, fim));
+    }
+
     @Override
     public List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId) {
         return paraDominio(jpa.findByTransferenciaIdAndUserId(transferenciaId, userId));
