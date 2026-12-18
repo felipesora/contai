@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Conta } from '@/features/conta/api/contas';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
 import { useCriarTransferencia } from '@/features/conta/hooks/useContas';

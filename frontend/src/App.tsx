@@ -76,6 +76,22 @@ const EditarTransferencia = lazy(() =>
     default: m.EditarTransferencia,
   })),
 );
+const Categorias = lazy(() =>
+  import('@/features/categoria/pages/Categorias').then((m) => ({ default: m.Categorias })),
+);
+const NovaCategoria = lazy(() =>
+  import('@/features/categoria/pages/NovaCategoria').then((m) => ({ default: m.NovaCategoria })),
+);
+const EditarCategoria = lazy(() =>
+  import('@/features/categoria/pages/EditarCategoria').then((m) => ({
+    default: m.EditarCategoria,
+  })),
+);
+const CategoriasArquivadas = lazy(() =>
+  import('@/features/categoria/pages/CategoriasArquivadas').then((m) => ({
+    default: m.CategoriasArquivadas,
+  })),
+);
 const AlterarSenha = lazy(() =>
   import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
 );
@@ -131,7 +147,10 @@ function App() {
               element={<EditarTransferencia />}
             />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
-            <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
+            <Route path="categorias" element={<Categorias />} />
+            <Route path="categorias/nova" element={<NovaCategoria />} />
+            <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />
+            <Route path="categorias/:categoriaId/editar" element={<EditarCategoria />} />
             <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
             <Route element={<SomenteAdmin />}>
               <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />

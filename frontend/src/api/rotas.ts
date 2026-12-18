@@ -28,6 +28,15 @@ export const ROTAS_LANCAMENTOS = {
   transferencia: (transferenciaId: string) => `/api/transferencias/${id(transferenciaId)}`,
 } as const;
 
+export const ROTAS_CATEGORIAS = {
+  categorias: '/api/categorias',
+  arquivadas: '/api/categorias?arquivadas=true',
+  categoria: (categoriaId: string) => `/api/categorias/${id(categoriaId)}`,
+  arquivar: (categoriaId: string) => `/api/categorias/${id(categoriaId)}/arquivar`,
+  desarquivar: (categoriaId: string) => `/api/categorias/${id(categoriaId)}/desarquivar`,
+  totais: (mes: string) => `/api/categorias/totais?${new URLSearchParams({ mes })}`,
+} as const;
+
 export const ROTAS_ADMIN = {
   usuarios: '/api/admin/usuarios',
   acaoUsuario: (id: string, acao: string) =>

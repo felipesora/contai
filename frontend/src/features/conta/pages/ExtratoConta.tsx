@@ -8,10 +8,10 @@ import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
-import { IconeEditar, IconeExcluir } from '@/features/conta/components/Icones';
-import { Valor } from '@/features/conta/components/Valor';
+import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
+import { Valor } from '@/components/ui/Valor';
 import {
   useArquivarConta,
   useDesarquivarConta,
@@ -20,7 +20,7 @@ import {
   useExcluirTransferencia,
   useExtrato,
 } from '@/features/conta/hooks/useContas';
-import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/features/conta/lib/estilos';
+import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   rotuloDoTipo,

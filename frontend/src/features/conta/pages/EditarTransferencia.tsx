@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
