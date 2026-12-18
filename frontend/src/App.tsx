@@ -46,6 +46,11 @@ const NovaConta = lazy(() =>
 const Lancamentos = lazy(() =>
   import('@/features/conta/pages/Lancamentos').then((m) => ({ default: m.Lancamentos })),
 );
+const NovoLancamentoGeral = lazy(() =>
+  import('@/features/conta/pages/NovoLancamentoGeral').then((m) => ({
+    default: m.NovoLancamentoGeral,
+  })),
+);
 const ExtratoConta = lazy(() =>
   import('@/features/conta/pages/ExtratoConta').then((m) => ({ default: m.ExtratoConta })),
 );
@@ -133,6 +138,7 @@ function App() {
           <Route element={<LayoutDoApp />}>
             <Route index element={<Dashboard />} />
             <Route path="lancamentos" element={<Lancamentos />} />
+            <Route path="lancamentos/novo" element={<NovoLancamentoGeral />} />
             <Route path="contas" element={<Contas />} />
             <Route path="contas/nova" element={<NovaConta />} />
             <Route path="contas/arquivadas" element={<ContasArquivadas />} />

@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Carregando } from '@/components/ui/Carregando';
+import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Vazio } from '@/components/ui/Vazio';
+import type { Conta } from '@/features/conta/api/contas';
+import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
+import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
+import { GrupoOpcoes } from '@/features/conta/components/GrupoOpcoes';
+import {
+  useContas,
+  useCriarLancamento,
+  useCriarTransferencia,
+} from '@/features/conta/hooks/useContas';
+import {
+  contaQueFalta,
+  type ContaQueFalta,
+  type OQueLancar,
+} from '@/features/conta/lib/regrasConta';
+import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
+import { useMes } from '@/hooks/useMes';
+import { mesDaData } from '@/lib/datas';
+import { mensagemErro } from '@/lib/errosApi';
+
+const OPCOES: { valor: OQueLancar; rotulo: string }[] = [
+  { valor: 'DESPESA', rotulo: 'Despesa' },
+  { valor: 'RECEITA', rotulo: 'Receita' },
+  { valor: 'TRANSFERENCIA', rotulo: 'Transferência' },
+  { valor: 'INVESTIMENTO', rotulo: 'Investimento' },
+];
+
+const FALTA: Record<Exclude<ContaQueFalta, 'nenhuma'>, { texto: string; link: string }> = {
+  segunda: {
+    texto: 'Para transferir, você precisa de pelo menos duas contas.',
+    link: 'Criar outra conta',
+  },
+  investimento: {
+    texto: 'Para investir, você precisa de uma conta de investimento, para onde o dinheiro vai.',
+    link: 'Criar conta de investimento',
+  },
+  comum: {
+    texto:
+      'Para investir, você precisa de uma conta comum (corrente, poupança ou dinheiro), de onde o dinheiro sai.',
+    link: 'Criar conta comum',
+  },
+};
+
+/** Lançar sem entrar numa conta: a conta se escolhe no formulário. */
+export function NovoLancamentoGeral() {
+  // Quem veio da tela Lançamentos volta para ela, com os filtros que estavam ligados
+  const voltarPara = destinoDeVolta(useLocation().state, '/lancamentos');
+  const contas = useContas();
+
+  return (
+    <section className="max-w-lg space-y-6">
+      <CabecalhoTela titulo="Novo lançamento" voltarPara={voltarPara} />
+
+      {contas.isPending && <Carregando texto="Carregando contas…" />}
+      {contas.isError && (
+        <ErroAoCarregar
+          mensagem={`Não foi possível carregar as contas: ${mensagemErro(contas.error)}`}
+          aoTentarDeNovo={() => contas.refetch()}
+        />
+      )}
+      {contas.isSuccess &&
+        (contas.data.length === 0 ? (
+          <Vazio>
+            <p>Você ainda não tem contas. Crie uma para começar a lançar.</p>
+            <LinkTexto to="/contas/nova" className="mt-2 inline-block">
+              Criar a primeira conta
+            </LinkTexto>
+          </Vazio>
+        ) : (
+          <Lancar contas={contas.data} voltarPara={voltarPara} />
+        ))}
+    </section>
+  );
+}
+
+function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string }) {
+  const navigate = useNavigate();
+  const { setMes } = useMes();
+  const criar = useCriarLancamento();
+  const transferir = useCriarTransferencia();
+  const [oQueLancar, setOQueLancar] = useState<OQueLancar>('DESPESA');
+  const falta = contaQueFalta(contas, oQueLancar);
+
+  // Volta já no mês da data lançada, para o lançamento aparecer na lista
+  const concluir = (data: string) => {
+    setMes(mesDaData(data));
+    navigate(voltarPara);
+  };
+
+  return (
+    <>
+      <GrupoOpcoes
+        legenda="O que lançar"
+        opcoes={OPCOES}
+        valor={oQueLancar}
+        aoMudar={setOQueLancar}
+      />
+      {oQueLancar === 'INVESTIMENTO' && (
+        <p className="text-sm text-texto-suave">
+          O dinheiro sai de uma conta comum e entra numa conta de investimento. Diminui o saldo
+          disponível, mas não conta como despesa.
+        </p>
+      )}
+
+      {falta && falta !== 'nenhuma' ? (
+        <Vazio>
+          <p>{FALTA[falta].texto}</p>
+          <LinkTexto to="/contas/nova" className="mt-2 inline-block">
+            {FALTA[falta].link}
+          </LinkTexto>
+        </Vazio>
+      ) : oQueLancar === 'DESPESA' || oQueLancar === 'RECEITA' ? (
+        // Um formulário só para despesa e receita: trocar entre elas mantém o que foi digitado
+        <FormularioLancamento
+          key="lancamento"
+          contas={contas}
+          tipo={oQueLancar}
+          enviando={criar.isPending}
+          erro={criar.error}
+          textoBotao="Salvar lançamento"
+          aoEnviar={(valores, aoErro, contaId) =>
+            criar.mutate(
+              { contaId, ...valores },
+              { onSuccess: () => concluir(valores.data), onError: aoErro },
+            )
+          }
+        />
+      ) : (
+        <FormularioTransferencia
+          key="transferencia"
+          contas={contas}
+          modo={oQueLancar === 'INVESTIMENTO' ? 'investimento' : 'transferencia'}
+          enviando={transferir.isPending}
+          erro={transferir.error}
+          textoBotao={oQueLancar === 'INVESTIMENTO' ? 'Investir' : 'Transferir'}
+          textoEnviando={oQueLancar === 'INVESTIMENTO' ? 'Investindo…' : 'Transferindo…'}
+          aoEnviar={(valores, aoErro) =>
+            transferir.mutate(valores, {
+              onSuccess: () => concluir(valores.data),
+              onError: aoErro,
+            })
+          }
+        />
+      )}
+    </>
+  );
+}

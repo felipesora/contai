@@ -77,6 +77,8 @@ export const esquemaEditarConta = z
   });
 
 export const esquemaNovoLancamento = z.object({
+  // Vem preenchido quando o lançamento é de uma conta só; na tela Lançamentos, a pessoa escolhe.
+  contaId: z.string().min(1, { error: 'Escolha a conta.' }),
   tipo: z.enum(['DESPESA', 'RECEITA']),
   valor: valorPositivo,
   data,

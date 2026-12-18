@@ -97,3 +97,31 @@ export function contasDoItem(item: LancamentoDoMes): string {
 export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
   return item.conta.arquivada || item.contaDestino?.arquivada === true;
 }
+
+/** O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). */
+export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO';
+
+export type ModoTransferencia = 'transferencia' | 'investimento';
+
+const ehInvestimento = (conta: Conta) => conta.tipo === 'INVESTIMENTO';
+
+/** Na transferência, qualquer ativa nos dois lados. No investimento, sai de conta comum e vai para investimento. */
+export function contasDaTransferencia(contas: Conta[], modo: ModoTransferencia) {
+  return modo === 'investimento'
+    ? { origem: contas.filter((c) => !ehInvestimento(c)), destino: contas.filter(ehInvestimento) }
+    : { origem: contas, destino: contas };
+}
+
+export type ContaQueFalta = 'nenhuma' | 'segunda' | 'investimento' | 'comum';
+
+/** Qual conta falta para lançar, entre as ativas; null quando dá para lançar. */
+export function contaQueFalta(contas: Conta[], oQueLancar: OQueLancar): ContaQueFalta | null {
+  if (contas.length === 0) return 'nenhuma';
+  if (oQueLancar === 'TRANSFERENCIA' && contas.length < 2) return 'segunda';
+  if (oQueLancar === 'INVESTIMENTO') {
+    const { origem, destino } = contasDaTransferencia(contas, 'investimento');
+    if (destino.length === 0) return 'investimento';
+    if (origem.length === 0) return 'comum';
+  }
+  return null;
+}

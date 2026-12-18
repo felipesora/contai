@@ -34,6 +34,7 @@ import { useCategorias } from '@/hooks/useCategorias';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
+import { LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes } from '@/lib/mes';
 
@@ -76,6 +77,11 @@ export function Lancamentos() {
       <CabecalhoTela
         titulo="Lançamentos"
         subtitulo={<span className="first-letter:uppercase">{formatarMes(mes)}</span>}
+        acoes={
+          <Link to="/lancamentos/novo" state={estadoVolta} className={LINK_PRIMARIO}>
+            Novo lançamento
+          </Link>
+        }
       />
 
       {lancamentos.isPending && <Carregando texto="Carregando lançamentos…" />}
