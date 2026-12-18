@@ -5,18 +5,15 @@ import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { Alerta } from '@/components/ui/Alerta';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { AvisoReferencia } from '@/features/conta/components/AvisoReferencia';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
+import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import {
   esquemaNovaTransferencia,
   type FormNovaTransferencia,
 } from '@/features/conta/lib/esquemasConta';
-import {
-  AVISO_LANCAMENTO_ANTERIOR,
-  contasDaTransferencia,
-  posicaoNaReferencia,
-  type ModoTransferencia,
-} from '@/features/conta/lib/regrasConta';
+import { AVISO_LANCAMENTO_ANTERIOR, posicaoNaReferencia } from '@/lib/referenciaDaConta';
+import { contasDaTransferencia, type ModoTransferencia } from '@/features/conta/lib/regrasConta';
 import { hojeIso } from '@/lib/datas';
 import { ehNegativo, lerValorDigitado, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';

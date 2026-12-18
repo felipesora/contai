@@ -5,16 +5,17 @@ import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { Alerta } from '@/components/ui/Alerta';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { AvisoReferencia } from '@/features/conta/components/AvisoReferencia';
-import { GrupoOpcoes } from '@/features/conta/components/GrupoOpcoes';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
+import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
+import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { esquemaNovoLancamento, type FormNovoLancamento } from '@/features/conta/lib/esquemasConta';
 import {
   AVISO_LANCAMENTO_ANTERIOR,
-  opcoesDeCategoriaDoLancamento,
   perguntaMesmoDia,
   posicaoNaReferencia,
-} from '@/features/conta/lib/regrasConta';
+} from '@/lib/referenciaDaConta';
+import { opcoesDeCategoriaDoLancamento } from '@/lib/opcoesDeCategoria';
 import { useCategorias } from '@/hooks/useCategorias';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado, negar, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';

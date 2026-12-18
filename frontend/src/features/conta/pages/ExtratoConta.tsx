@@ -7,7 +7,8 @@ import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
@@ -18,7 +19,7 @@ import {
   useDesarquivarConta,
   useExcluirConta,
   useExtrato,
-} from '@/features/conta/hooks/useContas';
+} from '@/features/conta/hooks/useContasEscrita';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,

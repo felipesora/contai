@@ -1,9 +1,5 @@
-import {
-  DATA_FUTURA,
-  esquemaNovaConta,
-  esquemaNovaTransferencia,
-  esquemaNovoLancamento,
-} from './esquemasConta';
+import { DATA_FUTURA } from '@/lib/esquemasDeCampo';
+import { esquemaNovaConta, esquemaNovaTransferencia, esquemaNovoLancamento } from './esquemasConta';
 
 const erros = (resultado: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
   resultado.error?.issues.map((i) => i.path.join('.')) ?? [];

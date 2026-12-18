@@ -1,6 +1,9 @@
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { Valor } from '@/components/ui/Valor';
-import { useExcluirLancamento, useExcluirTransferencia } from '@/features/conta/hooks/useContas';
+import {
+  useExcluirLancamento,
+  useExcluirTransferencia,
+} from '@/features/conta/hooks/useContasEscrita';
 import type { ValorApi } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';

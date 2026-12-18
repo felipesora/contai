@@ -1,11 +1,9 @@
 import { useState, type ChangeEvent } from 'react';
 import type { Categoria } from '@/api/categorias';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
-import { useTrocarCategoria } from '@/features/conta/hooks/useContas';
-import {
-  idDoCampoDeCategoria,
-  opcoesDeCategoriaDoLancamento,
-} from '@/features/conta/lib/regrasConta';
+import { useTrocarCategoria } from '@/features/conta/hooks/useContasEscrita';
+import { idDoCampoDeCategoria } from '@/features/conta/lib/regrasConta';
+import { opcoesDeCategoriaDoLancamento } from '@/lib/opcoesDeCategoria';
 import { mensagemErro } from '@/lib/errosApi';
 
 type Props = {

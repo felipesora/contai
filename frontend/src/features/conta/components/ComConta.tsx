@@ -3,8 +3,9 @@ import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta } from '@/features/conta/api/contas';
-import { useContas, useContasArquivadas } from '@/features/conta/hooks/useContas';
+import type { Conta } from '@/api/contas';
+import { useContas } from '@/hooks/useContas';
+import { useContasArquivadas } from '@/features/conta/hooks/useContasEscrita';
 import { mensagemErro } from '@/lib/errosApi';
 
 type Props = {

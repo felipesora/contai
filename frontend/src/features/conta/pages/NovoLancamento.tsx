@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Conta } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
-import { useCriarLancamento } from '@/features/conta/hooks/useContas';
+import { useCriarLancamento } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 

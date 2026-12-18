@@ -1,4 +1,5 @@
-import type { Conta, Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
+import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
 
 export function contaFalsa(dados: Partial<Conta> = {}): Conta {
   return {

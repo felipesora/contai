@@ -1,26 +1,11 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
-import { esquemaValor } from '@/api/esquemas';
+import { esquemaConta, type TipoConta } from '@/api/contas';
+import { esquemaData, esquemaValor } from '@/api/esquemas';
 import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
-
-const esquemaData = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-export const TIPOS_CONTA = ['CORRENTE', 'POUPANCA', 'DINHEIRO', 'INVESTIMENTO'] as const;
-
-export const esquemaConta = z.object({
-  id: z.string(),
-  nome: z.string(),
-  tipo: z.enum(TIPOS_CONTA),
-  instituicao: z.string().nullable(),
-  produto: z.string().nullable(),
-  saldoInformado: esquemaValor,
-  dataReferencia: esquemaData,
-  arquivada: z.boolean(),
-  saldoAtual: esquemaValor,
-});
 
 export const esquemaLancamento = z.object({
   id: z.string(),
@@ -62,8 +47,6 @@ const esquemaTransferencia = z.object({
   entrada: esquemaLancamento,
 });
 
-export type Conta = z.infer<typeof esquemaConta>;
-export type TipoConta = Conta['tipo'];
 export type Lancamento = z.infer<typeof esquemaLancamento>;
 export type TipoLancamento = Lancamento['tipo'];
 export type LancamentoDoMes = z.infer<typeof esquemaLancamentoDoMes>;
@@ -114,10 +97,6 @@ const enviar = (metodo: string, dados: unknown): RequestInit => ({
   method: metodo,
   body: JSON.stringify(dados),
 });
-
-export async function listarContas() {
-  return validarResposta(z.array(esquemaConta), await api<unknown>(ROTAS_CONTAS.contas));
-}
 
 export async function listarContasArquivadas() {
   return validarResposta(z.array(esquemaConta), await api<unknown>(ROTAS_CONTAS.arquivadas));

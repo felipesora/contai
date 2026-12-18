@@ -1,22 +1,10 @@
 import { z } from 'zod';
-import { TIPOS_CONTA } from '@/features/conta/api/contas';
-import { hojeIso } from '@/lib/datas';
+import { TIPOS_CONTA } from '@/api/contas';
 import { lerValorDigitado } from '@/lib/dinheiro';
+import { dataAteHoje, VALOR_INVALIDO, valorPositivo } from '@/lib/esquemasDeCampo';
 
 const MAXIMO_TEXTO = 100;
 const MAXIMO_DESCRICAO = 255;
-
-const VALOR_INVALIDO = 'Informe um valor como 4.100,00.';
-
-/** Valor digitado em reais; a conversão para o formato da API fica com {@link lerValorDigitado}. */
-const valorPositivo = z
-  .string()
-  .trim()
-  .min(1, { error: 'Informe o valor.' })
-  .refine((texto) => lerValorDigitado(texto) !== null, { error: VALOR_INVALIDO })
-  .refine((texto) => lerValorDigitado(texto) !== '0.00', {
-    error: 'O valor precisa ser maior que zero.',
-  });
 
 /** Saldo pode ser zero ou negativo (cheque especial). */
 const saldo = z
@@ -36,17 +24,6 @@ const descricao = z
   .string()
   .trim()
   .max(MAXIMO_DESCRICAO, { error: `Use no máximo ${MAXIMO_DESCRICAO} caracteres.` });
-
-export const DATA_FUTURA = 'A data não pode ser depois de hoje.';
-
-/**
- * Todo lançamento já aconteceu (ADR 0022): o previsto vem das recorrências. O backend recusa do mesmo jeito;
- * aqui o erro aparece antes de enviar. "Hoje" é lido na hora de validar, para valer depois da meia-noite.
- */
-const data = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Informe a data.' })
-  .refine((iso) => iso <= hojeIso(), { error: DATA_FUTURA });
 
 export const esquemaNovaConta = z
   .object({
@@ -81,7 +58,7 @@ export const esquemaNovoLancamento = z.object({
   contaId: z.string().min(1, { error: 'Escolha a conta.' }),
   tipo: z.enum(['DESPESA', 'RECEITA']),
   valor: valorPositivo,
-  data,
+  data: dataAteHoje,
   descricao,
   // "" é a opção "Sem categoria" do select; vira null antes de enviar.
   categoriaId: z.string(),
@@ -94,7 +71,7 @@ export const esquemaNovaTransferencia = z
     contaOrigemId: z.string().min(1, { error: 'Escolha a conta de origem.' }),
     contaDestinoId: z.string().min(1, { error: 'Escolha a conta de destino.' }),
     valor: valorPositivo,
-    data,
+    data: dataAteHoje,
     descricao,
   })
   .refine((dados) => dados.contaOrigemId !== dados.contaDestinoId, {

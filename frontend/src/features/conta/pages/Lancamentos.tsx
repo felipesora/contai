@@ -13,7 +13,8 @@ import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { CategoriaDaLinha } from '@/features/conta/components/CategoriaDaLinha';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
-import { useContas, useLancamentosDoMes } from '@/features/conta/hooks/useContas';
+import { useContas } from '@/hooks/useContas';
+import { useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
 import {
   contasDoItem,
   idDoCampoDeCategoria,

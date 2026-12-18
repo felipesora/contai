@@ -1,7 +1,6 @@
-import type { Categoria } from '@/api/categorias';
-import type { Conta, Lancamento, LancamentoDoMes, TipoConta } from '@/features/conta/api/contas';
+import type { Conta, TipoConta } from '@/api/contas';
+import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
 import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
-import { formatarData } from '@/lib/formatadores';
 
 export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
   CORRENTE: 'Conta corrente',
@@ -13,24 +12,6 @@ export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
 /** Saldo disponível: soma das contas, sem investimento (o dinheiro aplicado não está à mão). */
 export function saldoDisponivel(contas: Conta[]): ValorApi {
   return somar(contas.filter((c) => c.tipo !== 'INVESTIMENTO').map((c) => c.saldoAtual));
-}
-
-/** Onde a data do lançamento cai em relação à data de referência do saldo informado (ADR 0022). */
-export type PosicaoNaReferencia = 'antes' | 'mesmoDia' | 'depois';
-
-/** Datas ISO ("2026-12-05") se comparam como texto. */
-export function posicaoNaReferencia(data: string, dataReferencia: string): PosicaoNaReferencia {
-  if (data < dataReferencia) return 'antes';
-  if (data === dataReferencia) return 'mesmoDia';
-  return 'depois';
-}
-
-export const AVISO_LANCAMENTO_ANTERIOR =
-  'Esse lançamento é de antes do saldo que você informou, então não muda o saldo atual. Ele só entra no histórico do mês.';
-
-/** Com a data, e não "hoje": a edição pode acontecer dias depois de o saldo ser informado. */
-export function perguntaMesmoDia(dataReferencia: string): string {
-  return `Esse valor já estava no saldo que você informou em ${formatarData(dataReferencia)}?`;
 }
 
 /** Título da linha no extrato: a descrição, ou o que o lançamento é quando não tem descrição. */
@@ -125,27 +106,6 @@ export function contaQueFalta(contas: Conta[], oQueLancar: OQueLancar): ContaQue
     if (origem.length === 0) return 'comum';
   }
   return null;
-}
-
-/**
- * Opções de categoria de uma receita ou despesa, no formulário e na lista de Lançamentos: "Sem categoria"
- * (valor `''`) e as ativas do tipo. Na edição, a categoria atual entra mesmo fora das ativas: ela
- * precisa estar nas opções desde o início, para o select abrir com ela escolhida antes de a lista
- * chegar ou se a lista falhar. Com a lista carregada, estar fora das ativas quer dizer arquivada.
- */
-export function opcoesDeCategoriaDoLancamento(
-  tipo: 'RECEITA' | 'DESPESA',
-  ativas: Categoria[] | undefined,
-  atual: { id: string; nome: string } | null,
-) {
-  const doTipo = (ativas ?? [])
-    .filter((c) => c.tipo === tipo)
-    .map((c) => ({ valor: c.id, rotulo: c.nome }));
-  const atualFora = atual && !doTipo.some((o) => o.valor === atual.id);
-  const opcaoAtual = atualFora
-    ? [{ valor: atual.id, rotulo: ativas ? `${atual.nome} (arquivada)` : atual.nome }]
-    : [];
-  return [{ valor: '', rotulo: 'Sem categoria' }, ...opcaoAtual, ...doTipo];
 }
 
 /** Id do campo de uma linha: a tela leva o foco para ele quando a linha anterior some da lista. */

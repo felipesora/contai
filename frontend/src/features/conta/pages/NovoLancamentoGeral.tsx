@@ -5,15 +5,12 @@ import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
-import { GrupoOpcoes } from '@/features/conta/components/GrupoOpcoes';
-import {
-  useContas,
-  useCriarLancamento,
-  useCriarTransferencia,
-} from '@/features/conta/hooks/useContas';
+import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
+import { useContas } from '@/hooks/useContas';
+import { useCriarLancamento, useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import {
   contaQueFalta,
   type ContaQueFalta,
