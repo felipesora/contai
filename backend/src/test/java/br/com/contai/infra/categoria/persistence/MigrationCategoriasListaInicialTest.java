@@ -2,6 +2,8 @@ package br.com.contai.infra.categoria.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.contai.domain.categoria.model.CategoriasIniciais;
+import br.com.contai.domain.categoria.model.TipoCategoria;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +19,8 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * A V4 cria a lista inicial de categorias para quem já tinha sido aprovado (ADR 0024) e preserva os dados da V3.
+ * A lista esperada vem de {@link CategoriasIniciais}, a mesma que a aplicação grava na aprovação: se a V4 e o
+ * Java ficarem diferentes, este teste falha.
  *
  * <p>Não usa @JdbcTest: o banco precisa parar na V3, receber os usuários e só então migrar para a V4. Por isso
  * tem um container próprio, migrado à mão pelo Flyway, como em {@code AdminInicialFalhaNaSubidaTest}.
@@ -26,18 +30,8 @@ class MigrationCategoriasListaInicialTest {
     private static final PostgreSQLContainer BANCO = new PostgreSQLContainer(
             DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"));
 
-    private static final List<String> DESPESAS = List.of(
-            "Moradia",
-            "Mercado",
-            "Restaurantes e delivery",
-            "Transporte",
-            "Saúde",
-            "Educação",
-            "Lazer",
-            "Assinaturas",
-            "Compras pessoais",
-            "Impostos e taxas");
-    private static final List<String> RECEITAS = List.of("Salário", "Renda extra", "Rendimentos", "Presentes");
+    private static final List<String> DESPESAS = CategoriasIniciais.NOMES.get(TipoCategoria.DESPESA);
+    private static final List<String> RECEITAS = CategoriasIniciais.NOMES.get(TipoCategoria.RECEITA);
 
     private static JdbcTemplate jdbc;
     private static UUID aprovado;

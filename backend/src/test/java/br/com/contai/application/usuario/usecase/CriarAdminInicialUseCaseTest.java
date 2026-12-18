@@ -3,6 +3,8 @@ package br.com.contai.application.usuario.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.contai.application.categoria.usecase.CriadorCategoriasIniciais;
+import br.com.contai.application.support.CategoriaRepositoryEmMemoria;
 import br.com.contai.application.usuario.dto.SessaoDto;
 import br.com.contai.domain.usuario.model.Papel;
 import br.com.contai.domain.usuario.model.Situacao;
@@ -23,7 +25,9 @@ class CriarAdminInicialUseCaseTest {
     private final RelogioAjustavel relogio = new RelogioAjustavel(Instant.parse("2026-12-10T12:00:00Z"));
     private final UsuarioRepositoryEmMemoria usuarios = new UsuarioRepositoryEmMemoria();
     private final CodificadorSenhaFalso codificador = new CodificadorSenhaFalso();
-    private final CriarAdminInicialUseCase criar = new CriarAdminInicialUseCase(usuarios, codificador, relogio);
+    private final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
+    private final CriarAdminInicialUseCase criar = new CriarAdminInicialUseCase(
+            usuarios, codificador, new CriadorCategoriasIniciais(categorias, relogio), relogio);
 
     private List<Usuario> admins() {
         return usuarios.listarTodos().stream()
@@ -70,6 +74,22 @@ class CriarAdminInicialUseCaseTest {
 
             assertThat(admins()).hasSize(1);
         }
+
+        @Test
+        void adminCriadoRecebeAListaInicialDeCategorias() {
+            criar.executar(EMAIL, SENHA);
+
+            Usuario admin = admins().getFirst();
+            assertThat(categorias.listarAtivas(admin.getId())).hasSize(14);
+        }
+
+        @Test
+        void rodarDuasVezesNaoRepeteAsCategorias() {
+            criar.executar(EMAIL, SENHA);
+            criar.executar(EMAIL, SENHA);
+
+            assertThat(categorias.listarAtivas(admins().getFirst().getId())).hasSize(14);
+        }
     }
 
     @Nested
@@ -92,6 +112,7 @@ class CriarAdminInicialUseCaseTest {
             criar.executar("outro-admin@contai.com", "outra-senha-456");
 
             assertThat(admins()).extracting(Usuario::getEmail).containsExactly(EMAIL);
+            assertThat(categorias.listarAtivas(admins().getFirst().getId())).hasSize(14);
         }
     }
 
@@ -114,6 +135,7 @@ class CriarAdminInicialUseCaseTest {
                     .hasMessageContaining("ADMIN_EMAIL ou ADMIN_INITIAL_PASSWORD");
 
             assertThat(usuarios.listarTodos()).isEmpty();
+            assertThat(categorias.guardadas()).isEmpty();
         }
 
         @Test
@@ -129,6 +151,7 @@ class CriarAdminInicialUseCaseTest {
             assertThat(salvo.getPapel()).isEqualTo(Papel.USUARIO);
             assertThat(salvo.getSituacao()).isEqualTo(Situacao.PENDENTE);
             assertThat(admins()).isEmpty();
+            assertThat(categorias.guardadas()).isEmpty();
         }
 
         @Test

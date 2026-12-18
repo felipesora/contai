@@ -139,8 +139,8 @@ class PromoverAAdminUseCaseTest {
                 new BloquearUsuarioUseCase(cenario.usuarios, cenario.tokens, logadoComo(pessoal), cenario.relogio);
         bloquearComoPessoal.executar(cenario.admin.getId());
 
-        CriarAdminInicialUseCase criarAdminInicial =
-                new CriarAdminInicialUseCase(cenario.usuarios, cenario.codificador, cenario.relogio);
+        CriarAdminInicialUseCase criarAdminInicial = new CriarAdminInicialUseCase(
+                cenario.usuarios, cenario.codificador, cenario.criadorCategorias, cenario.relogio);
         criarAdminInicial.executar("novo-admin@contai.com", CenarioAdmin.SENHA);
 
         assertThat(cenario.salvo(cenario.admin).getSituacao()).isEqualTo(Situacao.BLOQUEADO);
