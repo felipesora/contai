@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
-import { useCriarTransferencia } from '@/features/conta/hooks/useContas';
+import { useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 

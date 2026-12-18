@@ -6,7 +6,7 @@ import { Vazio } from '@/components/ui/Vazio';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ListaDeContas } from '@/features/conta/components/ListaDeContas';
 import { Valor } from '@/components/ui/Valor';
-import { useContas } from '@/features/conta/hooks/useContas';
+import { useContas } from '@/hooks/useContas';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { saldoDisponivel } from '@/features/conta/lib/regrasConta';
 import { mensagemErro } from '@/lib/errosApi';

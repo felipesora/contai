@@ -4,8 +4,9 @@ import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { useExtrato } from '@/features/conta/hooks/useContas';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
+import { useExtrato } from '@/features/conta/hooks/useContasEscrita';
 import { mensagemErro } from '@/lib/errosApi';
 import type { Mes } from '@/lib/mes';
 

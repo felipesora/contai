@@ -12,12 +12,10 @@ import {
   excluirConta,
   excluirLancamento,
   excluirTransferencia,
-  listarContas,
   listarContasArquivadas,
   listarExtrato,
   listarLancamentosDoMes,
   trocarCategoria,
-  type Conta,
   type DadosEditarConta,
   type DadosEditarLancamento,
   type DadosEditarTransferencia,
@@ -25,13 +23,11 @@ import {
   type DadosNovaTransferencia,
   type DadosNovoLancamento,
 } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
 import { CHAVES } from '@/lib/chavesConsulta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
-
-export function useContas() {
-  return useQuery({ queryKey: CHAVES.contas, queryFn: listarContas });
-}
+import { invalidarDependentesDeLancamentos } from '@/lib/recarregarAposLancamento';
 
 export function useContasArquivadas({ ativo = true } = {}) {
   return useQuery({
@@ -58,8 +54,7 @@ export function useLancamentosDoMes(mes: Mes) {
 
 /**
  * Toda escrita pode mudar o saldo das contas e o extrato: o saldo inicial é recalculado no backend
- * (ADR 0022), e uma transferência mexe em duas contas. Por isso invalida as listas de contas, o extrato e
- * os lançamentos do mês, e também as categorias, cujos totais do mês somam os lançamentos.
+ * (ADR 0022), e uma transferência mexe em duas contas. Por isso recarrega tudo que depende de lançamentos.
  *
  * `antesDeAtualizar` roda antes de recarregar as listas. Serve para sair da tela de uma conta que deixou
  * de existir: o onSuccess de quem chama só roda depois da recarga, e a tela mostraria "Conta não
@@ -74,12 +69,7 @@ function useEscrita<TDados, TResultado>(
     mutationFn: acao,
     onSuccess: () => {
       antesDeAtualizar?.();
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: CHAVES.contas }),
-        queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
-        queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
-        queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
-      ]);
+      return invalidarDependentesDeLancamentos(queryClient);
     },
   });
 }

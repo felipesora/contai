@@ -1,6 +1,7 @@
 import type { Categoria } from '@/api/categorias';
 import { ROTAS_AUTH, ROTAS_CATEGORIAS, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
-import type { Conta, Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
+import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
 import { backendFalso } from '@/test/backendFalso';
 import { usuarioFalso } from '@/test/usuarios';
 

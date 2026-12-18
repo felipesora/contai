@@ -1,10 +1,11 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
-import { useEditarLancamento } from '@/features/conta/hooks/useContas';
+import { useEditarLancamento } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
 import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
