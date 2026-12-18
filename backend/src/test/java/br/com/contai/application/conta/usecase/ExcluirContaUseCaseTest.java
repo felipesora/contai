@@ -39,6 +39,7 @@ class ExcluirContaUseCaseTest {
                 new BigDecimal("-10.00"),
                 HOJE,
                 null,
+                null,
                 false,
                 HOJE,
                 cenario.clock));

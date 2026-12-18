@@ -4,11 +4,14 @@ import static br.com.contai.application.support.CenarioContas.DIA_10;
 import static br.com.contai.application.support.CenarioContas.HOJE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import br.com.contai.application.categoria.usecase.ArquivarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ArquivarContaUseCase;
 import br.com.contai.application.lancamento.dto.LancamentoDto;
 import br.com.contai.application.lancamento.dto.OutraContaDto;
 import br.com.contai.application.support.CenarioContas;
+import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
@@ -23,22 +26,45 @@ class ListarLancamentosUseCaseTest {
 
     private final CenarioContas cenario = new CenarioContas();
     private final CriarLancamentoUseCase criar = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
+            cenario.contasDoUsuario,
+            cenario.categoriasDoUsuario,
+            cenario.lancamentos,
+            cenario.recalculador,
+            cenario.calendario,
+            cenario.clock);
     private final CriarTransferenciaUseCase criarTransferencia = new CriarTransferenciaUseCase(
             cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
     private final ListarLancamentosUseCase listar =
-            new ListarLancamentosUseCase(cenario.contasDoUsuario, cenario.lancamentos);
+            new ListarLancamentosUseCase(cenario.contasDoUsuario, cenario.lancamentos, cenario.categorias);
 
     @Test
     void trazSoOsLancamentosDoMesEmOrdemDeData() {
         // Data futura é recusada: o "outro mês" é novembro, e o SALDO_INICIAL vai para o dia mais antigo, 29/11
         UUID conta = cenario.conta("Nubank", "4100.00", DIA_10);
         criar.executar(
-                conta, TipoLancamento.DESPESA, new BigDecimal("-20.00"), LocalDate.of(2026, 12, 12), "Farmácia", false);
+                conta,
+                TipoLancamento.DESPESA,
+                new BigDecimal("-20.00"),
+                LocalDate.of(2026, 12, 12),
+                "Farmácia",
+                null,
+                false);
         criar.executar(
-                conta, TipoLancamento.RECEITA, new BigDecimal("4000.00"), LocalDate.of(2026, 12, 5), "Salário", false);
+                conta,
+                TipoLancamento.RECEITA,
+                new BigDecimal("4000.00"),
+                LocalDate.of(2026, 12, 5),
+                "Salário",
+                null,
+                false);
         criar.executar(
-                conta, TipoLancamento.DESPESA, new BigDecimal("-90.00"), LocalDate.of(2026, 11, 29), "Novembro", false);
+                conta,
+                TipoLancamento.DESPESA,
+                new BigDecimal("-90.00"),
+                LocalDate.of(2026, 11, 29),
+                "Novembro",
+                null,
+                false);
 
         List<LancamentoDto> dezembro = listar.executar(conta, YearMonth.of(2026, 12));
         List<LancamentoDto> novembro = listar.executar(conta, YearMonth.of(2026, 11));
@@ -55,7 +81,7 @@ class ListarLancamentosUseCaseTest {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "0.00");
         criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
-        criar.executar(nubank, TipoLancamento.DESPESA, new BigDecimal("-10.00"), HOJE, "Mercado", false);
+        criar.executar(nubank, TipoLancamento.DESPESA, new BigDecimal("-10.00"), HOJE, "Mercado", null, false);
 
         List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
         List<LancamentoDto> doInter = listar.executar(inter, YearMonth.from(HOJE));
@@ -99,6 +125,7 @@ class ListarLancamentosUseCaseTest {
                 HOJE,
                 null,
                 transferenciaId,
+                null,
                 false,
                 CenarioContas.AGORA));
         cenario.entrarComo(cenario.ana);
@@ -123,5 +150,30 @@ class ListarLancamentosUseCaseTest {
 
         assertThatThrownBy(() -> listar.executar(contaDaBia, YearMonth.of(2026, 12)))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void cadaReceitaOuDespesaVemComACategoriaMesmoArquivada() {
+        UUID conta = cenario.conta("Nubank", "1000.00");
+        UUID mercado = cenario.categoria("Mercado", TipoCategoria.DESPESA);
+        UUID antiga = cenario.categoria("Antiga", TipoCategoria.DESPESA);
+        criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-10.00"), HOJE, "Feira", mercado, false);
+        criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-20.00"), HOJE, "Velha", antiga, false);
+        criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-30.00"), HOJE, "Solta", null, false);
+        new ArquivarCategoriaUseCase(cenario.categoriasDoUsuario, cenario.categorias).executar(antiga);
+
+        List<LancamentoDto> extrato = listar.executar(conta, YearMonth.from(HOJE));
+
+        assertThat(extrato)
+                .filteredOn(l -> l.tipo() == TipoLancamento.DESPESA)
+                .extracting(
+                        LancamentoDto::descricao,
+                        l -> l.categoria() == null ? null : l.categoria().nome())
+                .containsExactlyInAnyOrder(tuple("Feira", "Mercado"), tuple("Velha", "Antiga"), tuple("Solta", null));
+        assertThat(extrato)
+                .filteredOn(l -> l.tipo() == TipoLancamento.SALDO_INICIAL)
+                .singleElement()
+                .extracting(LancamentoDto::categoria)
+                .isNull();
     }
 }

@@ -3,6 +3,7 @@ package br.com.contai.application.support;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.categoria.repository.CategoriaRepository;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,8 +57,21 @@ public class CategoriaRepositoryEmMemoria implements CategoriaRepository {
     }
 
     @Override
+    public List<Categoria> buscarPorIds(Collection<UUID> ids, UUID userId) {
+        return porId.values().stream()
+                .filter(c -> ids.contains(c.getId()) && c.getUserId().equals(userId))
+                .map(CategoriaRepositoryEmMemoria::copiar)
+                .toList();
+    }
+
+    @Override
     public void salvar(Categoria categoria) {
         porId.put(categoria.getId(), copiar(categoria));
+    }
+
+    @Override
+    public void excluir(Categoria categoria) {
+        porId.remove(categoria.getId());
     }
 
     /** O que está guardado, sem filtro de usuário: só para as verificações dos testes. */

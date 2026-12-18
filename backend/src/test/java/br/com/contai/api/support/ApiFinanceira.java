@@ -110,6 +110,28 @@ public class ApiFinanceira {
                 {"contaId":"%s","tipo":"%s","valor":"%s","data":"%s","descricao":"%s"}""".formatted(contaId, tipo, valor, data, descricao));
     }
 
+    /** Receita ou despesa com categoria; {@code categoriaId} nulo vai como null no JSON. */
+    public MvcTestResult criarLancamento(
+            UsuarioLogado quem,
+            UUID contaId,
+            String tipo,
+            String valor,
+            LocalDate data,
+            String descricao,
+            UUID categoriaId) {
+        return enviar(quem, mvc.post().uri("/api/lancamentos"), """
+                {"contaId":"%s","tipo":"%s","valor":"%s","data":"%s","descricao":"%s","categoriaId":%s}""".formatted(
+                        contaId, tipo, valor, data, descricao, jsonOuNull(categoriaId)));
+    }
+
+    /** Lançamento com categoria que precisa dar certo; devolve o id. */
+    public UUID lancamento(
+            UsuarioLogado quem, UUID contaId, String tipo, String valor, LocalDate data, UUID categoriaId) {
+        MvcTestResult resultado = criarLancamento(quem, contaId, tipo, valor, data, "Teste", categoriaId);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
     /** Despesa de 10,00 na conta, na data dada; devolve o id do lançamento. */
     public UUID despesa(UsuarioLogado quem, UUID contaId, LocalDate data) {
         MvcTestResult resultado = criarLancamento(quem, contaId, "DESPESA", "-10.00", data, "Mercado");
@@ -120,6 +142,13 @@ public class ApiFinanceira {
     public MvcTestResult editarLancamento(UsuarioLogado quem, UUID lancamentoId, String valor, LocalDate data) {
         return enviar(quem, mvc.put().uri("/api/lancamentos/{id}", lancamentoId), """
                 {"valor":"%s","data":"%s","descricao":"Editado"}""".formatted(valor, data));
+    }
+
+    public MvcTestResult editarLancamento(
+            UsuarioLogado quem, UUID lancamentoId, String valor, LocalDate data, UUID categoriaId) {
+        return enviar(quem, mvc.put().uri("/api/lancamentos/{id}", lancamentoId), """
+                {"valor":"%s","data":"%s","descricao":"Editado","categoriaId":%s}""".formatted(
+                        valor, data, jsonOuNull(categoriaId)));
     }
 
     public MvcTestResult excluirLancamento(UsuarioLogado quem, UUID lancamentoId) {
@@ -204,6 +233,31 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    public MvcTestResult excluirCategoria(UsuarioLogado quem, UUID categoriaId) {
+        return mvc.delete()
+                .uri("/api/categorias/{id}", categoriaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult totaisDoMes(UsuarioLogado quem, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/categorias/totais?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Id da categoria ativa com esse nome e tipo, por exemplo uma da lista inicial (ADR 0024). */
+    public UUID categoriaChamada(UsuarioLogado quem, String nome, String tipo) {
+        MvcTestResult resultado = listarCategorias(quem);
+        assertThat(resultado).hasStatusOk();
+        java.util.List<String> ids =
+                JsonPath.read(corpo(resultado), "$[?(@.nome == '%s' && @.tipo == '%s')].id".formatted(nome, tipo));
+        assertThat(ids).hasSize(1);
+        return UUID.fromString(ids.getFirst());
+    }
+
     // ---------- utilitários ----------
 
     public static String corpo(MvcTestResult resultado) {
@@ -212,6 +266,10 @@ public class ApiFinanceira {
 
     public static String ler(MvcTestResult resultado, String caminho) {
         return JsonPath.read(corpo(resultado), caminho);
+    }
+
+    private static String jsonOuNull(UUID id) {
+        return id == null ? "null" : "\"" + id + "\"";
     }
 
     private MvcTestResult enviar(UsuarioLogado quem, MockMvcTester.MockMvcRequestBuilder requisicao, String json) {

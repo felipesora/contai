@@ -27,6 +27,11 @@ public class CategoriasDoUsuario {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada."));
     }
 
+    /** Para um campo opcional: id nulo devolve nulo; id que não é do usuário continua sendo 404. */
+    public Categoria buscarOpcional(UUID categoriaId) {
+        return categoriaId == null ? null : buscar(categoriaId);
+    }
+
     /** Categoria arquivada não aparece nas opções e não é escolhida em lançamento novo. */
     public Categoria buscarAtiva(UUID categoriaId) {
         Categoria categoria = buscar(categoriaId);

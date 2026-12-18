@@ -6,9 +6,12 @@ import br.com.contai.TestcontainersConfiguration;
 import br.com.contai.api.support.ApiFinanceira;
 import br.com.contai.api.support.SessoesDeTeste;
 import br.com.contai.api.support.SessoesDeTeste.UsuarioLogado;
+import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.usuario.port.CodificadorSenha;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,8 +24,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Isolamento entre usuários (ADR 0010, issue #124): o usuário A não vê, renomeia, arquiva nem desarquiva
- * categoria do B. A resposta é sempre 404, como se a categoria não existisse, e a do B fica como estava.
+ * Isolamento entre usuários (ADR 0010, issues #124 e #126): o usuário A não vê, renomeia, arquiva, desarquiva,
+ * exclui nem usa em lançamento categoria do B, e os totais de A não somam lançamentos de B. A resposta é sempre 404, como se a categoria não existisse, e a do B fica como estava.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,6 +44,9 @@ class IsolamentoCategoriasIntegracaoTest {
 
     @Autowired
     Clock clock;
+
+    @Autowired
+    Calendario calendario;
 
     ApiFinanceira api;
     UsuarioLogado a;
@@ -141,5 +147,49 @@ class IsolamentoCategoriasIntegracaoTest {
         naoEncontrado(api.renomearCategoria(a, qualquer, "Nada"));
         naoEncontrado(api.arquivarCategoria(a, qualquer));
         naoEncontrado(api.desarquivarCategoria(a, qualquer));
+    }
+
+    // ---------- categoria no lançamento, totais e exclusão (#126) ----------
+
+    @Test
+    void aNaoLancaNemEditaComCategoriaDoB() {
+        LocalDate hoje = calendario.hoje();
+        UUID daB = api.categoria(b, "Pets", "DESPESA");
+        UUID contaDeA = api.conta(a, "100.00");
+        UUID despesaDeA = api.lancamento(a, contaDeA, "DESPESA", "-10.00", hoje, null);
+
+        naoEncontrado(api.criarLancamento(a, contaDeA, "DESPESA", "-10.00", hoje, "Invasão", daB));
+        naoEncontrado(api.editarLancamento(a, despesaDeA, "-10.00", hoje, daB));
+
+        assertThat(api.listarLancamentos(a, contaDeA, YearMonth.from(hoje)))
+                .bodyJson()
+                .extractingPath("$[?(@.tipo == 'DESPESA')].categoria")
+                .asArray()
+                .containsExactly((Object) null);
+    }
+
+    @Test
+    void aNaoExcluiCategoriaDoB() {
+        UUID daB = api.categoria(b, "Pets", "DESPESA");
+
+        naoEncontrado(api.excluirCategoria(a, daB));
+
+        assertThat(api.listarCategorias(b))
+                .bodyJson()
+                .extractingPath(comId(daB))
+                .asArray()
+                .hasSize(1);
+    }
+
+    @Test
+    void totaisDeANaoSomamLancamentosDeB() {
+        LocalDate hoje = calendario.hoje();
+        UUID contaDeB = api.conta(b, "1000.00");
+        api.lancamento(b, contaDeB, "DESPESA", "-70.00", hoje, null);
+
+        assertThat(api.totaisDoMes(a, YearMonth.from(hoje)))
+                .hasStatusOk()
+                .bodyJson()
+                .isEqualTo("[]");
     }
 }

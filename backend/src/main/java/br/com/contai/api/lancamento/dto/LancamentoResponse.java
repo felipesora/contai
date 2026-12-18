@@ -15,10 +15,14 @@ public record LancamentoResponse(
         String descricao,
         UUID transferenciaId,
         boolean incluidoNoSaldoInicial,
-        OutraConta outraConta) {
+        OutraConta outraConta,
+        Categoria categoria) {
 
     /** Só em transferência: a conta da outra linha. Nos outros tipos vem null. */
     public record OutraConta(UUID id, String nome) {}
+
+    /** Só em receita e despesa, e pode estar arquivada. Null é "Sem categoria"; transferência e saldo inicial nunca têm. */
+    public record Categoria(UUID id, String nome) {}
 
     public static LancamentoResponse de(LancamentoDto lancamento) {
         return new LancamentoResponse(
@@ -34,6 +38,11 @@ public record LancamentoResponse(
                         ? null
                         : new OutraConta(
                                 lancamento.outraConta().id(),
-                                lancamento.outraConta().nome()));
+                                lancamento.outraConta().nome()),
+                lancamento.categoria() == null
+                        ? null
+                        : new Categoria(
+                                lancamento.categoria().id(),
+                                lancamento.categoria().nome()));
     }
 }

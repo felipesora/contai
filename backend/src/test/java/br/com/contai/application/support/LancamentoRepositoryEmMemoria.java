@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -79,6 +80,26 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
         return listarPorConta(contaId, userId).stream().anyMatch(l -> l.getTipo() != TipoLancamento.SALDO_INICIAL);
     }
 
+    /** Faz o GROUP BY do banco: a chave junta categoria (que pode ser nula) e tipo. */
+    @Override
+    public List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId) {
+        record Chave(UUID categoriaId, TipoLancamento tipo) {}
+        Map<Chave, BigDecimal> somas = new LinkedHashMap<>();
+        doUsuario(userId)
+                .filter(l -> l.getTipo() == TipoLancamento.RECEITA || l.getTipo() == TipoLancamento.DESPESA)
+                .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
+                .forEach(l -> somas.merge(new Chave(l.getCategoriaId(), l.getTipo()), l.getValor(), BigDecimal::add));
+        return somas.entrySet().stream()
+                .map(e -> new TotalPorCategoria(
+                        e.getKey().categoriaId(), e.getKey().tipo(), e.getValue()))
+                .toList();
+    }
+
+    @Override
+    public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+        return doUsuario(userId).anyMatch(l -> Objects.equals(categoriaId, l.getCategoriaId()));
+    }
+
     @Override
     public void salvar(Lancamento lancamento) {
         porId.put(lancamento.getId(), copiar(lancamento));
@@ -118,6 +139,7 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 l.getData(),
                 l.getDescricao(),
                 l.getTransferenciaId(),
+                l.getCategoriaId(),
                 l.isIncluidoNoSaldoInicial(),
                 l.getCriadoEm());
     }

@@ -12,6 +12,7 @@ import br.com.contai.infra.usuario.persistence.UsuarioRepositoryAdapter;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -154,5 +155,31 @@ class CategoriaRepositoryAdapterTest {
         assertThat(repository.listarArquivadas(ana))
                 .extracting(Categoria::getNome)
                 .containsExactly("Antiga", "Bônus");
+    }
+
+    @Test
+    void buscarPorIdsTrazArquivadasESoDoUsuario() {
+        Categoria pets = categoria(ana, "Pets", TipoCategoria.DESPESA);
+        Categoria antiga = arquivada(ana, "Antiga", TipoCategoria.DESPESA);
+        Categoria daBia = categoria(bia, "Da Bia", TipoCategoria.DESPESA);
+
+        assertThat(repository.buscarPorIds(List.of(pets.getId(), antiga.getId(), daBia.getId()), ana))
+                .extracting(Categoria::getNome)
+                .containsExactlyInAnyOrder("Pets", "Antiga");
+    }
+
+    @Test
+    void buscarPorIdsSemIdsDevolveListaVazia() {
+        assertThat(repository.buscarPorIds(List.of(), ana)).isEmpty();
+    }
+
+    @Test
+    void excluiACategoria() {
+        Categoria pets = categoria(ana, "Pets", TipoCategoria.DESPESA);
+
+        repository.excluir(pets);
+        sincronizar();
+
+        assertThat(repository.buscarPorId(pets.getId(), ana)).isEmpty();
     }
 }

@@ -70,6 +70,20 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
     }
 
     @Override
+    public List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId) {
+        return jpa
+                .somarPorCategoria(userId, List.of(TipoLancamento.RECEITA, TipoLancamento.DESPESA), inicio, fim)
+                .stream()
+                .map(t -> new TotalPorCategoria(t.getCategoriaId(), t.getTipo(), t.getTotal()))
+                .toList();
+    }
+
+    @Override
+    public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+        return jpa.existsByCategoriaIdAndUserId(categoriaId, userId);
+    }
+
+    @Override
     public void salvar(Lancamento lancamento) {
         jpa.save(LancamentoEntity.de(lancamento));
     }
