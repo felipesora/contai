@@ -43,9 +43,15 @@ class DiasUteisTest {
             LocalDate segundaCarnaval, LocalDate tercaCarnaval, LocalDate corpusChristi) {
         for (LocalDate data : new LocalDate[] {segundaCarnaval, tercaCarnaval, corpusChristi}) {
             assertThat(DiasUteis.isDiaDeBanco(data)).as("banco em %s", data).isFalse();
-            assertThat(DiasUteis.contaComoDiaUtil(data, TipoMovimento.DESPESA)).as("despesa em %s", data).isFalse();
-            assertThat(DiasUteis.contaComoDiaUtil(data, TipoMovimento.RECEITA)).as("receita em %s", data).isTrue();
+            assertThat(DiasUteis.contaComoDiaUtil(data, TipoMovimento.DESPESA))
+                    .as("despesa em %s", data)
+                    .isFalse();
+            assertThat(DiasUteis.contaComoDiaUtil(data, TipoMovimento.RECEITA))
+                    .as("receita em %s", data)
+                    .isTrue();
         }
-        assertThat(DiasUteis.isDiaDeBanco(tercaCarnaval.plusDays(1))).as("Quarta-feira de Cinzas").isTrue();
+        assertThat(DiasUteis.isDiaDeBanco(tercaCarnaval.plusDays(1)))
+                .as("Quarta-feira de Cinzas")
+                .isTrue();
     }
 }
