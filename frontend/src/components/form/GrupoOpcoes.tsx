@@ -4,7 +4,7 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 type Opcao<T extends string> = { valor: T; rotulo: string };
 
 /** Dentro de um formulário do React Hook Form (`registro`) ou controlado pela tela (`valor` e `aoMudar`). */
-type Props<T extends string> = { legenda: string; opcoes: Opcao<T>[] } & (
+type Props<T extends string> = { legenda: string; opcoes: Opcao<T>[]; erro?: string } & (
   | { registro: UseFormRegisterReturn; valor?: never; aoMudar?: never }
   | { registro?: never; valor: T; aoMudar: (valor: T) => void }
 );
@@ -13,13 +13,19 @@ type Props<T extends string> = { legenda: string; opcoes: Opcao<T>[] } & (
 export function GrupoOpcoes<T extends string>({
   legenda,
   opcoes,
+  erro,
   registro,
   valor,
   aoMudar,
 }: Props<T>) {
   const nome = useId();
+  const idErro = `${nome}-erro`;
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset
+      className="flex flex-col gap-2"
+      aria-invalid={erro ? true : undefined}
+      aria-describedby={erro ? idErro : undefined}
+    >
       <legend className="mb-2 text-sm font-semibold">{legenda}</legend>
       <div className="flex flex-wrap gap-2">
         {opcoes.map((opcao) => (
@@ -41,6 +47,11 @@ export function GrupoOpcoes<T extends string>({
           </label>
         ))}
       </div>
+      {erro && (
+        <p id={idErro} className="text-sm text-erro">
+          {erro}
+        </p>
+      )}
     </fieldset>
   );
 }

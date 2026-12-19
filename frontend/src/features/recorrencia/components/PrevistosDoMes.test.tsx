@@ -219,12 +219,14 @@ describe('PrevistosDoMes', () => {
     // Outra conta, outra data de referência: a pergunta some
     await userEvent.selectOptions(within(dialogo).getByLabelText('Conta'), 'c-2');
     expect(pergunta).not.toBeInTheDocument();
-    // Data antes da referência: o aviso aparece
+    // Data antes da referência: a pergunta de data anterior aparece no lugar
     await userEvent.selectOptions(within(dialogo).getByLabelText('Conta'), 'c-1');
     const data = within(dialogo).getByLabelText('Data');
     await userEvent.clear(data);
     await userEvent.type(data, `${mesPassado}-09`);
-    expect(within(dialogo).getByRole('note')).toHaveTextContent('antes do saldo que você informou');
+    expect(
+      within(dialogo).getByRole('group', { name: /Esse pagamento já tinha saído do saldo/ }),
+    ).toBeInTheDocument();
 
     await userEvent.clear(data);
     await userEvent.type(data, dia);

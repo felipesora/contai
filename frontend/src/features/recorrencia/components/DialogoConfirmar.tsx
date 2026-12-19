@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Campo } from '@/components/form/Campo';
@@ -8,16 +9,18 @@ import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import type { Previsto } from '@/features/recorrencia/api/previstos';
 import { useConfirmarPrevisto } from '@/features/recorrencia/hooks/usePrevistos';
 import { esquemaConfirmar, type FormConfirmar } from '@/features/recorrencia/lib/esquemasPrevisto';
-import { dataSugeridaParaConfirmar, textoConfirmar } from '@/features/recorrencia/lib/previstos';
+import {
+  dataSugeridaParaConfirmar,
+  efeitoNoSaldo,
+  perguntaAnterior,
+  rotuloDaData,
+  textoConfirmar,
+} from '@/features/recorrencia/lib/previstos';
 import { useContas } from '@/hooks/useContas';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado, negar, valorParaDigitar } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
-import {
-  AVISO_LANCAMENTO_ANTERIOR,
-  perguntaMesmoDia,
-  posicaoNaReferencia,
-} from '@/lib/referenciaDaConta';
+import { perguntaMesmoDia, posicaoNaReferencia } from '@/lib/referenciaDaConta';
 
 const OPCOES_SIM_NAO = [
   { valor: 'nao', rotulo: 'Não' },
@@ -32,34 +35,74 @@ type Props = {
 };
 
 /**
- * Cria a receita ou despesa do previsto. Valor, data e conta vêm preenchidos e podem ser corrigidos; a
- * pergunta do saldo e o aviso de data anterior seguem as regras do formulário de lançamento (ADR 0022).
+ * Cria a receita ou despesa do previsto. Valor, data e conta vêm preenchidos e podem ser corrigidos.
+ * A data sugerida pode ser de antes do saldo que a pessoa informou: aí a tela pergunta se o valor já
+ * estava nesse saldo, porque só ela sabe (ADR 0022).
  */
 export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
   const confirmar = useConfirmarPrevisto(previsto);
   const contas = useContas();
   const contaArquivada = previsto.conta.arquivada;
+  const referenciaDa = (id: string) => contas.data?.find((c) => c.id === id)?.dataReferencia;
+  // A data de antes do "Não", para devolver se a pessoa voltar para "Sim" ou trocar a conta
+  const [dataAntesDoNao, setDataAntesDoNao] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    getValues,
+    setValue,
+    formState: { errors, isSubmitted },
   } = useForm<FormConfirmar>({
-    resolver: zodResolver(esquemaConfirmar),
+    // O esquema muda com a conta escolhida; o React Hook Form relê esta função a cada render
+    resolver: (valores, contexto, opcoes) =>
+      zodResolver(esquemaConfirmar(referenciaDa(valores.contaId)))(valores, contexto, opcoes),
     defaultValues: {
       // A pessoa vê o valor positivo; o sinal vem do tipo
       valor: valorParaDigitar(previsto.valor),
       data: dataSugeridaParaConfirmar(previsto),
       // A API recusa lançar em conta arquivada: o campo vem vazio para a pessoa escolher outra
       contaId: contaArquivada ? '' : previsto.conta.id,
+      jaEstavaAntes: '',
       jaEstavaNoSaldo: 'nao',
     },
   });
 
-  const [data, contaId] = useWatch({ control, name: ['data', 'contaId'] });
+  const trocarData = (data: string) => setValue('data', data, { shouldValidate: isSubmitted });
+
+  /** "Não": o dinheiro mudou depois do saldo informado, então a data passa a ser quando isso aconteceu. */
+  const aoResponderAnterior = (resposta: string) => {
+    if (resposta === 'nao') {
+      setDataAntesDoNao(getValues('data'));
+      trocarData(hojeIso());
+    } else if (dataAntesDoNao !== null) {
+      trocarData(dataAntesDoNao);
+      setDataAntesDoNao(null);
+    }
+  };
+
+  /** Outra conta, outra data de referência: a resposta deixa de valer e a pergunta recomeça. */
+  const aoTrocarConta = () => {
+    if (dataAntesDoNao !== null) {
+      trocarData(dataAntesDoNao);
+      setDataAntesDoNao(null);
+    }
+    setValue('jaEstavaAntes', '');
+  };
+
+  const [valorDigitado, data, contaId, jaEstavaAntes] = useWatch({
+    control,
+    name: ['valor', 'data', 'contaId', 'jaEstavaAntes'],
+  });
   const contaEscolhida = contas.data?.find((c) => c.id === contaId);
   const posicao =
     data && contaEscolhida ? posicaoNaReferencia(data, contaEscolhida.dataReferencia) : 'depois';
+  // Com "Não" a data vira hoje e pode deixar de ser anterior: a pergunta fica, com a resposta dada
+  const mostrarPerguntaAnterior =
+    !!contaEscolhida && (posicao === 'antes' || jaEstavaAntes === 'nao');
+  // Referência hoje: o "Não" já respondeu que o valor não estava no saldo daquele dia
+  const mostrarPerguntaMesmoDia = posicao === 'mesmoDia' && jaEstavaAntes !== 'nao';
 
   const enviar = handleSubmit((form) => {
     const valor = lerValorDigitado(form.valor)!;
@@ -68,7 +111,7 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
         valor: previsto.tipo === 'DESPESA' ? negar(valor) : valor,
         data: form.data,
         contaId: form.contaId,
-        incluidoNoSaldoInicial: posicao === 'mesmoDia' && form.jaEstavaNoSaldo === 'sim',
+        incluidoNoSaldoInicial: mostrarPerguntaMesmoDia && form.jaEstavaNoSaldo === 'sim',
       },
       { onSuccess: () => aoConcluir(form.data) },
     );
@@ -94,21 +137,14 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
     >
       <form noValidate className="flex flex-col gap-4 text-texto" onSubmit={enviar}>
         <p className="text-sm text-texto-suave">
-          Confirmar cria {previsto.tipo === 'RECEITA' ? 'uma receita' : 'uma despesa'} e só então o
-          saldo muda.
+          Confirmar cria {previsto.tipo === 'RECEITA' ? 'uma receita' : 'uma despesa'} na conta
+          escolhida.
         </p>
         <Campo
           rotulo="Valor"
           inputMode="decimal"
           erro={errors.valor?.message}
           {...register('valor')}
-        />
-        <Campo
-          rotulo="Data"
-          type="date"
-          max={hojeIso()}
-          erro={errors.data?.message}
-          {...register('data')}
         />
         <CampoSelecao
           rotulo="Conta"
@@ -121,11 +157,30 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
                 : undefined
           }
           erro={errors.contaId?.message}
-          {...register('contaId')}
+          {...register('contaId', { onChange: aoTrocarConta })}
         />
 
-        {posicao === 'antes' && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
-        {posicao === 'mesmoDia' && (
+        {mostrarPerguntaAnterior && (
+          <GrupoOpcoes
+            legenda={perguntaAnterior(previsto.tipo, contaEscolhida)}
+            opcoes={OPCOES_SIM_NAO}
+            erro={errors.jaEstavaAntes?.message}
+            registro={register('jaEstavaAntes', {
+              onChange: (e: { target: { value: string } }) => aoResponderAnterior(e.target.value),
+            })}
+          />
+        )}
+        <Campo
+          rotulo={rotuloDaData(previsto.tipo, jaEstavaAntes)}
+          type="date"
+          max={hojeIso()}
+          erro={errors.data?.message}
+          {...register('data')}
+        />
+        {mostrarPerguntaAnterior && jaEstavaAntes !== '' && (
+          <AvisoReferencia>{efeitoNoSaldo(jaEstavaAntes, valorDigitado)}</AvisoReferencia>
+        )}
+        {mostrarPerguntaMesmoDia && (
           <GrupoOpcoes
             legenda={perguntaMesmoDia(contaEscolhida!.dataReferencia)}
             opcoes={OPCOES_SIM_NAO}
