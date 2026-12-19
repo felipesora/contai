@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import type { Conta } from '@/features/conta/api/contas';
-import { Valor } from '@/features/conta/components/Valor';
+import type { Conta } from '@/api/contas';
+import { Valor } from '@/components/ui/Valor';
 import { ROTULOS_TIPO_CONTA } from '@/features/conta/lib/regrasConta';
 
 /** Cada conta leva ao extrato dela, com o saldo atual ao lado. */

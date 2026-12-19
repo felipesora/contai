@@ -78,7 +78,7 @@ class TransferenciaTest {
     void umaLinhaNaoEEditadaSozinha() {
         Transferencia t = transferir(nubank, inter, "500.00");
 
-        assertThatThrownBy(() -> t.saida().editar(new BigDecimal("-100.00"), DIA_14, null, false, DIA_14))
+        assertThatThrownBy(() -> t.saida().editar(new BigDecimal("-100.00"), DIA_14, null, null, false, DIA_14))
                 .isInstanceOf(RegraDeNegocioException.class);
     }
 

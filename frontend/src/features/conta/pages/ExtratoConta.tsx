@@ -7,22 +7,23 @@ import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
-import { IconeEditar, IconeExcluir } from '@/features/conta/components/Icones';
-import { Valor } from '@/features/conta/components/Valor';
+import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
+import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
+import { Valor } from '@/components/ui/Valor';
 import {
   useArquivarConta,
   useDesarquivarConta,
   useExcluirConta,
-  useExcluirLancamento,
-  useExcluirTransferencia,
   useExtrato,
-} from '@/features/conta/hooks/useContas';
-import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/features/conta/lib/estilos';
+} from '@/features/conta/hooks/useContasEscrita';
+import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
+  explicacaoDoSaldoInicial,
   rotuloDoTipo,
   tituloDoLancamento,
 } from '@/features/conta/lib/regrasConta';
@@ -186,7 +187,23 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         />
       )}
       {aExcluir && (
-        <DialogoExcluirLancamento lancamento={aExcluir} aoFechar={() => setAExcluir(null)} />
+        <DialogoExcluirLancamento
+          titulo={tituloDoLancamento(aExcluir)}
+          valor={aExcluir.valor}
+          data={aExcluir.data}
+          exclusao={
+            aExcluir.tipo === 'TRANSFERENCIA'
+              ? {
+                  tipo: 'transferencia',
+                  transferenciaId: aExcluir.transferenciaId!,
+                  aviso: `A transferência sai das duas contas: desta e de ${
+                    aExcluir.outraConta?.nome ?? 'outra conta'
+                  }.`,
+                }
+              : { tipo: 'lancamento', lancamentoId: aExcluir.id }
+          }
+          aoFechar={() => setAExcluir(null)}
+        />
       )}
     </>
   );
@@ -207,15 +224,31 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
       ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
       : `/contas/${conta.id}/lancamentos/${lancamento.id}/editar?mes=${mes}`;
 
+  const saldoInicial = lancamento.tipo === 'SALDO_INICIAL';
+
   return (
     <li className="flex items-center justify-between gap-3 p-4">
       <div className="min-w-0 flex-1">
         <p className="font-medium">{titulo}</p>
         <p className="text-sm text-texto-suave">
-          {formatarData(lancamento.data)} · {rotuloDoTipo(lancamento)}
+          {/* No saldo inicial o título já diz o tipo */}
+          {[
+            formatarData(lancamento.data),
+            !saldoInicial && rotuloDoTipo(lancamento),
+            nomeDaCategoria(lancamento),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
+        {saldoInicial &&
+          explicacaoDoSaldoInicial(lancamento.valor, conta).map((texto) => (
+            <p key={texto} className="mt-1 text-sm text-texto-suave">
+              {texto}
+            </p>
+          ))}
       </div>
-      <Valor valor={lancamento.valor} className="font-semibold" />
+      {/* Negativo aqui não é gasto: é o ajuste para bater com o saldo informado */}
+      <Valor valor={lancamento.valor} neutro={saldoInicial} className="font-semibold" />
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
       {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">
@@ -234,6 +267,12 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
       )}
     </li>
   );
+}
+
+/** Só receita e despesa têm categoria; transferência e saldo inicial ficam sem nada aqui. */
+function nomeDaCategoria(lancamento: Lancamento) {
+  if (lancamento.tipo !== 'RECEITA' && lancamento.tipo !== 'DESPESA') return null;
+  return lancamento.categoria?.nome ?? 'Sem categoria';
 }
 
 type PropsDialogosDaConta = {
@@ -307,46 +346,6 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
         poderão mais ser alterados. Ela fica em Contas › Contas arquivadas, onde dá para consultar e
         desarquivar.
       </p>
-    </DialogoConfirmacao>
-  );
-}
-
-function DialogoExcluirLancamento({
-  lancamento,
-  aoFechar,
-}: {
-  lancamento: Lancamento;
-  aoFechar: () => void;
-}) {
-  const excluirLancamento = useExcluirLancamento();
-  const excluirTransferencia = useExcluirTransferencia();
-  const ehTransferencia = lancamento.tipo === 'TRANSFERENCIA';
-  const excluir = ehTransferencia ? excluirTransferencia : excluirLancamento;
-
-  return (
-    <DialogoConfirmacao
-      titulo={ehTransferencia ? 'Excluir transferência' : 'Excluir lançamento'}
-      textoConfirmar="Excluir"
-      perigo
-      confirmando={excluir.isPending}
-      erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
-      aoConfirmar={() =>
-        excluir.mutate(ehTransferencia ? lancamento.transferenciaId! : lancamento.id, {
-          onSuccess: aoFechar,
-        })
-      }
-      aoCancelar={aoFechar}
-    >
-      <p className="font-semibold text-texto">{tituloDoLancamento(lancamento)}</p>
-      <p>
-        <Valor valor={lancamento.valor} /> · {formatarData(lancamento.data)}
-      </p>
-      {ehTransferencia && (
-        <p className="mt-2">
-          A transferência sai das duas contas: desta e de{' '}
-          {lancamento.outraConta?.nome ?? 'outra conta'}.
-        </p>
-      )}
     </DialogoConfirmacao>
   );
 }

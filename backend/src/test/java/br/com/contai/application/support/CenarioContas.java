@@ -1,10 +1,15 @@
 package br.com.contai.application.support;
 
+import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
+import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
+import br.com.contai.application.recorrencia.usecase.OcorrenciasDoUsuario;
+import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
+import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
@@ -12,13 +17,14 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Peças comuns dos testes dos casos de uso de conta e de lançamento: repositórios em memória, relógio parado,
- * duas pessoas (Ana e Bia) e a troca de quem está logado.
+ * Peças comuns dos testes dos casos de uso de conta, lançamento, categoria e recorrência: repositórios em memória,
+ * relógio parado, duas pessoas (Ana e Bia) e a troca de quem está logado.
  */
 public class CenarioContas {
 
@@ -28,6 +34,8 @@ public class CenarioContas {
     public static final LocalDate AMANHA = HOJE.plusDays(1);
     /** Data de referência de uma conta criada antes de hoje: ver {@link #conta(String, String, LocalDate)}. */
     public static final LocalDate DIA_10 = LocalDate.of(2026, 12, 10);
+    /** O mês de {@link #HOJE} em São Paulo. */
+    public static final YearMonth MES_ATUAL = YearMonth.of(2026, 12);
 
     public final Clock clock = Clock.fixed(AGORA, ZoneOffset.UTC);
     public final Calendario calendario = new Calendario(clock);
@@ -35,12 +43,20 @@ public class CenarioContas {
     public final UUID bia = UUID.randomUUID();
     public final ContaRepositoryEmMemoria contas = new ContaRepositoryEmMemoria();
     public final LancamentoRepositoryEmMemoria lancamentos = new LancamentoRepositoryEmMemoria(contas);
+    public final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
+    public final RecorrenciaRepositoryEmMemoria recorrencias = new RecorrenciaRepositoryEmMemoria();
+    public final OcorrenciaRepositoryEmMemoria ocorrencias = new OcorrenciaRepositoryEmMemoria();
 
     private UUID logado = ana;
 
     public final CurrentUser usuarioLogado = () -> logado;
     public final ContasDoUsuario contasDoUsuario = new ContasDoUsuario(contas, lancamentos, usuarioLogado);
     public final RecalculadorSaldoInicial recalculador = new RecalculadorSaldoInicial(lancamentos);
+    public final CategoriasDoUsuario categoriasDoUsuario = new CategoriasDoUsuario(categorias, usuarioLogado);
+    public final RecorrenciasDoUsuario recorrenciasDoUsuario =
+            new RecorrenciasDoUsuario(recorrencias, usuarioLogado, calendario);
+    public final OcorrenciasDoUsuario ocorrenciasDoUsuario =
+            new OcorrenciasDoUsuario(recorrenciasDoUsuario, ocorrencias, clock);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;
@@ -53,6 +69,13 @@ public class CenarioContas {
                 .id();
     }
 
+    /** Conta de investimento criada pelo caso de uso, como o usuário logado, já com o SALDO_INICIAL. */
+    public UUID contaDeInvestimento(String nome, String saldoDeHoje) {
+        return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
+                .executar(nome, TipoConta.INVESTIMENTO, null, "CDB", new BigDecimal(saldoDeHoje))
+                .id();
+    }
+
     /**
      * Conta criada pelo caso de uso num dia anterior, com o saldo informado naquele dia. Lançamento de hoje fica
      * depois da data de referência e muda o saldo, sem precisar de data futura.
@@ -62,6 +85,13 @@ public class CenarioContas {
                 Clock.fixed(dataReferencia.atTime(12, 0).atZone(Calendario.FUSO).toInstant(), ZoneOffset.UTC);
         return new CriarContaUseCase(contas, lancamentos, usuarioLogado, new Calendario(naqueleDia), naqueleDia)
                 .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoInformado))
+                .id();
+    }
+
+    /** Categoria criada pelo caso de uso, como o usuário logado; devolve o id. */
+    public UUID categoria(String nome, TipoCategoria tipo) {
+        return new CriarCategoriaUseCase(categoriasDoUsuario, categorias, usuarioLogado, clock)
+                .executar(nome, tipo)
                 .id();
     }
 

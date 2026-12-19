@@ -1,8 +1,11 @@
 package br.com.contai.application.lancamento.usecase;
 
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
+import br.com.contai.application.lancamento.dto.CategoriaDoLancamentoDto;
 import br.com.contai.application.lancamento.dto.LancamentoDto;
 import br.com.contai.application.lancamento.dto.OutraContaDto;
+import br.com.contai.domain.categoria.model.Categoria;
+import br.com.contai.domain.categoria.repository.CategoriaRepository;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
@@ -19,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Extrato de uma conta no mês. Conta arquivada também lista: o histórico continua. Cada transferência vem com a
- * outra conta, que só aparece na outra linha.
+ * outra conta, que só aparece na outra linha, e cada receita ou despesa com a categoria, se tiver.
  */
 @Service
 @Transactional(readOnly = true)
@@ -27,10 +30,15 @@ public class ListarLancamentosUseCase {
 
     private final ContasDoUsuario contas;
     private final LancamentoRepository lancamentoRepository;
+    private final CategoriaRepository categoriaRepository;
 
-    public ListarLancamentosUseCase(ContasDoUsuario contas, LancamentoRepository lancamentoRepository) {
+    public ListarLancamentosUseCase(
+            ContasDoUsuario contas,
+            LancamentoRepository lancamentoRepository,
+            CategoriaRepository categoriaRepository) {
         this.contas = contas;
         this.lancamentoRepository = lancamentoRepository;
+        this.categoriaRepository = categoriaRepository;
     }
 
     public List<LancamentoDto> executar(UUID contaId, YearMonth mes) {
@@ -38,11 +46,29 @@ public class ListarLancamentosUseCase {
         List<Lancamento> linhas = lancamentoRepository.listarPorContaEPeriodo(
                 conta.getId(), mes.atDay(1), mes.atEndOfMonth(), conta.getUserId());
         Map<UUID, OutraContaDto> outraContaPorTransferencia = outrasContas(conta, linhas);
+        Map<UUID, CategoriaDoLancamentoDto> categoriaPorId = categorias(conta, linhas);
         return linhas.stream()
                 .map(l -> LancamentoDto.de(
                         l,
-                        l.getTransferenciaId() == null ? null : outraContaPorTransferencia.get(l.getTransferenciaId())))
+                        l.getTransferenciaId() == null ? null : outraContaPorTransferencia.get(l.getTransferenciaId()),
+                        l.getCategoriaId() == null ? null : categoriaPorId.get(l.getCategoriaId())))
                 .toList();
+    }
+
+    /**
+     * Também uma consulta só para o mês inteiro. Traz as arquivadas: sem elas, um lançamento antigo apareceria
+     * como "Sem categoria".
+     */
+    private Map<UUID, CategoriaDoLancamentoDto> categorias(Conta conta, List<Lancamento> linhas) {
+        Set<UUID> categoriaIds = linhas.stream()
+                .map(Lancamento::getCategoriaId)
+                .filter(id -> id != null)
+                .collect(Collectors.toSet());
+        if (categoriaIds.isEmpty()) {
+            return Map.of();
+        }
+        return categoriaRepository.buscarPorIds(categoriaIds, conta.getUserId()).stream()
+                .collect(Collectors.toMap(Categoria::getId, CategoriaDoLancamentoDto::de));
     }
 
     /** Uma consulta só para o mês inteiro, e não uma por linha; a outra conta pode estar arquivada. */

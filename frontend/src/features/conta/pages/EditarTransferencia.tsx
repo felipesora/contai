@@ -1,11 +1,13 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
-import { useEditarTransferencia } from '@/features/conta/hooks/useContas';
+import { useEditarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
+import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
 
 /** Rota: /contas/:contaId/transferencias/:transferenciaId/editar?mes=AAAA-MM */
@@ -30,6 +32,8 @@ export function EditarTransferencia() {
 
 function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha: Lancamento }) {
   const navigate = useNavigate();
+  // Quem abriu a edição pela tela Lançamentos volta para ela; sem isso, volta para o extrato
+  const voltarPara = destinoDeVolta(useLocation().state, `/contas/${conta.id}`);
   const { setMes } = useMes();
   const editar = useEditarTransferencia(linha.transferenciaId!);
 
@@ -38,7 +42,7 @@ function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha
       <CabecalhoTela
         titulo="Editar transferência"
         subtitulo="A mudança vale para as duas contas."
-        voltarPara={`/contas/${conta.id}`}
+        voltarPara={voltarPara}
       />
       <FormularioTransferencia
         conta={conta}
@@ -54,7 +58,7 @@ function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha
             {
               onSuccess: () => {
                 setMes(mesDaData(data));
-                navigate(`/contas/${conta.id}`);
+                navigate(voltarPara);
               },
               onError: aoErro,
             },

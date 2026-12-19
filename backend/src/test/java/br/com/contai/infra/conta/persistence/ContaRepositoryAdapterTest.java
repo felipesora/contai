@@ -1,6 +1,7 @@
 package br.com.contai.infra.conta.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import br.com.contai.TestcontainersConfiguration;
 import br.com.contai.domain.conta.model.Conta;
@@ -14,6 +15,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -117,6 +119,22 @@ class ContaRepositoryAdapterTest {
         sincronizar();
 
         assertThat(repository.listarArquivadas(ana)).extracting(Conta::getNome).containsExactly("Antiga", "Poupança");
+    }
+
+    @Test
+    void buscarPorIdsTrazArquivadaEDeixaForaContaDeOutroUsuario() {
+        Conta nubank = conta(ana, "Nubank");
+        Conta antiga = conta(ana, "Antiga");
+        antiga.arquivar();
+        repository.salvar(antiga);
+        conta(ana, "Não pedida");
+        Conta daBia = conta(bia, "Conta da Bia");
+        sincronizar();
+
+        assertThat(repository.buscarPorIds(List.of(nubank.getId(), antiga.getId(), daBia.getId()), ana))
+                .extracting(Conta::getNome, Conta::isArquivada)
+                .containsExactlyInAnyOrder(tuple("Nubank", false), tuple("Antiga", true));
+        assertThat(repository.buscarPorIds(List.of(), ana)).isEmpty();
     }
 
     @Test

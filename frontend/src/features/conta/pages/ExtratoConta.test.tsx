@@ -120,6 +120,110 @@ describe('ExtratoConta', () => {
   });
 });
 
+describe('ExtratoConta: categoria', () => {
+  it('receita e despesa mostram a categoria ou "Sem categoria"; transferência e saldo inicial não', async () => {
+    backendContas({
+      contas: [nubank],
+      extratos: {
+        [urlExtrato('c-1', mes)]: [
+          lancamentoFalso({
+            id: 'l-0',
+            tipo: 'SALDO_INICIAL',
+            valor: '100.00',
+            descricao: 'Saldo inicial',
+            data: '2026-12-01',
+          }),
+          lancamentoFalso({
+            id: 'l-1',
+            tipo: 'DESPESA',
+            descricao: 'Feira',
+            valor: '-50.00',
+            data: '2026-12-05',
+            categoria: { id: 'cat-m', nome: 'Mercado' },
+          }),
+          lancamentoFalso({
+            id: 'l-2',
+            descricao: 'Freela',
+            valor: '300.00',
+            data: '2026-12-06',
+          }),
+          lancamentoFalso({
+            id: 'l-3',
+            tipo: 'TRANSFERENCIA',
+            descricao: 'Reserva',
+            valor: '-30.00',
+            data: '2026-12-07',
+            transferenciaId: 't-1',
+            outraConta: { id: 'c-2', nome: 'Inter' },
+          }),
+        ],
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+
+    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const [saldoInicial, feira, freela, transferencia] = within(lista).getAllByRole('listitem');
+    expect(feira).toHaveTextContent('05/12/2026 · Despesa · Mercado');
+    expect(freela).toHaveTextContent('06/12/2026 · Receita · Sem categoria');
+    expect(saldoInicial).toHaveTextContent('01/12/2026');
+    expect(saldoInicial).not.toHaveTextContent('· Saldo inicial');
+    expect(saldoInicial).not.toHaveTextContent('categoria');
+    expect(transferencia).toHaveTextContent('07/12/2026 · Transferência para Inter');
+    expect(transferencia).not.toHaveTextContent('Sem categoria');
+  });
+});
+
+describe('ExtratoConta: saldo inicial', () => {
+  const CALCULADO = 'Calculado para bater com os R$ 1.000,00 que você informou em 19/12/2026.';
+  const NEGATIVO = 'Está negativo porque os lançamentos de antes dessa data somam mais';
+
+  async function linhaDoSaldoInicial(valor: string, saldoInformado = '1000.00') {
+    const conta = contaFalsa({ ...nubank, saldoInformado, dataReferencia: '2026-12-19' });
+    backendContas({
+      contas: [conta],
+      extratos: {
+        [urlExtrato('c-1', mes)]: [
+          lancamentoFalso({ id: 'l-0', tipo: 'SALDO_INICIAL', valor, descricao: 'Saldo inicial' }),
+          lancamentoFalso({ id: 'l-1', tipo: 'DESPESA', descricao: 'Feira', valor: '-50.00' }),
+        ],
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    return within(lista).getAllByRole('listitem');
+  }
+
+  it('positivo: só diz de onde vem o valor', async () => {
+    const [saldoInicial] = await linhaDoSaldoInicial('100.00');
+    expect(saldoInicial).toHaveTextContent(CALCULADO);
+    expect(saldoInicial).not.toHaveTextContent(NEGATIVO);
+  });
+
+  it('negativo com saldo informado positivo ou zero: explica o negativo, sem vermelho', async () => {
+    const [saldoInicial] = await linhaDoSaldoInicial('-4000.00');
+    expect(saldoInicial).toHaveTextContent(CALCULADO);
+    expect(saldoInicial).toHaveTextContent(NEGATIVO);
+    const valor = within(saldoInicial).getByText(/-R\$\s4\.000,00/);
+    expect(valor).not.toHaveClass('text-erro');
+  });
+
+  it('negativo com saldo informado zero também explica o negativo', async () => {
+    const [saldoInicial] = await linhaDoSaldoInicial('-10.00', '0.00');
+    expect(saldoInicial).toHaveTextContent(NEGATIVO);
+  });
+
+  it('negativo com saldo informado negativo (cheque especial): só o primeiro texto', async () => {
+    const [saldoInicial] = await linhaDoSaldoInicial('-500.00', '-300.00');
+    expect(saldoInicial).toHaveTextContent('Calculado para bater com os -R$ 300,00');
+    expect(saldoInicial).not.toHaveTextContent(NEGATIVO);
+  });
+
+  it('os outros valores negativos do extrato continuam em vermelho', async () => {
+    const [, feira] = await linhaDoSaldoInicial('-4000.00');
+    expect(within(feira).getByText(/-R\$\s50,00/)).toHaveClass('text-erro');
+  });
+});
+
 describe('ExtratoConta: editar e excluir', () => {
   const linhas = [
     lancamentoFalso({ id: 'l-0', tipo: 'SALDO_INICIAL', valor: '100.00', descricao: null }),

@@ -3,11 +3,11 @@ import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ListaDeContas } from '@/features/conta/components/ListaDeContas';
-import { Valor } from '@/features/conta/components/Valor';
-import { useContas } from '@/features/conta/hooks/useContas';
-import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/features/conta/lib/estilos';
+import { Valor } from '@/components/ui/Valor';
+import { useContas } from '@/hooks/useContas';
+import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { saldoDisponivel } from '@/features/conta/lib/regrasConta';
 import { mensagemErro } from '@/lib/errosApi';
 

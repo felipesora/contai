@@ -1,6 +1,7 @@
 package br.com.contai.domain.lancamento.repository;
 
 import br.com.contai.domain.lancamento.model.Lancamento;
+import br.com.contai.domain.lancamento.model.TipoLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -19,6 +20,13 @@ public interface LancamentoRepository {
 
     /** Extrato: lançamentos entre as duas datas, inclusive, por data e depois por ordem de criação. */
     List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId);
+
+    /**
+     * Lançamentos de todas as contas do usuário entre as duas datas, inclusive, arquivadas também. Sem o
+     * SALDO_INICIAL, que é um ajuste do app. Do mais novo para o mais antigo: por data e, na mesma data, por ordem
+     * de criação.
+     */
+    List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId);
 
     /** As duas linhas de uma transferência. */
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
@@ -39,6 +47,17 @@ public interface LancamentoRepository {
     Map<UUID, BigDecimal> calcularSaldos(Collection<UUID> contaIds, UUID userId);
 
     boolean existeAlemDoSaldoInicial(UUID contaId, UUID userId);
+
+    /** Soma de um mês por categoria e tipo. {@code categoriaId} nulo é o "Sem categoria" daquele tipo. */
+    record TotalPorCategoria(UUID categoriaId, TipoLancamento tipo, BigDecimal total) {}
+
+    /**
+     * Receitas e despesas entre as duas datas, inclusive, somadas no banco por categoria e tipo. Inclui contas
+     * arquivadas, para o total de um mês antigo não mudar; transferência e saldo inicial ficam de fora.
+     */
+    List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId);
+
+    boolean existePorCategoria(UUID categoriaId, UUID userId);
 
     void salvar(Lancamento lancamento);
 

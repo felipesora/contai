@@ -20,7 +20,12 @@ class ExcluirLancamentoUseCaseTest {
     private final LancamentosDoUsuario lancamentosDoUsuario =
             new LancamentosDoUsuario(cenario.lancamentos, cenario.usuarioLogado);
     private final CriarLancamentoUseCase criar = new CriarLancamentoUseCase(
-            cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador, cenario.calendario, cenario.clock);
+            cenario.contasDoUsuario,
+            cenario.categoriasDoUsuario,
+            cenario.lancamentos,
+            cenario.recalculador,
+            cenario.calendario,
+            cenario.clock);
     private final ExcluirLancamentoUseCase excluir = new ExcluirLancamentoUseCase(
             lancamentosDoUsuario, cenario.contasDoUsuario, cenario.lancamentos, cenario.recalculador);
 
@@ -32,6 +37,7 @@ class ExcluirLancamentoUseCaseTest {
                         TipoLancamento.RECEITA,
                         new BigDecimal("4000.00"),
                         LocalDate.of(2026, 12, 5),
+                        null,
                         null,
                         false)
                 .id();
@@ -46,7 +52,7 @@ class ExcluirLancamentoUseCaseTest {
     @Test
     void excluirLancamentoPosteriorDevolveOSaldo() {
         UUID conta = cenario.conta("Nubank", "4100.00", DIA_10);
-        UUID despesa = criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-50.00"), HOJE, null, false)
+        UUID despesa = criar.executar(conta, TipoLancamento.DESPESA, new BigDecimal("-50.00"), HOJE, null, null, false)
                 .id();
         assertThat(cenario.saldo(conta)).isEqualByComparingTo("4050.00");
 
@@ -86,7 +92,8 @@ class ExcluirLancamentoUseCaseTest {
     void lancamentoDeOutroUsuarioE404() {
         cenario.entrarComo(cenario.bia);
         UUID contaDaBia = cenario.conta("Inter", "10.00", DIA_10);
-        UUID lancamentoDaBia = criar.executar(contaDaBia, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE, null, false)
+        UUID lancamentoDaBia = criar.executar(
+                        contaDaBia, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE, null, null, false)
                 .id();
         cenario.entrarComo(cenario.ana);
 

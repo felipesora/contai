@@ -1,0 +1,301 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '@/App';
+import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import type { Conta } from '@/api/contas';
+import { backendContas, porMetodo } from '@/features/conta/test/backendContas';
+import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { AVISO_LANCAMENTO_ANTERIOR } from '@/lib/referenciaDaConta';
+import { hojeIso } from '@/lib/datas';
+import { mesAtual } from '@/lib/mes';
+import { erroJson } from '@/test/backendFalso';
+import { renderComApp } from '@/test/renderComApp';
+
+afterEach(() => vi.restoreAllMocks());
+
+const hoje = hojeIso();
+const mes = mesAtual();
+// A Nubank foi criada hoje; as outras, em 2020
+const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: hoje });
+const inter = contaFalsa({ id: 'c-2', nome: 'Inter', dataReferencia: '2020-01-01' });
+const cdb = contaFalsa({
+  id: 'c-3',
+  nome: 'CDB',
+  tipo: 'INVESTIMENTO',
+  dataReferencia: '2020-01-01',
+});
+const categorias = [
+  { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA' as const, arquivada: false },
+  { id: 'cat-s', nome: 'Salário', tipo: 'RECEITA' as const, arquivada: false },
+];
+
+function backend(contas: Conta[] = [nubank, inter, cdb]) {
+  return backendContas({
+    contas,
+    categorias,
+    doMes: {
+      [mes]: [],
+      '2020-01': [itemDoMesFalso({ descricao: 'Lançado em 2020', data: '2020-01-10' })],
+    },
+    extras: {
+      [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({
+        POST: () => Response.json(lancamentoFalso(), { status: 201 }),
+      }),
+      [ROTAS_LANCAMENTOS.transferencias]: porMetodo({
+        POST: () =>
+          Response.json(
+            { transferenciaId: 't-1', saida: lancamentoFalso(), entrada: lancamentoFalso() },
+            { status: 201 },
+          ),
+      }),
+    },
+  });
+}
+
+async function abrir() {
+  renderComApp(<App />, { rota: '/lancamentos/novo' });
+  return screen.findByRole('group', { name: 'O que lançar' });
+}
+
+const escolher = (rotulo: string) => userEvent.click(screen.getByRole('radio', { name: rotulo }));
+const opcoes = (rotulo: string) =>
+  within(screen.getByLabelText(rotulo))
+    .getAllByRole('option')
+    .map((o) => o.textContent);
+const mudarData = (data: string) =>
+  fireEvent.change(screen.getByLabelText('Data'), { target: { value: data } });
+const posts = (fetchMock: ReturnType<typeof backend>['fetchMock']) =>
+  fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
+
+describe('NovoLancamentoGeral', () => {
+  it('o botão da tela Lançamentos abre a tela, e o Voltar leva os filtros', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?tipo=DESPESA' });
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Novo lançamento' }));
+    expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
+      'href',
+      '/lancamentos?tipo=DESPESA',
+    );
+  });
+
+  it('cria despesa na conta escolhida e volta para Lançamentos', async () => {
+    const { corpos } = backend();
+    await abrir();
+    expect(screen.getByRole('radio', { name: 'Despesa' })).toBeChecked();
+
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    await userEvent.type(screen.getByLabelText('Valor'), '120,50');
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Mercado');
+    await userEvent.type(screen.getByLabelText('Descrição (opcional)'), 'Feira');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toEqual({
+      contaId: 'c-2',
+      tipo: 'DESPESA',
+      valor: '-120.50',
+      data: hoje,
+      descricao: 'Feira',
+      categoriaId: 'cat-m',
+      incluidoNoSaldoInicial: false,
+    });
+  });
+
+  it('cria receita com valor positivo', async () => {
+    const { corpos } = backend();
+    await abrir();
+    await escolher('Receita');
+
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    await userEvent.type(screen.getByLabelText('Valor'), '4000');
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Salário');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
+      contaId: 'c-2',
+      tipo: 'RECEITA',
+      valor: '4000.00',
+      categoriaId: 'cat-s',
+    });
+  });
+
+  it('trocar despesa por receita limpa a categoria e mantém o que foi digitado', async () => {
+    backend();
+    await abrir();
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    await userEvent.type(screen.getByLabelText('Valor'), '50');
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Mercado');
+
+    await escolher('Receita');
+    expect(screen.getByLabelText('Categoria')).toHaveValue('');
+    expect(opcoes('Categoria')).toEqual(['Sem categoria', 'Salário']);
+    expect(screen.getByLabelText('Valor')).toHaveValue('50');
+    expect(screen.getByLabelText('Conta')).toHaveValue('c-2');
+  });
+
+  it('com mais de uma conta, nenhuma vem escolhida: salvar sem escolher mostra o erro no campo', async () => {
+    const { fetchMock } = backend();
+    await abrir();
+    expect(screen.getByLabelText('Conta')).toHaveValue('');
+
+    await userEvent.type(screen.getByLabelText('Valor'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByText('Escolha a conta.')).toBeInTheDocument();
+    expect(posts(fetchMock)).toHaveLength(0);
+  });
+
+  it('com uma conta só, ela já vem escolhida', async () => {
+    backend([inter]);
+    await abrir();
+    expect(screen.getByLabelText('Conta')).toHaveValue('c-2');
+    expect(opcoes('Conta')).toEqual(['Inter']);
+  });
+
+  it('o aviso de data segue a conta escolhida, e trocar a conta mantém os valores', async () => {
+    backend();
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Valor'), '75,00');
+    mudarData('2021-05-01');
+    // Sem conta escolhida, não há referência para comparar
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Nubank');
+    expect(screen.getByRole('note')).toHaveTextContent(AVISO_LANCAMENTO_ANTERIOR);
+
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Valor')).toHaveValue('75,00');
+    expect(screen.getByLabelText('Data')).toHaveValue('2021-05-01');
+  });
+
+  it('a pergunta "já estava no saldo?" usa a referência da conta escolhida', async () => {
+    backend();
+    await abrir();
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    expect(screen.queryByRole('group', { name: /já estava no saldo/ })).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Nubank');
+    expect(screen.getByRole('group', { name: /já estava no saldo/ })).toBeInTheDocument();
+  });
+
+  it('investimento: sai só de conta comum, vai só para investimento, e envia como transferência', async () => {
+    const { corpos } = backend();
+    await abrir();
+    await escolher('Investimento');
+
+    expect(opcoes('Sai de')).toEqual(['Escolha a conta', 'Nubank', 'Inter']);
+    expect(opcoes('Vai para')).toEqual(['CDB']);
+    expect(screen.getByLabelText('Vai para')).toHaveValue('c-3');
+    expect(screen.queryByLabelText('Categoria')).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Nubank');
+    await userEvent.type(screen.getByLabelText('Valor'), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
+
+    await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toEqual({
+      contaOrigemId: 'c-1',
+      contaDestinoId: 'c-3',
+      valor: '100.00',
+      data: hoje,
+      descricao: null,
+    });
+  });
+
+  it('trocar de transferência para investimento não envia uma conta que saiu das opções', async () => {
+    const { corpos, fetchMock } = backend();
+    await abrir();
+    await escolher('Transferência');
+    expect(opcoes('Sai de')).toEqual(['Escolha a conta', 'Nubank', 'Inter', 'CDB']);
+    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'CDB');
+    await userEvent.selectOptions(screen.getByLabelText('Vai para'), 'Inter');
+    await userEvent.type(screen.getByLabelText('Valor'), '30');
+
+    await escolher('Investimento');
+    expect(screen.getByLabelText('Sai de')).toHaveValue('');
+    expect(screen.getByLabelText('Vai para')).toHaveValue('c-3');
+    expect(screen.getByLabelText('Valor')).toHaveValue('30');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
+    expect(await screen.findByText('Escolha a conta de origem.')).toBeInTheDocument();
+    expect(posts(fetchMock)).toHaveLength(0);
+
+    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Inter');
+    await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
+    await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toMatchObject({
+      contaOrigemId: 'c-2',
+      contaDestinoId: 'c-3',
+    });
+  });
+
+  it('depois de salvar, Lançamentos abre no mês da data lançada', async () => {
+    backend();
+    await abrir();
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    await userEvent.type(screen.getByLabelText('Valor'), '10');
+    mudarData('2020-01-10');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByText('Lançado em 2020')).toBeInTheDocument();
+  });
+
+  describe('quando falta conta', () => {
+    it('sem nenhuma conta ativa, convida a criar a primeira', async () => {
+      backend([]);
+      renderComApp(<App />, { rota: '/lancamentos/novo' });
+
+      expect(await screen.findByText(/Você ainda não tem contas/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
+        'href',
+        '/contas/nova',
+      );
+      expect(screen.queryByRole('group', { name: 'O que lançar' })).not.toBeInTheDocument();
+    });
+
+    it('transferência com uma conta só avisa que precisa de duas', async () => {
+      backend([nubank]);
+      await abrir();
+      await escolher('Transferência');
+
+      expect(
+        screen.getByText('Para transferir, você precisa de pelo menos duas contas.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
+    });
+
+    it('investimento sem conta de investimento diz que ela falta', async () => {
+      backend([nubank, inter]);
+      await abrir();
+      await escolher('Investimento');
+
+      expect(screen.getByText(/precisa de uma conta de investimento/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Criar conta de investimento' })).toHaveAttribute(
+        'href',
+        '/contas/nova',
+      );
+    });
+
+    it('investimento sem conta comum diz que ela falta', async () => {
+      backend([cdb]);
+      await abrir();
+      await escolher('Investimento');
+
+      expect(screen.getByText(/precisa de uma conta comum/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Criar conta comum' })).toBeInTheDocument();
+    });
+  });
+
+  it('mostra erro ao carregar as contas', async () => {
+    backendContas({ extras: { [ROTAS_CONTAS.contas]: () => erroJson(500, 'Erro interno') } });
+    renderComApp(<App />, { rota: '/lancamentos/novo' });
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as contas'),
+    );
+  });
+});

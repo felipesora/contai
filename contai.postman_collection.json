@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ContAI API",
-    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`...) para as seguintes usarem.",
+    "description": "Requisições da API do ContAI.\n\n**Como usar**\n1. Suba o banco e a API (`docker compose ... up -d` e `./mvnw spring-boot:run`). A variável `baseUrl` aponta para `http://localhost:8080`.\n2. Rode **Auth > Cadastro** e depois **Auth > Login**. A sessão fica nos cookies `access_token` e `refresh_token`, que o Postman guarda e reenvia sozinho.\n3. Um usuário novo nasce PENDENTE: entre como ADMIN (variáveis `adminEmail` e `adminSenha`), rode **Admin > Listar pendentes** e **Aprovar**, e entre de novo com o usuário.\n\n**CSRF**: POST, PUT, PATCH e DELETE levam o header `X-XSRF-TOKEN`. O script da collection busca e guarda o token sozinho; não é preciso fazer nada.\n\n**Dinheiro** vai sempre como string decimal com ponto: `\"4100.00\"`. Receita é positiva e despesa é negativa; o valor da transferência é positivo.\n\nAs requisições de criação guardam o id criado (`contaId`, `lancamentoId`, `transferenciaId`, `categoriaId`...) para as seguintes usarem.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -10,7 +10,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// CSRF (Spring Security, modo SPA): POST, PUT e DELETE precisam do header X-XSRF-TOKEN",
+          "// CSRF (Spring Security, modo SPA): POST, PUT, PATCH e DELETE precisam do header X-XSRF-TOKEN",
           "// com o valor do cookie XSRF-TOKEN. Sem token guardado, busca um em /api/auth/csrf antes.",
           "const metodo = pm.request.method;",
           "if (['GET', 'HEAD', 'OPTIONS'].includes(metodo)) {",
@@ -119,6 +119,18 @@
     {
       "key": "transferenciaId",
       "value": ""
+    },
+    {
+      "key": "categoriaId",
+      "value": ""
+    },
+    {
+      "key": "recorrenciaId",
+      "value": ""
+    },
+    {
+      "key": "mesReferencia",
+      "value": "2027-01"
     }
   ],
   "item": [
@@ -831,7 +843,7 @@
                 "{{contaId}}"
               ]
             },
-            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive."
+            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive. Conta usada por uma recorrência também responde 422."
           }
         }
       ]
@@ -866,6 +878,31 @@
               ]
             },
             "description": "mes no formato yyyy-MM."
+          }
+        },
+        {
+          "name": "Lançamentos do mês (todas as contas)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos/do-mes?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos",
+                "do-mes"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo e investimento = true quando sai de uma conta comum para uma de investimento. O saldo inicial não vem."
           }
         },
         {
@@ -936,13 +973,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-120.50\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-120.50\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "categoriaId é opcional: precisa ser uma categoria de despesa, ativa e sua. Sem ela, o lançamento fica em \"Sem categoria\"."
           },
           "event": [
             {
@@ -980,10 +1018,44 @@
                 "{{lancamentoId}}"
               ]
             },
-            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui.",
+            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui. categoriaId ausente ou null tira a categoria. Manter uma categoria já arquivada é permitido; trocar para uma arquivada, não.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trocar categoria do lançamento",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lancamentos/{{lancamentoId}}/categoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lancamentos",
+                "{{lancamentoId}}",
+                "categoria"
+              ]
+            },
+            "description": "Troca só a categoria de uma receita ou despesa, sem enviar valor, data, descrição nem incluidoNoSaldoInicial. categoriaId ausente ou null deixa o lançamento \"Sem categoria\". Responde o lançamento no formato do PUT. 404: lançamento ou categoria que não existe ou é de outro usuário. 422: transferência, saldo inicial, conta arquivada, categoria de outro tipo ou categoria arquivada que o lançamento não usa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoriaId\": \"{{categoriaId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1110,6 +1182,636 @@
                 "transferencias",
                 "{{transferenciaId}}"
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorias",
+      "description": "Categorias de receita e despesa do usuário logado (ADR 0024). O tipo não muda depois de criado, e o nome não se repete no mesmo tipo, sem diferenciar maiúsculas e contando as arquivadas.",
+      "item": [
+        {
+          "name": "Listar categorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias"
+              ]
+            },
+            "description": "Só as ativas, em ordem de tipo e nome. Sem o parâmetro arquivadas, a lista não traz as arquivadas."
+          }
+        },
+        {
+          "name": "Listar categorias arquivadas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias?arquivadas=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias"
+              ],
+              "query": [
+                {
+                  "key": "arquivadas",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só as categorias arquivadas, em ordem de tipo e nome."
+          }
+        },
+        {
+          "name": "Criar categoria",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias"
+              ]
+            },
+            "description": "tipo: RECEITA ou DESPESA. Nome repetido no mesmo tipo, mesmo de uma arquivada, responde 422. Guarda o id em categoriaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pets\",\n  \"tipo\": \"DESPESA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('categoriaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renomear categoria",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}"
+              ]
+            },
+            "description": "Só o nome muda. Renomear muda o nome também nos lançamentos antigos. Categoria arquivada precisa ser desarquivada antes (422).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Animais\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Arquivar categoria",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}/arquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}",
+                "arquivar"
+              ]
+            },
+            "description": "Tira a categoria das opções, mas ela continua nos lançamentos que já a usam."
+          }
+        },
+        {
+          "name": "Desarquivar categoria",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}/desarquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}",
+                "desarquivar"
+              ]
+            },
+            "description": "Volta para a lista de ativas. Se já está ativa, responde 422."
+          }
+        },
+        {
+          "name": "Totais do mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/totais?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "totais"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "Soma de receitas e despesas do mês por categoria, de todas as contas (arquivadas também). Transferências e saldo inicial ficam de fora. Despesas primeiro, \"Sem categoria\" (categoria null) por último em cada tipo."
+          }
+        },
+        {
+          "name": "Excluir categoria",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categorias/{{categoriaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categorias",
+                "{{categoriaId}}"
+              ]
+            },
+            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir. Categoria usada por uma recorrência também responde 422."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recorrências",
+      "description": "Receitas e despesas que se repetem, de uma conta (ADR 0026). O previsto de cada mês é calculado, e não gravado: editar vale para todos os previstos ainda não confirmados. Excluir uma conta ou categoria usada por uma recorrência responde 422: arquive.",
+      "item": [
+        {
+          "name": "Listar recorrências",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "As recorrências não encerradas, em ordem de nome, com a conta e a categoria. Encerrada é a que tem fim antes do mês atual."
+          }
+        },
+        {
+          "name": "Listar recorrências encerradas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias?encerradas=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ],
+              "query": [
+                {
+                  "key": "encerradas",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só as encerradas: fim antes do mês atual."
+          }
+        },
+        {
+          "name": "Primeira data de uma nova recorrência",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/primeira-data?tipo=RECEITA&frequencia=MENSAL&regraTipo=DIA_UTIL&regraNumero=5&inicio={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "primeira-data"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "RECEITA"
+                },
+                {
+                  "key": "frequencia",
+                  "value": "MENSAL"
+                },
+                {
+                  "key": "regraTipo",
+                  "value": "DIA_UTIL"
+                },
+                {
+                  "key": "regraNumero",
+                  "value": "5"
+                },
+                {
+                  "key": "inicio",
+                  "value": "{{mes}}"
+                },
+                {
+                  "key": "mesDoAno",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Ajuda do formulário de criação: em que dia cai a primeira ocorrência e se já passou (jaPassou: true quer dizer que ela nasce atrasada). Não grava nada. mesDoAno só na anual; regraNumero não vai no ULTIMO_DIA. Na anual, o primeiro mês é o próximo mesDoAno a partir do início. O que falta ou não vale responde 422, com as mesmas mensagens da criação. Resposta: {\"mesReferencia\":\"2026-12\",\"data\":\"2026-12-04\",\"jaPassou\":true}."
+          }
+        },
+        {
+          "name": "Criar salário (5º dia útil)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "Receita mensal no 5º dia útil, na conta contaId e na categoria categoriaId (de receita; ou mande null). inicio é o mês atual ou um futuro, no formato yyyy-MM; fim é opcional e inclusivo. Valor com sinal: receita positiva, despesa negativa. Guarda o id em recorrenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Salário\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"frequencia\": \"MENSAL\",\n  \"regra\": {\n    \"tipo\": \"DIA_UTIL\",\n    \"numero\": 5\n  },\n  \"inicio\": \"{{mes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('recorrenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar IPVA (anual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "Despesa anual: mesDoAno (1 a 12) é o mês em que cai. Regra: DIA_FIXO (1 a 31), DIA_UTIL (1 a 15) ou ULTIMO_DIA (sem número). Guarda o id em recorrenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"IPVA\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-1800.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"frequencia\": \"ANUAL\",\n  \"mesDoAno\": 3,\n  \"regra\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 20\n  },\n  \"inicio\": \"{{mes}}\",\n  \"fim\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('recorrenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar recorrência",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}"
+              ]
+            },
+            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Encerrar recorrência",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/encerrar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "encerrar"
+              ]
+            },
+            "description": "200, a recorrência. ultimoMes é o último mês de referência, inclusive, e pode ser passado: os atrasados depois dele somem. Antes do início, antes do último mês confirmado ou recorrência já encerrada: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ultimoMes\": \"2027-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir recorrência",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}"
+              ]
+            },
+            "description": "204. Com algum mês confirmado: 422, e o caminho é encerrar."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Previstos",
+      "description": "Previstos das recorrências (ADR 0026), calculados na hora. Atrasados vêm em qualquer mês; o resto é do mês pedido. Pular e ajustar a data valem só para o mês de referência ({{mesReferencia}}, yyyy-MM), que é o mês da regra, e não o do dia em que caiu. Mês de referência fora da recorrência ou recorrência de outro usuário: 404.",
+      "item": [
+        {
+          "name": "Previstos do mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/previstos?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "previstos"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "atrasados: os vencidos e não confirmados, de qualquer mês. doMes: os que caem no mês (PREVISTO, A_CONFIRMAR, PULADO) e os confirmados por lançamento do mês (CONFIRMADO, com valor, data e conta do lançamento)."
+          }
+        },
+        {
+          "name": "Pular mês",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/pular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "pular"
+              ]
+            },
+            "description": "204. Já pulado: 204 sem mudar nada. Confirmado: 422."
+          }
+        },
+        {
+          "name": "Desfazer pulo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/desfazer-pulo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "desfazer-pulo"
+              ]
+            },
+            "description": "204. Sem pulo: 204 sem mudar nada."
+          }
+        },
+        {
+          "name": "Ajustar data",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "data"
+              ]
+            },
+            "description": "data null volta para a regra. A data fica entre o primeiro dia do mês anterior e o último do seguinte ao mês de referência; fora disso, 422. Confirmado ou pulado: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2027-01-11\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirmar mês",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "confirmar"
+              ]
+            },
+            "description": "Cria a receita ou despesa e responde 201 no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"4000.00\",\n  \"data\": \"2027-01-07\",\n  \"contaId\": \"{{contaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }

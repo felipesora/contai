@@ -1,9 +1,9 @@
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { Vazio } from '@/components/ui/Vazio';
-import { CabecalhoTela } from '@/features/conta/components/CabecalhoTela';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ListaDeContas } from '@/features/conta/components/ListaDeContas';
-import { useContasArquivadas } from '@/features/conta/hooks/useContas';
+import { useContasArquivadas } from '@/features/conta/hooks/useContasEscrita';
 import { mensagemErro } from '@/lib/errosApi';
 
 export function ContasArquivadas() {

@@ -21,6 +21,9 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
     List<LancamentoEntity> findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(
             UUID contaId, UUID userId, LocalDate inicio, LocalDate fim);
 
+    List<LancamentoEntity> findByUserIdAndTipoNotAndDataBetweenOrderByDataDescCriadoEmDesc(
+            UUID userId, TipoLancamento tipo, LocalDate inicio, LocalDate fim);
+
     List<LancamentoEntity> findByTransferenciaIdAndUserId(UUID transferenciaId, UUID userId);
 
     /** Junta com a conta para trazer o nome; o userId filtra as duas tabelas. */
@@ -36,6 +39,21 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
             @Param("userId") UUID userId);
 
     boolean existsByContaIdAndUserIdAndTipoNot(UUID contaId, UUID userId, TipoLancamento tipo);
+
+    boolean existsByCategoriaIdAndUserId(UUID categoriaId, UUID userId);
+
+    /** Sem join com conta: lançamento de conta arquivada também entra no total do mês. */
+    @Query("""
+            select l.categoriaId as categoriaId, l.tipo as tipo, sum(l.valor) as total
+            from LancamentoEntity l
+            where l.userId = :userId and l.tipo in :tipos and l.data between :inicio and :fim
+            group by l.categoriaId, l.tipo
+            """)
+    List<TotalDaCategoria> somarPorCategoria(
+            @Param("userId") UUID userId,
+            @Param("tipos") Collection<TipoLancamento> tipos,
+            @Param("inicio") LocalDate inicio,
+            @Param("fim") LocalDate fim);
 
     void deleteByContaIdAndUserId(UUID contaId, UUID userId);
 
@@ -54,6 +72,15 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
         UUID getContaId();
 
         String getNome();
+    }
+
+    interface TotalDaCategoria {
+
+        UUID getCategoriaId();
+
+        TipoLancamento getTipo();
+
+        BigDecimal getTotal();
     }
 
     interface SaldoDaConta {

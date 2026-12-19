@@ -1,9 +1,5 @@
-import {
-  DATA_FUTURA,
-  esquemaNovaConta,
-  esquemaNovaTransferencia,
-  esquemaNovoLancamento,
-} from './esquemasConta';
+import { DATA_FUTURA } from '@/lib/esquemasDeCampo';
+import { esquemaNovaConta, esquemaNovaTransferencia, esquemaNovoLancamento } from './esquemasConta';
 
 const erros = (resultado: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
   resultado.error?.issues.map((i) => i.path.join('.')) ?? [];
@@ -40,10 +36,12 @@ describe('esquemaNovaConta', () => {
 
 describe('esquemaNovoLancamento', () => {
   const valido = {
+    contaId: 'c-1',
     tipo: 'DESPESA',
     valor: '120,50',
     data: '2026-12-15',
     descricao: 'Luz',
+    categoriaId: '',
     jaEstavaNoSaldo: 'nao',
   };
 
@@ -54,6 +52,10 @@ describe('esquemaNovoLancamento', () => {
   it('recusa valor zero ou negativo: o sinal vem do tipo', () => {
     expect(erros(esquemaNovoLancamento.safeParse({ ...valido, valor: '0,00' }))).toEqual(['valor']);
     expect(erros(esquemaNovoLancamento.safeParse({ ...valido, valor: '-10' }))).toEqual(['valor']);
+  });
+
+  it('exige a conta', () => {
+    expect(erros(esquemaNovoLancamento.safeParse({ ...valido, contaId: '' }))).toEqual(['contaId']);
   });
 });
 
@@ -80,10 +82,12 @@ describe('data do lançamento e da transferência', () => {
 
   const lancamento = (data: string) =>
     esquemaNovoLancamento.safeParse({
+      contaId: 'c-1',
       tipo: 'DESPESA',
       valor: '10',
       data,
       descricao: '',
+      categoriaId: '',
       jaEstavaNoSaldo: 'nao',
     });
   const transferencia = (data: string) =>

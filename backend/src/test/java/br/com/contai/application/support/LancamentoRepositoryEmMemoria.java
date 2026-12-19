@@ -6,12 +6,15 @@ import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -48,6 +51,21 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 .toList();
     }
 
+    /** Na mesma data e no mesmo criadoEm (o relógio dos testes é parado), o inserido depois vem antes. */
+    @Override
+    public List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+        List<Lancamento> doPeriodo = new ArrayList<>(doUsuario(userId)
+                .filter(l -> l.getTipo() != TipoLancamento.SALDO_INICIAL)
+                .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
+                .toList());
+        Collections.reverse(doPeriodo);
+        // sort é estável: o reverse acima garante o desempate pela ordem de inserção, do mais novo para o mais antigo
+        doPeriodo.sort(Comparator.comparing(Lancamento::getData)
+                .thenComparing(Lancamento::getCriadoEm)
+                .reversed());
+        return doPeriodo;
+    }
+
     @Override
     public List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId) {
         return doUsuario(userId)
@@ -77,6 +95,26 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
     @Override
     public boolean existeAlemDoSaldoInicial(UUID contaId, UUID userId) {
         return listarPorConta(contaId, userId).stream().anyMatch(l -> l.getTipo() != TipoLancamento.SALDO_INICIAL);
+    }
+
+    /** Faz o GROUP BY do banco: a chave junta categoria (que pode ser nula) e tipo. */
+    @Override
+    public List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId) {
+        record Chave(UUID categoriaId, TipoLancamento tipo) {}
+        Map<Chave, BigDecimal> somas = new LinkedHashMap<>();
+        doUsuario(userId)
+                .filter(l -> l.getTipo() == TipoLancamento.RECEITA || l.getTipo() == TipoLancamento.DESPESA)
+                .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
+                .forEach(l -> somas.merge(new Chave(l.getCategoriaId(), l.getTipo()), l.getValor(), BigDecimal::add));
+        return somas.entrySet().stream()
+                .map(e -> new TotalPorCategoria(
+                        e.getKey().categoriaId(), e.getKey().tipo(), e.getValue()))
+                .toList();
+    }
+
+    @Override
+    public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+        return doUsuario(userId).anyMatch(l -> Objects.equals(categoriaId, l.getCategoriaId()));
     }
 
     @Override
@@ -118,6 +156,7 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 l.getData(),
                 l.getDescricao(),
                 l.getTransferenciaId(),
+                l.getCategoriaId(),
                 l.isIncluidoNoSaldoInicial(),
                 l.getCriadoEm());
     }

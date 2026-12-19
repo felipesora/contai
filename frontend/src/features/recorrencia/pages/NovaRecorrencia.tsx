@@ -1,0 +1,46 @@
+import { useNavigate } from 'react-router-dom';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Carregando } from '@/components/ui/Carregando';
+import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { FormularioRecorrencia } from '@/features/recorrencia/components/FormularioRecorrencia';
+import { SemConta } from '@/features/recorrencia/components/SemConta';
+import { useCriarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
+import { useContas } from '@/hooks/useContas';
+import { mensagemErro } from '@/lib/errosApi';
+
+export function NovaRecorrencia() {
+  const navigate = useNavigate();
+  const contas = useContas();
+  const criar = useCriarRecorrencia();
+
+  return (
+    <section className="max-w-lg space-y-6">
+      <CabecalhoTela titulo="Nova recorrência" voltarPara="/recorrencias" />
+
+      {contas.isPending && <Carregando texto="Carregando contas…" />}
+      {contas.isError && (
+        <ErroAoCarregar
+          mensagem={`Não foi possível carregar as contas: ${mensagemErro(contas.error)}`}
+          aoTentarDeNovo={() => contas.refetch()}
+        />
+      )}
+      {contas.isSuccess &&
+        (contas.data.length === 0 ? (
+          <SemConta />
+        ) : (
+          <FormularioRecorrencia
+            contas={contas.data}
+            enviando={criar.isPending}
+            erro={criar.error}
+            textoBotao="Criar recorrência"
+            aoEnviar={(dados, aoErro) =>
+              criar.mutate(dados, {
+                onSuccess: () => navigate('/recorrencias'),
+                onError: aoErro,
+              })
+            }
+          />
+        ))}
+    </section>
+  );
+}

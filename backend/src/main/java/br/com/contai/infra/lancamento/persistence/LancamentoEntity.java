@@ -14,8 +14,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Espelho da tabela lancamento; as regras ficam no Lancamento do domínio. conta_id é uma coluna simples, sem
- * relacionamento JPA: o domínio só guarda o id da conta.
+ * Espelho da tabela lancamento; as regras ficam no Lancamento do domínio. conta_id e categoria_id são colunas
+ * simples, sem relacionamento JPA: o domínio só guarda os ids.
  */
 @Entity
 @Table(name = "lancamento")
@@ -45,6 +45,9 @@ public class LancamentoEntity {
     @Column(name = "transferencia_id")
     private UUID transferenciaId;
 
+    @Column(name = "categoria_id")
+    private UUID categoriaId;
+
     @Column(name = "incluido_no_saldo_inicial", nullable = false)
     private boolean incluidoNoSaldoInicial;
 
@@ -64,6 +67,7 @@ public class LancamentoEntity {
         e.data = lancamento.getData();
         e.descricao = lancamento.getDescricao();
         e.transferenciaId = lancamento.getTransferenciaId();
+        e.categoriaId = lancamento.getCategoriaId();
         e.incluidoNoSaldoInicial = lancamento.isIncluidoNoSaldoInicial();
         e.criadoEm = lancamento.getCriadoEm();
         return e;
@@ -71,6 +75,16 @@ public class LancamentoEntity {
 
     Lancamento paraDominio() {
         return Lancamento.reconstituir(
-                id, userId, contaId, tipo, valor, data, descricao, transferenciaId, incluidoNoSaldoInicial, criadoEm);
+                id,
+                userId,
+                contaId,
+                tipo,
+                valor,
+                data,
+                descricao,
+                transferenciaId,
+                categoriaId,
+                incluidoNoSaldoInicial,
+                criadoEm);
     }
 }

@@ -197,6 +197,31 @@ class IsolamentoContasELancamentosIntegracaoTest {
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");
     }
 
+    // ---------- lançamentos do mês (#135) ----------
+
+    @Test
+    void aNaoVeLancamentoContaNemCategoriaDoBNosLancamentosDoMes() {
+        UUID contaDeA = api.conta(a, "100.00");
+        UUID despesaDeA = api.lancamento(a, contaDeA, "DESPESA", "-10.00", hoje, null);
+        UUID contaDeB = api.conta(b, "1000.00");
+        UUID outraDeB = api.conta(b, "0.00");
+        UUID categoriaDeB = api.categoria(b, "Pets", "DESPESA");
+        UUID despesaDeB = api.lancamento(b, contaDeB, "DESPESA", "-70.00", hoje, categoriaDeB);
+        UUID transferenciaDeB = api.transferencia(b, contaDeB, outraDeB, "50.00", hoje);
+
+        MvcTestResult resultado = api.lancamentosDoMes(a, YearMonth.from(hoje));
+
+        assertThat(resultado).hasStatusOk();
+        assertThat(resultado).bodyJson().extractingPath("$[*].id").asArray().containsExactly(despesaDeA.toString());
+        assertThat(ApiFinanceira.corpo(resultado))
+                .doesNotContain(
+                        contaDeB.toString(),
+                        outraDeB.toString(),
+                        categoriaDeB.toString(),
+                        despesaDeB.toString(),
+                        transferenciaDeB.toString());
+    }
+
     @Test
     void idInexistenteTambemE404() {
         UUID qualquer = UUID.randomUUID();

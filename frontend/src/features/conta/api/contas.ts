@@ -1,27 +1,11 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
+import { esquemaConta, type TipoConta } from '@/api/contas';
+import { esquemaData, esquemaValor } from '@/api/esquemas';
 import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
-
-// Dinheiro chega como string decimal ("4100.00"), nunca como número.
-const esquemaValor = z.string().regex(/^-?\d+\.\d{2}$/);
-const esquemaData = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-export const TIPOS_CONTA = ['CORRENTE', 'POUPANCA', 'DINHEIRO', 'INVESTIMENTO'] as const;
-
-export const esquemaConta = z.object({
-  id: z.string(),
-  nome: z.string(),
-  tipo: z.enum(TIPOS_CONTA),
-  instituicao: z.string().nullable(),
-  produto: z.string().nullable(),
-  saldoInformado: esquemaValor,
-  dataReferencia: esquemaData,
-  arquivada: z.boolean(),
-  saldoAtual: esquemaValor,
-});
 
 export const esquemaLancamento = z.object({
   id: z.string(),
@@ -34,6 +18,27 @@ export const esquemaLancamento = z.object({
   incluidoNoSaldoInicial: z.boolean(),
   // Só em transferência: a conta da outra linha, mesmo que esteja arquivada.
   outraConta: z.object({ id: z.string(), nome: z.string() }).nullable(),
+  // Só em receita e despesa, e mesmo que esteja arquivada. Null é "Sem categoria".
+  categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
+});
+
+const esquemaContaDoItem = z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() });
+
+/**
+ * Item de GET /api/lancamentos/do-mes. Receita e despesa têm o valor com sinal. A transferência é um item
+ * só: `id` é o da linha de saída, `conta` é a origem, `contaDestino` o destino e `valor` é positivo.
+ */
+export const esquemaLancamentoDoMes = z.object({
+  id: z.string(),
+  transferenciaId: z.string().nullable(),
+  tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA']),
+  investimento: z.boolean(),
+  valor: esquemaValor,
+  data: esquemaData,
+  descricao: z.string().nullable(),
+  conta: esquemaContaDoItem,
+  contaDestino: esquemaContaDoItem.nullable(),
+  categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
 });
 
 const esquemaTransferencia = z.object({
@@ -42,10 +47,9 @@ const esquemaTransferencia = z.object({
   entrada: esquemaLancamento,
 });
 
-export type Conta = z.infer<typeof esquemaConta>;
-export type TipoConta = Conta['tipo'];
 export type Lancamento = z.infer<typeof esquemaLancamento>;
 export type TipoLancamento = Lancamento['tipo'];
+export type LancamentoDoMes = z.infer<typeof esquemaLancamentoDoMes>;
 
 export type DadosNovaConta = {
   nome: string;
@@ -61,6 +65,8 @@ export type DadosNovoLancamento = {
   valor: ValorApi;
   data: string;
   descricao: string | null;
+  /** Null é "Sem categoria". Na edição, ausente ou null tira a categoria: envie sempre a atual. */
+  categoriaId: string | null;
   incluidoNoSaldoInicial: boolean;
 };
 
@@ -91,10 +97,6 @@ const enviar = (metodo: string, dados: unknown): RequestInit => ({
   method: metodo,
   body: JSON.stringify(dados),
 });
-
-export async function listarContas() {
-  return validarResposta(z.array(esquemaConta), await api<unknown>(ROTAS_CONTAS.contas));
-}
 
 export async function listarContasArquivadas() {
   return validarResposta(z.array(esquemaConta), await api<unknown>(ROTAS_CONTAS.arquivadas));
@@ -135,6 +137,12 @@ export async function listarExtrato(contaId: string, mes: Mes) {
   return validarResposta(z.array(esquemaLancamento), dados);
 }
 
+/** Receitas, despesas e transferências do mês de todas as contas, do mais novo para o mais antigo. */
+export async function listarLancamentosDoMes(mes: Mes) {
+  const dados = await api<unknown>(ROTAS_LANCAMENTOS.doMes(mes));
+  return validarResposta(z.array(esquemaLancamentoDoMes), dados);
+}
+
 export async function criarLancamento(dados: DadosNovoLancamento) {
   const resposta = await api<unknown>(ROTAS_LANCAMENTOS.lancamentos, enviar('POST', dados));
   return validarResposta(esquemaLancamento, resposta);
@@ -171,4 +179,13 @@ export async function editarTransferencia(
 /** Apaga as duas linhas, nas duas contas. */
 export async function excluirTransferencia(transferenciaId: string) {
   await api<void>(ROTAS_LANCAMENTOS.transferencia(transferenciaId), { method: 'DELETE' });
+}
+
+/** Só a categoria, sem mexer no resto. `null` é "Sem categoria". */
+export async function trocarCategoria(lancamentoId: string, categoriaId: string | null) {
+  const resposta = await api<unknown>(
+    ROTAS_LANCAMENTOS.categoria(lancamentoId),
+    enviar('PATCH', { categoriaId }),
+  );
+  return validarResposta(esquemaLancamento, resposta);
 }

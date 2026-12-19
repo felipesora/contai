@@ -12,7 +12,8 @@ import java.util.UUID;
 /**
  * Receita ou despesa. O valor tem sinal (ADR 0022): receita positiva, despesa negativa.
  * {@code incluidoNoSaldoInicial} só importa no dia da data de referência da conta; sem o campo, vale não.
- * É {@code Boolean} porque o Jackson 3 recusa campo primitivo ausente no JSON.
+ * É {@code Boolean} porque o Jackson 3 recusa campo primitivo ausente no JSON. {@code categoriaId} é opcional:
+ * sem ele, o lançamento fica "Sem categoria" (ADR 0024).
  */
 public record CriarLancamentoRequest(
         @NotNull UUID contaId,
@@ -23,6 +24,7 @@ public record CriarLancamentoRequest(
 
         @NotNull LocalDate data,
         @Size(max = 255) String descricao,
+        UUID categoriaId,
         Boolean incluidoNoSaldoInicial) {
 
     public boolean incluido() {

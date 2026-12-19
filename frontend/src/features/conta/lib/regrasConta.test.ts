@@ -1,11 +1,19 @@
-import type { Conta, Lancamento } from '@/features/conta/api/contas';
-import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import type { Conta } from '@/api/contas';
+import type { Lancamento } from '@/features/conta/api/contas';
+import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { formatarMoeda } from '@/lib/formatadores';
 import {
-  perguntaMesmoDia,
-  posicaoNaReferencia,
+  contaQueFalta,
+  contasDaTransferencia,
+  contasDoItem,
+  explicacaoDoSaldoInicial,
+  idDoCampoDeCategoria,
+  itemSomenteConsulta,
   rotuloDoTipo,
   saldoDisponivel,
+  tituloDoItemDoMes,
   tituloDoLancamento,
+  totaisDoMes,
 } from './regrasConta';
 
 describe('saldoDisponivel', () => {
@@ -21,14 +29,6 @@ describe('saldoDisponivel', () => {
 
   it('sem contas é zero', () => {
     expect(saldoDisponivel([])).toBe('0.00');
-  });
-});
-
-describe('posicaoNaReferencia', () => {
-  it('compara a data do lançamento com a data de referência', () => {
-    expect(posicaoNaReferencia('2026-12-05', '2026-12-15')).toBe('antes');
-    expect(posicaoNaReferencia('2026-12-15', '2026-12-15')).toBe('mesmoDia');
-    expect(posicaoNaReferencia('2027-01-02', '2026-12-15')).toBe('depois');
   });
 });
 
@@ -76,10 +76,166 @@ describe('transferência com a outra conta', () => {
   });
 });
 
-describe('perguntaMesmoDia', () => {
-  it('diz o dia em que o saldo foi informado, e não "hoje"', () => {
-    expect(perguntaMesmoDia('2026-12-05')).toBe(
-      'Esse valor já estava no saldo que você informou em 05/12/2026?',
-    );
+// ---------- tela Lançamentos (#137) ----------
+
+const nubank = { id: 'c-1', nome: 'Nubank', arquivada: false };
+const inter = { id: 'c-2', nome: 'Inter', arquivada: false };
+const tesouro = { id: 'c-3', nome: 'Tesouro', arquivada: false };
+
+describe('totaisDoMes', () => {
+  it('soma receitas e despesas, sem transferência nem investimento, e com conta arquivada', () => {
+    const totais = totaisDoMes([
+      itemDoMesFalso({ tipo: 'RECEITA', valor: '4000.00' }),
+      itemDoMesFalso({ tipo: 'RECEITA', valor: '0.10' }),
+      itemDoMesFalso({ tipo: 'DESPESA', valor: '-0.20' }),
+      itemDoMesFalso({
+        tipo: 'DESPESA',
+        valor: '-120.50',
+        conta: { id: 'c-9', nome: 'Antiga', arquivada: true },
+      }),
+      itemDoMesFalso({ tipo: 'TRANSFERENCIA', valor: '300.00', contaDestino: inter }),
+      itemDoMesFalso({
+        tipo: 'TRANSFERENCIA',
+        investimento: true,
+        valor: '500.00',
+        contaDestino: tesouro,
+      }),
+    ]);
+
+    expect(totais).toEqual({ receitas: '4000.10', despesas: '-120.70', diferenca: '3879.40' });
+  });
+
+  it('sem receita nem despesa dá zero', () => {
+    expect(totaisDoMes([])).toEqual({ receitas: '0.00', despesas: '0.00', diferenca: '0.00' });
+  });
+});
+
+describe('tituloDoItemDoMes', () => {
+  it('usa a descrição quando tem', () => {
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira' }))).toBe('Feira');
+  });
+
+  it('sem descrição, diz o que o item é', () => {
+    const sem = { descricao: null };
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'RECEITA' }))).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'DESPESA' }))).toBe('Despesa');
+    expect(
+      tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'TRANSFERENCIA', contaDestino: inter })),
+    ).toBe('Transferência');
+    expect(
+      tituloDoItemDoMes(
+        itemDoMesFalso({
+          ...sem,
+          tipo: 'TRANSFERENCIA',
+          investimento: true,
+          contaDestino: tesouro,
+        }),
+      ),
+    ).toBe('Investimento');
+  });
+});
+
+describe('contasDoItem e itemSomenteConsulta', () => {
+  it('receita e despesa mostram a conta; a transferência, origem → destino', () => {
+    expect(contasDoItem(itemDoMesFalso({ conta: nubank }))).toBe('Nubank');
+    expect(
+      contasDoItem(itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: nubank, contaDestino: inter })),
+    ).toBe('Nubank → Inter');
+  });
+
+  it('fica só para consulta se a conta, ou qualquer uma das duas da transferência, está arquivada', () => {
+    const arquivada = { ...inter, arquivada: true };
+    expect(itemSomenteConsulta(itemDoMesFalso({ conta: nubank }))).toBe(false);
+    expect(itemSomenteConsulta(itemDoMesFalso({ conta: arquivada }))).toBe(true);
+    expect(
+      itemSomenteConsulta(
+        itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: nubank, contaDestino: inter }),
+      ),
+    ).toBe(false);
+    expect(
+      itemSomenteConsulta(
+        itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: nubank, contaDestino: arquivada }),
+      ),
+    ).toBe(true);
+    expect(
+      itemSomenteConsulta(
+        itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: arquivada, contaDestino: nubank }),
+      ),
+    ).toBe(true);
+  });
+});
+
+// ---------- Novo lançamento pela tela Lançamentos (#139) ----------
+
+describe('contasDaTransferencia e contaQueFalta', () => {
+  const corrente = contaFalsa({ id: 'c-1', tipo: 'CORRENTE' });
+  const dinheiro = contaFalsa({ id: 'c-2', tipo: 'DINHEIRO' });
+  const cdb = contaFalsa({ id: 'c-3', tipo: 'INVESTIMENTO' });
+  const ids = (contas: Conta[]) => contas.map((c) => c.id);
+
+  it('transferência: qualquer ativa dos dois lados; investimento: de comum para investimento', () => {
+    const contas = [corrente, dinheiro, cdb];
+    const transferencia = contasDaTransferencia(contas, 'transferencia');
+    expect(ids(transferencia.origem)).toEqual(['c-1', 'c-2', 'c-3']);
+    expect(ids(transferencia.destino)).toEqual(['c-1', 'c-2', 'c-3']);
+
+    const investimento = contasDaTransferencia(contas, 'investimento');
+    expect(ids(investimento.origem)).toEqual(['c-1', 'c-2']);
+    expect(ids(investimento.destino)).toEqual(['c-3']);
+  });
+
+  it('diz qual conta falta para cada opção', () => {
+    expect(contaQueFalta([], 'DESPESA')).toBe('nenhuma');
+    expect(contaQueFalta([], 'INVESTIMENTO')).toBe('nenhuma');
+    expect(contaQueFalta([corrente], 'DESPESA')).toBeNull();
+    expect(contaQueFalta([cdb], 'RECEITA')).toBeNull();
+    expect(contaQueFalta([corrente], 'TRANSFERENCIA')).toBe('segunda');
+    expect(contaQueFalta([corrente, cdb], 'TRANSFERENCIA')).toBeNull();
+    expect(contaQueFalta([corrente, dinheiro], 'INVESTIMENTO')).toBe('investimento');
+    expect(contaQueFalta([cdb], 'INVESTIMENTO')).toBe('comum');
+    expect(
+      contaQueFalta([cdb, contaFalsa({ id: 'c-4', tipo: 'INVESTIMENTO' })], 'INVESTIMENTO'),
+    ).toBe('comum');
+    expect(contaQueFalta([corrente, cdb], 'INVESTIMENTO')).toBeNull();
+  });
+});
+
+// ---------- Categoria na lista de Lançamentos (#140) ----------
+
+describe('idDoCampoDeCategoria', () => {
+  it('o id do campo de cada linha é único por lançamento', () => {
+    expect(idDoCampoDeCategoria('l-1')).toBe('categoria-l-1');
+  });
+});
+
+describe('explicacaoDoSaldoInicial', () => {
+  const informado = (saldoInformado: string) => ({ saldoInformado, dataReferencia: '2026-12-19' });
+  const calculado = (valor: string) =>
+    `Calculado para bater com os ${formatarMoeda(valor)} que você informou em 19/12/2026.`;
+  const negativo = expect.stringMatching(
+    /^Está negativo porque os lançamentos de antes dessa data/,
+  );
+
+  it('saldo inicial positivo: só diz de onde vem', () => {
+    expect(explicacaoDoSaldoInicial('100.00', informado('1000.00'))).toEqual([
+      calculado('1000.00'),
+    ]);
+  });
+
+  it('negativo com saldo informado positivo ou zero: explica o negativo', () => {
+    expect(explicacaoDoSaldoInicial('-4000.00', informado('1000.00'))).toEqual([
+      calculado('1000.00'),
+      negativo,
+    ]);
+    expect(explicacaoDoSaldoInicial('-10.00', informado('0.00'))).toEqual([
+      calculado('0.00'),
+      negativo,
+    ]);
+  });
+
+  it('negativo com saldo informado negativo (cheque especial): só diz de onde vem', () => {
+    expect(explicacaoDoSaldoInicial('-500.00', informado('-300.00'))).toEqual([
+      calculado('-300.00'),
+    ]);
   });
 });

@@ -40,6 +40,13 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
                 jpa.findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(contaId, userId, inicio, fim));
     }
 
+    // Sem join com conta: lançamento de conta arquivada também entra
+    @Override
+    public List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+        return paraDominio(jpa.findByUserIdAndTipoNotAndDataBetweenOrderByDataDescCriadoEmDesc(
+                userId, TipoLancamento.SALDO_INICIAL, inicio, fim));
+    }
+
     @Override
     public List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId) {
         return paraDominio(jpa.findByTransferenciaIdAndUserId(transferenciaId, userId));
@@ -67,6 +74,20 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
     @Override
     public boolean existeAlemDoSaldoInicial(UUID contaId, UUID userId) {
         return jpa.existsByContaIdAndUserIdAndTipoNot(contaId, userId, TipoLancamento.SALDO_INICIAL);
+    }
+
+    @Override
+    public List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId) {
+        return jpa
+                .somarPorCategoria(userId, List.of(TipoLancamento.RECEITA, TipoLancamento.DESPESA), inicio, fim)
+                .stream()
+                .map(t -> new TotalPorCategoria(t.getCategoriaId(), t.getTipo(), t.getTotal()))
+                .toList();
+    }
+
+    @Override
+    public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+        return jpa.existsByCategoriaIdAndUserId(categoriaId, userId);
     }
 
     @Override

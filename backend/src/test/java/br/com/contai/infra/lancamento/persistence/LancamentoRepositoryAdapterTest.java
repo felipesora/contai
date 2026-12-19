@@ -3,6 +3,9 @@ package br.com.contai.infra.lancamento.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.contai.TestcontainersConfiguration;
+import br.com.contai.domain.categoria.model.Categoria;
+import br.com.contai.domain.categoria.model.TipoCategoria;
+import br.com.contai.domain.categoria.repository.CategoriaRepository;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
@@ -11,8 +14,10 @@ import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.model.Transferencia;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository.OutraConta;
+import br.com.contai.domain.lancamento.repository.LancamentoRepository.TotalPorCategoria;
 import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
+import br.com.contai.infra.categoria.persistence.CategoriaRepositoryAdapter;
 import br.com.contai.infra.conta.persistence.ContaRepositoryAdapter;
 import br.com.contai.infra.usuario.persistence.UsuarioRepositoryAdapter;
 import java.math.BigDecimal;
@@ -39,7 +44,8 @@ import org.springframework.test.context.ActiveProfiles;
     TestcontainersConfiguration.class,
     UsuarioRepositoryAdapter.class,
     ContaRepositoryAdapter.class,
-    LancamentoRepositoryAdapter.class
+    LancamentoRepositoryAdapter.class,
+    CategoriaRepositoryAdapter.class
 })
 class LancamentoRepositoryAdapterTest {
 
@@ -51,6 +57,9 @@ class LancamentoRepositoryAdapterTest {
 
     @Autowired
     ContaRepository contaRepository;
+
+    @Autowired
+    CategoriaRepository categoriaRepository;
 
     @Autowired
     UsuarioRepository usuarioRepository;
@@ -89,7 +98,7 @@ class LancamentoRepositoryAdapterTest {
 
     private Lancamento lancar(UUID contaId, TipoLancamento tipo, String valor, LocalDate data) {
         Lancamento lancamento =
-                Lancamento.criar(ana, contaId, tipo, new BigDecimal(valor), data, "Teste", false, data, clock);
+                Lancamento.criar(ana, contaId, tipo, new BigDecimal(valor), data, "Teste", null, false, data, clock);
         repository.salvar(lancamento);
         sincronizar();
         return lancamento;
@@ -145,6 +154,58 @@ class LancamentoRepositoryAdapterTest {
         assertThat(dezembro)
                 .extracting(Lancamento::getData)
                 .containsExactly(LocalDate.of(2026, 12, 5), DIA_14, LocalDate.of(2026, 12, 20));
+    }
+
+    // ---------- lançamentos do mês (#135) ----------
+
+    private Lancamento lancarAs(UUID userId, UUID contaId, String valor, LocalDate data, String horaUtc) {
+        Clock criadoAs = Clock.fixed(Instant.parse("2026-12-14T" + horaUtc + ":00Z"), ZoneOffset.UTC);
+        TipoLancamento tipo = new BigDecimal(valor).signum() > 0 ? TipoLancamento.RECEITA : TipoLancamento.DESPESA;
+        Lancamento lancamento = Lancamento.criar(
+                userId, contaId, tipo, new BigDecimal(valor), data, valor, null, false, data, criadoAs);
+        repository.salvar(lancamento);
+        sincronizar();
+        return lancamento;
+    }
+
+    @Test
+    void listarPorPeriodoTrazTodasAsContasDoMesSemSaldoInicialDoMaisNovoParaOMaisAntigo() {
+        // Criados fora de ordem: na mesma data, quem foi criado depois vem antes
+        lancarAs(ana, nubank, "-1.00", DIA_14, "10:00");
+        lancarAs(ana, inter, "-3.00", DIA_14, "12:00");
+        lancarAs(ana, nubank, "-2.00", DIA_14, "11:00");
+        lancarAs(ana, inter, "4.00", LocalDate.of(2026, 12, 20), "09:00");
+        lancarAs(ana, nubank, "-5.00", LocalDate.of(2026, 12, 1), "13:00");
+        // Fora: outro mês e outro usuário; os SALDO_INICIAL de 14/12 vêm do @BeforeEach
+        lancarAs(ana, nubank, "-90.00", LocalDate.of(2026, 11, 30), "14:00");
+        lancarAs(ana, inter, "-91.00", LocalDate.of(2027, 1, 1), "14:00");
+        lancarAs(bia, contaDaBia, "-70.00", DIA_14, "15:00");
+
+        List<Lancamento> dezembro =
+                repository.listarPorPeriodo(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), ana);
+
+        assertThat(dezembro)
+                .extracting(Lancamento::getDescricao)
+                .containsExactly("4.00", "-3.00", "-2.00", "-1.00", "-5.00");
+    }
+
+    @Test
+    void listarPorPeriodoTrazContaArquivadaEAsDuasLinhasDaTransferencia() {
+        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
+        repository.salvar(t.saida());
+        repository.salvar(t.entrada());
+        Conta contaInter = contaRepository.buscarPorId(inter, ana).orElseThrow();
+        contaInter.arquivar();
+        contaRepository.salvar(contaInter);
+        sincronizar();
+
+        List<Lancamento> dezembro =
+                repository.listarPorPeriodo(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), ana);
+
+        assertThat(dezembro).hasSize(2);
+        assertThat(Transferencia.deLinhas(dezembro).entrada().getContaId()).isEqualTo(inter);
+        assertThat(repository.listarPorPeriodo(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), bia))
+                .isEmpty();
     }
 
     @Test
@@ -228,5 +289,85 @@ class LancamentoRepositoryAdapterTest {
         sincronizar();
 
         assertThat(repository.buscarPorId(lancamento.getId(), ana)).isEmpty();
+    }
+
+    // ---------- categoria (#126) ----------
+
+    private Categoria categoria(UUID userId, String nome, TipoCategoria tipo) {
+        Categoria categoria = Categoria.criar(userId, nome, tipo, clock);
+        categoriaRepository.salvar(categoria);
+        sincronizar();
+        return categoria;
+    }
+
+    private Lancamento lancarCom(UUID userId, UUID contaId, String valor, LocalDate data, Categoria categoria) {
+        TipoLancamento tipo = new BigDecimal(valor).signum() > 0 ? TipoLancamento.RECEITA : TipoLancamento.DESPESA;
+        Lancamento lancamento = Lancamento.criar(
+                userId, contaId, tipo, new BigDecimal(valor), data, null, categoria, false, data, clock);
+        repository.salvar(lancamento);
+        sincronizar();
+        return lancamento;
+    }
+
+    @Test
+    void guardaELeACategoriaDoLancamento() {
+        Categoria mercado = categoria(ana, "Mercado", TipoCategoria.DESPESA);
+        Lancamento comCategoria = lancarCom(ana, nubank, "-10.00", DIA_14, mercado);
+        Lancamento semCategoria = lancarCom(ana, nubank, "-20.00", DIA_14, null);
+
+        assertThat(repository
+                        .buscarPorId(comCategoria.getId(), ana)
+                        .orElseThrow()
+                        .getCategoriaId())
+                .isEqualTo(mercado.getId());
+        assertThat(repository
+                        .buscarPorId(semCategoria.getId(), ana)
+                        .orElseThrow()
+                        .getCategoriaId())
+                .isNull();
+    }
+
+    @Test
+    void somarPorCategoriaAgrupaPorCategoriaETipoSoDoMesDoUsuario() {
+        Categoria mercado = categoria(ana, "Mercado", TipoCategoria.DESPESA);
+        Categoria salario = categoria(ana, "Salário", TipoCategoria.RECEITA);
+        lancarCom(ana, nubank, "-30.00", DIA_14, mercado);
+        lancarCom(ana, inter, "-20.00", DIA_14, mercado);
+        lancarCom(ana, nubank, "-5.00", DIA_14, null);
+        lancarCom(ana, nubank, "4000.00", DIA_14, salario);
+        lancarCom(ana, nubank, "-99.00", LocalDate.of(2026, 11, 30), mercado);
+        lancarCom(bia, contaDaBia, "-70.00", DIA_14, null);
+        repository.salvar(Transferencia.criar(ana, nubank, inter, new BigDecimal("10.00"), DIA_14, null, DIA_14, clock)
+                .saida());
+        sincronizar();
+        Conta interArquivada = contaRepository.buscarPorId(inter, ana).orElseThrow();
+        interArquivada.arquivar();
+        contaRepository.salvar(interArquivada);
+        sincronizar();
+
+        List<TotalPorCategoria> totais =
+                repository.somarPorCategoria(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), ana);
+
+        // Saldo inicial, transferência, novembro e a Bia ficam de fora; a conta arquivada (Inter) entra
+        assertThat(totais)
+                .extracting(
+                        TotalPorCategoria::categoriaId,
+                        TotalPorCategoria::tipo,
+                        t -> t.total().toPlainString())
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.api.Assertions.tuple(mercado.getId(), TipoLancamento.DESPESA, "-50.00"),
+                        org.assertj.core.api.Assertions.tuple(null, TipoLancamento.DESPESA, "-5.00"),
+                        org.assertj.core.api.Assertions.tuple(salario.getId(), TipoLancamento.RECEITA, "4000.00"));
+    }
+
+    @Test
+    void existePorCategoriaSoContaLancamentosDoUsuarioComAquelaCategoria() {
+        Categoria mercado = categoria(ana, "Mercado", TipoCategoria.DESPESA);
+        Categoria lazer = categoria(ana, "Lazer", TipoCategoria.DESPESA);
+        lancarCom(ana, nubank, "-10.00", DIA_14, mercado);
+
+        assertThat(repository.existePorCategoria(mercado.getId(), ana)).isTrue();
+        assertThat(repository.existePorCategoria(lazer.getId(), ana)).isFalse();
+        assertThat(repository.existePorCategoria(mercado.getId(), bia)).isFalse();
     }
 }

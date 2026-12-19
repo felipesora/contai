@@ -43,6 +43,14 @@ const Contas = lazy(() =>
 const NovaConta = lazy(() =>
   import('@/features/conta/pages/NovaConta').then((m) => ({ default: m.NovaConta })),
 );
+const Lancamentos = lazy(() =>
+  import('@/features/conta/pages/Lancamentos').then((m) => ({ default: m.Lancamentos })),
+);
+const NovoLancamentoGeral = lazy(() =>
+  import('@/features/conta/pages/NovoLancamentoGeral').then((m) => ({
+    default: m.NovoLancamentoGeral,
+  })),
+);
 const ExtratoConta = lazy(() =>
   import('@/features/conta/pages/ExtratoConta').then((m) => ({ default: m.ExtratoConta })),
 );
@@ -74,6 +82,40 @@ const EditarLancamento = lazy(() =>
 const EditarTransferencia = lazy(() =>
   import('@/features/conta/pages/EditarTransferencia').then((m) => ({
     default: m.EditarTransferencia,
+  })),
+);
+const Categorias = lazy(() =>
+  import('@/features/categoria/pages/Categorias').then((m) => ({ default: m.Categorias })),
+);
+const NovaCategoria = lazy(() =>
+  import('@/features/categoria/pages/NovaCategoria').then((m) => ({ default: m.NovaCategoria })),
+);
+const EditarCategoria = lazy(() =>
+  import('@/features/categoria/pages/EditarCategoria').then((m) => ({
+    default: m.EditarCategoria,
+  })),
+);
+const CategoriasArquivadas = lazy(() =>
+  import('@/features/categoria/pages/CategoriasArquivadas').then((m) => ({
+    default: m.CategoriasArquivadas,
+  })),
+);
+const Recorrencias = lazy(() =>
+  import('@/features/recorrencia/pages/Recorrencias').then((m) => ({ default: m.Recorrencias })),
+);
+const NovaRecorrencia = lazy(() =>
+  import('@/features/recorrencia/pages/NovaRecorrencia').then((m) => ({
+    default: m.NovaRecorrencia,
+  })),
+);
+const EditarRecorrencia = lazy(() =>
+  import('@/features/recorrencia/pages/EditarRecorrencia').then((m) => ({
+    default: m.EditarRecorrencia,
+  })),
+);
+const RecorrenciasEncerradas = lazy(() =>
+  import('@/features/recorrencia/pages/RecorrenciasEncerradas').then((m) => ({
+    default: m.RecorrenciasEncerradas,
   })),
 );
 const AlterarSenha = lazy(() =>
@@ -113,7 +155,8 @@ function App() {
 
           <Route element={<LayoutDoApp />}>
             <Route index element={<Dashboard />} />
-            <Route path="lancamentos" element={<PaginaVazia titulo="Lançamentos" />} />
+            <Route path="lancamentos" element={<Lancamentos />} />
+            <Route path="lancamentos/novo" element={<NovoLancamentoGeral />} />
             <Route path="contas" element={<Contas />} />
             <Route path="contas/nova" element={<NovaConta />} />
             <Route path="contas/arquivadas" element={<ContasArquivadas />} />
@@ -130,8 +173,15 @@ function App() {
               path="contas/:contaId/transferencias/:transferenciaId/editar"
               element={<EditarTransferencia />}
             />
+            <Route path="recorrencias" element={<Recorrencias />} />
+            <Route path="recorrencias/nova" element={<NovaRecorrencia />} />
+            <Route path="recorrencias/encerradas" element={<RecorrenciasEncerradas />} />
+            <Route path="recorrencias/:recorrenciaId/editar" element={<EditarRecorrencia />} />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
-            <Route path="categorias" element={<PaginaVazia titulo="Categorias" />} />
+            <Route path="categorias" element={<Categorias />} />
+            <Route path="categorias/nova" element={<NovaCategoria />} />
+            <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />
+            <Route path="categorias/:categoriaId/editar" element={<EditarCategoria />} />
             <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
             <Route element={<SomenteAdmin />}>
               <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />

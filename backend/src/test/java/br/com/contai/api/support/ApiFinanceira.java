@@ -14,9 +14,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Chamadas a {@code /api/contas}, {@code /api/lancamentos} e {@code /api/transferencias} como um usuário
- * logado. Os métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste
- * conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
+ * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias} e
+ * {@code /api/recorrencias} (com os previstos) como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
+ * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
 
@@ -40,6 +40,14 @@ public class ApiFinanceira {
     /** Conta corrente com o saldo de hoje informado; devolve o id. */
     public UUID conta(UsuarioLogado quem, String saldoDeHoje) {
         MvcTestResult resultado = criarConta(quem, "Conta " + UUID.randomUUID(), saldoDeHoje);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Conta de investimento com o saldo de hoje informado; devolve o id. */
+    public UUID contaDeInvestimento(UsuarioLogado quem, String nome, String saldoDeHoje) {
+        MvcTestResult resultado = enviar(quem, mvc.post().uri("/api/contas"), """
+                {"nome":"%s","tipo":"INVESTIMENTO","instituicao":"Banco","produto":"CDB","saldoDeHoje":"%s"}""".formatted(nome, saldoDeHoje));
         assertThat(resultado).hasStatus(201);
         return UUID.fromString(ler(resultado, "$.id"));
     }
@@ -103,10 +111,40 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    /** Lançamentos do mês de todas as contas. */
+    public MvcTestResult lancamentosDoMes(UsuarioLogado quem, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/lancamentos/do-mes?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult criarLancamento(
             UsuarioLogado quem, UUID contaId, String tipo, String valor, LocalDate data, String descricao) {
         return enviar(quem, mvc.post().uri("/api/lancamentos"), """
                 {"contaId":"%s","tipo":"%s","valor":"%s","data":"%s","descricao":"%s"}""".formatted(contaId, tipo, valor, data, descricao));
+    }
+
+    /** Receita ou despesa com categoria; {@code categoriaId} nulo vai como null no JSON. */
+    public MvcTestResult criarLancamento(
+            UsuarioLogado quem,
+            UUID contaId,
+            String tipo,
+            String valor,
+            LocalDate data,
+            String descricao,
+            UUID categoriaId) {
+        return enviar(quem, mvc.post().uri("/api/lancamentos"), """
+                {"contaId":"%s","tipo":"%s","valor":"%s","data":"%s","descricao":"%s","categoriaId":%s}""".formatted(
+                        contaId, tipo, valor, data, descricao, jsonOuNull(categoriaId)));
+    }
+
+    /** Lançamento com categoria que precisa dar certo; devolve o id. */
+    public UUID lancamento(
+            UsuarioLogado quem, UUID contaId, String tipo, String valor, LocalDate data, UUID categoriaId) {
+        MvcTestResult resultado = criarLancamento(quem, contaId, tipo, valor, data, "Teste", categoriaId);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
     }
 
     /** Despesa de 10,00 na conta, na data dada; devolve o id do lançamento. */
@@ -119,6 +157,35 @@ public class ApiFinanceira {
     public MvcTestResult editarLancamento(UsuarioLogado quem, UUID lancamentoId, String valor, LocalDate data) {
         return enviar(quem, mvc.put().uri("/api/lancamentos/{id}", lancamentoId), """
                 {"valor":"%s","data":"%s","descricao":"Editado"}""".formatted(valor, data));
+    }
+
+    public MvcTestResult editarLancamento(
+            UsuarioLogado quem, UUID lancamentoId, String valor, LocalDate data, UUID categoriaId) {
+        return enviar(quem, mvc.put().uri("/api/lancamentos/{id}", lancamentoId), """
+                {"valor":"%s","data":"%s","descricao":"Editado","categoriaId":%s}""".formatted(
+                        valor, data, jsonOuNull(categoriaId)));
+    }
+
+    /** {@code PATCH /api/lancamentos/{id}/categoria}; {@code categoriaId} nulo vai como null no JSON. */
+    public MvcTestResult trocarCategoria(UsuarioLogado quem, UUID lancamentoId, UUID categoriaId) {
+        return trocarCategoria(quem, lancamentoId, """
+                {"categoriaId":%s}""".formatted(jsonOuNull(categoriaId)));
+    }
+
+    /** Com o corpo exato, para testar o campo ausente ({@code {}}). */
+    public MvcTestResult trocarCategoria(UsuarioLogado quem, UUID lancamentoId, String json) {
+        return enviar(quem, mvc.patch().uri("/api/lancamentos/{id}/categoria", lancamentoId), json);
+    }
+
+    /** Como o {@link #trocarCategoria}, mas sem o token CSRF. */
+    public MvcTestResult trocarCategoriaSemCsrf(UsuarioLogado quem, UUID lancamentoId, UUID categoriaId) {
+        return mvc.patch()
+                .uri("/api/lancamentos/{id}/categoria", lancamentoId)
+                .cookie(quem.sessao().access())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"categoriaId":%s}""".formatted(jsonOuNull(categoriaId)))
+                .exchange();
     }
 
     public MvcTestResult excluirLancamento(UsuarioLogado quem, UUID lancamentoId) {
@@ -157,6 +224,204 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    // ---------- categorias ----------
+
+    public MvcTestResult listarCategorias(UsuarioLogado quem) {
+        return mvc.get().uri("/api/categorias").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult listarCategoriasArquivadas(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/categorias?arquivadas=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult criarCategoria(UsuarioLogado quem, String nome, String tipo) {
+        return enviar(quem, mvc.post().uri("/api/categorias"), """
+                {"nome":"%s","tipo":"%s"}""".formatted(nome, tipo));
+    }
+
+    /** Categoria que precisa ser criada; devolve o id. */
+    public UUID categoria(UsuarioLogado quem, String nome, String tipo) {
+        MvcTestResult resultado = criarCategoria(quem, nome, tipo);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public MvcTestResult renomearCategoria(UsuarioLogado quem, UUID categoriaId, String nome) {
+        return enviar(quem, mvc.put().uri("/api/categorias/{id}", categoriaId), """
+                {"nome":"%s"}""".formatted(nome));
+    }
+
+    public MvcTestResult arquivarCategoria(UsuarioLogado quem, UUID categoriaId) {
+        return mvc.post()
+                .uri("/api/categorias/{id}/arquivar", categoriaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desarquivarCategoria(UsuarioLogado quem, UUID categoriaId) {
+        return mvc.post()
+                .uri("/api/categorias/{id}/desarquivar", categoriaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult excluirCategoria(UsuarioLogado quem, UUID categoriaId) {
+        return mvc.delete()
+                .uri("/api/categorias/{id}", categoriaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult totaisDoMes(UsuarioLogado quem, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/categorias/totais?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Id da categoria ativa com esse nome e tipo, por exemplo uma da lista inicial (ADR 0024). */
+    public UUID categoriaChamada(UsuarioLogado quem, String nome, String tipo) {
+        MvcTestResult resultado = listarCategorias(quem);
+        assertThat(resultado).hasStatusOk();
+        java.util.List<String> ids =
+                JsonPath.read(corpo(resultado), "$[?(@.nome == '%s' && @.tipo == '%s')].id".formatted(nome, tipo));
+        assertThat(ids).hasSize(1);
+        return UUID.fromString(ids.getFirst());
+    }
+
+    // ---------- recorrências ----------
+
+    public MvcTestResult listarRecorrencias(UsuarioLogado quem) {
+        return mvc.get().uri("/api/recorrencias").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult listarRecorrenciasEncerradas(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/recorrencias?encerradas=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarRecorrencia(UsuarioLogado quem, String json) {
+        return enviar(quem, mvc.post().uri("/api/recorrencias"), json);
+    }
+
+    /**
+     * Salário mensal de 4.000 no 5º dia útil, começando em {@code inicio}; {@code categoriaId} nulo vai como null no
+     * JSON.
+     */
+    public MvcTestResult criarSalario(UsuarioLogado quem, UUID contaId, UUID categoriaId, YearMonth inicio) {
+        return criarRecorrencia(quem, """
+                {"nome":"Salário","tipo":"RECEITA","valor":"4000.00","contaId":"%s","categoriaId":%s,
+                 "frequencia":"MENSAL","regra":{"tipo":"DIA_UTIL","numero":5},"inicio":"%s"}""".formatted(contaId, jsonOuNull(categoriaId), inicio));
+    }
+
+    /** Salário que precisa ser criado; devolve o id. */
+    public UUID salario(UsuarioLogado quem, UUID contaId, UUID categoriaId, YearMonth inicio) {
+        MvcTestResult resultado = criarSalario(quem, contaId, categoriaId, inicio);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult editarRecorrencia(UsuarioLogado quem, UUID recorrenciaId, String json) {
+        return enviar(quem, mvc.put().uri("/api/recorrencias/{id}", recorrenciaId), json);
+    }
+
+    /** Muda o valor do salário para 4.500 e a regra para o último dia, na conta e categoria dadas. */
+    public MvcTestResult editarSalario(UsuarioLogado quem, UUID recorrenciaId, UUID contaId, UUID categoriaId) {
+        return editarRecorrencia(quem, recorrenciaId, """
+                {"nome":"Salário novo","valor":"4500.00","contaId":"%s","categoriaId":%s,
+                 "regra":{"tipo":"ULTIMO_DIA","numero":null}}""".formatted(contaId, jsonOuNull(categoriaId)));
+    }
+
+    // ---------- previstos ----------
+
+    public MvcTestResult previstos(UsuarioLogado quem, YearMonth mes) {
+        return previstos(quem, mes.toString());
+    }
+
+    /** Com o {@code mes} como texto, para testar o formato. */
+    public MvcTestResult previstos(UsuarioLogado quem, String mes) {
+        return mvc.get()
+                .uri("/api/recorrencias/previstos?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult pular(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia) {
+        return mvc.post()
+                .uri("/api/recorrencias/{id}/previstos/{mes}/pular", recorrenciaId, mesReferencia)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desfazerPulo(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia) {
+        return mvc.post()
+                .uri("/api/recorrencias/{id}/previstos/{mes}/desfazer-pulo", recorrenciaId, mesReferencia)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** {@code data} nula vai como null no JSON e volta o mês para a regra. */
+    public MvcTestResult ajustarData(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia, LocalDate data) {
+        return enviar(
+                quem,
+                mvc.put().uri("/api/recorrencias/{id}/previstos/{mes}/data", recorrenciaId, mesReferencia),
+                """
+                {"data":%s}""".formatted(data == null ? "null" : "\"" + data + "\""));
+    }
+
+    public MvcTestResult confirmar(
+            UsuarioLogado quem,
+            UUID recorrenciaId,
+            YearMonth mesReferencia,
+            String valor,
+            LocalDate data,
+            UUID contaId,
+            boolean incluidoNoSaldoInicial) {
+        return enviar(
+                quem,
+                mvc.post().uri("/api/recorrencias/{id}/previstos/{mes}/confirmar", recorrenciaId, mesReferencia),
+                """
+                {"valor":"%s","data":"%s","contaId":"%s","incluidoNoSaldoInicial":%s}""".formatted(valor, data, contaId, incluidoNoSaldoInicial));
+    }
+
+    /** Confirmação que precisa dar certo, fora do saldo informado; devolve o id do lançamento. */
+    public UUID confirmado(
+            UsuarioLogado quem,
+            UUID recorrenciaId,
+            YearMonth mesReferencia,
+            String valor,
+            LocalDate data,
+            UUID contaId) {
+        MvcTestResult resultado = confirmar(quem, recorrenciaId, mesReferencia, valor, data, contaId, false);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public MvcTestResult encerrar(UsuarioLogado quem, UUID recorrenciaId, YearMonth ultimoMes) {
+        return enviar(quem, mvc.post().uri("/api/recorrencias/{id}/encerrar", recorrenciaId), """
+                {"ultimoMes":"%s"}""".formatted(ultimoMes));
+    }
+
+    public MvcTestResult excluirRecorrencia(UsuarioLogado quem, UUID recorrenciaId) {
+        return mvc.delete()
+                .uri("/api/recorrencias/{id}", recorrenciaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     // ---------- utilitários ----------
 
     public static String corpo(MvcTestResult resultado) {
@@ -165,6 +430,10 @@ public class ApiFinanceira {
 
     public static String ler(MvcTestResult resultado, String caminho) {
         return JsonPath.read(corpo(resultado), caminho);
+    }
+
+    private static String jsonOuNull(UUID id) {
+        return id == null ? "null" : "\"" + id + "\"";
     }
 
     private MvcTestResult enviar(UsuarioLogado quem, MockMvcTester.MockMvcRequestBuilder requisicao, String json) {

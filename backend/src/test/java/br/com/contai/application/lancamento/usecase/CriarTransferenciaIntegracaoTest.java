@@ -233,6 +233,11 @@ class CriarTransferenciaIntegracaoTest {
         }
 
         @Override
+        public List<Lancamento> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+            return real.listarPorPeriodo(inicio, fim, userId);
+        }
+
+        @Override
         public List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId) {
             return real.listarPorTransferencia(transferenciaId, userId);
         }
@@ -250,6 +255,16 @@ class CriarTransferenciaIntegracaoTest {
         @Override
         public boolean existeAlemDoSaldoInicial(UUID contaId, UUID userId) {
             return real.existeAlemDoSaldoInicial(contaId, userId);
+        }
+
+        @Override
+        public List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId) {
+            return real.somarPorCategoria(inicio, fim, userId);
+        }
+
+        @Override
+        public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+            return real.existePorCategoria(categoriaId, userId);
         }
 
         @Override

@@ -1,9 +1,12 @@
 package br.com.contai.application.lancamento.usecase;
 
+import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
+import br.com.contai.application.lancamento.dto.CategoriaDoLancamentoDto;
 import br.com.contai.application.lancamento.dto.LancamentoDto;
 import br.com.contai.application.shared.Calendario;
+import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
@@ -21,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CriarLancamentoUseCase {
 
     private final ContasDoUsuario contas;
+    private final CategoriasDoUsuario categorias;
     private final LancamentoRepository lancamentoRepository;
     private final RecalculadorSaldoInicial recalculador;
     private final Calendario calendario;
@@ -28,11 +32,13 @@ public class CriarLancamentoUseCase {
 
     public CriarLancamentoUseCase(
             ContasDoUsuario contas,
+            CategoriasDoUsuario categorias,
             LancamentoRepository lancamentoRepository,
             RecalculadorSaldoInicial recalculador,
             Calendario calendario,
             Clock clock) {
         this.contas = contas;
+        this.categorias = categorias;
         this.lancamentoRepository = lancamentoRepository;
         this.recalculador = recalculador;
         this.calendario = calendario;
@@ -45,8 +51,10 @@ public class CriarLancamentoUseCase {
             BigDecimal valor,
             LocalDate data,
             String descricao,
+            UUID categoriaId,
             boolean incluidoNoSaldoInicial) {
         Conta conta = contas.buscarAtiva(contaId);
+        Categoria categoria = categorias.buscarOpcional(categoriaId);
         Lancamento lancamento = Lancamento.criar(
                 conta.getUserId(),
                 conta.getId(),
@@ -54,12 +62,13 @@ public class CriarLancamentoUseCase {
                 valor,
                 data,
                 descricao,
+                categoria,
                 incluidoNoSaldoInicial,
                 calendario.hoje(),
                 clock);
 
         lancamentoRepository.salvar(lancamento);
         recalculador.recalcular(conta);
-        return LancamentoDto.de(lancamento);
+        return LancamentoDto.de(lancamento, CategoriaDoLancamentoDto.de(categoria));
     }
 }

@@ -1,11 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
-import { DATA_FUTURA } from '@/features/conta/lib/esquemasConta';
-import { AVISO_LANCAMENTO_ANTERIOR, perguntaMesmoDia } from '@/features/conta/lib/regrasConta';
+import { DATA_FUTURA } from '@/lib/esquemasDeCampo';
+import { AVISO_LANCAMENTO_ANTERIOR, perguntaMesmoDia } from '@/lib/referenciaDaConta';
 import { hojeIso, mesDaData } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
@@ -56,6 +56,7 @@ describe('NovoLancamento', () => {
       valor: '-120.50',
       data: hoje,
       descricao: 'Luz',
+      categoriaId: null,
       incluidoNoSaldoInicial: false,
     });
   });
@@ -171,5 +172,104 @@ describe('NovoLancamento', () => {
 
     expect(await screen.findByText(/Extrato de janeiro de 2020/i)).toBeInTheDocument();
     expect(mesDaData('2020-01-05')).toBe('2020-01');
+  });
+});
+
+describe('NovoLancamento: categoria', () => {
+  const mercado = { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA' as const, arquivada: false };
+  const lazer = { id: 'cat-l', nome: 'Lazer', tipo: 'DESPESA' as const, arquivada: false };
+  const salario = { id: 'cat-s', nome: 'Salário', tipo: 'RECEITA' as const, arquivada: false };
+
+  function backendComCategorias(extras = {}) {
+    return backendContas({
+      contas: [nubank],
+      categorias: [lazer, mercado, salario],
+      extratos: { [urlExtrato('c-1', mesAtual())]: [] },
+      extras: {
+        [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({
+          POST: () => Response.json(lancamentoFalso(), { status: 201 }),
+        }),
+        ...extras,
+      },
+    });
+  }
+
+  const opcoes = () =>
+    within(screen.getByLabelText('Categoria'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+
+  it('começa em "Sem categoria" e mostra só as categorias do tipo escolhido', async () => {
+    backendComCategorias();
+    await abrir();
+
+    await screen.findByRole('option', { name: 'Mercado' });
+    expect(screen.getByLabelText('Categoria')).toHaveValue('');
+    expect(opcoes()).toEqual(['Sem categoria', 'Lazer', 'Mercado']);
+  });
+
+  it('lança com a categoria escolhida', async () => {
+    const { corpos } = backendComCategorias();
+    await userEvent.type(await abrir(), '50');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Categoria'),
+      await screen.findByRole('option', { name: 'Mercado' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
+      tipo: 'DESPESA',
+      valor: '-50.00',
+      categoriaId: 'cat-m',
+    });
+  });
+
+  it('sem escolher, envia categoriaId null', async () => {
+    const { corpos } = backendComCategorias();
+    await userEvent.type(await abrir(), '30');
+    await screen.findByRole('option', { name: 'Mercado' });
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({ categoriaId: null });
+  });
+
+  it('trocar o tipo volta para "Sem categoria" e troca as opções', async () => {
+    const { corpos } = backendComCategorias();
+    await userEvent.type(await abrir(), '10');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Categoria'),
+      await screen.findByRole('option', { name: 'Mercado' }),
+    );
+
+    await userEvent.click(screen.getByLabelText('Receita'));
+
+    expect(screen.getByLabelText('Categoria')).toHaveValue('');
+    expect(opcoes()).toEqual(['Sem categoria', 'Salário']);
+    mudarData('2020-01-05');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
+      tipo: 'RECEITA',
+      categoriaId: null,
+    });
+  });
+
+  it('se a lista de categorias falha, avisa e salva sem categoria', async () => {
+    const { corpos } = backendComCategorias({
+      [ROTAS_CATEGORIAS.categorias]: () => erroJson(500, 'Erro interno'),
+    });
+    await userEvent.type(await abrir(), '15');
+
+    expect(await screen.findByText(/Não foi possível carregar as categorias/)).toBeInTheDocument();
+    expect(opcoes()).toEqual(['Sem categoria']);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
+      valor: '-15.00',
+      categoriaId: null,
+    });
   });
 });
