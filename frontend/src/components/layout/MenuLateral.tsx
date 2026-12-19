@@ -6,6 +6,7 @@ export type ItemMenu = { para: string; rotulo: string };
 const ITENS: ItemMenu[] = [
   { para: '/', rotulo: 'Dashboard' },
   { para: '/lancamentos', rotulo: 'Lançamentos' },
+  { para: '/recorrencias', rotulo: 'Recorrências' },
   { para: '/contas', rotulo: 'Contas' },
   { para: '/cartoes', rotulo: 'Cartões' },
   { para: '/categorias', rotulo: 'Categorias' },

@@ -39,6 +39,13 @@ export const ROTAS_CATEGORIAS = {
   totais: (mes: string) => `/api/categorias/totais?${new URLSearchParams({ mes })}`,
 } as const;
 
+export const ROTAS_RECORRENCIAS = {
+  recorrencias: '/api/recorrencias',
+  encerradas: '/api/recorrencias?encerradas=true',
+  recorrencia: (recorrenciaId: string) => `/api/recorrencias/${id(recorrenciaId)}`,
+  encerrar: (recorrenciaId: string) => `/api/recorrencias/${id(recorrenciaId)}/encerrar`,
+} as const;
+
 export const ROTAS_ADMIN = {
   usuarios: '/api/admin/usuarios',
   acaoUsuario: (id: string, acao: string) =>

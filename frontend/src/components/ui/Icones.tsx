@@ -30,6 +30,16 @@ export function IconeExcluir() {
   );
 }
 
+/** Parar algo que se repete: um quadrado dentro do círculo. */
+export function IconeEncerrar() {
+  return (
+    <svg {...PROPS_ICONE}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9h6v6H9z" />
+    </svg>
+  );
+}
+
 export function IconeArquivar() {
   return (
     <svg {...PROPS_ICONE}>
