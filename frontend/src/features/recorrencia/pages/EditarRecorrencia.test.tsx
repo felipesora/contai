@@ -5,6 +5,7 @@ import { ROTAS_RECORRENCIAS } from '@/api/rotas';
 import {
   backendRecorrencias,
   categoriaFalsa,
+  chamadas,
   contaFalsa,
   porMetodo,
   recorrenciaFalsa,
@@ -100,6 +101,18 @@ describe('EditarRecorrencia', () => {
       contaId: 'c-2',
       regra: { tipo: 'DIA_UTIL', numero: 5 },
     });
+  });
+
+  it('na edição não busca nem mostra a primeira data: o início não muda', async () => {
+    const { fetchMock } = backendRecorrencias({ contas: [nubank], ativas: [ipva] });
+    renderComApp(<App />, { rota: '/recorrencias/r-ipva/editar' });
+
+    expect(await screen.findByLabelText('Nome')).toHaveValue('IPVA');
+    await userEvent.clear(screen.getByLabelText('Dia do mês'));
+    await userEvent.type(screen.getByLabelText('Dia do mês'), '20');
+
+    expect(screen.queryByText(/A primeira/)).not.toBeInTheDocument();
+    expect(chamadas(fetchMock).some((c) => c.includes('primeira-data'))).toBe(false);
   });
 
   it('recorrência que não está entre as ativas mostra "não encontrada"', async () => {

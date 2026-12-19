@@ -1445,6 +1445,52 @@
           }
         },
         {
+          "name": "Primeira data de uma nova recorrência",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/primeira-data?tipo=RECEITA&frequencia=MENSAL&regraTipo=DIA_UTIL&regraNumero=5&inicio={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "primeira-data"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "RECEITA"
+                },
+                {
+                  "key": "frequencia",
+                  "value": "MENSAL"
+                },
+                {
+                  "key": "regraTipo",
+                  "value": "DIA_UTIL"
+                },
+                {
+                  "key": "regraNumero",
+                  "value": "5"
+                },
+                {
+                  "key": "inicio",
+                  "value": "{{mes}}"
+                },
+                {
+                  "key": "mesDoAno",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Ajuda do formulário de criação: em que dia cai a primeira ocorrência e se já passou (jaPassou: true quer dizer que ela nasce atrasada). Não grava nada. mesDoAno só na anual; regraNumero não vai no ULTIMO_DIA. Na anual, o primeiro mês é o próximo mesDoAno a partir do início. O que falta ou não vale responde 422, com as mesmas mensagens da criação. Resposta: {\"mesReferencia\":\"2026-12\",\"data\":\"2026-12-04\",\"jaPassou\":true}."
+          }
+        },
+        {
           "name": "Criar salário (5º dia útil)",
           "request": {
             "method": "POST",

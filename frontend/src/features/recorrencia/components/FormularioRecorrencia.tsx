@@ -6,8 +6,10 @@ import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
+import { AvisoPrimeiraData } from '@/features/recorrencia/components/AvisoPrimeiraData';
 import type { DadosNovaRecorrencia, Recorrencia } from '@/features/recorrencia/api/recorrencias';
 import { fraseDoAjuste, nomeDoMes } from '@/features/recorrencia/lib/descricoes';
+import { parametrosDaPrimeiraData } from '@/features/recorrencia/lib/primeiraData';
 import {
   esquemaRecorrencia,
   paraDadosDaApi,
@@ -109,9 +111,9 @@ export function FormularioRecorrencia({
     defaultValues: valoresIniciais(contas, recorrencia),
   });
 
-  const [tipo, frequencia, tipoRegra] = useWatch({
+  const [tipo, frequencia, tipoRegra, mesDoAno, numeroRegra, inicio] = useWatch({
     control,
-    name: ['tipo', 'frequencia', 'tipoRegra'],
+    name: ['tipo', 'frequencia', 'tipoRegra', 'mesDoAno', 'numeroRegra', 'inicio'],
   });
   const categorias = useCategorias();
   const opcoesCategoria = opcoesDeCategoriaDoLancamento(
@@ -238,13 +240,25 @@ export function FormularioRecorrencia({
           dica="Tipo, frequência e início não mudam. Para trocar, encerre esta recorrência e crie outra."
         />
       ) : (
-        <CampoSelecao
-          rotulo="Início"
-          opcoes={opcoesDeInicio(mesAtual())}
-          dica="Se o deste mês já foi lançado, comece no mês que vem."
-          erro={errors.inicio?.message}
-          {...register('inicio')}
-        />
+        <>
+          <CampoSelecao
+            rotulo="Início"
+            opcoes={opcoesDeInicio(mesAtual())}
+            erro={errors.inicio?.message}
+            {...register('inicio')}
+          />
+          <AvisoPrimeiraData
+            parametros={parametrosDaPrimeiraData({
+              tipo,
+              frequencia,
+              mesDoAno,
+              tipoRegra,
+              numeroRegra,
+              inicio,
+            })}
+            aoComecarEm={(mes) => setValue('inicio', mes, { shouldDirty: true })}
+          />
+        </>
       )}
 
       <BotaoEnviar enviando={enviando} textoEnviando="Salvando…">
