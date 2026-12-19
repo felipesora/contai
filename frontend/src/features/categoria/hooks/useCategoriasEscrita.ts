@@ -34,6 +34,7 @@ function useEscrita<TDados, TResultado>(
         invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
         invalidarLancamentos &&
           queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
+        invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
       ]),
   });
 }
@@ -43,7 +44,7 @@ export function useCriarCategoria() {
 }
 
 /**
- * O extrato e os lançamentos do mês mostram o nome da categoria de cada lançamento: o nome novo precisa
+ * O extrato, os lançamentos do mês e as recorrências mostram o nome da categoria: o nome novo precisa
  * aparecer lá também.
  */
 export function useRenomearCategoria(categoriaId: string) {

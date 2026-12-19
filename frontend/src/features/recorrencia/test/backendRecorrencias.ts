@@ -1,6 +1,7 @@
 import type { Categoria } from '@/api/categorias';
 import type { Conta } from '@/api/contas';
 import { ROTAS_AUTH, ROTAS_CATEGORIAS, ROTAS_CONTAS, ROTAS_RECORRENCIAS } from '@/api/rotas';
+import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import type { Recorrencia } from '@/features/recorrencia/api/recorrencias';
 import { backendFalso } from '@/test/backendFalso';
 import { usuarioFalso } from '@/test/usuarios';
@@ -45,6 +46,24 @@ export function recorrenciaFalsa(dados: Partial<Recorrencia> = {}): Recorrencia 
   };
 }
 
+/** Por padrão, o aluguel de janeiro de 2027, ainda previsto, na conta Nubank. */
+export function previstoFalso(dados: Partial<Previsto> = {}): Previsto {
+  return {
+    recorrenciaId: 'r-1',
+    mesReferencia: '2027-01',
+    nome: 'Aluguel',
+    tipo: 'DESPESA',
+    situacao: 'PREVISTO',
+    data: '2027-01-11',
+    dataAjustada: false,
+    valor: '-1500.00',
+    conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
+    categoria: null,
+    lancamentoId: null,
+    ...dados,
+  };
+}
+
 /**
  * Backend falso das telas de recorrência: o /me de um usuário aprovado, as contas e categorias ativas
  * (opções do formulário), as recorrências ativas e as encerradas. `extras` acrescenta ou troca rotas;
@@ -55,6 +74,7 @@ export function backendRecorrencias({
   categorias = [] as Categoria[],
   ativas = [] as Recorrencia[],
   encerradas = [] as Recorrencia[],
+  previstos = {} as Record<string, Previstos>,
   extras = {} as Record<string, Rota>,
 } = {}) {
   const corpos: Record<string, unknown> = {};
@@ -72,6 +92,14 @@ export function backendRecorrencias({
     };
   }
   const fetchMock = backendFalso(rotas);
+  // Previstos de qualquer mês: sem entrada, a lista vem vazia, e o teste não precisa listar as URLs
+  const padrao = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    const texto = String(url);
+    const mes = /\/api\/recorrencias\/previstos\?mes=(\d{4}-\d{2})$/.exec(texto)?.[1];
+    if (mes && !rotas[texto]) return Response.json(previstos[mes] ?? { atrasados: [], doMes: [] });
+    return padrao(url, init);
+  });
   return { fetchMock, corpos };
 }
 
