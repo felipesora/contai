@@ -44,6 +44,9 @@ export const ROTAS_RECORRENCIAS = {
   encerradas: '/api/recorrencias?encerradas=true',
   recorrencia: (recorrenciaId: string) => `/api/recorrencias/${id(recorrenciaId)}`,
   encerrar: (recorrenciaId: string) => `/api/recorrencias/${id(recorrenciaId)}/encerrar`,
+  previstos: (mes: string) => `/api/recorrencias/previstos?${new URLSearchParams({ mes })}`,
+  previsto: (recorrenciaId: string, mesReferencia: string, acao: string) =>
+    `/api/recorrencias/${id(recorrenciaId)}/previstos/${id(mesReferencia)}/${acao}`,
 } as const;
 
 export const ROTAS_ADMIN = {

@@ -120,10 +120,11 @@ export function useDesarquivarConta(conta: Conta, aoConcluir: () => void) {
       queryClient.setQueryData<Conta[]>(CHAVES.contas, (ativas) =>
         ativas ? [...ativas, { ...conta, arquivada: false }] : ativas,
       );
-      // Os lançamentos do mês dizem se a conta está arquivada: as linhas dela voltam a ter ações
+      // Os lançamentos do mês e as recorrências dizem se a conta está arquivada: as linhas dela mudam
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.contas }),
         queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
       ]);
     },
   });

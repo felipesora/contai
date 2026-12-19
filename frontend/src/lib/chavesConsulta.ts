@@ -16,4 +16,5 @@ export const CHAVES = {
   /** Os previstos do mês devem começar com esta chave, para mudar junto quando uma recorrência muda. */
   recorrencias: ['recorrencias'],
   recorrenciasEncerradas: ['recorrencias', 'encerradas'],
+  previstos: (mes: Mes) => ['recorrencias', 'previstos', mes],
 } as const;
