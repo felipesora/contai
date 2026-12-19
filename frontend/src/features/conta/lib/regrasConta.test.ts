@@ -1,10 +1,12 @@
 import type { Conta } from '@/api/contas';
 import type { Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import { formatarMoeda } from '@/lib/formatadores';
 import {
   contaQueFalta,
   contasDaTransferencia,
   contasDoItem,
+  explicacaoDoSaldoInicial,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
   rotuloDoTipo,
@@ -203,5 +205,37 @@ describe('contasDaTransferencia e contaQueFalta', () => {
 describe('idDoCampoDeCategoria', () => {
   it('o id do campo de cada linha é único por lançamento', () => {
     expect(idDoCampoDeCategoria('l-1')).toBe('categoria-l-1');
+  });
+});
+
+describe('explicacaoDoSaldoInicial', () => {
+  const informado = (saldoInformado: string) => ({ saldoInformado, dataReferencia: '2026-12-19' });
+  const calculado = (valor: string) =>
+    `Calculado para bater com os ${formatarMoeda(valor)} que você informou em 19/12/2026.`;
+  const negativo = expect.stringMatching(
+    /^Está negativo porque os lançamentos de antes dessa data/,
+  );
+
+  it('saldo inicial positivo: só diz de onde vem', () => {
+    expect(explicacaoDoSaldoInicial('100.00', informado('1000.00'))).toEqual([
+      calculado('1000.00'),
+    ]);
+  });
+
+  it('negativo com saldo informado positivo ou zero: explica o negativo', () => {
+    expect(explicacaoDoSaldoInicial('-4000.00', informado('1000.00'))).toEqual([
+      calculado('1000.00'),
+      negativo,
+    ]);
+    expect(explicacaoDoSaldoInicial('-10.00', informado('0.00'))).toEqual([
+      calculado('0.00'),
+      negativo,
+    ]);
+  });
+
+  it('negativo com saldo informado negativo (cheque especial): só diz de onde vem', () => {
+    expect(explicacaoDoSaldoInicial('-500.00', informado('-300.00'))).toEqual([
+      calculado('-300.00'),
+    ]);
   });
 });
