@@ -76,6 +76,40 @@ public class Recorrencia {
         return r;
     }
 
+    /**
+     * A primeira ocorrência da recorrência que seria criada com estes dados, sem criar nada. Valida do mesmo jeito que
+     * {@link #criar}: o que não passaria lá também não passa aqui. Na anual, o primeiro mês de referência é o próximo
+     * {@code mesDoAno} a partir do início. Já passou é o mesmo critério do atrasado: data antes de hoje.
+     *
+     * @param mesAtual e {@code hoje} vêm de quem chama, no fuso do usuário
+     */
+    public static PrimeiraOcorrencia primeiraOcorrencia(
+            TipoMovimento tipo,
+            Frequencia frequencia,
+            Integer mesDoAno,
+            RegraDeData regra,
+            YearMonth inicio,
+            YearMonth mesAtual,
+            LocalDate hoje) {
+        if (tipo == null) {
+            throw new RegraDeNegocioException("Informe se a recorrência é receita ou despesa.");
+        }
+        exigirFrequencia(frequencia);
+        Integer mes = validarMesDoAno(frequencia, mesDoAno);
+        exigirRegra(regra);
+        validarInicio(inicio, mesAtual);
+
+        YearMonth referencia = inicio;
+        if (frequencia == Frequencia.ANUAL) {
+            referencia = inicio.withMonth(mes);
+            if (referencia.isBefore(inicio)) {
+                referencia = referencia.plusYears(1);
+            }
+        }
+        LocalDate data = regra.dataEm(referencia, tipo);
+        return new PrimeiraOcorrencia(referencia, data, data.isBefore(hoje));
+    }
+
     public static Recorrencia reconstituir(
             UUID id,
             UUID userId,

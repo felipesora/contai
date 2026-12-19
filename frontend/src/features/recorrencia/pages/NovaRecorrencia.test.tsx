@@ -1,15 +1,16 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_CONTAS, ROTAS_RECORRENCIAS } from '@/api/rotas';
 import {
   backendRecorrencias,
+  chamadas,
   categoriaFalsa,
   contaFalsa,
   porMetodo,
   recorrenciaFalsa,
 } from '@/features/recorrencia/test/backendRecorrencias';
-import { mesAtual, somarMeses } from '@/lib/mes';
+import { formatarMes, mesAtual, somarMeses } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
 
@@ -49,9 +50,6 @@ describe('NovaRecorrencia', () => {
     await preencher('Aluguel', '1.500,00');
     expect(screen.getByLabelText('Conta')).toHaveValue('c-1');
     expect(screen.getByLabelText('Início')).toHaveValue(mesAtual());
-    expect(
-      screen.getByText('Se o deste mês já foi lançado, comece no mês que vem.'),
-    ).toBeInTheDocument();
     await screen.findByRole('option', { name: 'Moradia' });
     await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'cat-m');
     await userEvent.type(screen.getByLabelText('Dia do mês'), '10');
@@ -211,5 +209,91 @@ describe('NovaRecorrencia', () => {
       'Não foi possível carregar as contas',
     );
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+});
+
+describe('NovaRecorrencia: primeira data', () => {
+  const mes = mesAtual();
+  const seguinte = somarMeses(mes, 1);
+  const salario = (inicio: string) =>
+    ROTAS_RECORRENCIAS.primeiraData({
+      tipo: 'RECEITA',
+      frequencia: 'MENSAL',
+      regraTipo: 'DIA_UTIL',
+      regraNumero: '5',
+      inicio,
+    });
+
+  async function salarioNoQuintoDiaUtil() {
+    await userEvent.click(await screen.findByRole('radio', { name: 'Receita' }));
+    await preencher('Salário', '4000');
+    await userEvent.click(screen.getByRole('radio', { name: /dia útil/ }));
+    await userEvent.type(screen.getByLabelText('Qual dia útil'), '5');
+  }
+
+  it('já passou: avisa, e o botão começa no mês seguinte e mostra a nova data', async () => {
+    backendRecorrencias({
+      contas: [nubank],
+      extras: {
+        [salario(mes)]: () =>
+          Response.json({ mesReferencia: mes, data: '2026-12-04', jaPassou: true }),
+        [salario(seguinte)]: () =>
+          Response.json({ mesReferencia: seguinte, data: '2027-01-07', jaPassou: false }),
+      },
+    });
+    renderComApp(<App />, { rota: '/recorrencias/nova' });
+    await salarioNoQuintoDiaUtil();
+
+    expect(
+      await screen.findByText(
+        `A primeira seria em 04/12/2026, que já passou, e vai aparecer como atrasada. Se você já lançou esse valor, comece em ${formatarMes(seguinte)}.`,
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: `Começar em ${formatarMes(seguinte)}` }),
+    );
+
+    expect(screen.getByLabelText('Início')).toHaveValue(seguinte);
+    expect(await screen.findByText('A primeira cai em 07/01/2027.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Começar em/ })).not.toBeInTheDocument();
+  });
+
+  it('regra incompleta não busca; completa busca, e de novo ao trocar o tipo', async () => {
+    const { fetchMock } = backendRecorrencias({ contas: [nubank] });
+    renderComApp(<App />, { rota: '/recorrencias/nova' });
+    const buscas = () => chamadas(fetchMock).filter((c) => c.includes('primeira-data'));
+
+    await preencher('Aluguel', '1500');
+    expect(buscas()).toEqual([]);
+    await userEvent.type(screen.getByLabelText('Dia do mês'), '40');
+    // "4" já é um dia válido; "40" não
+    await waitFor(() => expect(buscas()).toHaveLength(1));
+    expect(buscas()[0]).toContain('regraNumero=4&');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Receita' }));
+    await userEvent.clear(screen.getByLabelText('Dia do mês'));
+    await userEvent.type(screen.getByLabelText('Dia do mês'), '4');
+    await waitFor(() => expect(buscas()).toHaveLength(2));
+    expect(buscas()[1]).toContain('tipo=RECEITA');
+  });
+
+  it('busca com erro não mostra nada e não impede de salvar', async () => {
+    const { corpos } = backendRecorrencias({
+      contas: [nubank],
+      extras: {
+        [salario(mes)]: () => erroJson(500, 'Erro inesperado.'),
+        [ROTAS_RECORRENCIAS.recorrencias]: porMetodo({
+          GET: () => Response.json([]),
+          POST: () => Response.json(recorrenciaFalsa(), { status: 201 }),
+        }),
+      },
+    });
+    renderComApp(<App />, { rota: '/recorrencias/nova' });
+    await salarioNoQuintoDiaUtil();
+    await salvar();
+
+    expect(await screen.findByRole('heading', { name: 'Recorrências' })).toBeInTheDocument();
+    expect(corpos[ROTAS_RECORRENCIAS.recorrencias]).toMatchObject({ inicio: mes });
+    expect(screen.queryByText(/A primeira/)).not.toBeInTheDocument();
   });
 });

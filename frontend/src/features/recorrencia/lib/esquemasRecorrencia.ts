@@ -11,10 +11,10 @@ import type { Mes } from '@/lib/mes';
 
 const MAXIMO_NOME = 100;
 // Mesmos limites da RegraDeData do backend (ADR 0025)
-const MAIOR_DIA_FIXO = 31;
-const MAIOR_DIA_UTIL = 15;
+export const MAIOR_DIA_FIXO = 31;
+export const MAIOR_DIA_UTIL = 15;
 
-const numeroEntre = (texto: string, maior: number) =>
+export const numeroEntre = (texto: string, maior: number) =>
   /^\d{1,2}$/.test(texto) && Number(texto) >= 1 && Number(texto) <= maior;
 
 /**

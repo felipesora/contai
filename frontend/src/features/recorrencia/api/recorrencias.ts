@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
-import { esquemaValor } from '@/api/esquemas';
+import { esquemaData, esquemaValor } from '@/api/esquemas';
 import { ROTAS_RECORRENCIAS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
@@ -108,4 +108,24 @@ export async function encerrarRecorrencia(recorrenciaId: string, ultimoMes: Mes)
 /** Só sem nenhum mês confirmado; com algum, a API responde 422 e o caminho é encerrar. */
 export async function excluirRecorrencia(recorrenciaId: string) {
   await api<void>(ROTAS_RECORRENCIAS.recorrencia(recorrenciaId), { method: 'DELETE' });
+}
+
+export const esquemaPrimeiraData = z.object({
+  mesReferencia: esquemaMes,
+  data: esquemaData,
+  /** A data é anterior a hoje: a recorrência nasce com um atrasado. */
+  jaPassou: z.boolean(),
+});
+
+export type PrimeiraData = z.infer<typeof esquemaPrimeiraData>;
+
+/**
+ * Os parâmetros como a API pede: tipo, frequencia, mesDoAno (só na anual), regraTipo, regraNumero (sem ele no
+ * último dia) e inicio. A data vem do backend, que sabe os feriados (ADR 0025).
+ */
+export async function buscarPrimeiraData(parametros: Record<string, string>) {
+  return validarResposta(
+    esquemaPrimeiraData,
+    await api<unknown>(ROTAS_RECORRENCIAS.primeiraData(parametros)),
+  );
 }
