@@ -100,6 +100,24 @@ const CategoriasArquivadas = lazy(() =>
     default: m.CategoriasArquivadas,
   })),
 );
+const Recorrencias = lazy(() =>
+  import('@/features/recorrencia/pages/Recorrencias').then((m) => ({ default: m.Recorrencias })),
+);
+const NovaRecorrencia = lazy(() =>
+  import('@/features/recorrencia/pages/NovaRecorrencia').then((m) => ({
+    default: m.NovaRecorrencia,
+  })),
+);
+const EditarRecorrencia = lazy(() =>
+  import('@/features/recorrencia/pages/EditarRecorrencia').then((m) => ({
+    default: m.EditarRecorrencia,
+  })),
+);
+const RecorrenciasEncerradas = lazy(() =>
+  import('@/features/recorrencia/pages/RecorrenciasEncerradas').then((m) => ({
+    default: m.RecorrenciasEncerradas,
+  })),
+);
 const AlterarSenha = lazy(() =>
   import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
 );
@@ -155,6 +173,10 @@ function App() {
               path="contas/:contaId/transferencias/:transferenciaId/editar"
               element={<EditarTransferencia />}
             />
+            <Route path="recorrencias" element={<Recorrencias />} />
+            <Route path="recorrencias/nova" element={<NovaRecorrencia />} />
+            <Route path="recorrencias/encerradas" element={<RecorrenciasEncerradas />} />
+            <Route path="recorrencias/:recorrenciaId/editar" element={<EditarRecorrencia />} />
             <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
             <Route path="categorias" element={<Categorias />} />
             <Route path="categorias/nova" element={<NovaCategoria />} />
