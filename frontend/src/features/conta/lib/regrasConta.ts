@@ -1,6 +1,7 @@
 import type { Conta, TipoConta } from '@/api/contas';
 import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
 import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
+import { formatarData, formatarMoeda } from '@/lib/formatadores';
 
 export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
   CORRENTE: 'Conta corrente',
@@ -40,6 +41,26 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
     }
   }
+}
+
+/**
+ * O saldo inicial é calculado para o total bater com o saldo que a pessoa informou (ADR 0022), e pode
+ * sair negativo quando os lançamentos de antes da data de referência somam mais que esse saldo.
+ * Negativo só é estranho se o saldo informado não for: quem está no cheque especial informa negativo.
+ */
+export function explicacaoDoSaldoInicial(
+  saldoInicial: ValorApi,
+  conta: Pick<Conta, 'saldoInformado' | 'dataReferencia'>,
+): string[] {
+  const textos = [
+    `Calculado para bater com os ${formatarMoeda(conta.saldoInformado)} que você informou em ${formatarData(conta.dataReferencia)}.`,
+  ];
+  if (ehNegativo(saldoInicial) && !ehNegativo(conta.saldoInformado)) {
+    textos.push(
+      'Está negativo porque os lançamentos de antes dessa data somam mais do que o saldo informado. Veja se falta lançar algum gasto antigo ou se alguma data está errada.',
+    );
+  }
+  return textos;
 }
 
 export type TotaisDoMes = { receitas: ValorApi; despesas: ValorApi; diferenca: ValorApi };

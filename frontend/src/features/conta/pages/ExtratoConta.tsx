@@ -23,6 +23,7 @@ import {
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
+  explicacaoDoSaldoInicial,
   rotuloDoTipo,
   tituloDoLancamento,
 } from '@/features/conta/lib/regrasConta';
@@ -223,17 +224,31 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
       ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
       : `/contas/${conta.id}/lancamentos/${lancamento.id}/editar?mes=${mes}`;
 
+  const saldoInicial = lancamento.tipo === 'SALDO_INICIAL';
+
   return (
     <li className="flex items-center justify-between gap-3 p-4">
       <div className="min-w-0 flex-1">
         <p className="font-medium">{titulo}</p>
         <p className="text-sm text-texto-suave">
-          {[formatarData(lancamento.data), rotuloDoTipo(lancamento), nomeDaCategoria(lancamento)]
+          {/* No saldo inicial o título já diz o tipo */}
+          {[
+            formatarData(lancamento.data),
+            !saldoInicial && rotuloDoTipo(lancamento),
+            nomeDaCategoria(lancamento),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {saldoInicial &&
+          explicacaoDoSaldoInicial(lancamento.valor, conta).map((texto) => (
+            <p key={texto} className="mt-1 text-sm text-texto-suave">
+              {texto}
+            </p>
+          ))}
       </div>
-      <Valor valor={lancamento.valor} className="font-semibold" />
+      {/* Negativo aqui não é gasto: é o ajuste para bater com o saldo informado */}
+      <Valor valor={lancamento.valor} neutro={saldoInicial} className="font-semibold" />
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
       {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">
