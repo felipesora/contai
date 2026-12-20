@@ -73,8 +73,8 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
         if (!fechaEntreAsVizinhas(novo, mes)) {
             LocalDate anterior = novo.datasDe(mes.minusMonths(1)).fechamento();
             LocalDate seguinte = novo.datasDe(mes.plusMonths(1)).fechamento();
-            throw new RegraDeNegocioException("O fechamento deve ficar depois de " + formatar(anterior)
-                    + " e antes de " + formatar(seguinte) + ", os das faturas vizinhas.");
+            throw new RegraDeNegocioException("O fechamento deve ficar depois de " + formatar(anterior) + " e antes de "
+                    + formatar(seguinte) + ", os das faturas vizinhas.");
         }
         if (fechaDepoisDeVencer(novo, mes)) {
             throw new RegraDeNegocioException("O fechamento não pode ser depois do vencimento.");

@@ -241,7 +241,8 @@ class FaturasIntegracaoTest {
 
         var json = assertThat(api.listarCartoes(usuario)).hasStatusOk().bodyJson();
 
-        json.extractingPath("$[0].faturaAtual.mesReferencia").isEqualTo(fechada.plusMonths(1).toString());
+        json.extractingPath("$[0].faturaAtual.mesReferencia")
+                .isEqualTo(fechada.plusMonths(1).toString());
         json.extractingPath("$[0].aPagar[0].mesReferencia").isEqualTo(fechada.toString());
         json.extractingPath("$[0].aPagar[0].total").isEqualTo("-300.00");
         json.extractingPath("$[0].limiteDisponivel").isEqualTo("700.00");

@@ -383,8 +383,8 @@ class FaturaUseCasesTest {
         UUID id = UUID.randomUUID();
         BigDecimal limite = new BigDecimal("1000.00");
         Instant agora = CenarioContas.AGORA;
-        cenario.cartoes.salvar(Cartao.reconstituir(
-                id, cenario.ana, "Nubank", conta, limite, regras, DEZEMBRO, false, agora));
+        cenario.cartoes.salvar(
+                Cartao.reconstituir(id, cenario.ana, "Nubank", conta, limite, regras, DEZEMBRO, false, agora));
         return id;
     }
 
@@ -396,8 +396,8 @@ class FaturaUseCasesTest {
         Cartao doCartao = cenario.cartoes.guardado(cartao).orElseThrow();
         BigDecimal reais = new BigDecimal(valor);
         TipoCompra tipo = reais.signum() < 0 ? TipoCompra.COMPRA : TipoCompra.ESTORNO;
-        Compra compra = Compra.criar(
-                doCartao, tipo, reais, parcelas, data, null, null, fatura, escolhida, HOJE, cenario.clock);
+        Compra compra =
+                Compra.criar(doCartao, tipo, reais, parcelas, data, null, null, fatura, escolhida, HOJE, cenario.clock);
         cenario.compras.salvar(compra);
         return compra;
     }
