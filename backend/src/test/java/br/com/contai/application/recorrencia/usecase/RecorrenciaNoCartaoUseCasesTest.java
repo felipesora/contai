@@ -211,7 +211,10 @@ class RecorrenciaNoCartaoUseCasesTest {
         var lista = listar.executar(false);
 
         assertThat(lista).hasSize(2);
-        assertThat(lista.stream().filter(r -> r.cartao() != null).map(RecorrenciaDto::id).toList())
+        assertThat(lista.stream()
+                        .filter(r -> r.cartao() != null)
+                        .map(RecorrenciaDto::id)
+                        .toList())
                 .containsExactly(netflix);
         assertThat(lista.stream().filter(r -> r.conta() != null).toList()).hasSize(1);
     }

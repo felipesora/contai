@@ -83,17 +83,17 @@ class PrimeiraDataUseCaseTest {
                 .hasMessage("Informe se a recorrência é receita ou despesa.");
         assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, null, null, regra, false, DEZEMBRO))
                 .hasMessage("Informe a frequência: mensal ou anual.");
-        assertThatThrownBy(() -> primeiraData.executar(
-                        TipoMovimento.DESPESA, Frequencia.ANUAL, 13, regra, false, DEZEMBRO))
+        assertThatThrownBy(() ->
+                        primeiraData.executar(TipoMovimento.DESPESA, Frequencia.ANUAL, 13, regra, false, DEZEMBRO))
                 .hasMessage("Informe o mês do ano da recorrência anual, de 1 a 12.");
-        assertThatThrownBy(() -> primeiraData.executar(
-                        TipoMovimento.DESPESA, Frequencia.MENSAL, 3, regra, false, DEZEMBRO))
+        assertThatThrownBy(() ->
+                        primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, 3, regra, false, DEZEMBRO))
                 .hasMessage("A recorrência mensal não tem mês do ano.");
-        assertThatThrownBy(() -> primeiraData.executar(
-                        TipoMovimento.DESPESA, Frequencia.MENSAL, null, null, false, DEZEMBRO))
+        assertThatThrownBy(() ->
+                        primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, null, false, DEZEMBRO))
                 .hasMessage("Informe em que dia a recorrência cai.");
-        assertThatThrownBy(() -> primeiraData.executar(
-                        TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, null))
+        assertThatThrownBy(() ->
+                        primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, null))
                 .hasMessage("Informe o mês de início.");
         assertThatThrownBy(() -> primeiraData.executar(
                         TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, YearMonth.of(2026, 11)))

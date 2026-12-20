@@ -56,14 +56,12 @@ public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
 
     @Override
     public boolean existePorConta(UUID contaId, UUID userId) {
-        return porId.values().stream()
-                .anyMatch(r -> r.getUserId().equals(userId) && contaId.equals(r.getContaId()));
+        return porId.values().stream().anyMatch(r -> r.getUserId().equals(userId) && contaId.equals(r.getContaId()));
     }
 
     @Override
     public boolean existePorCartao(UUID cartaoId, UUID userId) {
-        return porId.values().stream()
-                .anyMatch(r -> r.getUserId().equals(userId) && cartaoId.equals(r.getCartaoId()));
+        return porId.values().stream().anyMatch(r -> r.getUserId().equals(userId) && cartaoId.equals(r.getCartaoId()));
     }
 
     @Override
