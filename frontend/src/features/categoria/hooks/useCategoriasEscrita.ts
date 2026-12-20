@@ -35,6 +35,7 @@ function useEscrita<TDados, TResultado>(
         invalidarLancamentos &&
           queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
         invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
       ]),
   });
 }

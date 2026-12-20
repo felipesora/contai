@@ -92,6 +92,14 @@ export type DadosAjustarDatas = {
   vencimento: string | null;
 };
 
+export type DadosPagar = {
+  data: string;
+  contaId: string;
+  /** O que a pessoa viu, com sinal: se mudou desde então, a API recusa. */
+  total: ValorApi;
+  incluidoNoSaldoInicial: boolean;
+};
+
 const enviar = (metodo: string, dados: unknown): RequestInit => ({
   method: metodo,
   body: JSON.stringify(dados),
@@ -120,6 +128,11 @@ export async function buscarFaturaDaCompra(cartaoId: string, data: string) {
 /** Pode passar compras para a fatura vizinha. Fatura paga ou datas fora de ordem: 422. */
 export async function ajustarDatas(cartaoId: string, mes: Mes, dados: DadosAjustarDatas) {
   await api<unknown>(ROTAS_CARTOES.datasDaFatura(cartaoId, mes), enviar('PUT', dados));
+}
+
+/** Cria o lançamento que tira o dinheiro da conta. Só fatura fechada ou atrasada. */
+export async function pagarFatura(cartaoId: string, mes: Mes, dados: DadosPagar) {
+  await api<unknown>(ROTAS_CARTOES.pagar(cartaoId, mes), enviar('POST', dados));
 }
 
 export async function criarCompra(cartaoId: string, dados: DadosNovaCompra) {

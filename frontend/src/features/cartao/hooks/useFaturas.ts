@@ -7,14 +7,17 @@ import {
   editarCompra,
   excluirCompra,
   listarFaturas,
+  pagarFatura,
   trocarCategoriaDaCompra,
   type Compra,
   type DadosAjustarDatas,
   type DadosEditarCompra,
   type DadosNovaCompra,
+  type DadosPagar,
 } from '@/features/cartao/api/faturas';
 import { CHAVES } from '@/lib/chavesConsulta';
 import type { Mes } from '@/lib/mes';
+import { invalidarDependentesDeLancamentos } from '@/lib/recarregarAposLancamento';
 
 // Todas começam com a chave dos cartões: invalidar `cartoes` recarrega também as faturas
 export function useFaturas(cartaoId: string) {
@@ -86,4 +89,17 @@ export function useExcluirCompra() {
 
 export function useAjustarDatas(cartaoId: string, mes: Mes) {
   return useEscrita((dados: DadosAjustarDatas) => ajustarDatas(cartaoId, mes, dados));
+}
+
+/**
+ * O pagamento é um lançamento, e muda também o saldo e o extrato. Recusado, recarrega as faturas: o total pode ter
+ * mudado, ou ela já ter sido paga em outra aba.
+ */
+export function usePagarFatura(cartaoId: string, mes: Mes) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dados: DadosPagar) => pagarFatura(cartaoId, mes, dados),
+    onSuccess: () => invalidarDependentesDeLancamentos(queryClient),
+    onError: () => queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
+  });
 }

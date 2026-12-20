@@ -3,13 +3,18 @@ import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
-import { ACAO_DA_LINHA } from '@/lib/estilos';
+import { ACAO_DA_LINHA, LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes } from '@/lib/mes';
 
-type Props = { cartao: Cartao; aoArquivar: () => void; aoExcluir: () => void };
+type Props = {
+  cartao: Cartao;
+  aoPagar: (fatura: FaturaResumida) => void;
+  aoArquivar: () => void;
+  aoExcluir: () => void;
+};
 
-export function ItemCartao({ cartao, aoArquivar, aoExcluir }: Props) {
+export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
   const { nome, conta, faturaAtual, aPagar, limite, limiteDisponivel } = cartao;
   return (
     <li className="space-y-3 rounded-2xl border border-borda bg-superficie p-4">
@@ -54,7 +59,12 @@ export function ItemCartao({ cartao, aoArquivar, aoExcluir }: Props) {
       {aPagar.length > 0 && (
         <ul aria-label={`Faturas a pagar de ${nome}`} className="space-y-2">
           {aPagar.map((fatura) => (
-            <FaturaAPagar key={fatura.mesReferencia} cartaoId={cartao.id} fatura={fatura} />
+            <FaturaAPagar
+              key={fatura.mesReferencia}
+              cartaoId={cartao.id}
+              fatura={fatura}
+              aoPagar={() => aoPagar(fatura)}
+            />
           ))}
         </ul>
       )}
@@ -78,14 +88,22 @@ export function ItemCartao({ cartao, aoArquivar, aoExcluir }: Props) {
   );
 }
 
-function FaturaAPagar({ cartaoId, fatura }: { cartaoId: string; fatura: FaturaResumida }) {
+function FaturaAPagar({
+  cartaoId,
+  fatura,
+  aoPagar,
+}: {
+  cartaoId: string;
+  fatura: FaturaResumida;
+  aoPagar: () => void;
+}) {
   const cor =
     fatura.situacao === 'ATRASADA' ? 'bg-erro-fundo text-erro' : 'bg-alerta-fundo text-alerta';
   return (
-    <li>
+    <li className={`space-y-3 rounded-campo p-3 ${cor}`}>
       <Link
         to={`/cartoes/${cartaoId}?fatura=${fatura.mesReferencia}`}
-        className={`flex items-center justify-between gap-3 rounded-campo p-3 ${cor}`}
+        className="flex items-center justify-between gap-3"
       >
         <div className="min-w-0 text-sm">
           <p className="font-semibold">A pagar: fatura de {formatarMes(fatura.mesReferencia)}</p>
@@ -93,6 +111,9 @@ function FaturaAPagar({ cartaoId, fatura }: { cartaoId: string; fatura: FaturaRe
         </div>
         <p className="shrink-0 font-bold tabular-nums">{textoDoTotal(fatura.total)}</p>
       </Link>
+      <button type="button" className={LINK_PRIMARIO} onClick={aoPagar}>
+        Pagar fatura
+      </button>
     </li>
   );
 }

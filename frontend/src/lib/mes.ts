@@ -28,6 +28,11 @@ const nomeMes = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'UTC',
 });
 
+/** "2026-12" → "dezembro" */
+export function nomeDoMesDe(mes: Mes): string {
+  return formatarMes(mes).split(' de ')[0];
+}
+
 /** "2026-12" → "dezembro de 2026" */
 export function formatarMes(mes: Mes): string {
   const [ano, m] = mes.split('-').map(Number);

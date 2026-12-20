@@ -30,12 +30,14 @@ export type CategoriaDoFiltro = {
 };
 
 export function tipoDoFiltro(item: LancamentoDoMes): TipoFiltro {
+  if (item.tipo === 'PAGAMENTO_FATURA') return 'DESPESA';
   return item.tipo === 'TRANSFERENCIA' && item.investimento ? 'INVESTIMENTO' : item.tipo;
 }
 
 /**
  * Os filtros já vêm validados por {@link lerFiltros}. Na transferência, a conta vale pela origem ou pelo
- * destino. Com categoria escolhida, a transferência nunca aparece: ela não tem categoria. A busca olha só a
+ * destino. Com categoria escolhida, a transferência e o pagamento de fatura nunca aparecem: eles não têm categoria, nem
+ * entram em "Sem categoria". Quem tem são as compras do cartão (ver filtrarCompras). A busca olha só a
  * descrição, sem acento nem maiúscula; sem descrição, o item não aparece numa busca.
  */
 export function filtrarLancamentos(itens: LancamentoDoMes[], filtros: Filtros): LancamentoDoMes[] {
@@ -52,7 +54,7 @@ export function filtrarLancamentos(itens: LancamentoDoMes[], filtros: Filtros): 
 }
 
 function daCategoria(item: LancamentoDoMes, categoria: string) {
-  if (item.tipo === 'TRANSFERENCIA') return false;
+  if (item.tipo === 'TRANSFERENCIA' || item.tipo === 'PAGAMENTO_FATURA') return false;
   return categoria === SEM_CATEGORIA ? item.categoria === null : item.categoria?.id === categoria;
 }
 
@@ -81,18 +83,26 @@ export function opcoesDeConta(
 }
 
 /**
- * As categorias ativas e as arquivadas que aparecem no mês. O item do mês traz só o id e o nome da
+ * As categorias ativas e as arquivadas que aparecem no mês, nos lançamentos ou nas compras do cartão, que são
+ * sempre de despesa. O item do mês traz só o id e o nome da
  * categoria: o tipo dela é o tipo do lançamento, porque a categoria sempre tem o tipo do lançamento.
  */
 export function categoriasDoFiltro(
   ativas: Categoria[],
   itens: LancamentoDoMes[],
+  compras: { categoria: { id: string; nome: string } | null }[] = [],
 ): CategoriaDoFiltro[] {
   const ids = new Set(ativas.map((c) => c.id));
   const arquivadas = new Map<string, CategoriaDoFiltro>();
   for (const item of itens) {
-    if (item.categoria && item.tipo !== 'TRANSFERENCIA' && !ids.has(item.categoria.id)) {
+    if (item.tipo !== 'RECEITA' && item.tipo !== 'DESPESA') continue;
+    if (item.categoria && !ids.has(item.categoria.id)) {
       arquivadas.set(item.categoria.id, { ...item.categoria, tipo: item.tipo, arquivada: true });
+    }
+  }
+  for (const { categoria } of compras) {
+    if (categoria && !ids.has(categoria.id)) {
+      arquivadas.set(categoria.id, { ...categoria, tipo: 'DESPESA', arquivada: true });
     }
   }
   return [

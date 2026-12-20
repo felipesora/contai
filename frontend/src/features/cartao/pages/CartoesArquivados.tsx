@@ -3,6 +3,7 @@ import { Alerta } from '@/components/ui/Alerta';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 import {
   useCartoesArquivados,
@@ -56,7 +57,9 @@ function LinhaArquivada({ cartao }: { cartao: Cartao }) {
     <li className="space-y-2 p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium">{cartao.nome}</p>
+          <p className="font-medium">
+            <LinkTexto to={`/cartoes/${cartao.id}`}>{cartao.nome}</LinkTexto>
+          </p>
           <p className="text-sm text-texto-suave">Paga com {cartao.conta.nome}</p>
         </div>
         <button
