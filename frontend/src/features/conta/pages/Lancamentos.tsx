@@ -46,7 +46,7 @@ import { CHAVES } from '@/lib/chavesConsulta';
 import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
-import { formatarMes } from '@/lib/mes';
+import { ehMes, formatarMes } from '@/lib/mes';
 
 const BOTAO_TEXTO =
   'font-semibold text-marca underline decoration-marca/30 underline-offset-4 hover:text-texto hover:decoration-current';
@@ -56,7 +56,7 @@ const ACAO_DA_LINHA =
 
 /** Receitas, despesas e transferências do mês de todas as contas, do mais novo para o mais antigo. */
 export function Lancamentos() {
-  const { mes } = useMes();
+  const { mes, setMes } = useMes();
   const lancamentos = useLancamentosDoMes(mes);
   // Sem conta ativa, o convite é criar a primeira. As ativas também são as opções do filtro de conta
   const contas = useContas();
@@ -66,6 +66,21 @@ export function Lancamentos() {
 
   // Filtros na URL: depois de editar um lançamento, a pessoa volta para a lista como deixou
   const [parametros, setParametros] = useSearchParams();
+
+  // Um link de fora (o gráfico do painel, por exemplo) pode trazer o mês: ele vira o mês do topo e sai da URL, que
+  // guarda só os filtros. Sem isso, o link aberto em outra aba mostraria o mês atual.
+  const mesDaUrl = parametros.get('mes');
+  useEffect(() => {
+    if (!ehMes(mesDaUrl)) return;
+    setMes(mesDaUrl);
+    setParametros(
+      (atuais) => {
+        atuais.delete('mes');
+        return atuais;
+      },
+      { replace: true },
+    );
+  }, [mesDaUrl, setMes, setParametros]);
   const itens = lancamentos.data ?? [];
   const opcoesConta = opcoesDeConta(contas.data ?? [], itens);
   const categorias = categoriasDoFiltro(categoriasAtivas.data ?? [], itens, compras.data);

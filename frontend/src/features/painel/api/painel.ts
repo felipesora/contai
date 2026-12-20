@@ -23,6 +23,24 @@ const esquemaSaldos = z.object({
     .nullable(),
 });
 
+/**
+ * Só o que já aconteceu no mês, tudo positivo: o gráfico compara tamanhos. Mês futuro vem com os três nulos ("ainda
+ * não aconteceu"); mês passado ou atual sem nada vem com "0.00".
+ */
+const esquemaMesDoAno = z.object({
+  mes: esquemaMes,
+  receitas: esquemaValor.nullable(),
+  despesas: esquemaValor.nullable(),
+  investimentos: esquemaValor.nullable(),
+});
+
+/** Positivos; um estorno maior que as compras deixa negativo. `categoria` nula é o "Sem categoria". */
+const esquemaGastoDaCategoria = z.object({
+  categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
+  pago: esquemaValor,
+  previsto: esquemaValor,
+});
+
 export const TIPOS_VENCIMENTO = ['RECORRENCIA', 'FATURA'] as const;
 export const ACOES_VENCIMENTO = ['CONFIRMAR', 'PAGAR'] as const;
 
@@ -50,10 +68,25 @@ const esquemaVencimento = z.object({
 
 export type Saldos = z.infer<typeof esquemaSaldos>;
 export type Vencimento = z.infer<typeof esquemaVencimento>;
+export type MesDoAno = z.infer<typeof esquemaMesDoAno>;
+export type GastoDaCategoria = z.infer<typeof esquemaGastoDaCategoria>;
 
 /** Mais de 24 meses à frente: 422. */
 export async function buscarSaldos(mes: Mes) {
   return validarResposta(esquemaSaldos, await api<unknown>(ROTAS_PAINEL.saldos(mes)));
+}
+
+/** Sempre 12 meses, de janeiro a dezembro. */
+export async function buscarMeses(ano: number) {
+  return validarResposta(z.array(esquemaMesDoAno), await api<unknown>(ROTAS_PAINEL.meses(ano)));
+}
+
+/** Só as categorias com algum valor, da maior soma para a menor. Mais de 24 meses à frente: 422. */
+export async function buscarGastosPorCategoria(mes: Mes) {
+  return validarResposta(
+    z.array(esquemaGastoDaCategoria),
+    await api<unknown>(ROTAS_PAINEL.gastosPorCategoria(mes)),
+  );
 }
 
 /** Os atrasados primeiro, do mais antigo ao mais novo, e depois o que vence até daqui a 30 dias. */

@@ -74,6 +74,9 @@ export const ROTAS_CARTOES = {
 
 export const ROTAS_PAINEL = {
   saldos: (mes: string) => `/api/painel/saldos?${new URLSearchParams({ mes })}`,
+  meses: (ano: number) => `/api/painel/meses?${new URLSearchParams({ ano: String(ano) })}`,
+  gastosPorCategoria: (mes: string) =>
+    `/api/painel/gastos-por-categoria?${new URLSearchParams({ mes })}`,
   vencimentos: '/api/painel/vencimentos',
 } as const;
 
