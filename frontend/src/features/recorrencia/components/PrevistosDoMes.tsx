@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
+import { DialogoConfirmarNoCartao } from '@/components/dialogos/DialogoConfirmarNoCartao';
 import { Alerta } from '@/components/ui/Alerta';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import { DialogoAjustarData } from '@/features/recorrencia/components/DialogoAjustarData';
-import { DialogoConfirmar } from '@/features/recorrencia/components/DialogoConfirmar';
-import { DialogoConfirmarNoCartao } from '@/features/recorrencia/components/DialogoConfirmarNoCartao';
 import { LinhaPrevisto } from '@/features/recorrencia/components/LinhaPrevisto';
 import { usePrevistos } from '@/features/recorrencia/hooks/usePrevistos';
-import { chaveDoPrevisto, estaNaLista } from '@/features/recorrencia/lib/previstos';
+import {
+  chaveDoPrevisto,
+  dataSugeridaParaConfirmar,
+  estaNaLista,
+} from '@/features/recorrencia/lib/previstos';
 import { useMes } from '@/hooks/useMes';
 import { CHAVES } from '@/lib/chavesConsulta';
 import { mesDaData } from '@/lib/datas';
@@ -113,6 +117,7 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
         <DialogoDeConfirmar
           key={chaveDoPrevisto(dialogo.previsto)}
           previsto={dialogo.previsto}
+          dataSugerida={dataSugeridaParaConfirmar(dialogo.previsto)}
           aoCancelar={() => setDialogo(null)}
           aoConcluir={(data) =>
             concluir(

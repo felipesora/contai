@@ -47,11 +47,6 @@ export function acoesDaSituacao(situacao: Previsto['situacao']): 'pendente' | 'p
   return 'pendente';
 }
 
-export function textoConfirmar({ tipo, cartao }: Pick<Previsto, 'tipo' | 'cartao'>): string {
-  if (cartao) return 'Caiu na fatura';
-  return tipo === 'RECEITA' ? 'Recebi' : 'Paguei';
-}
-
 /** "referente a janeiro" quando a data cai fora do mês de referência; o ano só se for outro. */
 export function referenteA({ data, mesReferencia }: Pick<Previsto, 'data' | 'mesReferencia'>) {
   if (mesDaData(data) === mesReferencia) return null;

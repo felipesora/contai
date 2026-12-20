@@ -11,7 +11,7 @@ import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
 import { DialogoAjustarDatas } from '@/features/cartao/components/DialogoAjustarDatas';
 import { DialogoExcluirCompra } from '@/features/cartao/components/DialogoExcluirCompra';
-import { DialogoPagarFatura } from '@/features/cartao/components/DialogoPagarFatura';
+import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';

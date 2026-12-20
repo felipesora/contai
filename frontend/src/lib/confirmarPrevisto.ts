@@ -1,5 +1,14 @@
 import { z } from 'zod';
+import type { PrevistoAConfirmar } from '@/api/previstos';
 import { dataAteHoje, valorPositivo } from '@/lib/esquemasDeCampo';
+
+export function textoConfirmar({
+  tipo,
+  cartao,
+}: Pick<PrevistoAConfirmar, 'tipo' | 'cartao'>): string {
+  if (cartao) return 'Caiu na fatura';
+  return tipo === 'RECEITA' ? 'Recebi' : 'Paguei';
+}
 
 /** Sem as perguntas do saldo: ele só muda quando a fatura é paga (ADR 0027). */
 export const esquemaConfirmarNoCartao = z.object({

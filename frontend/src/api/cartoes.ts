@@ -3,6 +3,8 @@ import { api } from '@/api/client';
 import { esquemaData, esquemaMes, esquemaRegra, esquemaValor } from '@/api/esquemas';
 import { ROTAS_CARTOES } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
+import type { ValorApi } from '@/lib/dinheiro';
+import type { Mes } from '@/lib/mes';
 
 export const SITUACOES_FATURA = [
   'PAGA',
@@ -66,4 +68,20 @@ export async function buscarFaturaDaCompra(cartaoId: string, data: string) {
     esquemaFaturaDaCompra,
     await api<unknown>(ROTAS_CARTOES.faturaDaCompra(cartaoId, data)),
   );
+}
+
+export type DadosPagar = {
+  data: string;
+  contaId: string;
+  /** O que a pessoa viu, com sinal: se mudou desde então, a API recusa. */
+  total: ValorApi;
+  incluidoNoSaldoInicial: boolean;
+};
+
+/** Cria o lançamento que tira o dinheiro da conta. Só fatura fechada ou atrasada. */
+export async function pagarFatura(cartaoId: string, mes: Mes, dados: DadosPagar) {
+  await api<unknown>(ROTAS_CARTOES.pagar(cartaoId, mes), {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  });
 }

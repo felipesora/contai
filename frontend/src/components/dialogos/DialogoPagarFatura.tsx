@@ -1,15 +1,18 @@
 import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { DialogoMovimento } from '@/components/form/DialogoMovimento';
-import { usePagarFatura } from '@/features/cartao/hooks/useFaturas';
-import { contaPaga } from '@/features/cartao/lib/contasDoCartao';
+import { usePagarFatura } from '@/hooks/usePagarFatura';
 import { hojeIso } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes } from '@/lib/mes';
+import { contaPaga } from '@/lib/pagarFatura';
 
 type Props = {
   cartao: Pick<Cartao, 'id' | 'nome' | 'conta'>;
-  fatura: Pick<FaturaResumida, 'mesReferencia' | 'fechamento' | 'vencimento' | 'total'>;
+  fatura: Pick<FaturaResumida, 'mesReferencia' | 'vencimento' | 'total'> & {
+    /** Sem ele, a data mínima fica por conta da API. */
+    fechamento?: string;
+  };
   aoFechar: () => void;
 };
 
@@ -24,10 +27,14 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar }: Props) {
       valor={fatura.total}
       valorFixo
       data={hojeIso()}
-      dataMinima={{
-        data: fatura.fechamento,
-        mensagem: `O pagamento não pode ser antes do fechamento, em ${formatarData(fatura.fechamento)}.`,
-      }}
+      dataMinima={
+        fatura.fechamento
+          ? {
+              data: fatura.fechamento,
+              mensagem: `O pagamento não pode ser antes do fechamento, em ${formatarData(fatura.fechamento)}.`,
+            }
+          : undefined
+      }
       conta={cartao.conta}
       contaServe={contaPaga}
       confirmando={pagar.isPending}
