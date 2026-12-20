@@ -58,7 +58,8 @@ public class ListarComprasPagasUseCase {
         Map<UUID, Categoria> categorias =
                 porId(categoriaRepository.buscarPorIds(idsDeCategorias, userId), Categoria::getId);
 
-        Comparator<CompraPaga> porData = Comparator.comparing(paga -> paga.compra().getData());
+        Comparator<CompraPaga> porData =
+                Comparator.comparing(paga -> paga.compra().getData());
         return pagas.stream()
                 .sorted(porData.reversed())
                 .map(paga -> dto(paga, cartoes, contas, categorias))
