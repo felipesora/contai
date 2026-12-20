@@ -50,6 +50,7 @@ function useEscrita<TDados, TResultado>(
         queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
         queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
         queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
       ]);
     },
   });

@@ -8,7 +8,8 @@ import { formatarMes } from '@/lib/mes';
 import { contaPaga } from '@/lib/pagarFatura';
 
 type Props = {
-  cartao: Pick<Cartao, 'id' | 'nome' | 'conta'>;
+  /** `conta` é a que costuma pagar. Null: a pessoa escolhe. */
+  cartao: Pick<Cartao, 'id' | 'nome'> & { conta: Cartao['conta'] | null };
   fatura: Pick<FaturaResumida, 'mesReferencia' | 'vencimento' | 'total'> & {
     /** Sem ele, a data mínima fica por conta da API. */
     fechamento?: string;

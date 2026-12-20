@@ -26,7 +26,7 @@ describe('AguardandoAprovacao', () => {
     sessao.definir(usuarioFalso({ situacao: 'APROVADO' }));
     await userEvent.click(botao);
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
   });
 
   it('"Sair" encerra a sessão e volta para o login', async () => {

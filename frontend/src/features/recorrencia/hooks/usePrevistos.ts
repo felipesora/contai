@@ -13,12 +13,16 @@ export function usePrevistos(mes: Mes) {
   return useQuery({ queryKey: CHAVES.previstos(mes), queryFn: () => listarPrevistos(mes) });
 }
 
-/** Pular, desfazer e ajustar só mudam os previstos: `recorrencias` cobre os de todos os meses. */
+/** Pular, desfazer e ajustar só mudam os previstos, de todos os meses em `recorrencias`, e o painel. */
 function useEscritaDoPrevisto<TDados>(acao: (dados: TDados) => Promise<void>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: acao,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
+      ]),
   });
 }
 

@@ -26,6 +26,7 @@ export function useConfirmarNoCartao(previsto: AlvoDoPrevisto) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
         queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
       ]),
   });
 }

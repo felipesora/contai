@@ -2,10 +2,14 @@ import { z } from 'zod';
 import type { PrevistoAConfirmar } from '@/api/previstos';
 import { dataAteHoje, valorPositivo } from '@/lib/esquemasDeCampo';
 
+/** No cartão, só importa se ele existe. */
 export function textoConfirmar({
   tipo,
   cartao,
-}: Pick<PrevistoAConfirmar, 'tipo' | 'cartao'>): string {
+}: {
+  tipo: PrevistoAConfirmar['tipo'];
+  cartao: object | null;
+}): string {
   if (cartao) return 'Caiu na fatura';
   return tipo === 'RECEITA' ? 'Recebi' : 'Paguei';
 }

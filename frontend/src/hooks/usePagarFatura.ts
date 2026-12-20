@@ -13,6 +13,10 @@ export function usePagarFatura(cartaoId: string, mes: Mes) {
   return useMutation({
     mutationFn: (dados: DadosPagar) => pagarFatura(cartaoId, mes, dados),
     onSuccess: () => invalidarDependentesDeLancamentos(queryClient),
-    onError: () => queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
+      ]),
   });
 }

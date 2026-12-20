@@ -7,7 +7,7 @@ export function NaoEncontrada() {
       <TituloPagina titulo="Página não encontrada" />
       <h1 className="text-2xl font-bold">Página não encontrada</h1>
       <p className="text-texto-suave">O endereço acessado não existe.</p>
-      <LinkTexto to="/">Voltar ao Dashboard</LinkTexto>
+      <LinkTexto to="/">Voltar ao Painel</LinkTexto>
     </section>
   );
 }

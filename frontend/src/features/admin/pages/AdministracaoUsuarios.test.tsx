@@ -370,7 +370,6 @@ describe('AdministracaoUsuarios', () => {
   it('quem não é ADMIN não vê "Administração" no menu', async () => {
     backendFalso({
       [ROTAS_AUTH.me]: () => Response.json(usuarioFalso()),
-      '/actuator/health': () => Response.json({ status: 'UP' }),
     });
     renderComApp(<App />);
 

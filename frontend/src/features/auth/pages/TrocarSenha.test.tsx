@@ -47,7 +47,7 @@ describe('TrocarSenha', () => {
 
     await preencherEEnviar('temporaria-123', 'minha-senha-nova');
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
     const corpo = fetchMock.mock.calls.find(([url]) => url === ROTAS_AUTH.trocarSenha)?.[1]?.body;
     expect(JSON.parse(String(corpo))).toEqual({
       senhaAtual: 'temporaria-123',

@@ -1,0 +1,298 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '@/App';
+import { ROTAS_CARTOES, ROTAS_PAINEL, ROTAS_RECORRENCIAS } from '@/api/rotas';
+import type { Vencimento } from '@/features/painel/api/painel';
+import {
+  backendPainel,
+  buscas,
+  saldosFalsos,
+  vencimentoFalso,
+} from '@/features/painel/test/backendPainel';
+import { ultimoDiaDoMes } from '@/features/painel/lib/vencimentos';
+import { hojeIso } from '@/lib/datas';
+import { formatarData } from '@/lib/formatadores';
+import { mesAtual, somarMeses, type Mes } from '@/lib/mes';
+import { erroJson } from '@/test/backendFalso';
+import { renderComApp } from '@/test/renderComApp';
+
+afterEach(() => vi.restoreAllMocks());
+
+const mes = mesAtual();
+const hoje = hojeIso();
+
+const card = (titulo: string) => screen.findByRole('region', { name: titulo });
+const lista = () => screen.findByRole('list', { name: 'Próximos vencimentos' });
+const linha = async (nome: string) =>
+  within(await lista())
+    .getAllByRole('listitem')
+    .find((li) => within(li).queryByText(nome) !== null)!;
+
+const faturaInter = vencimentoFalso({
+  tipo: 'FATURA',
+  nome: 'Fatura Inter',
+  data: hoje,
+  valor: '-350.00',
+  conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
+  cartao: { id: 'k-1', nome: 'Inter' },
+  recorrenciaId: null,
+  mesReferencia: mes,
+  acao: 'PAGAR',
+});
+
+/** Vencimentos que somem depois da escrita, como faria o backend depois de confirmar ou pagar. */
+function backendQueEsvazia(inicial: Vencimento[], urlDaEscrita: string) {
+  const estado = { vencimentos: inicial };
+  const backend = backendPainel({
+    vencimentos: () => Response.json(estado.vencimentos),
+    extras: {
+      [urlDaEscrita]: () => {
+        estado.vencimentos = [];
+        return Response.json({}, { status: 201 });
+      },
+    },
+  });
+  return backend;
+}
+
+describe('Painel', () => {
+  it('no mês atual, os três cards, cada um dizendo de quando é', async () => {
+    backendPainel();
+    renderComApp(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
+    const atual = await card('Saldo atual');
+    expect(atual).toHaveTextContent('R$ 1.000,00');
+    expect(atual).toHaveTextContent('Hoje, sem contar investimentos');
+
+    const previsto = await card('Saldo previsto');
+    expect(previsto).toHaveTextContent('R$ 800,00');
+    expect(previsto).toHaveTextContent(`Em ${formatarData(ultimoDiaDoMes(mes))}`);
+    expect(previsto).toHaveTextContent('Receitas a receber');
+    expect(previsto).toHaveTextContent('-R$ 400,00');
+    expect(previsto).toHaveTextContent('-R$ 100,00');
+
+    const investido = await card('Total investido');
+    expect(investido).toHaveTextContent('R$ 5.000,00');
+    expect(investido).toHaveTextContent('Hoje, sem rendimentos');
+  });
+
+  it('o previsto segue o mês do topo e some em mês passado; os outros cards ficam', async () => {
+    const seguinte = somarMeses(mes, 1);
+    backendPainel({
+      saldos: (m: Mes) =>
+        Response.json(
+          m < mes
+            ? saldosFalsos(m, { previsto: null })
+            : m === seguinte
+              ? saldosFalsos(m, {
+                  previsto: {
+                    saldo: '-200.00',
+                    receitas: '0.00',
+                    despesas: '-1200.00',
+                    faturas: '0.00',
+                  },
+                })
+              : saldosFalsos(m),
+        ),
+    });
+    renderComApp(<App />);
+    expect(await card('Saldo previsto')).toHaveTextContent('R$ 800,00');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    await waitFor(async () => expect(await card('Saldo previsto')).toHaveTextContent('-R$ 200,00'));
+    expect(await card('Saldo previsto')).toHaveTextContent(
+      `Em ${formatarData(ultimoDiaDoMes(seguinte))}`,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Saldo previsto' })).not.toBeInTheDocument(),
+    );
+    expect(await card('Saldo atual')).toHaveTextContent('R$ 1.000,00');
+    expect(await card('Total investido')).toHaveTextContent('R$ 5.000,00');
+  });
+
+  it('trocar o mês não busca os vencimentos de novo', async () => {
+    const { fetchMock } = backendPainel({ vencimentos: [vencimentoFalso()] });
+    renderComApp(<App />);
+    await lista();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    await waitFor(() => expect(buscas(fetchMock, ROTAS_PAINEL.saldos(somarMeses(mes, 1)))).toBe(1));
+    expect(buscas(fetchMock, ROTAS_PAINEL.vencimentos)).toBe(1);
+  });
+
+  it('cada linha com data, nome, conta ou cartão, valor e o botão certo', async () => {
+    backendPainel({
+      vencimentos: [
+        vencimentoFalso({ nome: 'Aluguel', atrasado: true, data: '2026-01-10' }),
+        vencimentoFalso({
+          nome: 'Salário',
+          movimento: 'RECEITA',
+          valor: '4000.00',
+          recorrenciaId: 'r-2',
+        }),
+        vencimentoFalso({
+          nome: 'Netflix',
+          conta: null,
+          cartao: { id: 'k-1', nome: 'Inter' },
+          recorrenciaId: 'r-3',
+        }),
+        { ...faturaInter, nome: 'Fatura Roxinho', cartao: { id: 'k-2', nome: 'Roxinho' } },
+        { ...faturaInter, acao: null, mesReferencia: somarMeses(mes, 1) },
+      ],
+    });
+    renderComApp(<App />);
+
+    const botoes = (li: HTMLElement) =>
+      within(li)
+        .queryAllByRole('button')
+        .map((b) => b.textContent);
+
+    const aluguel = await linha('Aluguel');
+    expect(aluguel).toHaveTextContent('10/01/2026');
+    expect(aluguel).toHaveTextContent('Atrasado');
+    expect(aluguel).toHaveTextContent('Nubank');
+    expect(aluguel).toHaveTextContent('-R$ 1.500,00');
+    expect(botoes(aluguel)).toEqual(['Paguei']);
+
+    expect(await linha('Salário')).not.toHaveTextContent('Atrasado');
+    expect(botoes(await linha('Salário'))).toEqual(['Recebi']);
+    expect(await linha('Netflix')).toHaveTextContent('Inter');
+    expect(botoes(await linha('Netflix'))).toEqual(['Caiu na fatura']);
+    expect(botoes(await linha('Fatura Roxinho'))).toEqual(['Pagar fatura']);
+
+    // A fatura que ainda não fechou aparece, mas sem botão
+    expect(botoes(await linha('Fatura Inter'))).toEqual([]);
+    expect(screen.getByRole('link', { name: 'Fatura Inter' })).toHaveAttribute(
+      'href',
+      `/cartoes/k-1?fatura=${somarMeses(mes, 1)}`,
+    );
+  });
+
+  it('sem vencimentos, avisa', async () => {
+    backendPainel({ vencimentos: [] });
+    renderComApp(<App />);
+
+    expect(
+      await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
+    ).toBeInTheDocument();
+  });
+
+  it('"Paguei" pela tabela cria o lançamento e recarrega o painel', async () => {
+    const url = ROTAS_RECORRENCIAS.previsto('r-1', mes, 'confirmar');
+    const { fetchMock, corpos } = backendQueEsvazia(
+      [vencimentoFalso({ data: hoje, mesReferencia: mes })],
+      url,
+    );
+    renderComApp(<App />);
+
+    await userEvent.click(within(await linha('Aluguel')).getByRole('button', { name: 'Paguei' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Paguei: Aluguel' });
+    await within(dialogo).findByRole('option', { name: 'Nubank' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Paguei' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(corpos[url]).toEqual({
+      valor: '-1500.00',
+      data: hoje,
+      contaId: 'c-1',
+      incluidoNoSaldoInicial: false,
+    });
+    expect(
+      await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
+    ).toBeInTheDocument();
+    expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
+  });
+
+  it('"Caiu na fatura" pela tabela cria a compra e recarrega o painel', async () => {
+    const url = ROTAS_RECORRENCIAS.previsto('r-3', mes, 'confirmar');
+    const netflix = vencimentoFalso({
+      nome: 'Netflix',
+      data: hoje,
+      valor: '-55.90',
+      conta: null,
+      cartao: { id: 'k-1', nome: 'Inter' },
+      recorrenciaId: 'r-3',
+      mesReferencia: mes,
+    });
+    const { fetchMock, corpos } = backendQueEsvazia([netflix], url);
+    renderComApp(<App />);
+
+    await userEvent.click(
+      within(await linha('Netflix')).getByRole('button', { name: 'Caiu na fatura' }),
+    );
+    const dialogo = screen.getByRole('dialog', { name: 'Caiu na fatura: Netflix' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Caiu na fatura' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(corpos[url]).toEqual({ valor: '-55.90', data: hoje, cartaoId: 'k-1' });
+    expect(
+      await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
+    ).toBeInTheDocument();
+    expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
+  });
+
+  it('"Pagar fatura" pela tabela paga o total e recarrega o painel', async () => {
+    const url = ROTAS_CARTOES.pagar('k-1', mes);
+    const { fetchMock, corpos } = backendQueEsvazia([faturaInter], url);
+    renderComApp(<App />);
+
+    await userEvent.click(
+      within(await linha('Fatura Inter')).getByRole('button', { name: 'Pagar fatura' }),
+    );
+    const dialogo = screen.getByRole('dialog', { name: 'Pagar fatura: Inter' });
+    await within(dialogo).findByRole('option', { name: 'Nubank' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Pagar fatura' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(corpos[url]).toEqual({
+      data: hoje,
+      contaId: 'c-1',
+      total: '-350.00',
+      incluidoNoSaldoInicial: false,
+    });
+    expect(
+      await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
+    ).toBeInTheDocument();
+    expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
+  });
+
+  it('erro nos vencimentos não esconde os saldos', async () => {
+    backendPainel({ vencimentos: () => erroJson(500, 'Falhou') });
+    renderComApp(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os vencimentos',
+    );
+    expect(await card('Saldo atual')).toHaveTextContent('R$ 1.000,00');
+  });
+
+  it('erro nos saldos não esconde os vencimentos', async () => {
+    backendPainel({
+      saldos: () => erroJson(500, 'Falhou'),
+      vencimentos: [vencimentoFalso()],
+    });
+    renderComApp(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os saldos',
+    );
+    expect(await linha('Aluguel')).toBeInTheDocument();
+  });
+
+  it('sem nenhuma conta, só o convite para criar a primeira', async () => {
+    const { fetchMock } = backendPainel({ contas: [] });
+    renderComApp(<App />);
+
+    expect(await screen.findByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
+      'href',
+      '/contas/nova',
+    );
+    expect(screen.queryByRole('region', { name: 'Saldo atual' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Próximos vencimentos' })).not.toBeInTheDocument();
+    expect(buscas(fetchMock, ROTAS_PAINEL.vencimentos)).toBe(0);
+  });
+});
