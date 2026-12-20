@@ -1,5 +1,6 @@
 package br.com.contai.infra.lancamento.persistence;
 
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -55,6 +56,38 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
             @Param("inicio") LocalDate inicio,
             @Param("fim") LocalDate fim);
 
+    @Query("""
+            select extract(year from l.data) as ano, extract(month from l.data) as mes, l.tipo as tipo,
+                   sum(l.valor) as total
+            from LancamentoEntity l
+            where l.userId = :userId and l.tipo in :tipos and l.data between :inicio and :fim
+            group by extract(year from l.data), extract(month from l.data), l.tipo
+            """)
+    List<TotalDoMes> somarPorMes(
+            @Param("userId") UUID userId,
+            @Param("tipos") Collection<TipoLancamento> tipos,
+            @Param("inicio") LocalDate inicio,
+            @Param("fim") LocalDate fim);
+
+    /**
+     * A linha de entrada (valor positivo) junta com a de saída da mesma transferência, para saber o tipo da conta de
+     * origem. O userId filtra as quatro tabelas.
+     */
+    @Query("""
+            select extract(year from e.data) as ano, extract(month from e.data) as mes,
+                   co.tipo as origem, cd.tipo as destino, sum(e.valor) as total
+            from LancamentoEntity e
+            join ContaEntity cd on cd.id = e.contaId
+            join LancamentoEntity s on s.transferenciaId = e.transferenciaId and s.id <> e.id
+            join ContaEntity co on co.id = s.contaId
+            where e.userId = :userId and cd.userId = :userId and s.userId = :userId and co.userId = :userId
+              and e.tipo = br.com.contai.domain.lancamento.model.TipoLancamento.TRANSFERENCIA and e.valor > 0
+              and e.data between :inicio and :fim
+            group by extract(year from e.data), extract(month from e.data), co.tipo, cd.tipo
+            """)
+    List<EntradasDoMes> somarEntradasDeTransferenciaPorMes(
+            @Param("userId") UUID userId, @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim);
+
     void deleteByContaIdAndUserId(UUID contaId, UUID userId);
 
     @Query("""
@@ -79,6 +112,30 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
         UUID getCategoriaId();
 
         TipoLancamento getTipo();
+
+        BigDecimal getTotal();
+    }
+
+    interface TotalDoMes {
+
+        Integer getAno();
+
+        Integer getMes();
+
+        TipoLancamento getTipo();
+
+        BigDecimal getTotal();
+    }
+
+    interface EntradasDoMes {
+
+        Integer getAno();
+
+        Integer getMes();
+
+        TipoConta getOrigem();
+
+        TipoConta getDestino();
 
         BigDecimal getTotal();
     }

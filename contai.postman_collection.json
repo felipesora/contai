@@ -143,6 +143,10 @@
     {
       "key": "mesFatura",
       "value": "2027-01"
+    },
+    {
+      "key": "ano",
+      "value": "2027"
     }
   ],
   "item": [
@@ -2599,6 +2603,31 @@
               ]
             },
             "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: contas de investimento ativas, sempre hoje. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
+          }
+        },
+        {
+          "name": "Receitas, despesas e investimentos do ano",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/meses?ano={{ano}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "meses"
+              ],
+              "query": [
+                {
+                  "key": "ano",
+                  "value": "{{ano}}"
+                }
+              ]
+            },
+            "description": "As barras do mês e as linhas do ano. Sempre 12 itens, de janeiro a dezembro, só com o que já aconteceu (nada previsto). receitas: lançamentos RECEITA. despesas: DESPESA e PAGAMENTO_FATURA, em valor POSITIVO, ao contrário do resto da API, porque o gráfico compara tamanhos. investimentos: transferências de conta comum para conta de investimento, em valor positivo; resgate e transferência entre contas comuns ou entre contas de investimento não contam. Saldo inicial não entra. Contas arquivadas contam. Mês futuro vem com os três nulos (a linha para ali); mês passado ou atual sem nada vem com \"0.00\". Ano inválido: 400."
           }
         }
       ]

@@ -1,11 +1,14 @@
 package br.com.contai.application.support;
 
+import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -110,6 +113,52 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 .map(e -> new TotalPorCategoria(
                         e.getKey().categoriaId(), e.getKey().tipo(), e.getValue()))
                 .toList();
+    }
+
+    @Override
+    public List<TotalPorMes> somarPorMes(LocalDate inicio, LocalDate fim, UUID userId) {
+        record Chave(YearMonth mes, TipoLancamento tipo) {}
+        List<TipoLancamento> tipos =
+                List.of(TipoLancamento.RECEITA, TipoLancamento.DESPESA, TipoLancamento.PAGAMENTO_FATURA);
+        Map<Chave, BigDecimal> somas = new LinkedHashMap<>();
+        doUsuario(userId)
+                .filter(l -> tipos.contains(l.getTipo()))
+                .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
+                .forEach(l -> somas.merge(
+                        new Chave(YearMonth.from(l.getData()), l.getTipo()), l.getValor(), BigDecimal::add));
+        return somas.entrySet().stream()
+                .map(e -> new TotalPorMes(e.getKey().mes(), e.getKey().tipo(), e.getValue()))
+                .toList();
+    }
+
+    /** Faz os joins do banco: a outra linha da transferência e as duas contas. */
+    @Override
+    public List<EntradasPorMes> somarEntradasDeTransferenciaPorMes(LocalDate inicio, LocalDate fim, UUID userId) {
+        record Chave(YearMonth mes, TipoConta origem, TipoConta destino) {}
+        Map<Chave, BigDecimal> somas = new LinkedHashMap<>();
+        List<Lancamento> doUsuario = doUsuario(userId).toList();
+        doUsuario.stream()
+                .filter(l -> l.getTipo() == TipoLancamento.TRANSFERENCIA
+                        && l.getValor().signum() > 0)
+                .filter(l -> !l.getData().isBefore(inicio) && !l.getData().isAfter(fim))
+                .forEach(entrada -> doUsuario.stream()
+                        .filter(s -> entrada.getTransferenciaId().equals(s.getTransferenciaId()))
+                        .filter(s -> !s.getId().equals(entrada.getId()))
+                        .forEach(saida -> {
+                            Chave chave = new Chave(
+                                    YearMonth.from(entrada.getData()),
+                                    tipo(saida.getContaId(), userId),
+                                    tipo(entrada.getContaId(), userId));
+                            somas.merge(chave, entrada.getValor(), BigDecimal::add);
+                        }));
+        return somas.entrySet().stream()
+                .map(e -> new EntradasPorMes(
+                        e.getKey().mes(), e.getKey().origem(), e.getKey().destino(), e.getValue()))
+                .toList();
+    }
+
+    private TipoConta tipo(UUID contaId, UUID userId) {
+        return contas.buscarPorId(contaId, userId).map(Conta::getTipo).orElseThrow();
     }
 
     @Override

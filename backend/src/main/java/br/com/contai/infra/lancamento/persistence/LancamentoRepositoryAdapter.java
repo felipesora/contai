@@ -6,6 +6,7 @@ import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import br.com.contai.infra.lancamento.persistence.LancamentoJpaRepository.SaldoDaConta;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +83,23 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
                 .somarPorCategoria(userId, List.of(TipoLancamento.RECEITA, TipoLancamento.DESPESA), inicio, fim)
                 .stream()
                 .map(t -> new TotalPorCategoria(t.getCategoriaId(), t.getTipo(), t.getTotal()))
+                .toList();
+    }
+
+    @Override
+    public List<TotalPorMes> somarPorMes(LocalDate inicio, LocalDate fim, UUID userId) {
+        List<TipoLancamento> tipos =
+                List.of(TipoLancamento.RECEITA, TipoLancamento.DESPESA, TipoLancamento.PAGAMENTO_FATURA);
+        return jpa.somarPorMes(userId, tipos, inicio, fim).stream()
+                .map(t -> new TotalPorMes(YearMonth.of(t.getAno(), t.getMes()), t.getTipo(), t.getTotal()))
+                .toList();
+    }
+
+    @Override
+    public List<EntradasPorMes> somarEntradasDeTransferenciaPorMes(LocalDate inicio, LocalDate fim, UUID userId) {
+        return jpa.somarEntradasDeTransferenciaPorMes(userId, inicio, fim).stream()
+                .map(e -> new EntradasPorMes(
+                        YearMonth.of(e.getAno(), e.getMes()), e.getOrigem(), e.getDestino(), e.getTotal()))
                 .toList();
     }
 

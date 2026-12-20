@@ -263,6 +263,16 @@ class CriarTransferenciaIntegracaoTest {
         }
 
         @Override
+        public List<TotalPorMes> somarPorMes(LocalDate inicio, LocalDate fim, UUID userId) {
+            return real.somarPorMes(inicio, fim, userId);
+        }
+
+        @Override
+        public List<EntradasPorMes> somarEntradasDeTransferenciaPorMes(LocalDate inicio, LocalDate fim, UUID userId) {
+            return real.somarEntradasDeTransferenciaPorMes(inicio, fim, userId);
+        }
+
+        @Override
         public boolean existePorCategoria(UUID categoriaId, UUID userId) {
             return real.existePorCategoria(categoriaId, userId);
         }
