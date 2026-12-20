@@ -52,8 +52,7 @@ public class FaturaDaCompraUseCase {
 
     private static ResumoDaFaturaDto resumo(
             FaturasDoCartao faturas, YearMonth mes, List<Compra> compras, LocalDate hoje) {
-        boolean paga = faturas.pagas().contains(mes);
-        Fatura fatura = Fatura.calcular(faturas.ciclo(), mes, compras, paga, hoje);
+        Fatura fatura = faturas.calcular(mes, compras, hoje);
         DatasDaFatura datas = fatura.datas();
         return new ResumoDaFaturaDto(mes, datas.fechamento(), datas.vencimento(), fatura.situacao());
     }

@@ -2,6 +2,7 @@ package br.com.contai.infra.cartao.persistence;
 
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +30,16 @@ public class CompraRepositoryAdapter implements CompraRepository {
     @Override
     public List<Compra> listarPorCartao(UUID cartaoId, UUID userId) {
         return jpa.findByCartaoIdAndUserId(cartaoId, userId).stream()
+                .map(CompraEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
+    public List<Compra> listarPorCartoes(Collection<UUID> cartaoIds, UUID userId) {
+        if (cartaoIds.isEmpty()) {
+            return List.of(); // "in ()" vazio não é SQL válido
+        }
+        return jpa.findByCartaoIdInAndUserId(cartaoIds, userId).stream()
                 .map(CompraEntity::paraDominio)
                 .toList();
     }

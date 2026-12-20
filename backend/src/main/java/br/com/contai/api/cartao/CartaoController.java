@@ -94,6 +94,7 @@ public class CartaoController {
                 editar.executar(id, request.nome(), request.regras(), request.contaId(), request.limiteOuNulo()));
     }
 
+    /** Com fatura por pagar, contando as parcelas futuras: 422. */
     @PostMapping("/{id}/arquivar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void arquivar(@PathVariable UUID id) {

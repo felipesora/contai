@@ -4,19 +4,22 @@ import br.com.contai.domain.cartao.model.AjusteDeDatas;
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.CicloDoCartao;
 import br.com.contai.domain.cartao.model.Compra;
+import br.com.contai.domain.cartao.model.DatasDaFatura;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
- * Em que fatura de um cartão uma compra pode entrar (ADR 0027): nenhuma entra numa fatura paga nem sai dela, e nenhuma
- * cai antes da primeira fatura do cartão.
+ * As faturas de um cartão e as regras entre elas (ADR 0027): em qual uma compra pode entrar, e até onde uma data pode
+ * ser ajustada. Nenhuma compra entra numa fatura paga nem sai dela, e nenhuma cai antes da primeira fatura do cartão.
  */
 public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearMonth> pagas) {
 
@@ -31,6 +34,88 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
         }
         CicloDoCartao ciclo = new CicloDoCartao(cartao.getRegras(), ajustes);
         return new FaturasDoCartao(cartao.getPrimeiraFatura(), ciclo, Set.copyOf(pagas));
+    }
+
+    /** Da primeira até a última com parcelas, e pelo menos até a atual. */
+    public List<Fatura> calcular(List<Compra> compras, LocalDate hoje) {
+        YearMonth ultima = atual(hoje);
+        for (Compra compra : compras) {
+            if (compra.getUltimaFatura().isAfter(ultima)) {
+                ultima = compra.getUltimaFatura();
+            }
+        }
+        List<Fatura> faturas = new ArrayList<>();
+        for (YearMonth mes = primeira; !mes.isAfter(ultima); mes = mes.plusMonths(1)) {
+            faturas.add(calcular(mes, compras, hoje));
+        }
+        return faturas;
+    }
+
+    public Fatura calcular(YearMonth mes, List<Compra> compras, LocalDate hoje) {
+        return Fatura.calcular(ciclo, mes, compras, pagas.contains(mes), hoje);
+    }
+
+    /** A aberta, ou a primeira do cartão se uma mudança nas datas deixou a aberta antes dela. */
+    public YearMonth atual(LocalDate hoje) {
+        YearMonth aberta = ciclo.faturaDe(hoje);
+        return aberta.isBefore(primeira) ? primeira : aberta;
+    }
+
+    /** Como ficariam com o ajuste, que precisa manter os fechamentos em ordem e não fechar depois de vencer. */
+    public FaturasDoCartao comAjuste(YearMonth mes, AjusteDeDatas ajuste) {
+        if (pagas.contains(mes)) {
+            throw new RegraDeNegocioException(
+                    "A fatura de " + formatar(mes) + " já foi paga, e as datas dela não mudam.");
+        }
+        Map<YearMonth, AjusteDeDatas> ajustes = new HashMap<>(ciclo.ajustes());
+        ajustes.put(mes, ajuste);
+        CicloDoCartao novo = new CicloDoCartao(ciclo.regras(), ajustes);
+        if (!fechaEntreAsVizinhas(novo, mes)) {
+            LocalDate anterior = novo.datasDe(mes.minusMonths(1)).fechamento();
+            LocalDate seguinte = novo.datasDe(mes.plusMonths(1)).fechamento();
+            throw new RegraDeNegocioException("O fechamento deve ficar depois de " + formatar(anterior)
+                    + " e antes de " + formatar(seguinte) + ", os das faturas vizinhas.");
+        }
+        if (fechaDepoisDeVencer(novo, mes)) {
+            throw new RegraDeNegocioException("O fechamento não pode ser depois do vencimento.");
+        }
+        return new FaturasDoCartao(primeira, novo, pagas);
+    }
+
+    /**
+     * Os meses com ajuste que não serve mais depois que as datas do cartão mudam, porque tiraria os fechamentos de
+     * ordem ou fecharia depois de vencer. Tirar um ajuste pode mudar o vizinho, então confere de novo até não sobrar
+     * nenhum.
+     */
+    public Set<YearMonth> ajustesQueNaoCabem() {
+        Map<YearMonth, AjusteDeDatas> restantes = new TreeMap<>(ciclo.ajustes());
+        Set<YearMonth> naoCabem = new HashSet<>();
+        boolean mudou = true;
+        while (mudou) {
+            mudou = false;
+            for (YearMonth mes : List.copyOf(restantes.keySet())) {
+                CicloDoCartao atual = new CicloDoCartao(ciclo.regras(), restantes);
+                boolean temAjuste = !restantes.get(mes).equals(AjusteDeDatas.NENHUM);
+                if (temAjuste && (!fechaEntreAsVizinhas(atual, mes) || fechaDepoisDeVencer(atual, mes))) {
+                    restantes.remove(mes);
+                    naoCabem.add(mes);
+                    mudou = true;
+                }
+            }
+        }
+        return naoCabem;
+    }
+
+    private static boolean fechaEntreAsVizinhas(CicloDoCartao ciclo, YearMonth mes) {
+        LocalDate fechamento = ciclo.datasDe(mes).fechamento();
+        LocalDate anterior = ciclo.datasDe(mes.minusMonths(1)).fechamento();
+        LocalDate seguinte = ciclo.datasDe(mes.plusMonths(1)).fechamento();
+        return fechamento.isAfter(anterior) && fechamento.isBefore(seguinte);
+    }
+
+    private static boolean fechaDepoisDeVencer(CicloDoCartao ciclo, YearMonth mes) {
+        DatasDaFatura datas = ciclo.datasDe(mes);
+        return datas.fechamento().isAfter(datas.vencimento());
     }
 
     /**
@@ -115,6 +200,10 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
             meses.add(primeira.plusMonths(i));
         }
         return meses;
+    }
+
+    private static String formatar(LocalDate data) {
+        return DateTimeFormatter.ofPattern("dd/MM/yyyy").format(data);
     }
 
     private static String formatar(YearMonth mes) {

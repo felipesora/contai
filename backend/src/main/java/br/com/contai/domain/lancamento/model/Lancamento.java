@@ -107,6 +107,24 @@ public class Lancamento {
         return novo(userId, contaId, TipoLancamento.SALDO_INICIAL, valor, data, "Saldo inicial", null, false, clock);
     }
 
+    /**
+     * Criado só pelo pagamento da fatura (ADR 0027), sempre pelo total dela. Não é editado: para corrigir, a pessoa
+     * exclui o pagamento e paga de novo.
+     */
+    public static Lancamento criarPagamentoDeFatura(
+            UUID userId,
+            UUID contaId,
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            boolean incluidoNoSaldoInicial,
+            LocalDate hoje,
+            Clock clock) {
+        exigirDataAteHoje(data, hoje);
+        TipoLancamento tipo = TipoLancamento.PAGAMENTO_FATURA;
+        return novo(userId, contaId, tipo, valor, data, descricao, null, incluidoNoSaldoInicial, clock);
+    }
+
     static Lancamento criarLinhaDeTransferencia(
             UUID userId,
             UUID contaId,
@@ -185,6 +203,10 @@ public class Lancamento {
         if (tipo == TipoLancamento.TRANSFERENCIA) {
             throw new RegraDeNegocioException("As duas linhas de uma transferência são editadas juntas.");
         }
+        if (tipo == TipoLancamento.PAGAMENTO_FATURA) {
+            throw new RegraDeNegocioException(
+                    "O pagamento da fatura não é editado: exclua o pagamento e pague de novo.");
+        }
         BigDecimal novoValor = validarValor(tipo, valor);
         LocalDate novaData = exigirDataAteHoje(data, hoje);
         String novaDescricao = normalizarDescricao(descricao);
@@ -203,6 +225,9 @@ public class Lancamento {
      */
     public void trocarCategoria(Categoria categoria) {
         // Antes do validarCategoria, que aceitaria nulo sem reclamar
+        if (tipo == TipoLancamento.PAGAMENTO_FATURA) {
+            throw new RegraDeNegocioException("O pagamento da fatura não tem categoria: ela fica nas compras.");
+        }
         if (tipo != TipoLancamento.RECEITA && tipo != TipoLancamento.DESPESA) {
             throw new RegraDeNegocioException("Transferência e saldo inicial não têm categoria.");
         }
@@ -272,7 +297,7 @@ public class Lancamento {
         BigDecimal emCentavos = Dinheiro.validar(valor);
         boolean sinalCerto = switch (tipo) {
             case RECEITA -> emCentavos.signum() > 0;
-            case DESPESA -> emCentavos.signum() < 0;
+            case DESPESA, PAGAMENTO_FATURA -> emCentavos.signum() < 0;
             case TRANSFERENCIA -> emCentavos.signum() != 0;
             case SALDO_INICIAL -> true;
         };

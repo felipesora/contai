@@ -13,6 +13,7 @@ import br.com.contai.domain.cartao.model.TipoCompra;
 import br.com.contai.domain.cartao.repository.CartaoRepository;
 import br.com.contai.domain.cartao.repository.CompraRepository;
 import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.fatura.model.FaturasDoCartao;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import br.com.contai.domain.shared.model.Dinheiro;
 import java.math.BigDecimal;
@@ -74,7 +75,8 @@ public class CriarCartaoUseCase {
 
         cartaoRepository.salvar(cartao);
         compras.forEach(compraRepository::salvar);
-        return CartaoDto.de(cartao, conta);
+        FaturasDoCartao faturas = FaturasDoCartao.de(cartao, List.of());
+        return CartaoDto.de(cartao, conta, faturas, compras, hoje);
     }
 
     private List<Compra> valoresIniciais(Cartao cartao, List<ValorInicial> valores, LocalDate hoje) {

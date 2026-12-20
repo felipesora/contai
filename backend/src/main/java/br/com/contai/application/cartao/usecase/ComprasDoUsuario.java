@@ -7,6 +7,7 @@ import br.com.contai.domain.cartao.repository.CompraRepository;
 import br.com.contai.domain.fatura.model.FaturasDoCartao;
 import br.com.contai.domain.fatura.repository.FaturaRepository;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
+import java.time.YearMonth;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -41,5 +42,13 @@ public class ComprasDoUsuario {
     /** Numa escrita, só depois de travar o cartão: antes, uma fatura ainda poderia ser paga. */
     public FaturasDoCartao faturas(Cartao cartao) {
         return FaturasDoCartao.de(cartao, faturaRepository.listarPorCartao(cartao.getId(), cartao.getUserId()));
+    }
+
+    /** Como o {@link #faturas}, para quem vai usar a de um mês: antes da primeira do cartão, ela não existe (404). */
+    public FaturasDoCartao faturasCom(Cartao cartao, YearMonth mes) {
+        if (mes.isBefore(cartao.getPrimeiraFatura())) {
+            throw new RecursoNaoEncontradoException("Fatura não encontrada.");
+        }
+        return faturas(cartao);
     }
 }

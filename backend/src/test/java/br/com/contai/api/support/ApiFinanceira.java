@@ -536,6 +536,47 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    // ---------- faturas ----------
+
+    public MvcTestResult listarFaturas(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/faturas", cartaoId)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult fatura(UsuarioLogado quem, UUID cartaoId, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/faturas/{mes}", cartaoId, mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** {@code fechamento} nulo vai como null no JSON e volta para a regra; o vencimento fica sempre na regra. */
+    public MvcTestResult ajustarFechamento(UsuarioLogado quem, UUID cartaoId, YearMonth mes, LocalDate fechamento) {
+        String data = fechamento == null ? "null" : "\"" + fechamento + "\"";
+        String json = "{\"fechamento\":" + data + ",\"vencimento\":null}";
+        return enviar(quem, mvc.put().uri("/api/cartoes/{id}/faturas/{mes}/datas", cartaoId, mes), json);
+    }
+
+    public MvcTestResult pagarFatura(
+            UsuarioLogado quem, UUID cartaoId, YearMonth mes, LocalDate data, UUID contaId, String total) {
+        return pagarFatura(quem, cartaoId, mes, data, contaId, total, false);
+    }
+
+    public MvcTestResult pagarFatura(
+            UsuarioLogado quem,
+            UUID cartaoId,
+            YearMonth mes,
+            LocalDate data,
+            UUID contaId,
+            String total,
+            boolean incluidoNoSaldoInicial) {
+        String json = """
+                {"data":"%s","contaId":"%s","total":"%s","incluidoNoSaldoInicial":%s}""".formatted(data, contaId, total, incluidoNoSaldoInicial);
+        return enviar(quem, mvc.post().uri("/api/cartoes/{id}/faturas/{mes}/pagar", cartaoId, mes), json);
+    }
+
     // ---------- utilitários ----------
 
     public static String corpo(MvcTestResult resultado) {

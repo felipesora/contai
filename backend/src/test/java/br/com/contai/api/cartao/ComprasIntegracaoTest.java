@@ -95,7 +95,7 @@ class ComprasIntegracaoTest {
         assertThat(ApiFinanceira.ler(resultado, "$.mensagem")).contains(trecho);
     }
 
-    /** Pagar pela API vem na issue #176: aqui o pagamento vai direto no banco. */
+    /** Direto no banco, porque a API só paga fatura fechada. */
     private void pagar(YearMonth mes) {
         UUID pagamento = jdbc.queryForObject("""
                 INSERT INTO lancamento (user_id, conta_id, tipo, valor, data)

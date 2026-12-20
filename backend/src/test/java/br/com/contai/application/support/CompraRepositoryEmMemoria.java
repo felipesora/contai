@@ -2,6 +2,7 @@ package br.com.contai.application.support;
 
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,13 @@ public class CompraRepositoryEmMemoria implements CompraRepository {
         return porId.values().stream()
                 .filter(c -> c.getUserId().equals(userId) && c.getCartaoId().equals(cartaoId))
                 .map(CompraRepositoryEmMemoria::copiar)
+                .toList();
+    }
+
+    @Override
+    public List<Compra> listarPorCartoes(Collection<UUID> cartaoIds, UUID userId) {
+        return cartaoIds.stream()
+                .flatMap(cartaoId -> listarPorCartao(cartaoId, userId).stream())
                 .toList();
     }
 

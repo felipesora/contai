@@ -139,6 +139,10 @@
     {
       "key": "compraId",
       "value": ""
+    },
+    {
+      "key": "mesFatura",
+      "value": "2027-01"
     }
   ],
   "item": [
@@ -1087,7 +1091,8 @@
                 "lancamentos",
                 "{{lancamentoId}}"
               ]
-            }
+            },
+            "description": " Excluir um pagamento de fatura reabre a fatura."
           }
         }
       ]
@@ -1844,7 +1849,7 @@
                 "cartoes"
               ]
             },
-            "description": "Os cartões ativos, em ordem de nome, com a conta que costuma pagar a fatura."
+            "description": "Os cartões ativos, em ordem de nome, com a conta que costuma pagar a fatura. Traz faturaAtual (a que recebe as compras de hoje), aPagar (fechadas e atrasadas) e limiteDisponivel."
           }
         },
         {
@@ -2050,7 +2055,7 @@
                 "arquivar"
               ]
             },
-            "description": "204. Some da lista e não recebe compras, mas o histórico continua."
+            "description": "204. Some da lista e não recebe compras, mas o histórico continua. Com fatura por pagar, contando as parcelas futuras: 422."
           }
         },
         {
@@ -2305,6 +2310,139 @@
             },
             "description": "204, com todas as parcelas."
           }
+        }
+      ]
+    },
+    {
+      "name": "Faturas",
+      "description": "Faturas de um cartão (ADR 0027), calculadas a partir das compras. mesFatura é o mês de referência, no formato yyyy-MM. Antes da primeira fatura do cartão: 404.",
+      "item": [
+        {
+          "name": "Listar faturas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas"
+              ]
+            },
+            "description": "Da primeira até a última com parcelas, e pelo menos até a aberta; sem os itens. Total negativo é o que você deve."
+          }
+        },
+        {
+          "name": "Ver fatura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas/{{mesFatura}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas",
+                "{{mesFatura}}"
+              ]
+            },
+            "description": "Com os itens, do mais novo para o mais antigo. Em cada item, valor é o da parcela e valorDaCompra é o total. pagamento é null se não foi paga."
+          }
+        },
+        {
+          "name": "Ajustar datas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas/{{mesFatura}}/datas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas",
+                "{{mesFatura}}",
+                "datas"
+              ]
+            },
+            "description": "Só naquele mês; null volta para a regra. O fechamento fica entre os das faturas vizinhas e não passa do vencimento. Mudar o fechamento recalcula a fatura das compras que o app colocou. Fatura paga: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechamento\": \"2027-01-06\",\n  \"vencimento\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pagar fatura",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas/{{mesFatura}}/pagar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas",
+                "{{mesFatura}}",
+                "pagar"
+              ]
+            },
+            "description": "201, o lançamento PAGAMENTO_FATURA: é aqui que o dinheiro sai da conta. Só fatura FECHADA ou ATRASADA. total é uma conferência: copie o de \"Ver fatura\". A data vai do fechamento até hoje. Para desfazer, use \"Excluir lançamento\". Guarda o id em lancamentoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2027-01-11\",\n  \"contaId\": \"{{contaId}}\",\n  \"total\": \"-950.00\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('lancamentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

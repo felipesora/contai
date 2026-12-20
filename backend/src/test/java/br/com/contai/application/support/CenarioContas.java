@@ -12,7 +12,6 @@ import br.com.contai.application.recorrencia.usecase.OcorrenciasDoUsuario;
 import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
-import br.com.contai.domain.cartao.model.AjusteDeDatas;
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.categoria.model.TipoCategoria;
@@ -116,13 +115,11 @@ public class CenarioContas {
                 .id();
     }
 
-    /** Marca a fatura como paga, direto no repositório: pagar pela API vem na issue #176. */
+    /** Marca a fatura como paga, direto no repositório: sem lançamento, para os testes só de compra. */
     public void pagarFatura(UUID cartaoId, YearMonth mes) {
         Cartao cartao = cartoes.guardado(cartaoId).orElseThrow();
-        AjusteDeDatas semAjuste = new AjusteDeDatas(null, null);
-        UUID pagamento = UUID.randomUUID();
-        faturas.salvar(
-                new FaturaGravada(UUID.randomUUID(), cartao.getUserId(), cartaoId, mes, semAjuste, pagamento, AGORA));
+        FaturaGravada fatura = FaturaGravada.nova(cartao, mes, clock);
+        faturas.salvar(fatura.comPagamento(UUID.randomUUID()));
     }
 
     /** Saldo como o banco calcula: a soma de todos os lançamentos da conta. */

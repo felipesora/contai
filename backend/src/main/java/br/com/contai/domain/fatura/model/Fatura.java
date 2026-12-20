@@ -37,6 +37,15 @@ public record Fatura(
         return new Fatura(mes, datas, itens, total, situacao(ciclo, mes, datas, total, paga, hoje));
     }
 
+    public boolean isAPagar() {
+        return situacao == SituacaoFatura.FECHADA || situacao == SituacaoFatura.ATRASADA;
+    }
+
+    /** Se o total ainda ocupa o limite do cartão: a aberta, as futuras e as que esperam pagamento. */
+    public boolean isPendente() {
+        return situacao != SituacaoFatura.PAGA && situacao != SituacaoFatura.SEM_COBRANCA;
+    }
+
     private static SituacaoFatura situacao(
             CicloDoCartao ciclo, YearMonth mes, DatasDaFatura datas, BigDecimal total, boolean paga, LocalDate hoje) {
         if (paga) {
