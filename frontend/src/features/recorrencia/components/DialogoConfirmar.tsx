@@ -16,12 +16,11 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
   const confirmar = useConfirmarPrevisto(previsto);
   return (
     <DialogoMovimento
-      titulo={`${textoConfirmar(previsto.tipo)}: ${previsto.nome}`}
-      textoConfirmar={textoConfirmar(previsto.tipo)}
+      titulo={`${textoConfirmar(previsto)}: ${previsto.nome}`}
+      textoConfirmar={textoConfirmar(previsto)}
       tipo={previsto.tipo}
       valor={previsto.valor}
       data={dataSugeridaParaConfirmar(previsto)}
-      // Null no cartão, que ainda não se confirma por esta tela
       conta={previsto.conta}
       confirmando={confirmar.isPending}
       erro={confirmar.isError ? mensagemErro(confirmar.error) : undefined}

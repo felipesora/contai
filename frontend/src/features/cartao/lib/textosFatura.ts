@@ -1,5 +1,5 @@
 import type { FaturaResumida } from '@/api/cartoes';
-import type { Fatura, ItemDaFatura, ResumoDaFatura } from '@/features/cartao/api/faturas';
+import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { dividirEmParcelas, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
@@ -59,16 +59,4 @@ export function textoDasParcelas(valor: ValorApi, parcelas: number): string {
   const { primeira, demais } = dividirEmParcelas(valor, parcelas);
   if (primeira === demais) return `${parcelas} parcelas de ${formatarMoeda(demais)}`;
   return `1 de ${formatarMoeda(primeira)} e ${parcelas - 1} de ${formatarMoeda(demais)}`;
-}
-
-/** Pela situação que veio da API, sem comparar datas no navegador. */
-export function venceEm({ situacao, vencimento }: Pick<ResumoDaFatura, 'situacao' | 'vencimento'>) {
-  const venceu = situacao === 'ATRASADA' || situacao === 'PAGA';
-  return `${venceu ? 'venceu' : 'vence'} em ${formatarData(vencimento)}`;
-}
-
-/** "Vai para a fatura de janeiro de 2027, que vence em 11/01/2027." */
-export function textoDoDestino(fatura: ResumoDaFatura, parcelas: number): string {
-  const oQue = parcelas > 1 ? 'A primeira parcela vai' : 'Vai';
-  return `${oQue} para a fatura de ${formatarMes(fatura.mesReferencia)}, que ${venceEm(fatura)}.`;
 }

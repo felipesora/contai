@@ -47,3 +47,23 @@ export type FaturaResumida = z.infer<typeof esquemaFaturaResumida>;
 export async function listarCartoes() {
   return validarResposta(z.array(esquemaCartao), await api<unknown>(ROTAS_CARTOES.cartoes));
 }
+
+const esquemaResumo = z.object({
+  mesReferencia: esquemaMes,
+  fechamento: esquemaData,
+  vencimento: esquemaData,
+  situacao: z.enum(SITUACOES_FATURA),
+});
+
+/** Se `sugerida` não está em `opcoes`, a compra nessa data só é aceita em outra fatura. */
+const esquemaFaturaDaCompra = z.object({ sugerida: esquemaResumo, opcoes: z.array(esquemaResumo) });
+
+export type ResumoDaFatura = z.infer<typeof esquemaResumo>;
+export type FaturaDaCompra = z.infer<typeof esquemaFaturaDaCompra>;
+
+export async function buscarFaturaDaCompra(cartaoId: string, data: string) {
+  return validarResposta(
+    esquemaFaturaDaCompra,
+    await api<unknown>(ROTAS_CARTOES.faturaDaCompra(cartaoId, data)),
+  );
+}

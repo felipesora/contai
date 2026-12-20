@@ -34,14 +34,16 @@ export type Recorrencia = z.infer<typeof esquemaRecorrencia>;
 export type TipoMovimento = Recorrencia['tipo'];
 export type Frequencia = Recorrencia['frequencia'];
 
+/** De onde sai ou para onde vai: a API aceita um dos dois, e nunca os dois. */
+export type Destino = { contaId: string } | { cartaoId: string };
+
 /** Tipo, frequência, mês do ano e início só na criação: depois eles não mudam (ADR 0026). */
 export type DadosEditarRecorrencia = {
   nome: string;
   valor: ValorApi;
-  contaId: string;
   categoriaId: string | null;
   regra: Regra;
-};
+} & Destino;
 
 export type DadosNovaRecorrencia = DadosEditarRecorrencia & {
   tipo: TipoMovimento;
@@ -109,7 +111,7 @@ export type PrimeiraData = z.infer<typeof esquemaPrimeiraData>;
 
 /**
  * Os parâmetros como a API pede: tipo, frequencia, mesDoAno (só na anual), regraTipo, regraNumero (sem ele no
- * último dia) e inicio. A data vem do backend, que sabe os feriados (ADR 0025).
+ * último dia), inicio e noCartao (só no cartão). A data vem do backend, que sabe os feriados (ADR 0025).
  */
 export async function buscarPrimeiraData(parametros: Record<string, string>) {
   return validarResposta(

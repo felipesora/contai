@@ -2,6 +2,7 @@ import { inicioSugerido, parametrosDaPrimeiraData, textoDaPrimeiraData } from '.
 
 const base = {
   tipo: 'RECEITA' as const,
+  saiDe: 'CONTA' as const,
   frequencia: 'MENSAL' as const,
   mesDoAno: '1',
   tipoRegra: 'DIA_UTIL' as const,

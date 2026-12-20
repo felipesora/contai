@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ajustarDatas,
   buscarFatura,
-  buscarFaturaDaCompra,
   criarCompra,
   editarCompra,
   excluirCompra,
@@ -31,17 +30,6 @@ export function useFatura(cartaoId: string, mes: Mes) {
   return useQuery({
     queryKey: [...CHAVES.cartoes, cartaoId, 'faturas', mes],
     queryFn: () => buscarFatura(cartaoId, mes),
-  });
-}
-
-/** Sem data válida (null), não busca. */
-export function useFaturaDaCompra(cartaoId: string, data: string | null) {
-  return useQuery({
-    queryKey: [...CHAVES.cartoes, cartaoId, 'fatura-da-compra', data],
-    queryFn: () => buscarFaturaDaCompra(cartaoId, data!),
-    enabled: data !== null,
-    // É só uma ajuda: com erro, o app escolhe a fatura ao salvar
-    retry: false,
   });
 }
 

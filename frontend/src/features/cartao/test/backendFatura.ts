@@ -1,6 +1,6 @@
-import type { Cartao } from '@/api/cartoes';
+import type { Cartao, FaturaDaCompra } from '@/api/cartoes';
 import { ROTAS_CARTOES, ROTAS_CATEGORIAS } from '@/api/rotas';
-import type { Fatura, FaturaDaCompra, ItemDaFatura } from '@/features/cartao/api/faturas';
+import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { backendCartoes, cartaoFalso, faturaFalsa } from '@/features/cartao/test/backendCartoes';
 import type { backendFalso } from '@/test/backendFalso';
 

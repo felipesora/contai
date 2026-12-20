@@ -1,7 +1,11 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Conta } from '@/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
-import type { Recorrencia } from '@/features/recorrencia/api/recorrencias';
+import type {
+  DadosEditarRecorrencia,
+  DadosNovaRecorrencia,
+  Recorrencia,
+} from '@/features/recorrencia/api/recorrencias';
 import { ComRecorrencia } from '@/features/recorrencia/components/ComRecorrencia';
 import { FormularioRecorrencia } from '@/features/recorrencia/components/FormularioRecorrencia';
 import { useEditarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
@@ -34,14 +38,20 @@ function Editar({ recorrencia, contas }: { recorrencia: Recorrencia; contas: Con
         enviando={editar.isPending}
         erro={editar.error}
         textoBotao="Salvar recorrência"
-        // Só o que muda vai para a API: tipo, frequência, mês do ano e início ficam de fora
-        aoEnviar={({ nome, valor, contaId, categoriaId, regra }, aoErro) =>
-          editar.mutate(
-            { nome, valor, contaId, categoriaId, regra },
-            { onSuccess: () => navigate('/recorrencias'), onError: aoErro },
-          )
+        aoEnviar={(dados, aoErro) =>
+          editar.mutate(soOQueMuda(dados), {
+            onSuccess: () => navigate('/recorrencias'),
+            onError: aoErro,
+          })
         }
       />
     </>
   );
+}
+
+/** Tipo, frequência, mês do ano e início não mudam, e ficam de fora. */
+function soOQueMuda(dados: DadosNovaRecorrencia): DadosEditarRecorrencia {
+  const { nome, valor, categoriaId, regra } = dados;
+  const destino = 'cartaoId' in dados ? { cartaoId: dados.cartaoId } : { contaId: dados.contaId };
+  return { nome, valor, categoriaId, regra, ...destino };
 }
