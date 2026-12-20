@@ -44,6 +44,16 @@ public class FaturaRepositoryAdapter implements FaturaRepository {
     }
 
     @Override
+    public List<FaturaGravada> listarPorPagamentos(Collection<UUID> lancamentoIds, UUID userId) {
+        if (lancamentoIds.isEmpty()) {
+            return List.of(); // "in ()" vazio não é SQL válido
+        }
+        return jpa.findByLancamentoIdInAndUserId(lancamentoIds, userId).stream()
+                .map(FaturaEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
     public void salvar(FaturaGravada fatura) {
         jpa.save(FaturaEntity.de(fatura));
     }

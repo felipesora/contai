@@ -577,6 +577,13 @@ public class ApiFinanceira {
         return enviar(quem, mvc.post().uri("/api/cartoes/{id}/faturas/{mes}/pagar", cartaoId, mes), json);
     }
 
+    public MvcTestResult comprasPagas(UsuarioLogado quem, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/cartoes/compras-pagas?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     // ---------- utilitários ----------
 
     public static String corpo(MvcTestResult resultado) {

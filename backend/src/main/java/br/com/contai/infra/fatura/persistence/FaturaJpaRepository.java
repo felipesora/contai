@@ -14,5 +14,7 @@ interface FaturaJpaRepository extends JpaRepository<FaturaEntity, UUID> {
 
     List<FaturaEntity> findByCartaoIdInAndUserId(Collection<UUID> cartaoIds, UUID userId);
 
+    List<FaturaEntity> findByLancamentoIdInAndUserId(Collection<UUID> lancamentoIds, UUID userId);
+
     Optional<FaturaEntity> findByCartaoIdAndMesReferenciaAndUserId(UUID cartaoId, LocalDate mesReferencia, UUID userId);
 }

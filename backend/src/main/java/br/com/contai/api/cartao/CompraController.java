@@ -1,5 +1,6 @@
 package br.com.contai.api.cartao;
 
+import br.com.contai.api.cartao.dto.CompraPagaResponse;
 import br.com.contai.api.cartao.dto.CompraResponse;
 import br.com.contai.api.cartao.dto.CriarCompraRequest;
 import br.com.contai.api.cartao.dto.EditarCompraRequest;
@@ -11,8 +12,11 @@ import br.com.contai.application.cartao.usecase.EditarCompraUseCase;
 import br.com.contai.application.cartao.usecase.ExcluirCompraUseCase;
 import br.com.contai.application.cartao.usecase.FaturaDaCompraUseCase;
 import br.com.contai.application.cartao.usecase.TrocarCategoriaDaCompraUseCase;
+import br.com.contai.application.fatura.usecase.ListarComprasPagasUseCase;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -31,18 +35,21 @@ public class CompraController {
     private final ExcluirCompraUseCase excluir;
     private final TrocarCategoriaDaCompraUseCase trocarCategoria;
     private final FaturaDaCompraUseCase faturaDaCompra;
+    private final ListarComprasPagasUseCase comprasPagas;
 
     public CompraController(
             CriarCompraUseCase criar,
             EditarCompraUseCase editar,
             ExcluirCompraUseCase excluir,
             TrocarCategoriaDaCompraUseCase trocarCategoria,
-            FaturaDaCompraUseCase faturaDaCompra) {
+            FaturaDaCompraUseCase faturaDaCompra,
+            ListarComprasPagasUseCase comprasPagas) {
         this.criar = criar;
         this.editar = editar;
         this.excluir = excluir;
         this.trocarCategoria = trocarCategoria;
         this.faturaDaCompra = faturaDaCompra;
+        this.comprasPagas = comprasPagas;
     }
 
     /** Em que fatura cai uma compra feita em {@code data}, e quais a pessoa pode escolher. Não grava nada. */
@@ -50,6 +57,15 @@ public class CompraController {
     public FaturaDaCompraResponse faturaDaCompra(
             @PathVariable UUID cartaoId, @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate data) {
         return FaturaDaCompraResponse.de(faturaDaCompra.executar(cartaoId, data));
+    }
+
+    /**
+     * As compras do cartão que contam no mês: as das faturas pagas nele, pela data do pagamento, e não pelo mês da
+     * fatura. Cada parcela conta na fatura dela.
+     */
+    @GetMapping("/cartoes/compras-pagas")
+    public List<CompraPagaResponse> comprasPagas(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes) {
+        return comprasPagas.executar(mes).stream().map(CompraPagaResponse::de).toList();
     }
 
     @PostMapping("/cartoes/{cartaoId}/compras")

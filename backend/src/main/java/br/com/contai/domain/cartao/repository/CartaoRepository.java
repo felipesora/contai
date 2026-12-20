@@ -1,6 +1,7 @@
 package br.com.contai.domain.cartao.repository;
 
 import br.com.contai.domain.cartao.model.Cartao;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,9 @@ public interface CartaoRepository {
 
     /** Cartões arquivados, em ordem de nome. */
     List<Cartao> listarArquivados(UUID userId);
+
+    /** Os cartões do usuário com esses ids, arquivados ou não, numa consulta só. */
+    List<Cartao> buscarPorIds(Collection<UUID> ids, UUID userId);
 
     /** Arquivado ou não: a chave estrangeira impede excluir a conta de qualquer um. */
     boolean existePorConta(UUID contaId, UUID userId);

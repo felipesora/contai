@@ -1,6 +1,7 @@
 package br.com.contai.infra.cartao.persistence;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,8 @@ interface CartaoJpaRepository extends JpaRepository<CartaoEntity, UUID> {
     List<CartaoEntity> findByUserIdAndArquivadoFalseOrderByNomeAsc(UUID userId);
 
     List<CartaoEntity> findByUserIdAndArquivadoTrueOrderByNomeAsc(UUID userId);
+
+    List<CartaoEntity> findByIdInAndUserId(Collection<UUID> ids, UUID userId);
 
     boolean existsByContaIdAndUserId(UUID contaId, UUID userId);
 }
