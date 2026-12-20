@@ -15,38 +15,19 @@ const aprovado: Usuario = {
   criadoEm: '2026-12-01T00:00:00Z',
 };
 
-function mockBackend(
-  usuario: Usuario | null,
-  health: () => Promise<Response> = async () => Response.json({ status: 'UP' }),
-) {
+function mockBackend(usuario: Usuario | null) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
     if (url === ROTAS_AUTH.me) {
       return usuario ? Response.json(usuario) : new Response(null, { status: 401 });
     }
     if (url === ROTAS_AUTH.refresh) return new Response(null, { status: 401 });
-    return health();
+    return new Response(null, { status: 404 });
   });
 }
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('App', () => {
-  it('mostra "API ok" quando o health responde UP', async () => {
-    mockBackend(aprovado);
-    renderComApp(<App />);
-
-    expect(await screen.findByText('API ok ✅ (v2)')).toBeInTheDocument();
-  });
-
-  it('mostra erro, sem quebrar, quando o health falha', async () => {
-    mockBackend(aprovado, () => Promise.reject(new TypeError('Failed to fetch')));
-    renderComApp(<App />);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'API indisponível: Não foi possível conectar à API',
-    );
-  });
-
   it('navega entre as páginas pelo menu', async () => {
     mockBackend(aprovado);
     renderComApp(<App />);
@@ -89,7 +70,7 @@ describe('guardas de rota', () => {
     mockBackend(aprovado);
     renderComApp(<App />, { rota: '/login' });
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
   });
 
   it('pendente só vê a tela de espera', async () => {
@@ -119,7 +100,7 @@ describe('guardas de rota', () => {
     mockBackend(aprovado);
     renderComApp(<App />, { rota: '/aguardando-aprovacao' });
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
   });
 
   it('a área do ADMIN responde 404 para quem não é ADMIN', async () => {

@@ -28,7 +28,11 @@ function useEscrita<TDados, TResultado>(acao: (dados: TDados) => Promise<TResult
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: acao,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
+      ]),
   });
 }
 

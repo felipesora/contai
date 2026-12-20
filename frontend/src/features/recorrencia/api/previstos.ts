@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
 import { esquemaData, esquemaValor } from '@/api/esquemas';
+import { rotaDoPrevisto, type AlvoDoPrevisto } from '@/api/previstos';
 import { ROTAS_RECORRENCIAS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import { TIPOS_MOVIMENTO } from '@/features/recorrencia/api/recorrencias';
-import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
 
 export const SITUACOES = ['PREVISTO', 'A_CONFIRMAR', 'ATRASADO', 'CONFIRMADO', 'PULADO'] as const;
@@ -44,46 +44,19 @@ export type Previsto = z.infer<typeof esquemaPrevisto>;
 export type Situacao = Previsto['situacao'];
 export type Previstos = z.infer<typeof esquemaPrevistos>;
 
-export type DadosConfirmar = {
-  /** Com o sinal do tipo (ADR 0022). */
-  valor: ValorApi;
-  data: string;
-  contaId: string;
-  incluidoNoSaldoInicial: boolean;
-};
-
-/** No cartão: cria uma compra, e o saldo só muda quando a fatura é paga. */
-export type DadosConfirmarNoCartao = { valor: ValorApi; data: string; cartaoId: string };
-
-type Alvo = { recorrenciaId: string; mesReferencia: Mes };
-
-const rota = ({ recorrenciaId, mesReferencia }: Alvo, acao: string) =>
-  ROTAS_RECORRENCIAS.previsto(recorrenciaId, mesReferencia, acao);
-
 export async function listarPrevistos(mes: Mes) {
   return validarResposta(esquemaPrevistos, await api<unknown>(ROTAS_RECORRENCIAS.previstos(mes)));
 }
 
-/**
- * Cria o lançamento ou a compra e liga o mês a ele. Já confirmado, pulado, data futura, conta ou cartão arquivado, ou
- * fatura já paga: 422.
- */
-export async function confirmarPrevisto(
-  alvo: Alvo,
-  dados: DadosConfirmar | DadosConfirmarNoCartao,
-) {
-  await api<unknown>(rota(alvo, 'confirmar'), { method: 'POST', body: JSON.stringify(dados) });
+export async function pularPrevisto(alvo: AlvoDoPrevisto) {
+  await api<void>(rotaDoPrevisto(alvo, 'pular'), { method: 'POST' });
 }
 
-export async function pularPrevisto(alvo: Alvo) {
-  await api<void>(rota(alvo, 'pular'), { method: 'POST' });
-}
-
-export async function desfazerPulo(alvo: Alvo) {
-  await api<void>(rota(alvo, 'desfazer-pulo'), { method: 'POST' });
+export async function desfazerPulo(alvo: AlvoDoPrevisto) {
+  await api<void>(rotaDoPrevisto(alvo, 'desfazer-pulo'), { method: 'POST' });
 }
 
 /** `null` volta para a data da regra. Fora do mês anterior ao seguinte ao de referência: 422. */
-export async function ajustarDataPrevisto(alvo: Alvo, data: string | null) {
-  await api<void>(rota(alvo, 'data'), { method: 'PUT', body: JSON.stringify({ data }) });
+export async function ajustarDataPrevisto(alvo: AlvoDoPrevisto, data: string | null) {
+  await api<void>(rotaDoPrevisto(alvo, 'data'), { method: 'PUT', body: JSON.stringify({ data }) });
 }

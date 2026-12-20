@@ -4,16 +4,16 @@ import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
-import type { Previsto } from '@/features/recorrencia/api/previstos';
-import { useConfirmarNoCartao } from '@/features/recorrencia/hooks/usePrevistos';
-import {
-  esquemaConfirmarNoCartao,
-  type FormConfirmarNoCartao,
-} from '@/features/recorrencia/lib/esquemaConfirmarNoCartao';
-import { dataSugeridaParaConfirmar, textoConfirmar } from '@/features/recorrencia/lib/previstos';
+import type { PrevistoAConfirmar } from '@/api/previstos';
 import { useCartoes } from '@/hooks/useCartoes';
+import { useConfirmarNoCartao } from '@/hooks/useConfirmarPrevisto';
 import { useFaturaDaCompra } from '@/hooks/useFaturaDaCompra';
 import { hojeIso } from '@/lib/datas';
+import {
+  esquemaConfirmarNoCartao,
+  textoConfirmar,
+  type FormConfirmarNoCartao,
+} from '@/lib/confirmarPrevisto';
 import { recebeCompras, textoDoDestino, textoQueNaoRecebe } from '@/lib/destinoDaCompra';
 import { lerValorDigitado, negar, valorParaDigitar } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
@@ -21,14 +21,21 @@ import { dataAteHoje } from '@/lib/esquemasDeCampo';
 import { opcoesDeCartao } from '@/lib/opcoesDeCartao';
 
 type Props = {
-  previsto: Previsto;
+  previsto: PrevistoAConfirmar;
+  /** A data prevista ou, se ela ainda não chegou, hoje: a compra não pode ter data futura. */
+  dataSugerida: string;
   /** Recebe a data da compra criada. */
   aoConcluir: (data: string) => void;
   aoCancelar: () => void;
 };
 
 /** Cria a compra do previsto, à vista e na fatura da data. Valor, data e cartão podem ser corrigidos. */
-export function DialogoConfirmarNoCartao({ previsto, aoConcluir, aoCancelar }: Props) {
+export function DialogoConfirmarNoCartao({
+  previsto,
+  dataSugerida,
+  aoConcluir,
+  aoCancelar,
+}: Props) {
   const confirmar = useConfirmarNoCartao(previsto);
   const cartoes = useCartoes();
   // A API recusa compra em cartão arquivado: o campo vem vazio para a pessoa escolher outro
@@ -44,7 +51,7 @@ export function DialogoConfirmarNoCartao({ previsto, aoConcluir, aoCancelar }: P
     defaultValues: {
       // A pessoa vê o valor positivo; no cartão é sempre despesa
       valor: valorParaDigitar(previsto.valor),
-      data: dataSugeridaParaConfirmar(previsto),
+      data: dataSugerida,
       cartaoId: cartaoInicial?.id ?? '',
     },
   });

@@ -6,7 +6,7 @@ import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
-import { DialogoPagarFatura } from '@/features/cartao/components/DialogoPagarFatura';
+import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { DialogosDoCartao, type Dialogo } from '@/features/cartao/components/DialogosDoCartao';
 import { ItemCartao } from '@/features/cartao/components/ItemCartao';
 import { SemConta } from '@/features/cartao/components/SemConta';

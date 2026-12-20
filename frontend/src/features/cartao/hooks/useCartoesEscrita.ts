@@ -28,6 +28,7 @@ function useEscrita<TDados, TResultado>(acao: (dados: TDados) => Promise<TResult
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
         queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
       ]),
   });
 }

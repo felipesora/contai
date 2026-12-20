@@ -2,12 +2,8 @@ import { Alerta } from '@/components/ui/Alerta';
 import { Valor } from '@/components/ui/Valor';
 import type { Previsto } from '@/features/recorrencia/api/previstos';
 import { useDesfazerPulo, usePularPrevisto } from '@/features/recorrencia/hooks/usePrevistos';
-import {
-  acoesDaSituacao,
-  referenteA,
-  rotuloSituacao,
-  textoConfirmar,
-} from '@/features/recorrencia/lib/previstos';
+import { acoesDaSituacao, referenteA, rotuloSituacao } from '@/features/recorrencia/lib/previstos';
+import { textoConfirmar } from '@/lib/confirmarPrevisto';
 import { mensagemErro } from '@/lib/errosApi';
 import { ESTILO_LINK_BOTAO, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';

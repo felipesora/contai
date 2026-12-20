@@ -132,6 +132,7 @@ export function useDesarquivarConta(conta: Conta, aoConcluir: () => void) {
         queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
         queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
         queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
       ]);
     },
   });

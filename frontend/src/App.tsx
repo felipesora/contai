@@ -143,7 +143,9 @@ const EditarCompra = lazy(() =>
 const AlterarSenha = lazy(() =>
   import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
 );
-const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Painel = lazy(() =>
+  import('@/features/painel/pages/Painel').then((m) => ({ default: m.Painel })),
+);
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
 const ITEM_ALTERAR_SENHA: ItemMenu = { para: TELAS.alterarSenha, rotulo: 'Alterar senha' };
@@ -176,7 +178,7 @@ function App() {
           <Route path={TELAS.acessoRecusado} element={<AcessoRecusado />} />
 
           <Route element={<LayoutDoApp />}>
-            <Route index element={<Dashboard />} />
+            <Route index element={<Painel />} />
             <Route path="lancamentos" element={<Lancamentos />} />
             <Route path="lancamentos/novo" element={<NovoLancamentoGeral />} />
             <Route path="contas" element={<Contas />} />

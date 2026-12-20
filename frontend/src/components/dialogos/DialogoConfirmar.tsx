@@ -1,18 +1,20 @@
 import { DialogoMovimento } from '@/components/form/DialogoMovimento';
-import type { Previsto } from '@/features/recorrencia/api/previstos';
-import { useConfirmarPrevisto } from '@/features/recorrencia/hooks/usePrevistos';
-import { dataSugeridaParaConfirmar, textoConfirmar } from '@/features/recorrencia/lib/previstos';
+import type { PrevistoAConfirmar } from '@/api/previstos';
+import { useConfirmarPrevisto } from '@/hooks/useConfirmarPrevisto';
+import { textoConfirmar } from '@/lib/confirmarPrevisto';
 import { mensagemErro } from '@/lib/errosApi';
 
 type Props = {
-  previsto: Previsto;
+  previsto: PrevistoAConfirmar;
+  /** A data prevista ou, se ela ainda não chegou, hoje: lançamento não pode ter data futura (ADR 0022). */
+  dataSugerida: string;
   /** Recebe a data do lançamento criado. */
   aoConcluir: (data: string) => void;
   aoCancelar: () => void;
 };
 
 /** Cria a receita ou despesa do previsto. Valor, data e conta vêm preenchidos e podem ser corrigidos. */
-export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
+export function DialogoConfirmar({ previsto, dataSugerida, aoConcluir, aoCancelar }: Props) {
   const confirmar = useConfirmarPrevisto(previsto);
   return (
     <DialogoMovimento
@@ -20,7 +22,7 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
       textoConfirmar={textoConfirmar(previsto)}
       tipo={previsto.tipo}
       valor={previsto.valor}
-      data={dataSugeridaParaConfirmar(previsto)}
+      data={dataSugerida}
       conta={previsto.conta}
       confirmando={confirmar.isPending}
       erro={confirmar.isError ? mensagemErro(confirmar.error) : undefined}

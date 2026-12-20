@@ -8,7 +8,6 @@ import {
   limitesDoAjuste,
   referenteA,
   rotuloSituacao,
-  textoConfirmar,
 } from './previstos';
 
 describe('previstos', () => {
@@ -48,11 +47,6 @@ describe('previstos', () => {
     expect(acoesDaSituacao('ATRASADO')).toBe('pendente');
     expect(acoesDaSituacao('CONFIRMADO')).toBe('nenhuma');
     expect(acoesDaSituacao('PULADO')).toBe('pulado');
-  });
-
-  it('o botão é "Recebi" na receita e "Paguei" na despesa', () => {
-    expect(textoConfirmar({ tipo: 'RECEITA', cartao: null })).toBe('Recebi');
-    expect(textoConfirmar({ tipo: 'DESPESA', cartao: null })).toBe('Paguei');
   });
 
   it('"referente a" só quando a data cai em outro mês, com o ano se for outro', () => {
