@@ -51,8 +51,10 @@ public final class CalculadoraDeCompromissos {
         List<Previsto> pendentes = CalculadoraDePrevistos.pendentesAte(recorrencias, ocorrencias, limite, hoje);
         List<Previsto> naConta =
                 pendentes.stream().filter(p -> p.contaId() != null).toList();
+        List<Previsto> recorrenciasNoCartao =
+                pendentes.stream().filter(p -> p.cartaoId() != null).toList();
         Map<UUID, List<Previsto>> noCartao =
-                pendentes.stream().filter(p -> p.cartaoId() != null).collect(Collectors.groupingBy(Previsto::cartaoId));
+                recorrenciasNoCartao.stream().collect(Collectors.groupingBy(Previsto::cartaoId));
         Map<UUID, List<Compra>> comprasPorCartao = compras.stream().collect(Collectors.groupingBy(Compra::getCartaoId));
         Map<UUID, List<FaturaGravada>> gravadasPorCartao =
                 gravadas.stream().collect(Collectors.groupingBy(FaturaGravada::cartaoId));
@@ -70,7 +72,7 @@ public final class CalculadoraDeCompromissos {
                     hoje));
         }
         faturas.sort(POR_VENCIMENTO);
-        return new Compromissos(naConta, faturas);
+        return new Compromissos(naConta, faturas, recorrenciasNoCartao);
     }
 
     private static List<FaturaAPagar> faturasDoCartao(

@@ -360,6 +360,13 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    public MvcTestResult vencimentos(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/painel/vencimentos")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult mesesDoPainel(UsuarioLogado quem, String ano) {
         return mvc.get()
                 .uri("/api/painel/meses?ano={ano}", ano)

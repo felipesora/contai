@@ -3,8 +3,10 @@ package br.com.contai.api.painel;
 import br.com.contai.api.painel.dto.GastoDaCategoriaResponse;
 import br.com.contai.api.painel.dto.MesResponse;
 import br.com.contai.api.painel.dto.SaldosResponse;
+import br.com.contai.api.painel.dto.VencimentoResponse;
 import br.com.contai.application.painel.usecase.GastosPorCategoriaUseCase;
 import br.com.contai.application.painel.usecase.MesesDoPainelUseCase;
+import br.com.contai.application.painel.usecase.ProximosVencimentosUseCase;
 import br.com.contai.application.painel.usecase.SaldosDoPainelUseCase;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,12 +30,17 @@ public class PainelController {
     private final SaldosDoPainelUseCase saldos;
     private final MesesDoPainelUseCase meses;
     private final GastosPorCategoriaUseCase gastosPorCategoria;
+    private final ProximosVencimentosUseCase vencimentos;
 
     public PainelController(
-            SaldosDoPainelUseCase saldos, MesesDoPainelUseCase meses, GastosPorCategoriaUseCase gastosPorCategoria) {
+            SaldosDoPainelUseCase saldos,
+            MesesDoPainelUseCase meses,
+            GastosPorCategoriaUseCase gastosPorCategoria,
+            ProximosVencimentosUseCase vencimentos) {
         this.saldos = saldos;
         this.meses = meses;
         this.gastosPorCategoria = gastosPorCategoria;
+        this.vencimentos = vencimentos;
     }
 
     /**
@@ -65,5 +72,14 @@ public class PainelController {
         return gastosPorCategoria.executar(mes).stream()
                 .map(GastoDaCategoriaResponse::de)
                 .toList();
+    }
+
+    /**
+     * Recorrências e faturas atrasadas, das mais antigas para as mais novas, e depois as que vencem de hoje até daqui a
+     * 30 dias, por data: {@code GET /api/painel/vencimentos}. Não depende do mês escolhido na tela.
+     */
+    @GetMapping("/vencimentos")
+    public List<VencimentoResponse> vencimentos() {
+        return vencimentos.executar().stream().map(VencimentoResponse::de).toList();
     }
 }
