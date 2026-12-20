@@ -38,6 +38,9 @@ teria de lembrar de tirá-lo.
 pagamento: o banco anula só `lancamento_id` (`ON DELETE SET NULL (lancamento_id)`), e a fatura volta a esperar o
 pagamento, com as datas ajustadas mantidas.
 
+**Mudar as datas do cartão descarta os ajustes que não servem mais**, os que tirariam os fechamentos de ordem ou
+fechariam depois de vencer. Aqueles meses voltam para a regra.
+
 ## Alternativas consideradas
 - Gravar cada fatura, com uma tarefa agendada para abrir e fechar: o total gravado poderia divergir das compras,
   e uma falha da tarefa deixaria o cartão sem fatura.

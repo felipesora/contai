@@ -1,6 +1,7 @@
 package br.com.contai.domain.cartao.repository;
 
 import br.com.contai.domain.cartao.model.Compra;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,9 @@ public interface CompraRepository {
 
     /** Todas as do cartão, de qualquer fatura. */
     List<Compra> listarPorCartao(UUID cartaoId, UUID userId);
+
+    /** Como o {@link #listarPorCartao}, de vários cartões numa consulta só. */
+    List<Compra> listarPorCartoes(Collection<UUID> cartaoIds, UUID userId);
 
     /** A chave estrangeira impede excluir um cartão com compras. */
     boolean existePorCartao(UUID cartaoId, UUID userId);

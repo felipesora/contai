@@ -1,5 +1,6 @@
 package br.com.contai.infra.cartao.persistence;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,8 @@ interface CompraJpaRepository extends JpaRepository<CompraEntity, UUID> {
     Optional<UUID> buscarCartaoId(@Param("id") UUID id, @Param("userId") UUID userId);
 
     List<CompraEntity> findByCartaoIdAndUserId(UUID cartaoId, UUID userId);
+
+    List<CompraEntity> findByCartaoIdInAndUserId(Collection<UUID> cartaoIds, UUID userId);
 
     boolean existsByCartaoIdAndUserId(UUID cartaoId, UUID userId);
 

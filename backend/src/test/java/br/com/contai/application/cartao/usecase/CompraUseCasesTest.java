@@ -10,6 +10,7 @@ import br.com.contai.application.cartao.dto.FaturaDaCompraDto;
 import br.com.contai.application.cartao.dto.ResumoDaFaturaDto;
 import br.com.contai.application.categoria.usecase.ArquivarCategoriaUseCase;
 import br.com.contai.application.support.CenarioContas;
+import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.cartao.model.TipoCompra;
@@ -67,7 +68,9 @@ class CompraUseCasesTest {
             cenario.comprasDoUsuario,
             cenario.contasDoUsuario,
             cenario.cartoes,
-            cenario.compras);
+            cenario.compras,
+            cenario.faturas,
+            cenario.calendario);
 
     /** Nenhuma operação com compra cria lançamento: o dinheiro só sai da conta no pagamento (ADR 0027). */
     @AfterEach
@@ -150,7 +153,9 @@ class CompraUseCasesTest {
     @Test
     void cartaoArquivadoSoAceitaTrocarACategoria() {
         UUID compra = criar(1, HOJE, null);
-        new ArquivarCartaoUseCase(cenario.cartoesDoUsuario, cenario.cartoes).executar(cartao);
+        Cartao arquivado = cenario.cartoes.guardado(cartao).orElseThrow();
+        arquivado.arquivar(); // direto no domínio: o caso de uso recusa com fatura por pagar
+        cenario.cartoes.salvar(arquivado);
         String mensagem = "O cartão está arquivado.";
 
         recusa(mensagem, () -> criar(1, HOJE, null));

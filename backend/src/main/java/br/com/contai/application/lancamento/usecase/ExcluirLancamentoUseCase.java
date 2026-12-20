@@ -11,6 +11,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Excluir um pagamento de fatura reabre a fatura sem código nenhum aqui: a chave estrangeira anula a ligação
+ * (ADR 0027).
+ */
 @Service
 @Transactional
 public class ExcluirLancamentoUseCase {

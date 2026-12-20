@@ -4,10 +4,24 @@ import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.cartao.dto.CartaoDto;
 import br.com.contai.domain.shared.model.RegraDeData;
 import br.com.contai.domain.shared.model.TipoRegraDeData;
+import java.util.List;
 import java.util.UUID;
 
+/**
+ * {@code faturaAtual} é a que recebe as compras de hoje, e {@code aPagar}, as fechadas e atrasadas. {@code
+ * limiteDisponivel} é nulo sem limite e desconta tudo que não foi pago, inclusive as parcelas futuras.
+ */
 public record CartaoResponse(
-        UUID id, String nome, boolean arquivado, Regra fechamento, Regra vencimento, Conta conta, String limite) {
+        UUID id,
+        String nome,
+        boolean arquivado,
+        Regra fechamento,
+        Regra vencimento,
+        Conta conta,
+        String limite,
+        FaturaResumidaResponse faturaAtual,
+        List<FaturaResumidaResponse> aPagar,
+        String limiteDisponivel) {
 
     public record Regra(TipoRegraDeData tipo, Integer numero) {
 
@@ -28,6 +42,9 @@ public record CartaoResponse(
                 Regra.de(cartao.fechamento()),
                 Regra.de(cartao.vencimento()),
                 new Conta(conta.id(), conta.nome(), conta.arquivada()),
-                ValorMonetario.escrever(cartao.limite()));
+                ValorMonetario.escrever(cartao.limite()),
+                FaturaResumidaResponse.de(cartao.faturaAtual()),
+                cartao.aPagar().stream().map(FaturaResumidaResponse::de).toList(),
+                ValorMonetario.escrever(cartao.limiteDisponivel()));
     }
 }
