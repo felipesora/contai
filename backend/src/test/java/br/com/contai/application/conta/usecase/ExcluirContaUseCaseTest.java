@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 class ExcluirContaUseCaseTest {
 
     private final CenarioContas cenario = new CenarioContas();
-    private final ExcluirContaUseCase excluir =
-            new ExcluirContaUseCase(cenario.contasDoUsuario, cenario.contas, cenario.lancamentos, cenario.recorrencias);
+    private final ExcluirContaUseCase excluir = new ExcluirContaUseCase(
+            cenario.contasDoUsuario, cenario.contas, cenario.lancamentos, cenario.recorrencias, cenario.cartoes);
 
     @Test
     void contaSoComSaldoInicialEExcluidaJuntoComEle() {
@@ -85,6 +85,18 @@ class ExcluirContaUseCaseTest {
 
         assertThatThrownBy(() -> excluir.executar(conta)).isInstanceOf(RegraDeNegocioException.class);
         assertThat(cenario.contas.guardada(conta)).isPresent();
+    }
+
+    @Test
+    void contaUsadaPorCartaoE422MesmoSemLancamentos() {
+        UUID conta = cenario.conta("Nubank", "100.00");
+        cenario.cartao("Nubank", conta);
+
+        assertThatThrownBy(() -> excluir.executar(conta))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A conta é usada por um cartão e não pode ser excluída: arquive a conta.");
+        assertThat(cenario.contas.guardada(conta)).isPresent();
+        assertThat(cenario.lancamentosDaConta(conta)).hasSize(1);
     }
 
     /** Recorrência da Ana guardada direto no repositório, ativa ou encerrada: as duas impedem a exclusão. */

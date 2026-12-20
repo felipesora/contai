@@ -1,5 +1,7 @@
 package br.com.contai.application.support;
 
+import br.com.contai.application.cartao.usecase.CartoesDoUsuario;
+import br.com.contai.application.cartao.usecase.CriarCartaoUseCase;
 import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
 import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
@@ -9,10 +11,12 @@ import br.com.contai.application.recorrencia.usecase.OcorrenciasDoUsuario;
 import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
+import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
+import br.com.contai.domain.shared.model.RegraDeData;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -23,8 +27,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Peças comuns dos testes dos casos de uso de conta, lançamento, categoria e recorrência: repositórios em memória,
- * relógio parado, duas pessoas (Ana e Bia) e a troca de quem está logado.
+ * Peças comuns dos testes dos casos de uso de conta, lançamento, categoria, recorrência e cartão: repositórios em
+ * memória, relógio parado, duas pessoas (Ana e Bia) e a troca de quem está logado.
  */
 public class CenarioContas {
 
@@ -46,6 +50,8 @@ public class CenarioContas {
     public final CategoriaRepositoryEmMemoria categorias = new CategoriaRepositoryEmMemoria();
     public final RecorrenciaRepositoryEmMemoria recorrencias = new RecorrenciaRepositoryEmMemoria();
     public final OcorrenciaRepositoryEmMemoria ocorrencias = new OcorrenciaRepositoryEmMemoria();
+    public final CartaoRepositoryEmMemoria cartoes = new CartaoRepositoryEmMemoria();
+    public final CompraRepositoryEmMemoria compras = new CompraRepositoryEmMemoria();
 
     private UUID logado = ana;
 
@@ -57,6 +63,7 @@ public class CenarioContas {
             new RecorrenciasDoUsuario(recorrencias, usuarioLogado, calendario);
     public final OcorrenciasDoUsuario ocorrenciasDoUsuario =
             new OcorrenciasDoUsuario(recorrenciasDoUsuario, ocorrencias, clock);
+    public final CartoesDoUsuario cartoesDoUsuario = new CartoesDoUsuario(cartoes, usuarioLogado);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;
@@ -92,6 +99,14 @@ public class CenarioContas {
     public UUID categoria(String nome, TipoCategoria tipo) {
         return new CriarCategoriaUseCase(categoriasDoUsuario, categorias, usuarioLogado, clock)
                 .executar(nome, tipo)
+                .id();
+    }
+
+    /** Cartão que fecha 5 e vence 10, criado pelo caso de uso, como o usuário logado; devolve o id. */
+    public UUID cartao(String nome, UUID contaId) {
+        RegrasDoCartao regras = new RegrasDoCartao(RegraDeData.diaFixo(5), RegraDeData.diaFixo(10));
+        return new CriarCartaoUseCase(contasDoUsuario, cartoes, calendario, clock)
+                .executar(nome, regras, contaId, null)
                 .id();
     }
 

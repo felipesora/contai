@@ -40,5 +40,11 @@ interface RecorrenciaJpaRepository extends JpaRepository<RecorrenciaEntity, UUID
 
     boolean existsByContaIdAndUserId(UUID contaId, UUID userId);
 
+    /** Em SQL porque a RecorrenciaEntity só ganha o cartão na issue #178. */
+    @Query(
+            value = "SELECT EXISTS (SELECT 1 FROM recorrencia WHERE cartao_id = :cartaoId AND user_id = :userId)",
+            nativeQuery = true)
+    boolean existePorCartao(@Param("cartaoId") UUID cartaoId, @Param("userId") UUID userId);
+
     boolean existsByCategoriaIdAndUserId(UUID categoriaId, UUID userId);
 }

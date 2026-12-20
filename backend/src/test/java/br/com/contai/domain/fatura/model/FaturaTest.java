@@ -3,6 +3,7 @@ package br.com.contai.domain.fatura.model;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.contai.domain.cartao.model.Cartao;
+import br.com.contai.domain.cartao.model.CartaoDeTeste;
 import br.com.contai.domain.cartao.model.CicloDoCartao;
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
@@ -12,7 +13,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -28,7 +28,7 @@ class FaturaTest {
 
     private final RegrasDoCartao regras = new RegrasDoCartao(RegraDeData.diaFixo(5), RegraDeData.diaFixo(10));
     private final CicloDoCartao ciclo = CicloDoCartao.semAjustes(regras);
-    private final Cartao cartao = Cartao.criar(UUID.randomUUID(), regras);
+    private final Cartao cartao = CartaoDeTeste.com(regras);
 
     // ---------- itens e total ----------
 

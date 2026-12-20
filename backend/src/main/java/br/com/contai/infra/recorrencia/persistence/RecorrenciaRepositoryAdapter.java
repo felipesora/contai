@@ -58,6 +58,11 @@ public class RecorrenciaRepositoryAdapter implements RecorrenciaRepository {
     }
 
     @Override
+    public boolean existePorCartao(UUID cartaoId, UUID userId) {
+        return jpa.existePorCartao(cartaoId, userId);
+    }
+
+    @Override
     public boolean existePorCategoria(UUID categoriaId, UUID userId) {
         return jpa.existsByCategoriaIdAndUserId(categoriaId, userId);
     }

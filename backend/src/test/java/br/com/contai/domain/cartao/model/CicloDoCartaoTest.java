@@ -64,6 +64,26 @@ class CicloDoCartaoTest {
         assertThat(ciclo.faturaDe(compra)).isEqualTo(fatura);
     }
 
+    @ParameterizedTest(name = "fecha {0}, vence {1}, hoje {2}: de {3} a {4}")
+    @CsvSource({
+        " 5, 10, 2026-12-06, 2026-12, 2026-12",
+        " 5, 10, 2026-12-07, 2026-12, 2027-01",
+        " 5, 10, 2026-12-10, 2026-12, 2027-01",
+        " 5, 10, 2026-12-11, 2027-01, 2027-01",
+        "10, 17, 2026-12-14, 2026-12, 2027-01",
+        " 1, 31, 2027-02-01, 2027-01, 2027-03"
+    })
+    void listaDaFechadaQueAindaNaoVenceuAteAAberta(
+            int fecha, int vence, LocalDate hoje, YearMonth primeira, YearMonth aberta) {
+        CicloDoCartao ciclo = ciclo(RegraDeData.diaFixo(fecha), RegraDeData.diaFixo(vence));
+        List<YearMonth> esperadas = new ArrayList<>();
+        for (YearMonth mes = primeira; !mes.isAfter(aberta); mes = mes.plusMonths(1)) {
+            esperadas.add(mes);
+        }
+
+        assertThat(ciclo.faturasAVencer(hoje)).isEqualTo(esperadas);
+    }
+
     @Test
     void ajusteValeNoLugarDaDataCalculadaSoNaqueleMes() {
         LocalDate fechamento = LocalDate.of(2027, 1, 8);
