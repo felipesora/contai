@@ -1,8 +1,14 @@
 package br.com.contai.api.painel;
 
+import br.com.contai.api.painel.dto.MesResponse;
 import br.com.contai.api.painel.dto.SaldosResponse;
+import br.com.contai.application.painel.usecase.MesesDoPainelUseCase;
 import br.com.contai.application.painel.usecase.SaldosDoPainelUseCase;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.time.Year;
 import java.time.YearMonth;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PainelController {
 
     private final SaldosDoPainelUseCase saldos;
+    private final MesesDoPainelUseCase meses;
 
-    public PainelController(SaldosDoPainelUseCase saldos) {
+    public PainelController(SaldosDoPainelUseCase saldos, MesesDoPainelUseCase meses) {
         this.saldos = saldos;
+        this.meses = meses;
     }
 
     /**
@@ -30,5 +38,14 @@ public class PainelController {
     @GetMapping("/saldos")
     public SaldosResponse saldos(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes) {
         return SaldosResponse.de(saldos.executar(mes));
+    }
+
+    /**
+     * Receitas, despesas e investimentos de cada mês, para as barras do mês e as linhas do ano: {@code GET
+     * /api/painel/meses?ano=2027}. Sempre 12 itens. Ano inválido: 400.
+     */
+    @GetMapping("/meses")
+    public List<MesResponse> meses(@RequestParam @Min(1900) @Max(9999) int ano) {
+        return meses.executar(Year.of(ano)).stream().map(MesResponse::de).toList();
     }
 }
