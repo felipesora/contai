@@ -39,3 +39,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0024](0024-categorias-por-usuario.md) | Categorias por usuário, opcionais e com tipo fixo | Proposta |
 | [0025](0025-dias-uteis-e-feriados-nacionais.md) | Dias úteis por tipo de movimento e feriados nacionais calculados no código | Proposta |
 | [0026](0026-recorrencias-previsto-calculado.md) | Recorrências com previsto calculado e ocorrência gravada só quando algo acontece | Proposta |
+| [0027](0027-cartoes-fatura-calculada.md) | Cartões com fatura calculada e pagamento como lançamento próprio | Proposta |

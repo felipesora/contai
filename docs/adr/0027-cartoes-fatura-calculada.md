@@ -1,0 +1,55 @@
+# 0027 — Cartões com fatura calculada e pagamento como lançamento próprio
+
+**Status:** Proposta · 2026-12-20 · Usa a [0025](0025-dias-uteis-e-feriados-nacionais.md), segue a ideia da
+[0026](0026-recorrencias-previsto-calculado.md) e complementa a
+[0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md)
+
+## Contexto
+A pessoa quer cadastrar cartões, lançar compras (à vista ou parceladas) e pagar faturas. O dinheiro não sai da
+conta no dia da compra, e sim no do pagamento, e o saldo do app precisa continuar igual ao do banco. Falta
+definir o que é gravado de uma fatura e de uma parcela, o que é caro de mudar depois que houver dados.
+
+## Decisão
+**Uma compra no cartão não mexe no saldo.** O dinheiro só sai da conta quando a fatura é paga.
+
+**A fatura é calculada, e não gravada.** O total é sempre a soma das compras. O banco só guarda uma linha em
+`fatura` quando a pessoa ajusta uma data ou paga.
+
+**O pagamento é um tipo novo de lançamento, `PAGAMENTO_FATURA`**, sempre negativo e sem categoria. Para a pessoa,
+ele continua sendo uma despesa. Com o tipo `DESPESA`, apareceria como "Sem categoria", e toda soma por categoria
+teria de lembrar de tirá-lo.
+
+**Datas**
+- O mês de referência da fatura é o mês do vencimento pela regra. A que vence em 10/01/2027 é a de janeiro, e
+  continuaria sendo se a data caísse em outro mês.
+- Fechamento e vencimento usam `RegraDeData` com a regra de despesa (0025), e os dois contam do mesmo jeito: por
+  dia do mês (dia fixo ou último dia) ou por dia útil. Misturar poderia fazer a fatura fechar depois de vencer.
+- O fechamento é do mesmo mês do vencimento quando vem antes dele, e do mês anterior quando vem depois. Fecha 5 e
+  vence 10: mesmo mês. Fecha 28 e vence 5: mês anterior. A comparação é entre os dias das regras, e não entre as
+  datas calculadas, que o fim de semana pode igualar. Os dois não podem ser o mesmo dia.
+- Compra no dia do fechamento vai para a próxima fatura.
+
+**Compras**
+- A compra parcelada é uma linha só, com o valor total, o número de parcelas e o mês da primeira fatura. As
+  parcelas são calculadas.
+- Valores com sinal, como na 0022: compra negativa, estorno positivo.
+
+**Uma fatura paga não muda.** Só a categoria das compras dela pode mudar. Para corrigir, a pessoa exclui o
+pagamento: o banco anula só `lancamento_id` (`ON DELETE SET NULL (lancamento_id)`), e a fatura volta a esperar o
+pagamento, com as datas ajustadas mantidas.
+
+## Alternativas consideradas
+- Gravar cada fatura, com uma tarefa agendada para abrir e fechar: o total gravado poderia divergir das compras,
+  e uma falha da tarefa deixaria o cartão sem fatura.
+- Gravar uma linha por parcela: editar ou excluir uma compra exigiria mexer em até 48 linhas juntas.
+- Contar a compra como gasto no dia em que foi feita: os gastos do mês não bateriam com o que saiu do saldo.
+
+## Consequências
+- (+) O saldo continua sendo só a soma dos lançamentos (0011 e 0022), sem exceção para cartão.
+- (+) Corrigir uma compra corrige a fatura, sem nada para sincronizar e sem tarefa agendada.
+- (−) Mostrar uma fatura exige buscar as compras que têm parcela nela e calcular cada parcela.
+- (−) Mudar as regras de data do cartão pode mudar a fatura das compras já lançadas; o caso de uso recalcula.
+- (−) O banco não confere estas regras, que ficam com o domínio e os casos de uso: fatura paga que não muda,
+  fechamento e vencimento em dias diferentes, ordem das datas ajustadas, última fatura de acordo com o número de
+  parcelas, compra antes da primeira fatura do cartão, e se o lançamento ligado à fatura é um
+  `PAGAMENTO_FATURA` no valor do total.
