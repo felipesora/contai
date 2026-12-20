@@ -1,5 +1,6 @@
 package br.com.contai.api.recorrencia.dto;
 
+import br.com.contai.api.shared.dto.RegraRequest;
 import br.com.contai.api.shared.dto.ValorMonetario;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

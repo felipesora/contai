@@ -14,8 +14,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias} e
- * {@code /api/recorrencias} (com os previstos) como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
+ * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias},
+ * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
  * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
@@ -417,6 +417,74 @@ public class ApiFinanceira {
     public MvcTestResult excluirRecorrencia(UsuarioLogado quem, UUID recorrenciaId) {
         return mvc.delete()
                 .uri("/api/recorrencias/{id}", recorrenciaId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- cartões ----------
+
+    public MvcTestResult listarCartoes(UsuarioLogado quem) {
+        return mvc.get().uri("/api/cartoes").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult listarCartoesArquivados(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/cartoes?arquivados=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** {@code parametros} como na URL, para testar cada um. */
+    public MvcTestResult datasDoCartao(UsuarioLogado quem, String parametros) {
+        return mvc.get()
+                .uri("/api/cartoes/datas?" + parametros)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarCartao(UsuarioLogado quem, String json) {
+        return enviar(quem, mvc.post().uri("/api/cartoes"), json);
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult editarCartao(UsuarioLogado quem, UUID cartaoId, String json) {
+        return enviar(quem, mvc.put().uri("/api/cartoes/{id}", cartaoId), json);
+    }
+
+    /** Cartão que fecha 5 e vence 10, sem limite, que precisa ser criado; devolve o id. */
+    public UUID cartao(UsuarioLogado quem, String nome, UUID contaId) {
+        MvcTestResult resultado = criarCartao(quem, cartaoJson(nome, contaId));
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public static String cartaoJson(String nome, UUID contaId) {
+        return """
+                {"nome":"%s","contaId":"%s","fechamento":{"tipo":"DIA_FIXO","numero":5},
+                 "vencimento":{"tipo":"DIA_FIXO","numero":10}}""".formatted(nome, contaId);
+    }
+
+    public MvcTestResult arquivarCartao(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.post()
+                .uri("/api/cartoes/{id}/arquivar", cartaoId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desarquivarCartao(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.post()
+                .uri("/api/cartoes/{id}/desarquivar", cartaoId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult excluirCartao(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.delete()
+                .uri("/api/cartoes/{id}", cartaoId)
                 .with(csrf())
                 .cookie(quem.sessao().access())
                 .exchange();

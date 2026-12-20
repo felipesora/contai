@@ -1,4 +1,4 @@
-package br.com.contai.api.recorrencia.dto;
+package br.com.contai.api.shared.dto;
 
 import br.com.contai.domain.shared.model.RegraDeData;
 import br.com.contai.domain.shared.model.TipoRegraDeData;

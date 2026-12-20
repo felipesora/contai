@@ -3,6 +3,8 @@ package br.com.contai.domain.cartao.model;
 import br.com.contai.domain.shared.model.TipoMovimento;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -39,6 +41,22 @@ public record CicloDoCartao(RegrasDoCartao regras, Map<YearMonth, AjusteDeDatas>
             mes = mes.plusMonths(1);
         }
         return mes;
+    }
+
+    /**
+     * A fatura aberta e, antes dela, as que já fecharam e ainda não venceram, em ordem. Quase sempre são uma ou duas.
+     * São três só quando o fim de semana ou um feriado junta no mesmo dia o vencimento de uma e o fechamento da outra:
+     * num cartão que fecha 1 e vence 31, acontece em 01/02/2027.
+     */
+    public List<YearMonth> faturasAVencer(LocalDate hoje) {
+        List<YearMonth> meses = new ArrayList<>();
+        YearMonth mes = faturaDe(hoje);
+        meses.add(mes);
+        while (!vencimentoDe(mes.minusMonths(1)).isBefore(hoje)) {
+            mes = mes.minusMonths(1);
+            meses.addFirst(mes);
+        }
+        return meses;
     }
 
     private LocalDate fechamentoDe(YearMonth mes) {

@@ -8,7 +8,6 @@ import br.com.contai.domain.shared.model.RegraDeData;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -23,7 +22,7 @@ class CompraTest {
     private static final YearMonth FEVEREIRO = YearMonth.of(2027, 2);
 
     private final RegrasDoCartao regras = new RegrasDoCartao(RegraDeData.diaFixo(5), RegraDeData.diaFixo(10));
-    private final Cartao cartao = Cartao.criar(UUID.randomUUID(), regras);
+    private final Cartao cartao = CartaoDeTeste.com(regras);
 
     @Test
     void compraEDoMesmoUsuarioDoCartao() {
