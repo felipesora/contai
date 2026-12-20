@@ -121,8 +121,8 @@ public class CenarioContas {
         Cartao cartao = cartoes.guardado(cartaoId).orElseThrow();
         AjusteDeDatas semAjuste = new AjusteDeDatas(null, null);
         UUID pagamento = UUID.randomUUID();
-        faturas.salvar(new FaturaGravada(
-                UUID.randomUUID(), cartao.getUserId(), cartaoId, mes, semAjuste, pagamento, AGORA));
+        faturas.salvar(
+                new FaturaGravada(UUID.randomUUID(), cartao.getUserId(), cartaoId, mes, semAjuste, pagamento, AGORA));
     }
 
     /** Saldo como o banco calcula: a soma de todos os lançamentos da conta. */

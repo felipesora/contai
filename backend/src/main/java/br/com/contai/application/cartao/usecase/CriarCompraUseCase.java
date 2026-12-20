@@ -62,8 +62,8 @@ public class CriarCompraUseCase {
         boolean escolhida = mesFatura != null;
         YearMonth daData = faturas.ciclo().faturaDe(data);
         YearMonth fatura = escolhida ? faturas.escolher(data, mesFatura, null) : daData;
-        Compra compra = Compra.criar(
-                cartao, tipo, valor, parcelas, data, descricao, categoria, fatura, escolhida, hoje, clock);
+        Compra compra =
+                Compra.criar(cartao, tipo, valor, parcelas, data, descricao, categoria, fatura, escolhida, hoje, clock);
         faturas.exigirDepoisDaPrimeira(compra);
         faturas.exigirNenhumaPaga(compra);
 
