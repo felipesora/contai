@@ -2654,6 +2654,25 @@
             },
             "description": "O segundo gráfico: quanto foi gasto em cada categoria no mês, já pago e ainda previsto, em valor POSITIVO, como em meses. pago: as despesas de /api/categorias/totais, com as compras do cartão no mês em que a fatura foi paga. previsto: recorrências de despesa em conta não confirmadas, com data no mês, e compras, parcelas e recorrências de cartão das faturas não pagas que vencem no mês. Um atrasado fica no mês em que venceu. Estorno diminui o gasto e pode deixar uma categoria negativa. categoria null é o \"Sem categoria\". Só categorias com algum valor, arquivadas incluídas, da maior soma (pago + previsto) para a menor. Receitas não entram. Mês inválido: 400. Mais de 24 meses à frente: 422."
           }
+        },
+        {
+          "name": "Próximos vencimentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/vencimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "vencimentos"
+              ]
+            },
+            "description": "A tabela do que é preciso pagar ou receber agora. Não depende do mês escolhido: primeiro os atrasados, sem limite de tempo, do mais antigo para o mais novo; depois o que vence de hoje até daqui a 30 dias (os dois dias inclusive), por data. tipo RECORRENCIA: ocorrências não confirmadas nem puladas, de conta e de cartão, pela data (já ajustada), com acao CONFIRMAR, recorrenciaId e mesReferencia para POST /api/recorrencias/{id}/previstos/{mes}/confirmar. A de cartão vem com conta null e cartao preenchido. tipo FATURA: faturas não pagas com algo a pagar, pelo vencimento; valor é só o das compras, porque as recorrências de cartão pendentes já têm linha própria. conta é a que costuma pagar, e acao é PAGAR se a fatura já fechou, ou null se ainda está aberta. Faturas pagas, sem cobrança, zeradas ou com crédito não entram. Valores com sinal: despesa e fatura negativas."
+          }
         }
       ]
     },
