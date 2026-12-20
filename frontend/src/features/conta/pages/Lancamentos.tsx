@@ -9,13 +9,17 @@ import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Categoria } from '@/api/categorias';
+import type { CompraPaga } from '@/features/conta/api/comprasPagas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { CategoriaDaLinha } from '@/features/conta/components/CategoriaDaLinha';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
+import { LinhaDaCompra } from '@/features/conta/components/LinhaDaCompra';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
 import { useContas } from '@/hooks/useContas';
-import { useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
+import { useComprasPagas, useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
+import { filtrarCompras, juntarPorData } from '@/features/conta/lib/comprasPagas';
 import {
+  AVISO_EXCLUIR_PAGAMENTO,
   contasDoItem,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
@@ -34,7 +38,7 @@ import {
   temFiltro,
   type Filtros,
 } from '@/features/conta/lib/filtrosLancamentos';
-import { estadoDeVolta, type EstadoDeVolta } from '@/features/conta/lib/voltarPara';
+import { estadoDeVolta, type EstadoDeVolta } from '@/lib/voltarPara';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
@@ -57,15 +61,20 @@ export function Lancamentos() {
   // Sem conta ativa, o convite é criar a primeira. As ativas também são as opções do filtro de conta
   const contas = useContas();
   const categoriasAtivas = useCategorias();
+  const compras = useComprasPagas(mes);
   const [aExcluir, setAExcluir] = useState<LancamentoDoMes | null>(null);
 
   // Filtros na URL: depois de editar um lançamento, a pessoa volta para a lista como deixou
   const [parametros, setParametros] = useSearchParams();
   const itens = lancamentos.data ?? [];
   const opcoesConta = opcoesDeConta(contas.data ?? [], itens);
-  const categorias = categoriasDoFiltro(categoriasAtivas.data ?? [], itens);
+  const categorias = categoriasDoFiltro(categoriasAtivas.data ?? [], itens, compras.data);
   const filtros = lerFiltros(parametros, opcoesConta, categorias);
   const visiveis = filtrarLancamentos(itens, filtros);
+  const comprasVisiveis = filtrarCompras(compras.data ?? [], filtros);
+  const linhas = juntarPorData(visiveis, comprasVisiveis);
+  // Com categoria, a lista e os totais dependem das compras. Olha a URL: a categoria pode só existir nelas
+  const precisaDasCompras = parametros.has('categoria');
   const filtrando = temFiltro(filtros);
   const estadoVolta = estadoDeVolta('lancamentos', parametros.toString());
 
@@ -155,43 +164,79 @@ export function Lancamentos() {
               opcoesCategoria={opcoesDeCategoria(categorias, filtros.tipo)}
               aoMudar={mudar}
             />
-            {filtrando && visiveis.length > 0 && (
+            {filtrando && linhas.length > 0 && (
               <button type="button" className={BOTAO_TEXTO} onClick={limpar}>
                 Limpar filtros
               </button>
             )}
           </div>
 
-          {/* Os totais seguem os filtros: filtrando por Mercado, mostram só o gasto com Mercado */}
-          <Totais itens={visiveis} />
-
-          <h2 id="titulo-da-lista" ref={tituloDaLista} tabIndex={-1} className="sr-only">
-            Lançamentos do mês
-          </h2>
-          {visiveis.length === 0 ? (
-            <Vazio>
-              <p>Nenhum lançamento com esses filtros.</p>
-              <button type="button" className={`mt-2 ${BOTAO_TEXTO}`} onClick={limpar}>
-                Limpar filtros
+          {precisaDasCompras && compras.isError && (
+            <div role="alert" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">
+              <p>
+                Faltam as compras do cartão, e os totais podem estar errados. Não foi possível
+                carregá-las: {mensagemErro(compras.error)}
+              </p>
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => compras.refetch()}
+              >
+                Tentar de novo
               </button>
-            </Vazio>
+            </div>
+          )}
+          {precisaDasCompras && compras.isPending ? (
+            // Sem as compras, os totais ainda estariam errados
+            <Carregando texto="Carregando as compras do cartão…" />
           ) : (
-            <ul
-              aria-labelledby="titulo-da-lista"
-              className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-            >
-              {visiveis.map((item) => (
-                <Linha
-                  key={item.id}
-                  item={item}
-                  estadoVolta={estadoVolta}
-                  categorias={categoriasAtivas.data}
-                  aoEscolherCategoria={() => marcarClassificando(item.id)}
-                  aoTerminarCategoria={() => terminouDeClassificar(item.id)}
-                  aoExcluir={() => setAExcluir(item)}
-                />
-              ))}
-            </ul>
+            <>
+              {/* Os totais seguem os filtros: filtrando por Mercado, mostram só o gasto com Mercado */}
+              <Totais itens={visiveis} compras={comprasVisiveis} />
+
+              <h2 id="titulo-da-lista" ref={tituloDaLista} tabIndex={-1} className="sr-only">
+                Lançamentos do mês
+              </h2>
+              {linhas.length === 0 ? (
+                <Vazio>
+                  <p>Nenhum lançamento com esses filtros.</p>
+                  <button type="button" className={`mt-2 ${BOTAO_TEXTO}`} onClick={limpar}>
+                    Limpar filtros
+                  </button>
+                </Vazio>
+              ) : (
+                <ul
+                  aria-labelledby="titulo-da-lista"
+                  className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
+                >
+                  {linhas.map((linha) => {
+                    if (linha.tipo === 'compra') {
+                      const { compra } = linha;
+                      return (
+                        <LinhaDaCompra
+                          // A mesma compra pode ter duas parcelas pagas no mês
+                          key={`${compra.compraId}-${compra.mesFatura}`}
+                          compra={compra}
+                          estadoVolta={estadoVolta}
+                        />
+                      );
+                    }
+                    const { item } = linha;
+                    return (
+                      <Linha
+                        key={item.id}
+                        item={item}
+                        estadoVolta={estadoVolta}
+                        categorias={categoriasAtivas.data}
+                        aoEscolherCategoria={() => marcarClassificando(item.id)}
+                        aoTerminarCategoria={() => terminouDeClassificar(item.id)}
+                        aoExcluir={() => setAExcluir(item)}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           )}
         </>
       )}
@@ -210,7 +255,11 @@ export function Lancamentos() {
                     aExcluir.contaDestino?.nome ?? 'a outra conta'
                   }.`,
                 }
-              : { tipo: 'lancamento', lancamentoId: aExcluir.id }
+              : {
+                  tipo: 'lancamento',
+                  lancamentoId: aExcluir.id,
+                  aviso: aExcluir.tipo === 'PAGAMENTO_FATURA' ? AVISO_EXCLUIR_PAGAMENTO : undefined,
+                }
           }
           aoFechar={() => setAExcluir(null)}
         />
@@ -220,8 +269,8 @@ export function Lancamentos() {
 }
 
 /** Transferência e investimento não entram: não são ganho nem gasto (ver totaisDoMes). */
-function Totais({ itens }: { itens: LancamentoDoMes[] }) {
-  const { receitas, despesas, diferenca } = totaisDoMes(itens);
+function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraPaga[] }) {
+  const { receitas, despesas, diferenca } = totaisDoMes(itens, compras);
   return (
     <dl className="grid gap-4 rounded-2xl border border-borda bg-superficie p-5 sm:grid-cols-3">
       <div>
@@ -266,6 +315,9 @@ function Linha({
 }: PropsLinha) {
   const titulo = tituloDoItemDoMes(item);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
+  // O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo
+  const ehPagamento = item.tipo === 'PAGAMENTO_FATURA';
+  const semCategoria = ehTransferencia || ehPagamento;
   const somenteConsulta = itemSomenteConsulta(item);
   // A edição busca o item no extrato do mês da data; a transferência, no extrato da conta de origem
   const mesDoItem = mesDaData(item.data);
@@ -273,9 +325,9 @@ function Linha({
     ? `/contas/${item.conta.id}/transferencias/${item.transferenciaId}/editar?mes=${mesDoItem}`
     : `/contas/${item.conta.id}/lancamentos/${item.id}/editar?mes=${mesDoItem}`;
   // Receita e despesa de conta ativa trocam a categoria ali mesmo; o resto mostra só o texto
-  const trocaCategoria = !ehTransferencia && !somenteConsulta && categorias !== undefined;
+  const trocaCategoria = !semCategoria && !somenteConsulta && categorias !== undefined;
   const categoria =
-    ehTransferencia || trocaCategoria ? null : (item.categoria?.nome ?? 'Sem categoria');
+    semCategoria || trocaCategoria ? null : (item.categoria?.nome ?? 'Sem categoria');
 
   return (
     <li className="flex items-center justify-between gap-3 p-4">
@@ -305,14 +357,16 @@ function Linha({
       <Valor valor={item.valor} className="font-semibold" />
       {!somenteConsulta && (
         <div className="flex shrink-0">
-          <Link
-            to={editarEm}
-            state={estadoVolta}
-            aria-label={`Editar ${titulo}`}
-            className={ACAO_DA_LINHA}
-          >
-            <IconeEditar />
-          </Link>
+          {!ehPagamento && (
+            <Link
+              to={editarEm}
+              state={estadoVolta}
+              aria-label={`Editar ${titulo}`}
+              className={ACAO_DA_LINHA}
+            >
+              <IconeEditar />
+            </Link>
+          )}
           <button
             type="button"
             aria-label={`Excluir ${titulo}`}

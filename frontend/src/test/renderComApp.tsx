@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, type InitialEntry } from 'react-router-dom';
 import { MesProvider } from '@/hooks/MesProvider';
 
 /**
@@ -9,7 +9,7 @@ import { MesProvider } from '@/hooks/MesProvider';
  * - MemoryRouter, para escolher a rota inicial sem navegador;
  * - QueryClient novo e sem retry, para cada teste começar limpo e falhar rápido.
  */
-export function renderComApp(ui: ReactElement, { rota = '/' }: { rota?: string } = {}) {
+export function renderComApp(ui: ReactElement, { rota = '/' }: { rota?: InitialEntry } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>

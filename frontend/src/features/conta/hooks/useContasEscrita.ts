@@ -24,6 +24,7 @@ import {
   type DadosNovoLancamento,
 } from '@/features/conta/api/contas';
 import type { Conta } from '@/api/contas';
+import { listarComprasPagas } from '@/features/conta/api/comprasPagas';
 import { CHAVES } from '@/lib/chavesConsulta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
@@ -50,6 +51,11 @@ export function useLancamentosDoMes(mes: Mes) {
     queryKey: [...CHAVES.lancamentosDoMes, mes],
     queryFn: () => listarLancamentosDoMes(mes),
   });
+}
+
+/** As compras do cartão que contam no mês. Começa com `cartoes`: muda junto com as faturas. */
+export function useComprasPagas(mes: Mes) {
+  return useQuery({ queryKey: CHAVES.comprasPagas(mes), queryFn: () => listarComprasPagas(mes) });
 }
 
 /**

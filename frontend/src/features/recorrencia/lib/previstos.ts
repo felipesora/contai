@@ -1,10 +1,7 @@
-import type { Conta } from '@/api/contas';
 import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import type { TipoMovimento } from '@/features/recorrencia/api/recorrencias';
 import { nomeDoMes } from '@/features/recorrencia/lib/descricoes';
 import { hojeIso, mesDaData } from '@/lib/datas';
-import { lerValorDigitado } from '@/lib/dinheiro';
-import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { somarMeses, type Mes } from '@/lib/mes';
 
 /**
@@ -80,32 +77,4 @@ export function limitesDoAjuste(mesReferencia: Mes): { min: string; max: string 
     min: `${somarMeses(mesReferencia, -1)}-01`,
     max: ultimoDia(somarMeses(mesReferencia, 1)),
   };
-}
-
-export type RespostaAnterior = '' | 'sim' | 'nao';
-
-/**
- * Para data anterior à referência da conta. Mostra o saldo e a data que a pessoa informou, para ela
- * lembrar se esse dinheiro já estava lá (ADR 0022).
- */
-export function perguntaAnterior(
-  tipo: TipoMovimento,
-  conta: Pick<Conta, 'saldoInformado' | 'dataReferencia'>,
-): string {
-  const saldo = `${formatarMoeda(conta.saldoInformado)} que você informou em ${formatarData(conta.dataReferencia)}`;
-  return tipo === 'RECEITA'
-    ? `Esse dinheiro já estava no saldo de ${saldo}?`
-    : `Esse pagamento já tinha saído do saldo de ${saldo}?`;
-}
-
-/** Com "Não", a data sugerida deixa de valer: a pergunta passa a ser quando o dinheiro de fato mudou. */
-export function rotuloDaData(tipo: TipoMovimento, resposta: RespostaAnterior): string {
-  if (resposta !== 'nao') return 'Data';
-  return tipo === 'RECEITA' ? 'Em que dia caiu?' : 'Em que dia você pagou?';
-}
-
-export function efeitoNoSaldo(resposta: 'sim' | 'nao', valorDigitado: string): string {
-  if (resposta === 'sim') return 'O saldo da conta não muda. O lançamento entra só no histórico.';
-  const valor = lerValorDigitado(valorDigitado);
-  return valor ? `O saldo da conta muda em ${formatarMoeda(valor)}.` : 'O saldo da conta muda.';
 }

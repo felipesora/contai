@@ -18,7 +18,8 @@ type Props = {
   item: ItemDaFatura;
   /** Ativas; sem a lista (carregando ou com erro), a categoria aparece só como texto. */
   categorias: Categoria[] | undefined;
-  faturaPaga: boolean;
+  /** Fatura paga ou cartão arquivado: só a categoria muda. */
+  somenteConsulta: boolean;
   /** Outra parcela da compra está numa fatura paga: a compra não muda mais, mas aceita estorno. */
   parcelaPaga: boolean;
   aoExcluir: () => void;
@@ -29,7 +30,7 @@ export function LinhaDaFatura({
   mes,
   item,
   categorias,
-  faturaPaga,
+  somenteConsulta,
   parcelaPaga,
   aoExcluir,
 }: Props) {
@@ -59,7 +60,7 @@ export function LinhaDaFatura({
         <p className={`shrink-0 font-semibold tabular-nums ${ehEstorno ? 'text-sucesso' : ''}`}>
           {ehEstorno ? `+ ${formatarMoeda(item.valor)}` : formatarMoeda(semSinal(item.valor))}
         </p>
-        {!faturaPaga && !parcelaPaga && (
+        {!somenteConsulta && !parcelaPaga && (
           <div className="-my-2 -mr-2 flex shrink-0">
             <Link
               to={`/cartoes/${cartaoId}/compras/${item.compraId}/editar?fatura=${mes}`}
@@ -90,7 +91,7 @@ export function LinhaDaFatura({
             trocar={trocar}
           />
         )}
-        {!faturaPaga && !ehEstorno && (
+        {!somenteConsulta && !ehEstorno && (
           <Link
             to={`/cartoes/${cartaoId}/compras/nova`}
             state={estado}
@@ -101,7 +102,7 @@ export function LinhaDaFatura({
           </Link>
         )}
       </div>
-      {!faturaPaga && parcelaPaga && (
+      {!somenteConsulta && parcelaPaga && (
         <p className="text-sm text-texto-suave">
           Tem parcela em fatura paga: só a categoria pode mudar.
         </p>

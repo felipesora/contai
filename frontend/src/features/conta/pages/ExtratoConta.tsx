@@ -23,6 +23,7 @@ import {
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
+  AVISO_EXCLUIR_PAGAMENTO,
   explicacaoDoSaldoInicial,
   rotuloDoTipo,
   tituloDoLancamento,
@@ -200,7 +201,11 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
                     aExcluir.outraConta?.nome ?? 'outra conta'
                   }.`,
                 }
-              : { tipo: 'lancamento', lancamentoId: aExcluir.id }
+              : {
+                  tipo: 'lancamento',
+                  lancamentoId: aExcluir.id,
+                  aviso: aExcluir.tipo === 'PAGAMENTO_FATURA' ? AVISO_EXCLUIR_PAGAMENTO : undefined,
+                }
           }
           aoFechar={() => setAExcluir(null)}
         />
@@ -252,9 +257,12 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
       {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">
-          <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
-            <IconeEditar />
-          </Link>
+          {/* O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo */}
+          {lancamento.tipo !== 'PAGAMENTO_FATURA' && (
+            <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
+              <IconeEditar />
+            </Link>
+          )}
           <button
             type="button"
             aria-label={`Excluir ${titulo}`}

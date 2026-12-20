@@ -113,9 +113,9 @@ describe('FaturaDoCartao', () => {
     });
     abrir('?fatura=2026-12');
 
-    expect(
-      await screen.findByText(/Para mudar esta fatura, exclua o pagamento em Lançamentos/),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Para mudar esta fatura, exclua o pagamento em Lançamentos.',
+    );
     expect(screen.queryByRole('link', { name: 'Editar Mercado' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir Mercado' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Registrar estorno/ })).not.toBeInTheDocument();

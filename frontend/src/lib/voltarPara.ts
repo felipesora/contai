@@ -1,10 +1,11 @@
-import { CHAVES_FILTRO } from '@/features/conta/lib/filtrosLancamentos';
+/** Os nomes dos parâmetros na URL: `/lancamentos?conta=…&tipo=DESPESA&categoria=sem&busca=feira`. */
+const CHAVES_FILTRO = ['conta', 'tipo', 'categoria', 'busca'] as const;
 
 /**
- * Para onde voltar depois de editar um lançamento. Quem abre a edição passa uma chave pelo `state` do
+ * Para onde voltar depois de editar um lançamento ou de ver uma fatura. Quem abre a tela passa uma chave pelo `state` do
  * `Link` do React Router, e não um endereço pela URL: um `?voltar=` na URL deixaria montar um link que,
  * depois de salvar, leva para outro site. Aqui só uma chave conhecida vira caminho; qualquer outra coisa
- * cai no padrão, o extrato da conta.
+ * cai no padrão de cada tela.
  *
  * Os parâmetros da tela de origem (os filtros de Lançamentos) também voltam, mas só os conhecidos, e o
  * caminho é sempre o da chave: o texto recebido nunca vira o começo do endereço.

@@ -10,7 +10,7 @@ import { formatarData } from '@/lib/formatadores';
 
 /** O que excluir: uma receita ou despesa, ou as duas linhas de uma transferência. */
 export type Exclusao =
-  | { tipo: 'lancamento'; lancamentoId: string }
+  | { tipo: 'lancamento'; lancamentoId: string; aviso?: string }
   | {
       tipo: 'transferencia';
       transferenciaId: string;
@@ -51,7 +51,7 @@ export function DialogoExcluirLancamento({ titulo, valor, data, exclusao, aoFech
       <p>
         <Valor valor={valor} /> · {formatarData(data)}
       </p>
-      {ehTransferencia && <p className="mt-2">{exclusao.aviso}</p>}
+      {exclusao.aviso && <p className="mt-2">{exclusao.aviso}</p>}
     </DialogoConfirmacao>
   );
 }

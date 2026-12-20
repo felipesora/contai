@@ -20,4 +20,6 @@ export const CHAVES = {
   /** Cada cartão traz os totais das faturas dele. As consultas de fatura começam com esta chave. */
   cartoes: ['cartoes'],
   cartoesArquivados: ['cartoes', 'arquivados'],
+  /** As compras que contam no mês, pelo pagamento da fatura. */
+  comprasPagas: (mes: Mes) => ['cartoes', 'compras-pagas', mes],
 } as const;

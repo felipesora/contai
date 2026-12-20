@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { Cartao } from '@/api/cartoes';
 import { ApiError } from '@/api/client';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
@@ -11,22 +11,28 @@ import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
 import { DialogoAjustarDatas } from '@/features/cartao/components/DialogoAjustarDatas';
 import { DialogoExcluirCompra } from '@/features/cartao/components/DialogoExcluirCompra';
+import { DialogoPagarFatura } from '@/features/cartao/components/DialogoPagarFatura';
 import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
 import { rotuloDaSituacao, temParcelaPaga } from '@/features/cartao/lib/textosFatura';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useMes } from '@/hooks/useMes';
+import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { ehMes, formatarMes, somarMeses, type Mes } from '@/lib/mes';
+import { destinoDeVolta } from '@/lib/voltarPara';
 
 /** Rota: /cartoes/:cartaoId?fatura=AAAA-MM. Sem o mês, abre a fatura que recebe as compras de hoje. */
 export function FaturaDoCartao() {
   const { cartaoId = '' } = useParams();
   return (
     <section className="space-y-6">
-      <ComCartao cartaoId={cartaoId}>{(cartao) => <Tela cartao={cartao} />}</ComCartao>
+      <ComCartao cartaoId={cartaoId} incluirArquivados>
+        {(cartao) => <Tela cartao={cartao} />}
+      </ComCartao>
     </section>
   );
 }
@@ -37,6 +43,8 @@ export function FaturaDoCartao() {
  */
 function Tela({ cartao }: { cartao: Cartao }) {
   const [parametros, setParametros] = useSearchParams();
+  // Quem veio de Lançamentos volta para lá, com os filtros que estavam ligados
+  const estado: unknown = useLocation().state;
   const daUrl = parametros.get('fatura');
   const mes = ehMes(daUrl) ? daUrl : cartao.faturaAtual.mesReferencia;
   const fatura = useFatura(cartao.id, mes);
@@ -45,25 +53,33 @@ function Tela({ cartao }: { cartao: Cartao }) {
   // Sem a lista, as setas continuam: a API responde 404 para um mês antes do primeiro
   const primeira = todas.data?.at(0)?.mesReferencia;
   const ultima = todas.data?.at(-1)?.mesReferencia;
-  const irPara = (novo: Mes) => setParametros({ fatura: novo }, { replace: true });
+  const irPara = (novo: Mes) => setParametros({ fatura: novo }, { replace: true, state: estado });
   const naoExiste = fatura.error instanceof ApiError && fatura.error.status === 404;
 
   return (
     <>
       <CabecalhoTela
         titulo={cartao.nome}
-        voltarPara="/cartoes"
+        voltarPara={destinoDeVolta(estado, '/cartoes')}
         acoes={
-          <>
-            <Link to={`/cartoes/${cartao.id}/compras/nova`} className={LINK_PRIMARIO}>
-              Nova compra
-            </Link>
-            <Link to={`/cartoes/${cartao.id}/editar`} className={LINK_SECUNDARIO}>
-              Editar cartão
-            </Link>
-          </>
+          !cartao.arquivado && (
+            <>
+              <Link to={`/cartoes/${cartao.id}/compras/nova`} className={LINK_PRIMARIO}>
+                Nova compra
+              </Link>
+              <Link to={`/cartoes/${cartao.id}/editar`} className={LINK_SECUNDARIO}>
+                Editar cartão
+              </Link>
+            </>
+          )
         }
       />
+
+      {cartao.arquivado && (
+        <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
+          Cartão arquivado: só para consulta. Desarquive para voltar a usá-lo.
+        </p>
+      )}
 
       <nav aria-label="Faturas" className="flex items-center justify-between gap-2">
         <Seta
@@ -100,6 +116,7 @@ function Tela({ cartao }: { cartao: Cartao }) {
       )}
       {fatura.isSuccess && (
         <Conteudo
+          cartao={cartao}
           fatura={fatura.data}
           parcelaPaga={(item) => temParcelaPaga(item, todas.data ?? [])}
         />
@@ -142,16 +159,23 @@ const COR_DA_SITUACAO: Record<Fatura['situacao'], string> = {
 };
 
 function Conteudo({
+  cartao,
   fatura,
   parcelaPaga,
 }: {
+  cartao: Cartao;
   fatura: Fatura;
   parcelaPaga: (item: ItemDaFatura) => boolean;
 }) {
   const categorias = useCategorias();
+  const { setMes } = useMes();
+  const [pagando, setPagando] = useState(false);
   const [ajustando, setAjustando] = useState(false);
   const [aExcluir, setAExcluir] = useState<ItemDaFatura | null>(null);
   const paga = fatura.situacao === 'PAGA';
+  // O cartão arquivado também não muda: só a categoria
+  const travada = paga || cartao.arquivado;
+  const aPagar = fatura.situacao === 'FECHADA' || fatura.situacao === 'ATRASADA';
 
   return (
     <>
@@ -173,16 +197,31 @@ function Conteudo({
             {fatura.vencimentoAjustado && ' (ajustado)'}
           </p>
         </div>
-        {!paga && (
-          <button type="button" className={LINK_SECUNDARIO} onClick={() => setAjustando(true)}>
-            Ajustar datas
-          </button>
+        {!travada && (
+          <div className="flex flex-wrap gap-2">
+            {aPagar && (
+              <button type="button" className={LINK_PRIMARIO} onClick={() => setPagando(true)}>
+                Pagar fatura
+              </button>
+            )}
+            <button type="button" className={LINK_SECUNDARIO} onClick={() => setAjustando(true)}>
+              Ajustar datas
+            </button>
+          </div>
         )}
       </div>
 
-      {paga && (
+      {paga && fatura.pagamento && (
         <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
-          Para mudar esta fatura, exclua o pagamento em Lançamentos. A categoria pode mudar sempre.
+          Para mudar esta fatura, exclua o pagamento em{' '}
+          <LinkTexto
+            to="/lancamentos"
+            // Abre Lançamentos no mês em que o pagamento está
+            onClick={() => setMes(mesDaData(fatura.pagamento!.data))}
+          >
+            Lançamentos
+          </LinkTexto>
+          . A categoria pode mudar sempre.
         </p>
       )}
 
@@ -200,7 +239,7 @@ function Conteudo({
               mes={fatura.mesReferencia}
               item={item}
               categorias={categorias.data}
-              faturaPaga={paga}
+              somenteConsulta={travada}
               parcelaPaga={parcelaPaga(item)}
               aoExcluir={() => setAExcluir(item)}
             />
@@ -208,6 +247,9 @@ function Conteudo({
         </ul>
       )}
 
+      {pagando && (
+        <DialogoPagarFatura cartao={cartao} fatura={fatura} aoFechar={() => setPagando(false)} />
+      )}
       {ajustando && <DialogoAjustarDatas fatura={fatura} aoFechar={() => setAjustando(false)} />}
       {aExcluir && <DialogoExcluirCompra item={aExcluir} aoFechar={() => setAExcluir(null)} />}
     </>

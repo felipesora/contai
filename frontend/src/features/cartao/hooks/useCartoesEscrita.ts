@@ -11,8 +11,12 @@ import {
 } from '@/features/cartao/api/cartoes';
 import { CHAVES } from '@/lib/chavesConsulta';
 
-export function useCartoesArquivados() {
-  return useQuery({ queryKey: CHAVES.cartoesArquivados, queryFn: listarCartoesArquivados });
+export function useCartoesArquivados({ ativo = true } = {}) {
+  return useQuery({
+    queryKey: CHAVES.cartoesArquivados,
+    queryFn: listarCartoesArquivados,
+    enabled: ativo,
+  });
 }
 
 /** As recorrências mostram o nome do cartão e se ele está arquivado, e por isso recarregam junto. */
