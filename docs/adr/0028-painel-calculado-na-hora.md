@@ -1,0 +1,62 @@
+# 0028 — Painel calculado na hora, num módulo que só lê os outros
+
+**Status:** Proposta · 2026-12-20 · Segue a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md), a
+[0026](0026-recorrencias-previsto-calculado.md) e a [0027](0027-cartoes-fatura-calculada.md)
+
+## Contexto
+O painel é a tela inicial. Ele não tem dado próprio: só lê e soma contas, lançamentos, recorrências e faturas. Os
+números precisam bater com as outras telas, e a fatura e a recorrência no cartão podem ser contadas duas vezes se
+cada bloco decidir sozinho onde elas entram. Falta definir onde fica esse código e o que cada número soma.
+
+## Decisão
+**Módulo novo, `painel`**, nas quatro camadas (0015). Ele lê os outros módulos, e nenhum outro depende dele. A camada
+`infra` fica vazia: o painel usa os repositórios dos outros módulos.
+
+**Nada do painel é gravado.** Tudo é calculado na hora (0011), sem tabela, migration nem tarefa agendada.
+
+**A fatura conta uma vez só.** Nos saldos e nas despesas do mês, pelo pagamento ou pelo total. Nos gastos por
+categoria, pelas compras.
+
+**Recorrência no cartão conta dentro da fatura**, e nunca na data dela. Se cairia numa fatura já paga, conta na
+fatura aberta, onde a confirmação a colocaria.
+
+**Investimento é o que foi aplicado no mês.** Resgate não diminui, então o número nunca é negativo.
+
+**Uma rota por bloco da tela.** Se uma falhar, o resto continua aparecendo.
+
+**Os cards do topo** (`GET /api/painel/saldos`)
+- Saldo atual: contas ativas, menos as de investimento. É sempre o de hoje.
+- Total investido: contas de investimento ativas. É sempre o de hoje.
+- Saldo previsto: como o saldo deve estar no último dia do mês escolhido. Nulo em mês passado, e o mês vai até 24
+  meses à frente.
+- Saldo previsto = saldo atual + receitas previstas − despesas previstas − faturas a pagar.
+- Entra tudo que ainda não foi confirmado nem pago, com data de qualquer dia até o último dia do mês. Os atrasados
+  entram, porque o dinheiro ainda vai sair. Previsto pulado não entra.
+- Recorrência em conta de investimento ou arquivada não entra: essa conta não está no saldo atual.
+- Fatura a pagar = compras da fatura + recorrências de cartão ainda não confirmadas que cairiam nela. Conta pelo
+  vencimento, já com ajuste: entram as fechadas, as atrasadas, a aberta e as futuras, com as parcelas. Com total a
+  favor da pessoa, conta zero, porque o app não recebe dinheiro de fatura.
+
+**Compromissos pendentes num serviço só.** `CompromissosPendentes` devolve, até uma data, as recorrências de conta
+pendentes e as faturas não pagas com o total previsto. Os blocos que olham o futuro usam o mesmo serviço, que lê
+os pendentes da `CalculadoraDePrevistos` e as faturas de `FaturasDoCartao`, sem uma segunda versão desses cálculos.
+O número de consultas não cresce com contas, cartões ou meses.
+
+## Alternativas consideradas
+- Somar `GET /previstos` mês a mês: cada resposta traz todos os atrasados de novo, e eles contariam várias vezes.
+- Gravar um resumo por mês: ficaria desatualizado a cada lançamento, compra ou ajuste, e precisaria de uma tarefa
+  para recalcular.
+- Contar a recorrência no cartão pela data dela, como despesa: no mês da fatura ela contaria de novo, e o saldo não
+  sai no dia da compra (0027).
+- Uma rota só para o painel inteiro: um erro num bloco derrubaria a tela toda.
+
+## Consequências
+- (+) Confirmar um previsto ou pagar uma fatura, pelo valor previsto, não muda o saldo previsto: o dinheiro sai do
+  previsto e entra no saldo atual. A exceção é o que a pessoa diz que já estava no saldo informado: aí o saldo
+  atual não muda, e o previsto sim.
+- (+) Os números do painel saem dos mesmos cálculos das outras telas, e corrigir um lugar corrige os dois.
+- (−) Cada abertura do painel lê todas as recorrências, ocorrências e compras da pessoa e calcula na memória.
+- (−) No mês atual, a soma do previsto dos gastos por categoria pode ser menor que a do card de saldo previsto,
+  porque o card inclui os atrasados de outros meses. Não é erro.
+- (−) Pagar uma fatura com uma recorrência de cartão pendente dentro dela passa essa recorrência para a fatura
+  aberta, e o saldo previsto do mês da fatura paga melhora nesse valor.

@@ -2573,6 +2573,37 @@
       ]
     },
     {
+      "name": "Painel",
+      "description": "Painel, a tela inicial (ADR 0028). Só lê e soma o que as outras rotas guardam, sem gravar nada. Uma rota por bloco da tela. Valores com sinal, como no resto da API: despesas e faturas negativas.",
+      "item": [
+        {
+          "name": "Saldos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/saldos?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "saldos"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: contas de investimento ativas, sempre hoje. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
+          }
+        }
+      ]
+    },
+    {
       "name": "Infra",
       "description": "Rotas públicas de operação.",
       "item": [
