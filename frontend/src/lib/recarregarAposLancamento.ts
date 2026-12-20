@@ -4,8 +4,8 @@ import { CHAVES } from '@/lib/chavesConsulta';
 /**
  * Recarrega tudo que depende de lançamentos: o saldo das contas, o extrato, os lançamentos do mês, as
  * categorias, cujos totais do mês somam os lançamentos, e as recorrências: o previsto confirmado mostra os
- * dados do lançamento, e excluir o lançamento faz o previsto voltar (ADR 0026). Toda escrita de lançamento
- * chama, venha ela de uma conta ou de uma recorrência.
+ * dados do lançamento, e excluir o lançamento faz o previsto voltar (ADR 0026). Os cartões também: mostram a
+ * conta que paga, e excluir o pagamento reabre a fatura (ADR 0027). Toda escrita de lançamento chama, venha ela de uma conta ou de uma recorrência.
  */
 export function invalidarDependentesDeLancamentos(queryClient: QueryClient) {
   return Promise.all([
@@ -14,5 +14,6 @@ export function invalidarDependentesDeLancamentos(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
     queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
     queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+    queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
   ]);
 }
