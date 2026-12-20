@@ -17,7 +17,7 @@ export const CHAVES = {
   recorrencias: ['recorrencias'],
   recorrenciasEncerradas: ['recorrencias', 'encerradas'],
   previstos: (mes: Mes) => ['recorrencias', 'previstos', mes],
-  /** Cada cartão traz os totais das faturas dele. */
+  /** Cada cartão traz os totais das faturas dele. As consultas de fatura começam com esta chave. */
   cartoes: ['cartoes'],
   cartoesArquivados: ['cartoes', 'arquivados'],
 } as const;
