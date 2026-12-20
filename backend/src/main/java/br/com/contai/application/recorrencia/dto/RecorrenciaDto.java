@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.UUID;
 
-/** A recorrência com o nome da conta e da categoria para a tela. As duas podem estar arquivadas. */
+/** A recorrência com os nomes para a tela, que podem ser de itens arquivados. Conta ou cartão: o outro é nulo. */
 public record RecorrenciaDto(
         UUID id,
         String nome,
@@ -18,6 +18,7 @@ public record RecorrenciaDto(
         Integer mesDoAno,
         RegraDeData regra,
         Conta conta,
+        Cartao cartao,
         Categoria categoria,
         YearMonth inicio,
         YearMonth fim,
@@ -26,7 +27,14 @@ public record RecorrenciaDto(
     public record Conta(UUID id, String nome, boolean arquivada) {
 
         public static Conta de(br.com.contai.domain.conta.model.Conta conta) {
-            return new Conta(conta.getId(), conta.getNome(), conta.isArquivada());
+            return conta == null ? null : new Conta(conta.getId(), conta.getNome(), conta.isArquivada());
+        }
+    }
+
+    public record Cartao(UUID id, String nome, boolean arquivado) {
+
+        public static Cartao de(br.com.contai.domain.cartao.model.Cartao cartao) {
+            return cartao == null ? null : new Cartao(cartao.getId(), cartao.getNome(), cartao.isArquivado());
         }
     }
 
@@ -41,6 +49,7 @@ public record RecorrenciaDto(
     public static RecorrenciaDto de(
             Recorrencia recorrencia,
             br.com.contai.domain.conta.model.Conta conta,
+            br.com.contai.domain.cartao.model.Cartao cartao,
             br.com.contai.domain.categoria.model.Categoria categoria,
             YearMonth mesAtual) {
         return new RecorrenciaDto(
@@ -52,6 +61,7 @@ public record RecorrenciaDto(
                 recorrencia.getMesDoAno(),
                 recorrencia.getRegra(),
                 Conta.de(conta),
+                Cartao.de(cartao),
                 Categoria.de(categoria),
                 recorrencia.getInicio(),
                 recorrencia.getFim(),

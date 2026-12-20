@@ -2,6 +2,7 @@ package br.com.contai.application.support;
 
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,15 @@ public class CompraRepositoryEmMemoria implements CompraRepository {
     public List<Compra> listarPorCartoes(Collection<UUID> cartaoIds, UUID userId) {
         return cartaoIds.stream()
                 .flatMap(cartaoId -> listarPorCartao(cartaoId, userId).stream())
+                .toList();
+    }
+
+    @Override
+    public List<Compra> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+        return porId.values().stream()
+                .filter(c -> c.getUserId().equals(userId))
+                .filter(c -> !c.getData().isBefore(inicio) && !c.getData().isAfter(fim))
+                .map(CompraRepositoryEmMemoria::copiar)
                 .toList();
     }
 

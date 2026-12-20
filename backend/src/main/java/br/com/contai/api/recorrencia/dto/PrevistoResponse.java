@@ -9,7 +9,9 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 /**
- * Pendente ou pulado: valor, conta e categoria da recorrência. Confirmado: os do lançamento, com {@code lancamentoId}.
+ * Pendente ou pulado: valor, conta ou cartão e categoria da recorrência. Confirmado: os do lançamento, com {@code
+ * lancamentoId}, ou os da compra, com {@code compraId}. {@code faturaPrevista} só vem no cartão: a fatura em que o item
+ * cai.
  */
 public record PrevistoResponse(
         UUID recorrenciaId,
@@ -21,8 +23,11 @@ public record PrevistoResponse(
         boolean dataAjustada,
         String valor,
         RecorrenciaResponse.Conta conta,
+        RecorrenciaResponse.Cartao cartao,
         RecorrenciaResponse.Categoria categoria,
-        UUID lancamentoId) {
+        UUID lancamentoId,
+        UUID compraId,
+        YearMonth faturaPrevista) {
 
     public static PrevistoResponse de(PrevistoDto p) {
         return new PrevistoResponse(
@@ -34,12 +39,14 @@ public record PrevistoResponse(
                 p.data(),
                 p.dataAjustada(),
                 ValorMonetario.escrever(p.valor()),
-                new RecorrenciaResponse.Conta(
-                        p.conta().id(), p.conta().nome(), p.conta().arquivada()),
+                RecorrenciaResponse.Conta.de(p.conta()),
+                RecorrenciaResponse.Cartao.de(p.cartao()),
                 p.categoria() == null
                         ? null
                         : new RecorrenciaResponse.Categoria(
                                 p.categoria().id(), p.categoria().nome()),
-                p.lancamentoId());
+                p.lancamentoId(),
+                p.compraId(),
+                p.faturaPrevista());
     }
 }

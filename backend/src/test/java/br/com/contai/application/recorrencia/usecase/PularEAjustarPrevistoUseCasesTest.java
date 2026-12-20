@@ -66,7 +66,7 @@ class PularEAjustarPrevistoUseCasesTest {
     @Test
     void pularConfirmadoE422() {
         cenario.ocorrencias.salvar(Ocorrencia.reconstituir(
-                UUID.randomUUID(), cenario.ana, salario, JANEIRO, UUID.randomUUID(), false, null, Instant.now()));
+                UUID.randomUUID(), cenario.ana, salario, JANEIRO, UUID.randomUUID(), null, false, null, Instant.now()));
 
         assertThatThrownBy(() -> pular.executar(salario, JANEIRO)).isInstanceOf(RegraDeNegocioException.class);
         assertThat(unica().isPulada()).isFalse();
@@ -187,6 +187,7 @@ class PularEAjustarPrevistoUseCasesTest {
                 UUID.randomUUID(),
                 dono,
                 contaId,
+                null,
                 null,
                 "Salário",
                 TipoMovimento.RECEITA,

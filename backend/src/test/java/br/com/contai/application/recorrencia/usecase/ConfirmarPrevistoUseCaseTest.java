@@ -58,7 +58,7 @@ class ConfirmarPrevistoUseCaseTest {
         categoria = cenario.categoria("Salário", TipoCategoria.RECEITA);
         salario = new CriarRecorrenciaUseCase(
                         cenario.recorrenciasDoUsuario,
-                        cenario.contasDoUsuario,
+                        cenario.destinosDoUsuario,
                         cenario.categoriasDoUsuario,
                         cenario.recorrencias,
                         cenario.clock)
@@ -67,6 +67,7 @@ class ConfirmarPrevistoUseCaseTest {
                         TipoMovimento.RECEITA,
                         new BigDecimal("4000.00"),
                         nubank,
+                        null,
                         categoria,
                         Frequencia.MENSAL,
                         null,

@@ -33,6 +33,23 @@ const ipva = recorrenciaFalsa({
 });
 
 describe('EditarRecorrencia', () => {
+  it('de cartão não passa para a única conta sem a pessoa escolher', async () => {
+    const netflix = {
+      ...ipva,
+      nome: 'Netflix',
+      conta: null,
+      cartao: { id: 'k-1', nome: 'Cartão Inter', arquivado: false },
+    };
+    const { corpos } = backendRecorrencias({ contas: [nubank], ativas: [netflix] });
+    renderComApp(<App />, { rota: '/recorrencias/r-ipva/editar' });
+
+    await screen.findByLabelText('Nome');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar recorrência' }));
+
+    expect(await screen.findByText('Escolha a conta.')).toBeInTheDocument();
+    expect(corpos).toEqual({});
+  });
+
   it('mantém conta e categoria arquivadas e não envia os campos fixos', async () => {
     const { corpos } = backendRecorrencias({
       contas: [nubank, itau],

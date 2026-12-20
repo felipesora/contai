@@ -32,8 +32,9 @@ export const esquemaRecorrencia = z.object({
   /** 1 a 12, só na anual. */
   mesDoAno: z.number().int().nullable(),
   regra: esquemaRegra,
-  /** Pode estar arquivada: a recorrência continua com ela até ser editada. */
-  conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }),
+  /** Conta ou cartão: o outro é null. Pode estar arquivado: a recorrência continua com ele até ser editada. */
+  conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }).nullable(),
+  cartao: z.object({ id: z.string(), nome: z.string(), arquivado: z.boolean() }).nullable(),
   /** Pode estar arquivada. Null é "Sem categoria". */
   categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
   inicio: esquemaMes,

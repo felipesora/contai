@@ -55,6 +55,52 @@ public class Compra {
             boolean faturaEscolhida,
             LocalDate hoje,
             Clock clock) {
+        return nova(
+                cartao,
+                tipo,
+                valor,
+                parcelas,
+                data,
+                descricao,
+                categoria,
+                null,
+                primeiraFatura,
+                faturaEscolhida,
+                hoje,
+                clock);
+    }
+
+    /**
+     * Confirmação de um previsto: as mesmas regras do {@link #criar}, sempre à vista e na fatura da data. A categoria é
+     * a da recorrência, e por isso vale mesmo arquivada depois do cadastro.
+     */
+    public static Compra criarPelaRecorrencia(
+            Cartao cartao,
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            Categoria categoria,
+            YearMonth fatura,
+            LocalDate hoje,
+            Clock clock) {
+        UUID emUso = categoria == null ? null : categoria.getId();
+        TipoCompra tipo = TipoCompra.COMPRA;
+        return nova(cartao, tipo, valor, 1, data, descricao, categoria, emUso, fatura, false, hoje, clock);
+    }
+
+    private static Compra nova(
+            Cartao cartao,
+            TipoCompra tipo,
+            BigDecimal valor,
+            int parcelas,
+            LocalDate data,
+            String descricao,
+            Categoria categoria,
+            UUID categoriaEmUso,
+            YearMonth primeiraFatura,
+            boolean faturaEscolhida,
+            LocalDate hoje,
+            Clock clock) {
         if (tipo == null) {
             throw new RegraDeNegocioException("Informe se é compra ou estorno.");
         }
@@ -67,7 +113,7 @@ public class Compra {
         c.parcelas = validarParcelas(tipo, parcelas, c.valor);
         c.data = exigirDataAteHoje(data, hoje);
         c.descricao = normalizarDescricao(descricao);
-        c.categoriaId = validarCategoria(categoria, null);
+        c.categoriaId = validarCategoria(categoria, categoriaEmUso);
         c.primeiraFatura = exigirFatura(primeiraFatura);
         c.faturaEscolhida = faturaEscolhida;
         c.criadoEm = Instant.now(clock);

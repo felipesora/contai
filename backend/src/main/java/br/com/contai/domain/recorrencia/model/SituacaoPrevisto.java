@@ -7,7 +7,7 @@ public enum SituacaoPrevisto {
     A_CONFIRMAR,
     /** A data passou e ninguém confirmou nem pulou; continua atrasado depois de virar o mês. */
     ATRASADO,
-    /** Tem lançamento. */
+    /** Tem lançamento ou compra. */
     CONFIRMADO,
     /** A pessoa disse que não aconteceu naquele mês. */
     PULADO

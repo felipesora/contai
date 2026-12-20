@@ -112,6 +112,7 @@ class RecorrenciaRepositoryAdapterTest {
                 UUID.randomUUID(),
                 userId,
                 contaId,
+                null,
                 categoriaId,
                 nome,
                 TipoMovimento.DESPESA,
@@ -143,6 +144,7 @@ class RecorrenciaRepositoryAdapterTest {
                 UUID.randomUUID(),
                 ana,
                 contaDaAna,
+                null,
                 ipva,
                 "IPVA",
                 TipoMovimento.DESPESA,
@@ -236,7 +238,7 @@ class RecorrenciaRepositoryAdapterTest {
         Recorrencia r = guardar(ana, contaDaAna, "Aluguel", null);
         Conta conta = contaRepository.buscarPorId(contaDaAna, ana).orElseThrow();
 
-        r.editar("Aluguel novo", new BigDecimal("-1600.00"), conta, null, RegraDeData.ultimoDia(), DEZEMBRO);
+        r.editar("Aluguel novo", new BigDecimal("-1600.00"), conta, null, null, RegraDeData.ultimoDia(), DEZEMBRO);
         repository.salvar(r);
         sincronizar();
 

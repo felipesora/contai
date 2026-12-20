@@ -25,12 +25,15 @@ class EditarRecorrenciaUseCaseTest {
     private final CenarioContas cenario = new CenarioContas();
     private final CriarRecorrenciaUseCase criar = new CriarRecorrenciaUseCase(
             cenario.recorrenciasDoUsuario,
-            cenario.contasDoUsuario,
+            cenario.destinosDoUsuario,
             cenario.categoriasDoUsuario,
             cenario.recorrencias,
             cenario.clock);
     private final EditarRecorrenciaUseCase editar = new EditarRecorrenciaUseCase(
-            cenario.recorrenciasDoUsuario, cenario.contasDoUsuario, cenario.categoriasDoUsuario, cenario.recorrencias);
+            cenario.recorrenciasDoUsuario,
+            cenario.destinosDoUsuario,
+            cenario.categoriasDoUsuario,
+            cenario.recorrencias);
 
     private UUID nubank;
     private UUID salario;
@@ -45,6 +48,7 @@ class EditarRecorrenciaUseCaseTest {
                         TipoMovimento.RECEITA,
                         new BigDecimal("4000.00"),
                         nubank,
+                        null,
                         salario,
                         Frequencia.ANUAL,
                         12,
@@ -59,7 +63,7 @@ class EditarRecorrenciaUseCaseTest {
         UUID inter = cenario.conta("Inter", "50.00");
 
         RecorrenciaDto dto = editar.executar(
-                recorrencia, "Salário novo", new BigDecimal("4500.00"), inter, null, RegraDeData.ultimoDia());
+                recorrencia, "Salário novo", new BigDecimal("4500.00"), inter, null, null, RegraDeData.ultimoDia());
 
         assertThat(dto.nome()).isEqualTo("Salário novo");
         assertThat(dto.conta().nome()).isEqualTo("Inter");
@@ -86,7 +90,7 @@ class EditarRecorrenciaUseCaseTest {
         cenario.categorias.salvar(categoria);
 
         RecorrenciaDto dto = editar.executar(
-                recorrencia, "Salário", new BigDecimal("4100.00"), nubank, salario, RegraDeData.diaUtil(5));
+                recorrencia, "Salário", new BigDecimal("4100.00"), nubank, null, salario, RegraDeData.diaUtil(5));
 
         assertThat(dto.conta()).isEqualTo(new RecorrenciaDto.Conta(nubank, "Nubank", true));
         assertThat(dto.categoria().id()).isEqualTo(salario);
@@ -102,7 +106,13 @@ class EditarRecorrenciaUseCaseTest {
         cenario.contas.salvar(conta);
 
         assertThatThrownBy(() -> editar.executar(
-                        recorrencia, "Salário", new BigDecimal("4000.00"), antiga, salario, RegraDeData.diaUtil(5)))
+                        recorrencia,
+                        "Salário",
+                        new BigDecimal("4000.00"),
+                        antiga,
+                        null,
+                        salario,
+                        RegraDeData.diaUtil(5)))
                 .isInstanceOf(RegraDeNegocioException.class);
         assertThat(cenario.recorrencias.guardada(recorrencia).orElseThrow().getContaId())
                 .isEqualTo(nubank);
@@ -114,6 +124,7 @@ class EditarRecorrenciaUseCaseTest {
                 UUID.randomUUID(),
                 cenario.ana,
                 nubank,
+                null,
                 null,
                 "Academia",
                 TipoMovimento.DESPESA,
@@ -132,6 +143,7 @@ class EditarRecorrenciaUseCaseTest {
                         new BigDecimal("-120.00"),
                         nubank,
                         null,
+                        null,
                         RegraDeData.diaFixo(5)))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("A recorrência está encerrada e não pode ser editada.");
@@ -146,7 +158,13 @@ class EditarRecorrenciaUseCaseTest {
         UUID contaDaBia = cenario.conta("Inter", "10.00");
 
         assertThatThrownBy(() -> editar.executar(
-                        recorrencia, "Meu salário", new BigDecimal("1.00"), contaDaBia, null, RegraDeData.diaFixo(1)))
+                        recorrencia,
+                        "Meu salário",
+                        new BigDecimal("1.00"),
+                        contaDaBia,
+                        null,
+                        null,
+                        RegraDeData.diaFixo(1)))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
         assertThat(cenario.recorrencias.guardada(recorrencia).orElseThrow().getNome())
                 .isEqualTo("Salário");
@@ -160,13 +178,20 @@ class EditarRecorrenciaUseCaseTest {
         cenario.entrarComo(cenario.ana);
 
         assertThatThrownBy(() -> editar.executar(
-                        recorrencia, "Salário", new BigDecimal("4000.00"), contaDaBia, null, RegraDeData.diaUtil(5)))
+                        recorrencia,
+                        "Salário",
+                        new BigDecimal("4000.00"),
+                        contaDaBia,
+                        null,
+                        null,
+                        RegraDeData.diaUtil(5)))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
         assertThatThrownBy(() -> editar.executar(
                         recorrencia,
                         "Salário",
                         new BigDecimal("4000.00"),
                         nubank,
+                        null,
                         categoriaDaBia,
                         RegraDeData.diaUtil(5)))
                 .isInstanceOf(RecursoNaoEncontradoException.class);

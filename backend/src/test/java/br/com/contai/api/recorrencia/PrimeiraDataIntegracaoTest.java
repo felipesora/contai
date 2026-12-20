@@ -120,4 +120,15 @@ class PrimeiraDataIntegracaoTest {
                                 + proximo))
                 .hasStatus(401);
     }
+
+    @Test
+    void noCartaoADataNaoPassaParaDiaDeBanco() {
+        String netflix = "tipo=DESPESA&frequencia=MENSAL&regraTipo=DIA_FIXO&regraNumero=15&inicio=" + proximo;
+
+        assertThat(buscar(netflix + "&noCartao=true"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.data")
+                .isEqualTo(proximo.atDay(15).toString());
+    }
 }

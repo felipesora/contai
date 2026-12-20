@@ -61,6 +61,7 @@ public class OcorrenciaRepositoryEmMemoria implements OcorrenciaRepository {
                 o.getRecorrenciaId(),
                 o.getMesReferencia(),
                 o.getLancamentoId(),
+                o.getCompraId(),
                 o.isPulada(),
                 o.getDataAjustada(),
                 o.getCriadoEm());

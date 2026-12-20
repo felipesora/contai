@@ -117,7 +117,7 @@ class CalculadoraDePrevistosTest {
     @Test
     void atrasadoContinuaAtrasadoDepoisDeVirarOMes() {
         Previstos emAbril = CalculadoraDePrevistos.calcular(
-                List.of(salario), ocorrencias, lancamentos, ABRIL, LocalDate.of(2027, 4, 20));
+                List.of(salario), ocorrencias, lancamentos, List.of(), ABRIL, LocalDate.of(2027, 4, 20));
 
         assertThat(emAbril.atrasados())
                 .extracting(Previsto::mesReferencia)
@@ -152,14 +152,15 @@ class CalculadoraDePrevistosTest {
                 null);
         LocalDate hoje = LocalDate.of(2026, 12, 18);
 
-        Previstos dezembro =
-                CalculadoraDePrevistos.calcular(List.of(rendimento), ocorrencias, lancamentos, DEZEMBRO_2026, hoje);
+        Previstos dezembro = CalculadoraDePrevistos.calcular(
+                List.of(rendimento), ocorrencias, lancamentos, List.of(), DEZEMBRO_2026, hoje);
 
         assertThat(dezembro.doMes())
                 .extracting(Previsto::mesReferencia, Previsto::data, Previsto::situacao)
                 .containsExactly(tuple(JANEIRO, LocalDate.of(2026, 12, 31), PREVISTO));
         // Janeiro fica sem: o de janeiro caiu em dezembro, e o de fevereiro cai em 01/02
-        assertThat(CalculadoraDePrevistos.calcular(List.of(rendimento), ocorrencias, lancamentos, JANEIRO, hoje)
+        assertThat(CalculadoraDePrevistos.calcular(
+                                List.of(rendimento), ocorrencias, lancamentos, List.of(), JANEIRO, hoje)
                         .doMes())
                 .isEmpty();
     }
@@ -222,7 +223,7 @@ class CalculadoraDePrevistosTest {
     @Test
     void dataIgualAHojeEAConfirmar() {
         Previstos previstos = CalculadoraDePrevistos.calcular(
-                List.of(salario), ocorrencias, lancamentos, FEVEREIRO, LocalDate.of(2027, 2, 5));
+                List.of(salario), ocorrencias, lancamentos, List.of(), FEVEREIRO, LocalDate.of(2027, 2, 5));
 
         assertThat(previstos.doMes()).extracting(Previsto::situacao).containsExactly(A_CONFIRMAR);
     }
@@ -306,7 +307,7 @@ class CalculadoraDePrevistosTest {
 
     @Test
     void mudarOValorMudaOsPendentesInclusiveOAtrasado() {
-        salario.editar("Salário", new BigDecimal("4500.00"), conta(), null, RegraDeData.diaUtil(5), FEVEREIRO);
+        salario.editar("Salário", new BigDecimal("4500.00"), conta(), null, null, RegraDeData.diaUtil(5), FEVEREIRO);
 
         Previstos previstos = calcular(FEVEREIRO, salario);
 
@@ -322,7 +323,7 @@ class CalculadoraDePrevistosTest {
         ajustada.ajustarData(LocalDate.of(2027, 2, 12));
         ocorrencias.add(ajustada);
 
-        salario.editar("Salário", new BigDecimal("4000.00"), conta(), null, RegraDeData.ultimoDia(), FEVEREIRO);
+        salario.editar("Salário", new BigDecimal("4000.00"), conta(), null, null, RegraDeData.ultimoDia(), FEVEREIRO);
 
         assertThat(calcular(FEVEREIRO, salario).doMes())
                 .extracting(Previsto::data, Previsto::dataAjustada)
@@ -381,7 +382,7 @@ class CalculadoraDePrevistosTest {
     // ---------- auxiliares ----------
 
     private Previstos calcular(YearMonth mes, Recorrencia... recorrencias) {
-        return CalculadoraDePrevistos.calcular(List.of(recorrencias), ocorrencias, lancamentos, mes, HOJE);
+        return CalculadoraDePrevistos.calcular(List.of(recorrencias), ocorrencias, lancamentos, List.of(), mes, HOJE);
     }
 
     private Recorrencia recorrencia(
@@ -398,6 +399,7 @@ class CalculadoraDePrevistosTest {
                 ana,
                 nubank,
                 null,
+                null,
                 nome,
                 tipo,
                 new BigDecimal(valor),
@@ -411,7 +413,7 @@ class CalculadoraDePrevistosTest {
 
     private Ocorrencia ocorrencia(Recorrencia recorrencia, YearMonth mesReferencia) {
         return Ocorrencia.reconstituir(
-                UUID.randomUUID(), ana, recorrencia.getId(), mesReferencia, null, false, null, Instant.now());
+                UUID.randomUUID(), ana, recorrencia.getId(), mesReferencia, null, null, false, null, Instant.now());
     }
 
     private Ocorrencia confirmada(Recorrencia recorrencia, YearMonth mesReferencia, Lancamento lancamento) {
@@ -421,6 +423,7 @@ class CalculadoraDePrevistosTest {
                 recorrencia.getId(),
                 mesReferencia,
                 lancamento.getId(),
+                null,
                 false,
                 null,
                 Instant.now());

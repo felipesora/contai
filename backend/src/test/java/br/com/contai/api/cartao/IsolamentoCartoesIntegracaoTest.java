@@ -13,6 +13,7 @@ import br.com.contai.application.usuario.port.CodificadorSenha;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,8 +26,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Isolamento entre usuários (ADR 0010, issues #174 e #175): A não vê nem muda cartão ou compra de B, e não usa conta
- * nem categoria de B. A resposta é sempre 404, como se não existisse, e o que é de B fica como estava.
+ * Isolamento entre usuários (ADR 0010, issues #174, #175 e #178): A não vê nem muda cartão ou compra de B, e não usa
+ * conta nem categoria de B. A resposta é sempre 404, como se não existisse, e o que é de B fica como estava.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -121,5 +122,30 @@ class IsolamentoCartoesIntegracaoTest {
 
         naoEncontrado(api.criarCartao(a, cartaoJson("De A", contaDeB)));
         naoEncontrado(api.editarCartao(a, cartaoDeA, cartaoJson("De A", contaDeB)));
+    }
+
+    @Test
+    void aNaoUsaCartaoDeBEmRecorrencia() {
+        LocalDate hoje = calendario.hoje();
+        YearMonth mes = YearMonth.from(hoje);
+        UUID netflix = api.netflix(a, api.cartao(a, "Cartão de A", contaDeA), mes);
+
+        naoEncontrado(api.criarNetflix(a, cartaoDeB, mes));
+        naoEncontrado(api.editarRecorrencia(a, netflix, """
+                {"nome":"Netflix","valor":"-40.00","cartaoId":"%s",
+                 "regra":{"tipo":"DIA_FIXO","numero":15}}""".formatted(cartaoDeB)));
+        naoEncontrado(api.confirmarNoCartao(a, netflix, mes, "-40.00", hoje, cartaoDeB));
+    }
+
+    @Test
+    void aNaoConfirmaRecorrenciaDeBNoProprioCartao() {
+        LocalDate hoje = calendario.hoje();
+        YearMonth mes = YearMonth.from(hoje);
+        UUID cartaoDeA = api.cartao(a, "Cartão de A", contaDeA);
+        UUID netflixDeB = api.netflix(b, cartaoDeB, mes);
+
+        naoEncontrado(api.confirmarNoCartao(a, netflixDeB, mes, "-40.00", hoje, cartaoDeA));
+        assertThat(api.confirmarNoCartao(b, netflixDeB, mes, "-40.00", hoje, cartaoDeB))
+                .hasStatus(201);
     }
 }

@@ -15,9 +15,12 @@ import br.com.contai.domain.cartao.model.CompraDeTeste;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.cartao.model.TipoCompra;
 import br.com.contai.domain.fatura.model.SituacaoFatura;
+import br.com.contai.domain.recorrencia.model.Frequencia;
+import br.com.contai.domain.recorrencia.model.Recorrencia;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import br.com.contai.domain.shared.model.RegraDeData;
+import br.com.contai.domain.shared.model.TipoMovimento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -279,7 +282,21 @@ class CartaoUseCasesTest {
     @Test
     void naoExcluiCartaoUsadoPorRecorrencia() {
         UUID id = cenario.cartao("Nubank", conta);
-        cenario.recorrencias.cartoesEmUso.add(id);
+        cenario.recorrencias.salvar(Recorrencia.criar(
+                cenario.ana,
+                "Netflix",
+                TipoMovimento.DESPESA,
+                new BigDecimal("-40.00"),
+                null,
+                guardado(id),
+                null,
+                Frequencia.MENSAL,
+                null,
+                RegraDeData.diaFixo(15),
+                JANEIRO,
+                null,
+                DEZEMBRO,
+                cenario.clock));
 
         String mensagem = "O cartão é usado por uma recorrência e não pode ser excluído: arquive o cartão.";
         recusa(mensagem, () -> excluir.executar(id));

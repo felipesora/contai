@@ -1497,10 +1497,15 @@
                   "key": "mesDoAno",
                   "value": "1",
                   "disabled": true
+                },
+                {
+                  "key": "noCartao",
+                  "value": "true",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Ajuda do formulário de criação: em que dia cai a primeira ocorrência e se já passou (jaPassou: true quer dizer que ela nasce atrasada). Não grava nada. mesDoAno só na anual; regraNumero não vai no ULTIMO_DIA. Na anual, o primeiro mês é o próximo mesDoAno a partir do início. O que falta ou não vale responde 422, com as mesmas mensagens da criação. Resposta: {\"mesReferencia\":\"2026-12\",\"data\":\"2026-12-04\",\"jaPassou\":true}."
+            "description": "Ajuda do formulário de criação: em que dia cai a primeira ocorrência e se já passou (jaPassou: true quer dizer que ela nasce atrasada). Não grava nada. noCartao=true quando ela cai em um cartão: a data não passa para dia de banco. mesDoAno só na anual; regraNumero não vai no ULTIMO_DIA. Na anual, o primeiro mês é o próximo mesDoAno a partir do início. O que falta ou não vale responde 422, com as mesmas mensagens da criação. Resposta: {\"mesReferencia\":\"2026-12\",\"data\":\"2026-12-04\",\"jaPassou\":true}."
           }
         },
         {
@@ -1596,6 +1601,52 @@
           ]
         },
         {
+          "name": "Criar Netflix (no cartão)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "Despesa que cai no cartão: cartaoId no lugar de contaId. Os dois, nenhum ou receita no cartão: 422. A data não passa para dia de banco. Na resposta, conta vem nula e cartao preenchido. Guarda o id em recorrenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Netflix\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-40.00\",\n  \"cartaoId\": \"{{cartaoId}}\",\n  \"categoriaId\": null,\n  \"frequencia\": \"MENSAL\",\n  \"regra\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 15\n  },\n  \"inicio\": \"{{mes}}\",\n  \"fim\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('recorrenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Editar recorrência",
           "request": {
             "method": "PUT",
@@ -1616,7 +1667,7 @@
                 "{{recorrenciaId}}"
               ]
             },
-            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422.",
+            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422. Para passar para um cartão, mande cartaoId no lugar de contaId.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
@@ -1709,7 +1760,7 @@
                 }
               ]
             },
-            "description": "atrasados: os vencidos e não confirmados, de qualquer mês. doMes: os que caem no mês (PREVISTO, A_CONFIRMAR, PULADO) e os confirmados por lançamento do mês (CONFIRMADO, com valor, data e conta do lançamento)."
+            "description": "atrasados: os vencidos e não confirmados, de qualquer mês. doMes: os que caem no mês (PREVISTO, A_CONFIRMAR, PULADO) e os confirmados por lançamento do mês (CONFIRMADO, com valor, data e conta do lançamento). No cartão, conta vem nula, com cartao, compraId (só no confirmado) e faturaPrevista, o mês da fatura em que o item cai."
           }
         },
         {
@@ -1816,7 +1867,7 @@
                 "confirmar"
               ]
             },
-            "description": "Cria a receita ou despesa e responde 201 no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
+            "description": "Cria a receita ou despesa e responde 201 com {\"lancamento\": {...}, \"compra\": null}; o lancamento vem no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"4000.00\",\n  \"data\": \"2027-01-07\",\n  \"contaId\": \"{{contaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
@@ -1827,6 +1878,56 @@
               }
             }
           }
+        },
+        {
+          "name": "Confirmar mês no cartão",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "confirmar"
+              ]
+            },
+            "description": "Com cartaoId no lugar de contaId, cria uma compra à vista na fatura da data e responde 201 com {\"lancamento\": null, \"compra\": {...}}. O saldo só muda quando a fatura é paga. Valor, data e cartão podem ser corrigidos sem mudar o cadastro. Já confirmado ou pulado, data futura, cartão arquivado ou fatura paga: 422. Excluir a compra faz o previsto voltar a esperar confirmação. Guarda o id em compraId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"-40.00\",\n  \"data\": \"2026-12-15\",\n  \"cartaoId\": \"{{cartaoId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().compra?.id;",
+                  "    if (valor) pm.collectionVariables.set('compraId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

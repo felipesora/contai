@@ -4,20 +4,16 @@ import br.com.contai.domain.recorrencia.model.Recorrencia;
 import br.com.contai.domain.recorrencia.repository.RecorrenciaRepository;
 import java.time.YearMonth;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /** Guarda e devolve cópias, como um banco: alterar uma recorrência sem chamar salvar não muda o que está guardado. */
 public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
 
     private final Map<UUID, Recorrencia> porId = new LinkedHashMap<>();
-    /** Cartões em uso: a Recorrencia do domínio só ganha o cartão na issue #178. */
-    public final Set<UUID> cartoesEmUso = new HashSet<>();
 
     @Override
     public Optional<Recorrencia> buscarPorId(UUID id, UUID userId) {
@@ -60,13 +56,12 @@ public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
 
     @Override
     public boolean existePorConta(UUID contaId, UUID userId) {
-        return porId.values().stream()
-                .anyMatch(r -> r.getUserId().equals(userId) && r.getContaId().equals(contaId));
+        return porId.values().stream().anyMatch(r -> r.getUserId().equals(userId) && contaId.equals(r.getContaId()));
     }
 
     @Override
     public boolean existePorCartao(UUID cartaoId, UUID userId) {
-        return cartoesEmUso.contains(cartaoId);
+        return porId.values().stream().anyMatch(r -> r.getUserId().equals(userId) && cartaoId.equals(r.getCartaoId()));
     }
 
     @Override
@@ -96,6 +91,7 @@ public class RecorrenciaRepositoryEmMemoria implements RecorrenciaRepository {
                 r.getId(),
                 r.getUserId(),
                 r.getContaId(),
+                r.getCartaoId(),
                 r.getCategoriaId(),
                 r.getNome(),
                 r.getTipo(),

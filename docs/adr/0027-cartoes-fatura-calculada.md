@@ -34,6 +34,12 @@ teria de lembrar de tirá-lo.
   parcelas são calculadas.
 - Valores com sinal, como na 0022: compra negativa, estorno positivo.
 
+**Recorrências no cartão**
+- A recorrência cai em uma conta ou em um cartão. No cartão, é sempre despesa, e confirmar cria uma compra à vista
+  em vez de um lançamento: o saldo só muda no pagamento da fatura.
+- A data não passa para dia de banco, como passa na conta (0025). A cobrança cai no próprio dia, mesmo no domingo, e
+  ajustar poderia jogar a compra para a fatura errada.
+
 **Uma fatura paga não muda.** Só a categoria das compras dela pode mudar. Para corrigir, a pessoa exclui o
 pagamento: o banco anula só `lancamento_id` (`ON DELETE SET NULL (lancamento_id)`), e a fatura volta a esperar o
 pagamento, com as datas ajustadas mantidas.

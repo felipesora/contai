@@ -8,7 +8,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 
-/** Um previsto com o nome da conta e da categoria; as duas podem estar arquivadas. */
+/**
+ * Um previsto com os nomes para a tela, que podem ser de itens arquivados. Conta ou cartão: o outro é nulo.
+ *
+ * @param faturaPrevista só no cartão: a fatura em que o item cai pela data ou, se confirmado, a da compra
+ */
 public record PrevistoDto(
         UUID recorrenciaId,
         YearMonth mesReferencia,
@@ -19,13 +23,18 @@ public record PrevistoDto(
         boolean dataAjustada,
         BigDecimal valor,
         RecorrenciaDto.Conta conta,
+        RecorrenciaDto.Cartao cartao,
         RecorrenciaDto.Categoria categoria,
-        UUID lancamentoId) {
+        UUID lancamentoId,
+        UUID compraId,
+        YearMonth faturaPrevista) {
 
     public static PrevistoDto de(
             Previsto previsto,
             br.com.contai.domain.conta.model.Conta conta,
-            br.com.contai.domain.categoria.model.Categoria categoria) {
+            br.com.contai.domain.cartao.model.Cartao cartao,
+            br.com.contai.domain.categoria.model.Categoria categoria,
+            YearMonth faturaPrevista) {
         return new PrevistoDto(
                 previsto.recorrenciaId(),
                 previsto.mesReferencia(),
@@ -36,7 +45,10 @@ public record PrevistoDto(
                 previsto.dataAjustada(),
                 previsto.valor(),
                 RecorrenciaDto.Conta.de(conta),
+                RecorrenciaDto.Cartao.de(cartao),
                 RecorrenciaDto.Categoria.de(categoria),
-                previsto.lancamentoId());
+                previsto.lancamentoId(),
+                previsto.compraId(),
+                faturaPrevista);
     }
 }

@@ -38,13 +38,16 @@ class PrevistosDoMesUseCaseTest {
             cenario.recorrencias,
             cenario.ocorrencias,
             cenario.lancamentos,
+            cenario.compras,
             cenario.contas,
+            cenario.cartoes,
+            cenario.faturas,
             cenario.categorias,
             cenario.usuarioLogado,
             cenario.calendario);
     private final CriarRecorrenciaUseCase criarRecorrencia = new CriarRecorrenciaUseCase(
             cenario.recorrenciasDoUsuario,
-            cenario.contasDoUsuario,
+            cenario.destinosDoUsuario,
             cenario.categoriasDoUsuario,
             cenario.recorrencias,
             cenario.clock);
@@ -70,6 +73,7 @@ class PrevistosDoMesUseCaseTest {
                         TipoMovimento.RECEITA,
                         new BigDecimal("4000.00"),
                         nubank,
+                        null,
                         categoria,
                         Frequencia.MENSAL,
                         null,
@@ -102,7 +106,7 @@ class PrevistosDoMesUseCaseTest {
                         inter, TipoLancamento.RECEITA, new BigDecimal("4100.00"), HOJE, null, null, false)
                 .id();
         cenario.ocorrencias.salvar(Ocorrencia.reconstituir(
-                UUID.randomUUID(), cenario.ana, salario, MES_ATUAL, lancamento, false, null, Instant.now()));
+                UUID.randomUUID(), cenario.ana, salario, MES_ATUAL, lancamento, null, false, null, Instant.now()));
 
         PrevistosDto dezembro = previstos.executar(MES_ATUAL);
 

@@ -30,6 +30,7 @@ class OcorrenciaTest {
                 UUID.randomUUID(),
                 JANEIRO,
                 UUID.randomUUID(),
+                null,
                 false,
                 null,
                 Instant.now(clock));

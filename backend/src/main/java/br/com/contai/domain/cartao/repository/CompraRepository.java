@@ -1,6 +1,7 @@
 package br.com.contai.domain.cartao.repository;
 
 import br.com.contai.domain.cartao.model.Compra;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,9 @@ public interface CompraRepository {
 
     /** Como o {@link #listarPorCartao}, de vários cartões numa consulta só. */
     List<Compra> listarPorCartoes(Collection<UUID> cartaoIds, UUID userId);
+
+    /** De todos os cartões do usuário, arquivados também, com data entre as duas, inclusive. */
+    List<Compra> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId);
 
     /** A chave estrangeira impede excluir um cartão com compras. */
     boolean existePorCartao(UUID cartaoId, UUID userId);

@@ -20,6 +20,7 @@ public class Ocorrencia {
     private UUID recorrenciaId;
     private YearMonth mesReferencia;
     private UUID lancamentoId;
+    private UUID compraId;
     private boolean pulada;
     private LocalDate dataAjustada;
     private Instant criadoEm;
@@ -43,6 +44,7 @@ public class Ocorrencia {
             UUID recorrenciaId,
             YearMonth mesReferencia,
             UUID lancamentoId,
+            UUID compraId,
             boolean pulada,
             LocalDate dataAjustada,
             Instant criadoEm) {
@@ -52,14 +54,16 @@ public class Ocorrencia {
         o.recorrenciaId = recorrenciaId;
         o.mesReferencia = mesReferencia;
         o.lancamentoId = lancamentoId;
+        o.compraId = compraId;
         o.pulada = pulada;
         o.dataAjustada = dataAjustada;
         o.criadoEm = criadoEm;
         return o;
     }
 
+    /** Com um lançamento, na conta, ou com uma compra, no cartão. */
     public boolean isConfirmada() {
-        return lancamentoId != null;
+        return lancamentoId != null || compraId != null;
     }
 
     /** Não aconteceu naquele mês. Pular de novo não muda nada. */
@@ -75,13 +79,23 @@ public class Ocorrencia {
      * (ADR 0026).
      */
     public void confirmar(UUID lancamentoId) {
+        exigirConfirmavel();
+        this.lancamentoId = Objects.requireNonNull(lancamentoId);
+    }
+
+    /** Como o {@link #confirmar}, no cartão: se a compra for excluída, o previsto volta a esperar confirmação. */
+    public void confirmarComCompra(UUID compraId) {
+        exigirConfirmavel();
+        this.compraId = Objects.requireNonNull(compraId);
+    }
+
+    private void exigirConfirmavel() {
         if (isConfirmada()) {
             throw new RegraDeNegocioException("Este mês já foi confirmado.");
         }
         if (pulada) {
             throw new RegraDeNegocioException("Este mês foi pulado. Desfaça o pulo para confirmar.");
         }
-        this.lancamentoId = Objects.requireNonNull(lancamentoId);
     }
 
     /** Volta a esperar confirmação. Sem pulo, não muda nada. */
@@ -95,7 +109,8 @@ public class Ocorrencia {
      */
     public void ajustarData(LocalDate data) {
         if (isConfirmada()) {
-            throw new RegraDeNegocioException("Este mês já foi confirmado: mude a data no lançamento.");
+            String onde = compraId == null ? "no lançamento" : "na compra";
+            throw new RegraDeNegocioException("Este mês já foi confirmado: mude a data " + onde + ".");
         }
         if (pulada) {
             throw new RegraDeNegocioException("Este mês foi pulado. Desfaça o pulo para ajustar a data.");
@@ -134,6 +149,10 @@ public class Ocorrencia {
 
     public UUID getLancamentoId() {
         return lancamentoId;
+    }
+
+    public UUID getCompraId() {
+        return compraId;
     }
 
     public boolean isPulada() {

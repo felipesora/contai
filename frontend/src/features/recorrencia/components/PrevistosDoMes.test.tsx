@@ -129,6 +129,26 @@ describe('PrevistosDoMes', () => {
     expect(botoes(linha('Streaming'))).toEqual(['Desfazer']);
   });
 
+  it('no cartão, mostra o nome dele e não oferece confirmar numa conta', async () => {
+    backendComPrevistos({
+      atrasados: [],
+      doMes: [
+        previstoFalso({
+          nome: 'Netflix',
+          mesReferencia: mes,
+          conta: null,
+          cartao: { id: 'k-1', nome: 'Cartão Inter', arquivado: false },
+        }),
+      ],
+    });
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    const doMes = within(await listaDoMes());
+    expect(doMes.getByText(/Cartão Inter/)).toBeInTheDocument();
+    expect(doMes.queryByRole('button', { name: 'Paguei' })).not.toBeInTheDocument();
+    expect(doMes.getByRole('button', { name: 'Pular' })).toBeInTheDocument();
+  });
+
   it('sem atrasados, a seção não aparece; sem nada no mês, diz "Nada previsto"', async () => {
     backendComPrevistos({ atrasados: [], doMes: [] });
     renderComApp(<App />, { rota: '/recorrencias' });

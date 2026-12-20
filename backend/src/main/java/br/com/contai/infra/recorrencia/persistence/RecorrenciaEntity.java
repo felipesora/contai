@@ -31,8 +31,11 @@ public class RecorrenciaEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "conta_id", nullable = false)
+    @Column(name = "conta_id")
     private UUID contaId;
+
+    @Column(name = "cartao_id")
+    private UUID cartaoId;
 
     @Column(name = "categoria_id")
     private UUID categoriaId;
@@ -78,6 +81,7 @@ public class RecorrenciaEntity {
         e.id = recorrencia.getId();
         e.userId = recorrencia.getUserId();
         e.contaId = recorrencia.getContaId();
+        e.cartaoId = recorrencia.getCartaoId();
         e.categoriaId = recorrencia.getCategoriaId();
         e.nome = recorrencia.getNome();
         e.tipo = recorrencia.getTipo();
@@ -97,6 +101,7 @@ public class RecorrenciaEntity {
                 id,
                 userId,
                 contaId,
+                cartaoId,
                 categoriaId,
                 nome,
                 tipo,

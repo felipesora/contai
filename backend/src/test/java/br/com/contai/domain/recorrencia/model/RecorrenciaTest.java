@@ -274,7 +274,7 @@ class RecorrenciaTest {
         Conta inter = conta("Inter", false);
         Categoria extra = categoria("Renda extra", TipoCategoria.RECEITA, false);
 
-        r.editar("Salário novo", new BigDecimal("4500.00"), inter, extra, RegraDeData.ultimoDia(), DEZEMBRO);
+        r.editar("Salário novo", new BigDecimal("4500.00"), inter, null, extra, RegraDeData.ultimoDia(), DEZEMBRO);
 
         assertThat(r.getNome()).isEqualTo("Salário novo");
         assertThat(r.getValor()).isEqualByComparingTo("4500.00");
@@ -288,7 +288,7 @@ class RecorrenciaTest {
         Recorrencia r =
                 salario().frequencia(Frequencia.ANUAL, 3).periodo(JANEIRO, null).criar();
 
-        r.editar("Outro", new BigDecimal("10.00"), nubank, null, RegraDeData.diaFixo(1), DEZEMBRO);
+        r.editar("Outro", new BigDecimal("10.00"), nubank, null, null, RegraDeData.diaFixo(1), DEZEMBRO);
 
         assertThat(r.getTipo()).isEqualTo(TipoMovimento.RECEITA);
         assertThat(r.getFrequencia()).isEqualTo(Frequencia.ANUAL);
@@ -301,7 +301,7 @@ class RecorrenciaTest {
     void editarComCategoriaNulaTiraACategoria() {
         Recorrencia r = salario().criar();
 
-        r.editar("Salário", new BigDecimal("4000.00"), nubank, null, RegraDeData.diaUtil(5), DEZEMBRO);
+        r.editar("Salário", new BigDecimal("4000.00"), nubank, null, null, RegraDeData.diaUtil(5), DEZEMBRO);
 
         assertThat(r.getCategoriaId()).isNull();
     }
@@ -316,6 +316,7 @@ class RecorrenciaTest {
                 "Salário",
                 new BigDecimal("4100.00"),
                 nubankArquivada,
+                null,
                 salarioArquivada,
                 RegraDeData.diaUtil(5),
                 DEZEMBRO);
@@ -333,6 +334,7 @@ class RecorrenciaTest {
                         "Salário",
                         new BigDecimal("4000.00"),
                         conta("Antiga", true),
+                        null,
                         salario,
                         RegraDeData.diaUtil(5),
                         DEZEMBRO))
@@ -348,6 +350,7 @@ class RecorrenciaTest {
                         "Salário",
                         new BigDecimal("4000.00"),
                         nubank,
+                        null,
                         categoria("Bônus", TipoCategoria.RECEITA, true),
                         RegraDeData.diaUtil(5),
                         DEZEMBRO))
@@ -360,7 +363,13 @@ class RecorrenciaTest {
         Recorrencia r = salario().criar();
 
         assertThatThrownBy(() -> r.editar(
-                        "Outro nome", new BigDecimal("-10.00"), nubank, salario, RegraDeData.diaUtil(5), DEZEMBRO))
+                        "Outro nome",
+                        new BigDecimal("-10.00"),
+                        nubank,
+                        null,
+                        salario,
+                        RegraDeData.diaUtil(5),
+                        DEZEMBRO))
                 .isInstanceOf(RegraDeNegocioException.class);
         assertThat(r.getNome()).isEqualTo("Salário");
         assertThat(r.getValor()).isEqualByComparingTo("4000.00");
@@ -371,7 +380,7 @@ class RecorrenciaTest {
         Recorrencia r = salario().periodo(DEZEMBRO, DEZEMBRO).criar();
 
         assertThatThrownBy(() -> r.editar(
-                        "Outro nome", new BigDecimal("10.00"), nubank, salario, RegraDeData.diaUtil(5), JANEIRO))
+                        "Outro nome", new BigDecimal("10.00"), nubank, null, salario, RegraDeData.diaUtil(5), JANEIRO))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("A recorrência está encerrada e não pode ser editada.");
         assertThat(r.getNome()).isEqualTo("Salário");
@@ -560,6 +569,7 @@ class RecorrenciaTest {
                     tipo,
                     new BigDecimal(valor),
                     conta,
+                    null,
                     categoria,
                     frequencia,
                     mesDoAno,

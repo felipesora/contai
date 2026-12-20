@@ -156,7 +156,13 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
         }
     }
 
-    public void exigirDepoisDaPrimeira(Compra compra) {
+    /** Para uma compra nova ou já mudada. */
+    public void exigirQueAceita(Compra compra) {
+        exigirDepoisDaPrimeira(compra);
+        exigirNenhumaPaga(compra);
+    }
+
+    private void exigirDepoisDaPrimeira(Compra compra) {
         if (compra.getPrimeiraFatura().isBefore(primeira)) {
             throw new RegraDeNegocioException("A compra cairia na fatura de " + formatar(compra.getPrimeiraFatura())
                     + ", e as faturas deste cartão começam em " + formatar(primeira) + ".");

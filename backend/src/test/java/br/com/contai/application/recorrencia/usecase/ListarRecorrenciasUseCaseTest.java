@@ -24,6 +24,7 @@ class ListarRecorrenciasUseCaseTest {
             cenario.recorrenciasDoUsuario,
             cenario.recorrencias,
             cenario.contas,
+            cenario.cartoes,
             cenario.categorias,
             cenario.usuarioLogado);
 
@@ -85,6 +86,7 @@ class ListarRecorrenciasUseCaseTest {
                 UUID.randomUUID(),
                 dono,
                 contaId,
+                null,
                 categoriaId,
                 nome,
                 TipoMovimento.RECEITA,

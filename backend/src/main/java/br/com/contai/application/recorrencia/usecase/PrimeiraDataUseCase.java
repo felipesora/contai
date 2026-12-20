@@ -25,8 +25,14 @@ public class PrimeiraDataUseCase {
 
     /** Pelo Calendario, e não pelo relógio direto: a aplicação roda em UTC. */
     public PrimeiraOcorrencia executar(
-            TipoMovimento tipo, Frequencia frequencia, Integer mesDoAno, RegraDeData regra, YearMonth inicio) {
+            TipoMovimento tipo,
+            Frequencia frequencia,
+            Integer mesDoAno,
+            RegraDeData regra,
+            boolean noCartao,
+            YearMonth inicio) {
         LocalDate hoje = calendario.hoje();
-        return Recorrencia.primeiraOcorrencia(tipo, frequencia, mesDoAno, regra, inicio, YearMonth.from(hoje), hoje);
+        YearMonth mesAtual = YearMonth.from(hoje);
+        return Recorrencia.primeiraOcorrencia(tipo, frequencia, mesDoAno, regra, noCartao, inicio, mesAtual, hoje);
     }
 }
