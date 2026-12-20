@@ -1,7 +1,7 @@
 import type { Conta } from '@/api/contas';
 import { ROTAS_AUTH, ROTAS_CARTOES, ROTAS_CONTAS, ROTAS_PAINEL } from '@/api/rotas';
-import type { Saldos, Vencimento } from '@/features/painel/api/painel';
-import type { Mes } from '@/lib/mes';
+import type { GastoDaCategoria, MesDoAno, Saldos, Vencimento } from '@/features/painel/api/painel';
+import { mesAtual, type Mes } from '@/lib/mes';
 import { backendFalso } from '@/test/backendFalso';
 import { usuarioFalso } from '@/test/usuarios';
 
@@ -52,14 +52,47 @@ export function saldosFalsos(mes: Mes, dados: Partial<Saldos> = {}): Saldos {
 }
 
 /**
+ * Os 12 meses do ano como a API manda: os que já começaram com zero, ou com o que vier em `dados`, e os futuros com
+ * nulo.
+ */
+export function mesesFalsos(
+  ano: number,
+  dados: Partial<Record<Mes, Partial<MesDoAno>>> = {},
+): MesDoAno[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const mes = `${ano}-${String(i + 1).padStart(2, '0')}` as Mes;
+    const futuro = mes > mesAtual();
+    return {
+      mes,
+      receitas: futuro ? null : '0.00',
+      despesas: futuro ? null : '0.00',
+      investimentos: futuro ? null : '0.00',
+      ...dados[mes],
+    };
+  });
+}
+
+export function gastoFalso(
+  nome: string | null,
+  pago: string,
+  previsto = '0.00',
+  id = `cat-${nome}`,
+): GastoDaCategoria {
+  return { categoria: nome === null ? null : { id, nome }, pago, previsto };
+}
+
+/**
  * Backend falso do painel: o /me, as contas, os cartões (opções do "Caiu na fatura") e os vencimentos. Os saldos de
- * cada mês vêm de `saldos`; sem ele, de `saldosFalsos`. `extras` acrescenta ou troca rotas; `corpos` guarda o JSON
+ * cada mês vêm de `saldos`; sem ele, de `saldosFalsos`. Os meses do ano vêm de `meses` e os gastos de `gastos`; sem
+ * eles, um ano zerado e nenhum gasto. `extras` acrescenta ou troca rotas; `corpos` guarda o JSON
  * enviado em cada escrita, por URL.
  */
 export function backendPainel({
   contas = [contaFalsa()] as Conta[],
   vencimentos = [] as Vencimento[] | (() => Response),
   saldos = (mes: Mes): Response => Response.json(saldosFalsos(mes)),
+  meses = (ano: number): Response => Response.json(mesesFalsos(ano)),
+  gastos = ((): Response => Response.json([])) as (mes: Mes) => Response,
   extras = {} as Record<string, Rota>,
 } = {}) {
   const corpos: Record<string, unknown> = {};
@@ -80,8 +113,13 @@ export function backendPainel({
   const padrao = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url, init) => {
     const texto = String(url);
+    if (rotas[texto]) return padrao(url, init);
     const mes = /\/api\/painel\/saldos\?mes=(\d{4}-\d{2})$/.exec(texto)?.[1] as Mes | undefined;
-    if (mes && !rotas[texto]) return saldos(mes);
+    if (mes) return saldos(mes);
+    const ano = /\/api\/painel\/meses\?ano=(\d{4})$/.exec(texto)?.[1];
+    if (ano) return meses(Number(ano));
+    const mesDosGastos = /\/api\/painel\/gastos-por-categoria\?mes=(\d{4}-\d{2})$/.exec(texto)?.[1];
+    if (mesDosGastos) return gastos(mesDosGastos as Mes);
     return padrao(url, init);
   });
   return { fetchMock, corpos };

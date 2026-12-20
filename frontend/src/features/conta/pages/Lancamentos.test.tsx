@@ -175,6 +175,32 @@ describe('Lancamentos', () => {
     expect(await screen.findByText('Aluguel')).toBeInTheDocument();
   });
 
+  it('o mês da URL, vindo do painel, vira o mês do topo e os filtros continuam', async () => {
+    const anterior = somarMeses(mes, -1);
+    backendContas({
+      contas: [contaFalsa()],
+      doMes: {
+        [mes]: [itemDoMesFalso({ descricao: 'Deste mês', tipo: 'DESPESA', valor: '-5.00' })],
+        [anterior]: [
+          itemDoMesFalso({
+            descricao: 'Aluguel',
+            tipo: 'DESPESA',
+            valor: '-900.00',
+            data: `${anterior}-10`,
+          }),
+          itemDoMesFalso({ id: 'l-9', descricao: 'Salário', data: `${anterior}-05` }),
+        ],
+      },
+    });
+    renderComApp(<App />, { rota: `/lancamentos?mes=${anterior}&tipo=DESPESA` });
+
+    expect(await screen.findByText('Aluguel')).toBeInTheDocument();
+    expect(screen.queryByText('Salário')).not.toBeInTheDocument();
+    expect(screen.queryByText('Deste mês')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
+    expect(screen.getAllByText(formatarMes(anterior), { exact: false }).length).toBeGreaterThan(0);
+  });
+
   it('excluir um lançamento pede confirmação, chama a API e atualiza a lista', async () => {
     let itens: LancamentoDoMes[] = [salario, mercado];
     const { fetchMock } = backendContas({

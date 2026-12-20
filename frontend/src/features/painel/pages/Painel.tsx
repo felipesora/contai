@@ -1,6 +1,9 @@
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
+import { BarrasDoMes } from '@/features/painel/components/BarrasDoMes';
 import { CardsDeSaldo } from '@/features/painel/components/CardsDeSaldo';
+import { GastosPorCategoria } from '@/features/painel/components/GastosPorCategoria';
+import { LinhasDoAno } from '@/features/painel/components/LinhasDoAno';
 import { ProximosVencimentos } from '@/features/painel/components/ProximosVencimentos';
 import { SemConta } from '@/features/painel/components/SemConta';
 import { useContas } from '@/hooks/useContas';
@@ -24,6 +27,11 @@ export function Painel() {
         <>
           <CardsDeSaldo />
           <ProximosVencimentos />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <BarrasDoMes />
+            <GastosPorCategoria />
+          </div>
+          <LinhasDoAno />
         </>
       )}
     </section>
