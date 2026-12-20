@@ -40,8 +40,8 @@ class CartaoUseCasesTest {
     private final ArquivarCartaoUseCase arquivar = new ArquivarCartaoUseCase(cenario.cartoesDoUsuario, cenario.cartoes);
     private final DesarquivarCartaoUseCase desarquivar =
             new DesarquivarCartaoUseCase(cenario.cartoesDoUsuario, cenario.cartoes);
-    private final ExcluirCartaoUseCase excluir = new ExcluirCartaoUseCase(
-            cenario.cartoesDoUsuario, cenario.cartoes, cenario.compras, cenario.recorrencias);
+    private final ExcluirCartaoUseCase excluir =
+            new ExcluirCartaoUseCase(cenario.cartoesDoUsuario, cenario.cartoes, cenario.compras, cenario.recorrencias);
     private final ListarCartoesUseCase listar =
             new ListarCartoesUseCase(cenario.cartoes, cenario.contas, cenario.usuarioLogado);
     private final FaturasEmAbertoUseCase faturasEmAberto = new FaturasEmAbertoUseCase(cenario.calendario);

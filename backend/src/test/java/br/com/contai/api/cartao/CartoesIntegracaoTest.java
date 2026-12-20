@@ -250,8 +250,10 @@ class CartoesIntegracaoTest {
         json.extractingPath("$[*].mesReferencia").asArray().hasSize(meses.size());
         String ultima = "$[" + (meses.size() - 1) + "]";
         json.extractingPath(ultima + ".mesReferencia").isEqualTo(meses.getLast().toString());
-        json.extractingPath(ultima + ".fechamento").isEqualTo(aberta.fechamento().toString());
-        json.extractingPath(ultima + ".vencimento").isEqualTo(aberta.vencimento().toString());
+        json.extractingPath(ultima + ".fechamento")
+                .isEqualTo(aberta.fechamento().toString());
+        json.extractingPath(ultima + ".vencimento")
+                .isEqualTo(aberta.vencimento().toString());
         json.extractingPath(ultima + ".situacao").isEqualTo("ABERTA");
     }
 
