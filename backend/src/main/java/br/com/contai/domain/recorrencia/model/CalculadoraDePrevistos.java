@@ -36,9 +36,7 @@ public final class CalculadoraDePrevistos {
             List<Compra> comprasDoMes,
             YearMonth mes,
             LocalDate hoje) {
-        Map<Chave, Ocorrencia> porMes = ocorrencias.stream()
-                .collect(Collectors.toMap(
-                        o -> new Chave(o.getRecorrenciaId(), o.getMesReferencia()), Function.identity()));
+        Map<Chave, Ocorrencia> porMes = porMes(ocorrencias);
 
         List<Previsto> atrasados = new ArrayList<>();
         List<Previsto> doMes = new ArrayList<>();
@@ -52,6 +50,44 @@ public final class CalculadoraDePrevistos {
         atrasados.sort(POR_DATA);
         doMes.sort(POR_DATA);
         return new Previstos(List.copyOf(atrasados), List.copyOf(doMes));
+    }
+
+    /**
+     * Tudo que ainda não foi confirmado nem pulado, com data de qualquer dia até {@code limite}, inclusive: atrasados
+     * e previstos, de conta e de cartão, numa lista só e por data. Cada ocorrência aparece uma vez, qualquer que seja
+     * o limite, ao contrário de somar {@link #calcular} mês a mês, que repete os atrasados em todo mês.
+     *
+     * @param recorrencias todas as do usuário, inclusive as encerradas, que podem ter atrasados
+     * @param ocorrencias todas as linhas de ocorrência do usuário
+     */
+    public static List<Previsto> pendentesAte(
+            List<Recorrencia> recorrencias, List<Ocorrencia> ocorrencias, LocalDate limite, LocalDate hoje) {
+        Map<Chave, Ocorrencia> porMes = porMes(ocorrencias);
+        // A data pode cair até um mês antes do mês de referência: o salário de fevereiro pode vir em 29/01
+        YearMonth ultimaReferencia = YearMonth.from(limite).plusMonths(1);
+        List<Previsto> pendentes = new ArrayList<>();
+        for (Recorrencia recorrencia : recorrencias) {
+            YearMonth ultima = ultimaReferencia;
+            if (recorrencia.getFim() != null && recorrencia.getFim().isBefore(ultima)) {
+                ultima = recorrencia.getFim();
+            }
+            for (YearMonth ref = recorrencia.getInicio(); !ref.isAfter(ultima); ref = ref.plusMonths(1)) {
+                Previsto previsto = naoConfirmado(recorrencia, ref, porMes, hoje);
+                if (previsto != null
+                        && previsto.situacao() != SituacaoPrevisto.PULADO
+                        && !previsto.data().isAfter(limite)) {
+                    pendentes.add(previsto);
+                }
+            }
+        }
+        pendentes.sort(POR_DATA);
+        return List.copyOf(pendentes);
+    }
+
+    private static Map<Chave, Ocorrencia> porMes(List<Ocorrencia> ocorrencias) {
+        return ocorrencias.stream()
+                .collect(Collectors.toMap(
+                        o -> new Chave(o.getRecorrenciaId(), o.getMesReferencia()), Function.identity()));
     }
 
     /**

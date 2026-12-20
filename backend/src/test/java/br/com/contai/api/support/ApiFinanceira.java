@@ -343,6 +343,16 @@ public class ApiFinanceira {
                  "regra":{"tipo":"ULTIMO_DIA","numero":null}}""".formatted(contaId, jsonOuNull(categoriaId)));
     }
 
+    // ---------- painel ----------
+
+    /** Com o {@code mes} como texto, para testar o formato. */
+    public MvcTestResult saldosDoPainel(UsuarioLogado quem, String mes) {
+        return mvc.get()
+                .uri("/api/painel/saldos?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     // ---------- previstos ----------
 
     public MvcTestResult previstos(UsuarioLogado quem, YearMonth mes) {
