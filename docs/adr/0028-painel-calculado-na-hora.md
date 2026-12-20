@@ -37,6 +37,17 @@ fatura aberta, onde a confirmação a colocaria.
   vencimento, já com ajuste: entram as fechadas, as atrasadas, a aberta e as futuras, com as parcelas. Com total a
   favor da pessoa, conta zero, porque o app não recebe dinheiro de fatura.
 
+**Gastos por categoria** (`GET /api/painel/gastos-por-categoria`)
+- Pago: as despesas de `GET /api/categorias/totais` no mês. As compras do cartão entram no mês em que a fatura foi
+  paga, cada uma na categoria dela, e o pagamento da fatura não entra. A soma do pago é igual às despesas do mês em
+  `GET /api/painel/meses`.
+- Previsto: recorrências de despesa em conta, pela data; compras, parcelas e recorrências de cartão das faturas não
+  pagas, pelo mês do vencimento. Um atrasado fica no mês em que venceu, e não passa para os meses seguintes.
+- Uma compra é prevista até a fatura ser paga, e depois é paga: nunca as duas. Se a fatura for paga num mês depois
+  do vencimento, a compra sai do previsto de um mês e entra no pago do outro.
+- Estorno diminui o gasto, e uma categoria pode ficar negativa. Receitas não entram. Sem categoria é uma linha
+  própria, e categorias arquivadas entram. O mês vai até 24 meses à frente, como nos cards.
+
 **Compromissos pendentes num serviço só.** `CompromissosPendentes` devolve, até uma data, as recorrências de conta
 pendentes e as faturas não pagas com o total previsto. Os blocos que olham o futuro usam o mesmo serviço, que lê
 os pendentes da `CalculadoraDePrevistos` e as faturas de `FaturasDoCartao`, sem uma segunda versão desses cálculos.

@@ -353,6 +353,13 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    public MvcTestResult gastosPorCategoria(UsuarioLogado quem, String mes) {
+        return mvc.get()
+                .uri("/api/painel/gastos-por-categoria?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult mesesDoPainel(UsuarioLogado quem, String ano) {
         return mvc.get()
                 .uri("/api/painel/meses?ano={ano}", ano)

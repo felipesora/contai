@@ -1,7 +1,9 @@
 package br.com.contai.api.painel;
 
+import br.com.contai.api.painel.dto.GastoDaCategoriaResponse;
 import br.com.contai.api.painel.dto.MesResponse;
 import br.com.contai.api.painel.dto.SaldosResponse;
+import br.com.contai.application.painel.usecase.GastosPorCategoriaUseCase;
 import br.com.contai.application.painel.usecase.MesesDoPainelUseCase;
 import br.com.contai.application.painel.usecase.SaldosDoPainelUseCase;
 import jakarta.validation.constraints.Max;
@@ -25,10 +27,13 @@ public class PainelController {
 
     private final SaldosDoPainelUseCase saldos;
     private final MesesDoPainelUseCase meses;
+    private final GastosPorCategoriaUseCase gastosPorCategoria;
 
-    public PainelController(SaldosDoPainelUseCase saldos, MesesDoPainelUseCase meses) {
+    public PainelController(
+            SaldosDoPainelUseCase saldos, MesesDoPainelUseCase meses, GastosPorCategoriaUseCase gastosPorCategoria) {
         this.saldos = saldos;
         this.meses = meses;
+        this.gastosPorCategoria = gastosPorCategoria;
     }
 
     /**
@@ -47,5 +52,18 @@ public class PainelController {
     @GetMapping("/meses")
     public List<MesResponse> meses(@RequestParam @Min(1900) @Max(9999) int ano) {
         return meses.executar(Year.of(ano)).stream().map(MesResponse::de).toList();
+    }
+
+    /**
+     * Gasto de cada categoria no mês, já pago e ainda previsto, em valor positivo: {@code GET
+     * /api/painel/gastos-por-categoria?mes=2027-01}. {@code categoria: null} é o "Sem categoria". Mês inválido: 400.
+     * Mais de 24 meses à frente: 422.
+     */
+    @GetMapping("/gastos-por-categoria")
+    public List<GastoDaCategoriaResponse> gastosPorCategoria(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes) {
+        return gastosPorCategoria.executar(mes).stream()
+                .map(GastoDaCategoriaResponse::de)
+                .toList();
     }
 }
