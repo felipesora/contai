@@ -137,6 +137,7 @@ class ConfirmarPrevistoSemTransacaoTest {
                     ana,
                     conta,
                     null,
+                    null,
                     "Salário",
                     TipoMovimento.RECEITA,
                     new BigDecimal("4000.00"),
@@ -175,7 +176,9 @@ class ConfirmarPrevistoSemTransacaoTest {
         return YearMonth.from(calendario.hoje());
     }
 
-    /** Um toque em "Recebi": o caso de uso numa transação só, como o proxy do Spring faria. Devolve o erro, se houve. */
+    /**
+     * Um toque em "Recebi": o caso de uso numa transação só, como o proxy do Spring faria. Devolve o erro, se houve.
+     */
     private Optional<RuntimeException> tocar(CyclicBarrier largada) {
         aguardar(largada);
         try {

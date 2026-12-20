@@ -64,7 +64,7 @@ function valoresIniciais(contas: Conta[], recorrencia?: Recorrencia): FormRecorr
       nome: recorrencia.nome,
       // A pessoa vê o valor positivo; o sinal vem do tipo
       valor: valorParaDigitar(recorrencia.valor),
-      contaId: recorrencia.conta.id,
+      contaId: recorrencia.conta?.id ?? '',
       categoriaId: recorrencia.categoria?.id ?? '',
       frequencia: recorrencia.frequencia,
       mesDoAno: String(recorrencia.mesDoAno ?? 1),

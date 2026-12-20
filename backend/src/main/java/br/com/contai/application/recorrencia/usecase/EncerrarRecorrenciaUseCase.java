@@ -1,8 +1,8 @@
 package br.com.contai.application.recorrencia.usecase;
 
 import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
-import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.recorrencia.dto.RecorrenciaDto;
+import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.recorrencia.model.Recorrencia;
 import br.com.contai.domain.recorrencia.repository.OcorrenciaRepository;
 import br.com.contai.domain.recorrencia.repository.RecorrenciaRepository;
@@ -20,19 +20,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class EncerrarRecorrenciaUseCase {
 
     private final RecorrenciasDoUsuario recorrencias;
-    private final ContasDoUsuario contas;
+    private final DestinosDoUsuario destinos;
     private final CategoriasDoUsuario categorias;
     private final RecorrenciaRepository recorrenciaRepository;
     private final OcorrenciaRepository ocorrenciaRepository;
 
     public EncerrarRecorrenciaUseCase(
             RecorrenciasDoUsuario recorrencias,
-            ContasDoUsuario contas,
+            DestinosDoUsuario destinos,
             CategoriasDoUsuario categorias,
             RecorrenciaRepository recorrenciaRepository,
             OcorrenciaRepository ocorrenciaRepository) {
         this.recorrencias = recorrencias;
-        this.contas = contas;
+        this.destinos = destinos;
         this.categorias = categorias;
         this.recorrenciaRepository = recorrenciaRepository;
         this.ocorrenciaRepository = ocorrenciaRepository;
@@ -48,10 +48,8 @@ public class EncerrarRecorrenciaUseCase {
         recorrencia.encerrar(ultimoMes, ultimoConfirmado, mesAtual);
 
         recorrenciaRepository.salvar(recorrencia);
-        return RecorrenciaDto.de(
-                recorrencia,
-                contas.buscar(recorrencia.getContaId()),
-                categorias.buscarOpcional(recorrencia.getCategoriaId()),
-                mesAtual);
+        Destino destino = destinos.buscar(recorrencia.getContaId(), recorrencia.getCartaoId());
+        Categoria categoria = categorias.buscarOpcional(recorrencia.getCategoriaId());
+        return RecorrenciaDto.de(recorrencia, destino.conta(), destino.cartao(), categoria, mesAtual);
     }
 }

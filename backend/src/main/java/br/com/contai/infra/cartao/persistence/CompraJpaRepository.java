@@ -1,5 +1,6 @@
 package br.com.contai.infra.cartao.persistence;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,8 @@ interface CompraJpaRepository extends JpaRepository<CompraEntity, UUID> {
     List<CompraEntity> findByCartaoIdAndUserId(UUID cartaoId, UUID userId);
 
     List<CompraEntity> findByCartaoIdInAndUserId(Collection<UUID> cartaoIds, UUID userId);
+
+    List<CompraEntity> findByUserIdAndDataBetween(UUID userId, LocalDate inicio, LocalDate fim);
 
     boolean existsByCartaoIdAndUserId(UUID cartaoId, UUID userId);
 

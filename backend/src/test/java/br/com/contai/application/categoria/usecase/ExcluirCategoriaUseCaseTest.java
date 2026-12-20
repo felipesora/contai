@@ -129,6 +129,7 @@ class ExcluirCategoriaUseCaseTest {
                 UUID.randomUUID(),
                 cenario.ana,
                 contaId,
+                null,
                 categoriaId,
                 "Aluguel",
                 TipoMovimento.DESPESA,

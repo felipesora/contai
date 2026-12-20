@@ -37,6 +37,10 @@ public class RecorrenciasDoUsuario {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Recorrência não encontrada."));
     }
 
+    public UUID userId() {
+        return currentUser.id();
+    }
+
     /** O mês de hoje em São Paulo: o relógio da aplicação é UTC, e no dia 31 às 22h já seria o mês seguinte. */
     public YearMonth mesAtual() {
         return YearMonth.from(calendario.hoje());

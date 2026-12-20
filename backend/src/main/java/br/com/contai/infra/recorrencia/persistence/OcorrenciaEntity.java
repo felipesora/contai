@@ -30,6 +30,9 @@ public class OcorrenciaEntity {
     @Column(name = "lancamento_id")
     private UUID lancamentoId;
 
+    @Column(name = "compra_id")
+    private UUID compraId;
+
     @Column(nullable = false)
     private boolean pulada;
 
@@ -49,6 +52,7 @@ public class OcorrenciaEntity {
         e.recorrenciaId = ocorrencia.getRecorrenciaId();
         e.mesReferencia = ocorrencia.getMesReferencia().atDay(1);
         e.lancamentoId = ocorrencia.getLancamentoId();
+        e.compraId = ocorrencia.getCompraId();
         e.pulada = ocorrencia.isPulada();
         e.dataAjustada = ocorrencia.getDataAjustada();
         e.criadoEm = ocorrencia.getCriadoEm();
@@ -57,6 +61,14 @@ public class OcorrenciaEntity {
 
     Ocorrencia paraDominio() {
         return Ocorrencia.reconstituir(
-                id, userId, recorrenciaId, YearMonth.from(mesReferencia), lancamentoId, pulada, dataAjustada, criadoEm);
+                id,
+                userId,
+                recorrenciaId,
+                YearMonth.from(mesReferencia),
+                lancamentoId,
+                compraId,
+                pulada,
+                dataAjustada,
+                criadoEm);
     }
 }

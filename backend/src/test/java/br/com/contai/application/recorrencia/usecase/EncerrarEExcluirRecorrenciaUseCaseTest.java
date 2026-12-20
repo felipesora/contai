@@ -29,7 +29,7 @@ class EncerrarEExcluirRecorrenciaUseCaseTest {
     private final CenarioContas cenario = new CenarioContas();
     private final EncerrarRecorrenciaUseCase encerrar = new EncerrarRecorrenciaUseCase(
             cenario.recorrenciasDoUsuario,
-            cenario.contasDoUsuario,
+            cenario.destinosDoUsuario,
             cenario.categoriasDoUsuario,
             cenario.recorrencias,
             cenario.ocorrencias);
@@ -55,7 +55,7 @@ class EncerrarEExcluirRecorrenciaUseCaseTest {
         categoria = cenario.categoria("Salário", TipoCategoria.RECEITA);
         salario = new CriarRecorrenciaUseCase(
                         cenario.recorrenciasDoUsuario,
-                        cenario.contasDoUsuario,
+                        cenario.destinosDoUsuario,
                         cenario.categoriasDoUsuario,
                         cenario.recorrencias,
                         cenario.clock)
@@ -64,6 +64,7 @@ class EncerrarEExcluirRecorrenciaUseCaseTest {
                         TipoMovimento.RECEITA,
                         new BigDecimal("4000.00"),
                         nubank,
+                        null,
                         categoria,
                         Frequencia.MENSAL,
                         null,
@@ -180,6 +181,7 @@ class EncerrarEExcluirRecorrenciaUseCaseTest {
                 r.getId(),
                 r.getUserId(),
                 r.getContaId(),
+                null,
                 r.getCategoriaId(),
                 r.getNome(),
                 r.getTipo(),

@@ -13,7 +13,9 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 /**
- * O valor tem sinal, como no lançamento: receita positiva, despesa negativa. {@code inicio} e {@code fim} são meses
+ * {@code contaId} ou {@code cartaoId}: um dos dois, e nunca os dois. No cartão, é sempre despesa.
+ *
+ * <p>O valor tem sinal, como no lançamento: receita positiva, despesa negativa. {@code inicio} e {@code fim} são meses
  * ({@code "2027-01"}); o fim é opcional e inclusivo. {@code mesDoAno} só na anual; {@code categoriaId} é opcional.
  */
 public record CriarRecorrenciaRequest(
@@ -23,7 +25,8 @@ public record CriarRecorrenciaRequest(
         @NotBlank @Pattern(regexp = ValorMonetario.PADRAO, message = ValorMonetario.MENSAGEM)
         String valor,
 
-        @NotNull UUID contaId,
+        UUID contaId,
+        UUID cartaoId,
         UUID categoriaId,
         @NotNull Frequencia frequencia,
         Integer mesDoAno,

@@ -23,7 +23,7 @@ class PrimeiraDataUseCaseTest {
     private final PrimeiraDataUseCase primeiraData = new PrimeiraDataUseCase(cenario.calendario);
 
     private PrimeiraOcorrencia mensal(TipoMovimento tipo, RegraDeData regra, YearMonth inicio) {
-        return primeiraData.executar(tipo, Frequencia.MENSAL, null, regra, inicio);
+        return primeiraData.executar(tipo, Frequencia.MENSAL, null, regra, false, inicio);
     }
 
     @Test
@@ -53,16 +53,16 @@ class PrimeiraDataUseCaseTest {
 
     @Test
     void anualComecaNoProximoMesDoAnoAPartirDoInicio() {
-        PrimeiraOcorrencia primeira =
-                primeiraData.executar(TipoMovimento.DESPESA, Frequencia.ANUAL, 1, RegraDeData.diaFixo(15), DEZEMBRO);
+        PrimeiraOcorrencia primeira = primeiraData.executar(
+                TipoMovimento.DESPESA, Frequencia.ANUAL, 1, RegraDeData.diaFixo(15), false, DEZEMBRO);
 
         assertThat(primeira).isEqualTo(new PrimeiraOcorrencia(JANEIRO, LocalDate.of(2027, 1, 15), false));
     }
 
     @Test
     void anualNoMesDoInicioUsaOProprioInicio() {
-        PrimeiraOcorrencia primeira =
-                primeiraData.executar(TipoMovimento.DESPESA, Frequencia.ANUAL, 12, RegraDeData.diaFixo(1), DEZEMBRO);
+        PrimeiraOcorrencia primeira = primeiraData.executar(
+                TipoMovimento.DESPESA, Frequencia.ANUAL, 12, RegraDeData.diaFixo(1), false, DEZEMBRO);
 
         assertThat(primeira).isEqualTo(new PrimeiraOcorrencia(DEZEMBRO, LocalDate.of(2026, 12, 1), true));
     }
@@ -70,7 +70,7 @@ class PrimeiraDataUseCaseTest {
     @Test
     void anualComInicioDepoisDoMesDoAnoVaiParaOAnoSeguinte() {
         PrimeiraOcorrencia primeira = primeiraData.executar(
-                TipoMovimento.DESPESA, Frequencia.ANUAL, 1, RegraDeData.diaFixo(15), YearMonth.of(2027, 2));
+                TipoMovimento.DESPESA, Frequencia.ANUAL, 1, RegraDeData.diaFixo(15), false, YearMonth.of(2027, 2));
 
         assertThat(primeira.mesReferencia()).isEqualTo(YearMonth.of(2028, 1));
     }
@@ -78,21 +78,39 @@ class PrimeiraDataUseCaseTest {
     @Test
     void recusaComAsMesmasMensagensDaCriacao() {
         RegraDeData regra = RegraDeData.diaFixo(10);
-        assertThatThrownBy(() -> primeiraData.executar(null, Frequencia.MENSAL, null, regra, DEZEMBRO))
+        assertThatThrownBy(() -> primeiraData.executar(null, Frequencia.MENSAL, null, regra, false, DEZEMBRO))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("Informe se a recorrência é receita ou despesa.");
-        assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, null, null, regra, DEZEMBRO))
+        assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, null, null, regra, false, DEZEMBRO))
                 .hasMessage("Informe a frequência: mensal ou anual.");
-        assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, Frequencia.ANUAL, 13, regra, DEZEMBRO))
+        assertThatThrownBy(() -> primeiraData.executar(
+                        TipoMovimento.DESPESA, Frequencia.ANUAL, 13, regra, false, DEZEMBRO))
                 .hasMessage("Informe o mês do ano da recorrência anual, de 1 a 12.");
-        assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, 3, regra, DEZEMBRO))
+        assertThatThrownBy(() -> primeiraData.executar(
+                        TipoMovimento.DESPESA, Frequencia.MENSAL, 3, regra, false, DEZEMBRO))
                 .hasMessage("A recorrência mensal não tem mês do ano.");
-        assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, null, DEZEMBRO))
+        assertThatThrownBy(() -> primeiraData.executar(
+                        TipoMovimento.DESPESA, Frequencia.MENSAL, null, null, false, DEZEMBRO))
                 .hasMessage("Informe em que dia a recorrência cai.");
-        assertThatThrownBy(() -> primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, null))
+        assertThatThrownBy(() -> primeiraData.executar(
+                        TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, null))
                 .hasMessage("Informe o mês de início.");
         assertThatThrownBy(() -> primeiraData.executar(
-                        TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, YearMonth.of(2026, 11)))
+                        TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, YearMonth.of(2026, 11)))
                 .hasMessage("O início deve ser o mês atual ou um mês futuro.");
+    }
+
+    @Test
+    void noCartaoADataNaoPassaParaDiaDeBanco() {
+        // 15/08/2027 é domingo
+        YearMonth agosto = YearMonth.of(2027, 8);
+        RegraDeData dia15 = RegraDeData.diaFixo(15);
+
+        assertThat(netflix(dia15, true, agosto).data()).isEqualTo(LocalDate.of(2027, 8, 15));
+        assertThat(netflix(dia15, false, agosto).data()).isEqualTo(LocalDate.of(2027, 8, 16));
+    }
+
+    private PrimeiraOcorrencia netflix(RegraDeData regra, boolean noCartao, YearMonth inicio) {
+        return primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, noCartao, inicio);
     }
 }

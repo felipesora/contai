@@ -7,8 +7,9 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 /**
- * Uma ocorrência de recorrência como a tela mostra. Pendente ou pulada, valor, conta e categoria vêm da recorrência;
- * confirmada, vêm do lançamento, com {@code lancamentoId}. {@code dataAjustada} diz se a data veio de um ajuste.
+ * Uma ocorrência de recorrência como a tela mostra. Pendente ou pulada, valor, conta ou cartão e categoria vêm da
+ * recorrência; confirmada, vêm do lançamento, com {@code lancamentoId}, ou da compra, com {@code compraId}. Só um dos
+ * dois, conta ou cartão, não é nulo. {@code dataAjustada} diz se a data veio de um ajuste.
  */
 public record Previsto(
         UUID recorrenciaId,
@@ -20,5 +21,7 @@ public record Previsto(
         boolean dataAjustada,
         BigDecimal valor,
         UUID contaId,
+        UUID cartaoId,
         UUID categoriaId,
-        UUID lancamentoId) {}
+        UUID lancamentoId,
+        UUID compraId) {}

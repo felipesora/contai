@@ -1,16 +1,24 @@
 package br.com.contai.api.recorrencia;
 
+import br.com.contai.api.cartao.dto.CompraResponse;
 import br.com.contai.api.lancamento.dto.LancamentoResponse;
 import br.com.contai.api.recorrencia.dto.AjustarDataRequest;
 import br.com.contai.api.recorrencia.dto.ConfirmarPrevistoRequest;
+import br.com.contai.api.recorrencia.dto.ConfirmarPrevistoResponse;
 import br.com.contai.api.recorrencia.dto.PrevistosResponse;
 import br.com.contai.api.shared.dto.ValorMonetario;
+import br.com.contai.application.cartao.dto.CompraDto;
+import br.com.contai.application.lancamento.dto.LancamentoDto;
 import br.com.contai.application.recorrencia.usecase.AjustarDataPrevistoUseCase;
+import br.com.contai.application.recorrencia.usecase.ConfirmarPrevistoNoCartaoUseCase;
 import br.com.contai.application.recorrencia.usecase.ConfirmarPrevistoUseCase;
 import br.com.contai.application.recorrencia.usecase.DesfazerPuloUseCase;
 import br.com.contai.application.recorrencia.usecase.PrevistosDoMesUseCase;
 import br.com.contai.application.recorrencia.usecase.PularPrevistoUseCase;
+import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,18 +39,21 @@ public class PrevistoController {
     private final DesfazerPuloUseCase desfazerPulo;
     private final AjustarDataPrevistoUseCase ajustarData;
     private final ConfirmarPrevistoUseCase confirmar;
+    private final ConfirmarPrevistoNoCartaoUseCase confirmarNoCartao;
 
     public PrevistoController(
             PrevistosDoMesUseCase previstos,
             PularPrevistoUseCase pular,
             DesfazerPuloUseCase desfazerPulo,
             AjustarDataPrevistoUseCase ajustarData,
-            ConfirmarPrevistoUseCase confirmar) {
+            ConfirmarPrevistoUseCase confirmar,
+            ConfirmarPrevistoNoCartaoUseCase confirmarNoCartao) {
         this.previstos = previstos;
         this.pular = pular;
         this.desfazerPulo = desfazerPulo;
         this.ajustarData = ajustarData;
         this.confirmar = confirmar;
+        this.confirmarNoCartao = confirmarNoCartao;
     }
 
     /** Atrasados de qualquer mês e o resto do mês: {@code GET /api/recorrencias/previstos?mes=2027-01}. */
@@ -81,21 +92,28 @@ public class PrevistoController {
     }
 
     /**
-     * Cria a receita ou despesa e liga o mês a ela; responde como o {@code POST /api/lancamentos}. Já confirmado ou
-     * pulado, data futura, sinal errado ou conta arquivada: 422.
+     * Com {@code contaId}, cria a receita ou despesa; com {@code cartaoId}, a compra, sem mexer no saldo. A resposta
+     * traz {@code lancamento} ou {@code compra}. Já confirmado ou pulado, data futura, sinal errado, conta ou cartão
+     * arquivado, ou fatura já paga: 422.
      */
     @PostMapping("/{id}/previstos/{mesReferencia}/confirmar")
     @ResponseStatus(HttpStatus.CREATED)
-    public LancamentoResponse confirmar(
+    public ConfirmarPrevistoResponse confirmar(
             @PathVariable UUID id,
             @PathVariable @DateTimeFormat(pattern = "yyyy-MM") YearMonth mesReferencia,
             @Valid @RequestBody ConfirmarPrevistoRequest request) {
-        return LancamentoResponse.de(confirmar.executar(
-                id,
-                mesReferencia,
-                ValorMonetario.ler(request.valor()),
-                request.data(),
-                request.contaId(),
-                request.incluido()));
+        UUID contaId = request.contaId();
+        UUID cartaoId = request.cartaoId();
+        if ((contaId == null) == (cartaoId == null)) {
+            throw new RegraDeNegocioException("Informe a conta ou o cartão: um dos dois.");
+        }
+        BigDecimal valor = ValorMonetario.ler(request.valor());
+        LocalDate data = request.data();
+        if (cartaoId != null) {
+            CompraDto compra = confirmarNoCartao.executar(id, mesReferencia, valor, data, cartaoId);
+            return new ConfirmarPrevistoResponse(null, CompraResponse.de(compra));
+        }
+        LancamentoDto lancamento = confirmar.executar(id, mesReferencia, valor, data, contaId, request.incluido());
+        return new ConfirmarPrevistoResponse(LancamentoResponse.de(lancamento), null);
     }
 }

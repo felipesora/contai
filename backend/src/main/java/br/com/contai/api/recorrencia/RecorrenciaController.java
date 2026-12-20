@@ -24,7 +24,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/** Cadastro de recorrências de conta (ADR 0026). Previstos e confirmação ficam no PrevistoController. */
+/**
+ * Cadastro de recorrências, em uma conta ou em um cartão (ADR 0026 e 0027). Previstos e confirmação ficam no
+ * PrevistoController.
+ */
 @RestController
 @RequestMapping("/api/recorrencias")
 public class RecorrenciaController {
@@ -60,8 +63,8 @@ public class RecorrenciaController {
     /**
      * Em que dia cai a primeira ocorrência de uma recorrência ainda não criada, e se já passou: {@code GET
      * /api/recorrencias/primeira-data?tipo=RECEITA&frequencia=MENSAL&regraTipo=DIA_UTIL&regraNumero=5&inicio=2026-12}.
-     * Não grava nada. Os parâmetros não são obrigatórios no Spring: o que falta ou não vale responde 422 com as
-     * mensagens da criação.
+     * Com {@code noCartao=true}, a data não passa para dia de banco. Não grava nada. Os parâmetros não são obrigatórios
+     * no Spring: o que falta ou não vale responde 422 com as mensagens da criação.
      */
     @GetMapping("/primeira-data")
     public PrimeiraDataResponse primeiraData(
@@ -70,9 +73,10 @@ public class RecorrenciaController {
             @RequestParam(required = false) Integer mesDoAno,
             @RequestParam(required = false) TipoRegraDeData regraTipo,
             @RequestParam(required = false) Integer regraNumero,
+            @RequestParam(defaultValue = "false") boolean noCartao,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth inicio) {
-        return PrimeiraDataResponse.de(
-                primeiraData.executar(tipo, frequencia, mesDoAno, new RegraDeData(regraTipo, regraNumero), inicio));
+        RegraDeData regra = new RegraDeData(regraTipo, regraNumero);
+        return PrimeiraDataResponse.de(primeiraData.executar(tipo, frequencia, mesDoAno, regra, noCartao, inicio));
     }
 
     @PostMapping
@@ -83,6 +87,7 @@ public class RecorrenciaController {
                 request.tipo(),
                 ValorMonetario.ler(request.valor()),
                 request.contaId(),
+                request.cartaoId(),
                 request.categoriaId(),
                 request.frequencia(),
                 request.mesDoAno(),
@@ -99,6 +104,7 @@ public class RecorrenciaController {
                 request.nome(),
                 ValorMonetario.ler(request.valor()),
                 request.contaId(),
+                request.cartaoId(),
                 request.categoriaId(),
                 request.regra().paraDominio()));
     }

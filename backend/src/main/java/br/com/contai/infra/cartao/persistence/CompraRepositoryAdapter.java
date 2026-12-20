@@ -2,6 +2,7 @@ package br.com.contai.infra.cartao.persistence;
 
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +41,13 @@ public class CompraRepositoryAdapter implements CompraRepository {
             return List.of(); // "in ()" vazio não é SQL válido
         }
         return jpa.findByCartaoIdInAndUserId(cartaoIds, userId).stream()
+                .map(CompraEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
+    public List<Compra> listarPorPeriodo(LocalDate inicio, LocalDate fim, UUID userId) {
+        return jpa.findByUserIdAndDataBetween(userId, inicio, fim).stream()
                 .map(CompraEntity::paraDominio)
                 .toList();
     }

@@ -22,9 +22,11 @@ export const esquemaPrevisto = z.object({
   situacao: z.enum(SITUACOES),
   data: esquemaData,
   dataAjustada: z.boolean(),
-  /** Com sinal. Confirmado: o do lançamento; os outros: o da recorrência. */
+  /** Com sinal. Confirmado: o do lançamento ou da compra; os outros: o da recorrência. */
   valor: esquemaValor,
-  conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }),
+  /** Conta ou cartão: o outro é null. */
+  conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }).nullable(),
+  cartao: z.object({ id: z.string(), nome: z.string(), arquivado: z.boolean() }).nullable(),
   categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
   lancamentoId: z.string().nullable(),
 });

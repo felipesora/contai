@@ -10,7 +10,7 @@ export const ACAO_DA_LINHA =
 type Props = { recorrencia: Recorrencia; detalhe?: ReactNode; acoes: ReactNode };
 
 export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
-  const { nome, valor, conta, categoria } = recorrencia;
+  const { nome, valor, conta, cartao, categoria } = recorrencia;
   return (
     <li className="flex items-center gap-3 p-4">
       <div className="min-w-0 flex-1 space-y-1">
@@ -23,10 +23,10 @@ export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
             {descreverQuando(recorrencia)}
           </span>
           {' · '}
-          {conta.nome} · {categoria?.nome ?? 'Sem categoria'}
+          {(conta ?? cartao)?.nome} · {categoria?.nome ?? 'Sem categoria'}
         </p>
         {/* A encerrada não se edita: não há outra conta para escolher */}
-        {conta.arquivada && !recorrencia.encerrada && (
+        {conta?.arquivada && !recorrencia.encerrada && (
           <p className="text-sm font-medium text-alerta">Conta arquivada. Escolha outra.</p>
         )}
         {detalhe}

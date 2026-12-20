@@ -42,7 +42,9 @@ type Props = {
 export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
   const confirmar = useConfirmarPrevisto(previsto);
   const contas = useContas();
-  const contaArquivada = previsto.conta.arquivada;
+  // Null no cartão, que ainda não se confirma por esta tela
+  const contaPrevista = previsto.conta;
+  const contaArquivada = contaPrevista?.arquivada ?? false;
   const referenciaDa = (id: string) => contas.data?.find((c) => c.id === id)?.dataReferencia;
   // A data de antes do "Não", para devolver se a pessoa voltar para "Sim" ou trocar a conta
   const [dataAntesDoNao, setDataAntesDoNao] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
       valor: valorParaDigitar(previsto.valor),
       data: dataSugeridaParaConfirmar(previsto),
       // A API recusa lançar em conta arquivada: o campo vem vazio para a pessoa escolher outra
-      contaId: contaArquivada ? '' : previsto.conta.id,
+      contaId: contaPrevista && !contaArquivada ? contaPrevista.id : '',
       jaEstavaAntes: '',
       jaEstavaNoSaldo: 'nao',
     },
@@ -122,8 +124,12 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
     ...(contas.data ?? []).map((c) => ({ valor: c.id, rotulo: c.nome })),
   ];
   // Antes de a lista chegar, a conta do previsto já precisa estar nas opções para vir escolhida
-  if (!contaArquivada && !opcoesConta.some((o) => o.valor === previsto.conta.id)) {
-    opcoesConta.push({ valor: previsto.conta.id, rotulo: previsto.conta.nome });
+  if (
+    contaPrevista &&
+    !contaArquivada &&
+    !opcoesConta.some((o) => o.valor === contaPrevista.id)
+  ) {
+    opcoesConta.push({ valor: contaPrevista.id, rotulo: contaPrevista.nome });
   }
 
   return (
@@ -151,7 +157,7 @@ export function DialogoConfirmar({ previsto, aoConcluir, aoCancelar }: Props) {
           opcoes={opcoesConta}
           dica={
             contaArquivada
-              ? `A conta ${previsto.conta.nome} está arquivada. Escolha outra.`
+              ? `A conta ${contaPrevista?.nome} está arquivada. Escolha outra.`
               : contas.isError
                 ? 'Não foi possível carregar as outras contas.'
                 : undefined

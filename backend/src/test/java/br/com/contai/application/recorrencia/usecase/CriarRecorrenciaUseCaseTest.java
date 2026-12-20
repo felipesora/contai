@@ -23,7 +23,7 @@ class CriarRecorrenciaUseCaseTest {
     private final CenarioContas cenario = new CenarioContas();
     private final CriarRecorrenciaUseCase criar = new CriarRecorrenciaUseCase(
             cenario.recorrenciasDoUsuario,
-            cenario.contasDoUsuario,
+            cenario.destinosDoUsuario,
             cenario.categoriasDoUsuario,
             cenario.recorrencias,
             cenario.clock);
@@ -38,6 +38,7 @@ class CriarRecorrenciaUseCaseTest {
                 TipoMovimento.RECEITA,
                 new BigDecimal("4000.00"),
                 nubank,
+                null,
                 salario,
                 Frequencia.MENSAL,
                 null,
@@ -65,6 +66,7 @@ class CriarRecorrenciaUseCaseTest {
                 TipoMovimento.DESPESA,
                 new BigDecimal("-1800.00"),
                 nubank,
+                null,
                 null,
                 Frequencia.ANUAL,
                 3,
@@ -123,6 +125,7 @@ class CriarRecorrenciaUseCaseTest {
                 TipoMovimento.RECEITA,
                 new BigDecimal("4000.00"),
                 contaId,
+                null,
                 categoriaId,
                 Frequencia.MENSAL,
                 null,

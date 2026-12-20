@@ -64,8 +64,7 @@ public class EditarCompraUseCase {
         // Antes e depois: 3 parcelas que viram 10 podem alcançar uma fatura que já foi paga
         faturas.exigirNenhumaPaga(compra);
         compra.editar(valor, parcelas, data, descricao, categoria, fatura, escolhida, hoje);
-        faturas.exigirDepoisDaPrimeira(compra);
-        faturas.exigirNenhumaPaga(compra);
+        faturas.exigirQueAceita(compra);
 
         compraRepository.salvar(compra);
         return CompraDto.de(compra, categoria);

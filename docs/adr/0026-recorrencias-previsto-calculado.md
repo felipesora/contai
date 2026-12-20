@@ -28,7 +28,7 @@ impede duas ocorrências do mesmo mês de referência numa recorrência.
 - Ocorrência sem lançamento e sem pulo está pendente. Se o lançamento criado pela confirmação for excluído, o
   banco anula só `lancamento_id` (`ON DELETE SET NULL (lancamento_id)`), e o previsto volta a esperar
   confirmação, com a data ajustada mantida.
-- Nesta versão, a recorrência é só de conta. A de cartão vem com os cartões.
+- A recorrência também pode cair em um cartão: a [0027](0027-cartoes-fatura-calculada.md) diz o que muda.
 
 ## Alternativas consideradas
 - Gravar todos os previstos: mudar o valor ou a data exigiria reescrever cada previsto pendente, e uma tarefa

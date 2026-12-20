@@ -1,5 +1,6 @@
 package br.com.contai.domain.recorrencia.model;
 
+import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
@@ -15,8 +16,9 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Receita ou despesa que se repete (ADR 0026). O previsto de cada mês é calculado a partir daqui, e não gravado:
- * mudar valor, conta, categoria ou regra vale para todos os previstos ainda não confirmados.
+ * Receita ou despesa que se repete (ADR 0026). O previsto de cada mês é calculado a partir daqui, e não gravado: mudar
+ * valor, conta, cartão, categoria ou regra vale para todos os previstos ainda não confirmados. Cai em uma conta ou em
+ * um cartão, nunca nos dois (ADR 0027).
  */
 public class Recorrencia {
 
@@ -25,6 +27,7 @@ public class Recorrencia {
     private UUID id;
     private UUID userId;
     private UUID contaId;
+    private UUID cartaoId;
     private UUID categoriaId;
     private String nome;
     private TipoMovimento tipo;
@@ -39,8 +42,9 @@ public class Recorrencia {
     private Recorrencia() {}
 
     /**
-     * {@code mesAtual} vem de quem chama, e não do {@code clock}, porque o relógio da aplicação é UTC. Quem chama
-     * já conferiu que a conta e a categoria são do usuário. Tipo, frequência, mês do ano e início não mudam depois.
+     * {@code mesAtual} vem de quem chama, e não do {@code clock}, porque o relógio da aplicação é UTC. Quem chama já
+     * conferiu que a conta, o cartão e a categoria são do usuário. Só um dos dois, conta ou cartão, não é nulo. Tipo,
+     * frequência, mês do ano e início não mudam depois.
      */
     public static Recorrencia criar(
             UUID userId,
@@ -48,6 +52,7 @@ public class Recorrencia {
             TipoMovimento tipo,
             BigDecimal valor,
             Conta conta,
+            Cartao cartao,
             Categoria categoria,
             Frequencia frequencia,
             Integer mesDoAno,
@@ -65,7 +70,9 @@ public class Recorrencia {
         r.tipo = tipo;
         r.nome = normalizarNome(nome);
         r.valor = validarValor(tipo, valor);
+        exigirContaOuCartao(conta, cartao);
         r.contaId = validarConta(conta, null);
+        r.cartaoId = validarCartao(cartao, tipo, null);
         r.categoriaId = validarCategoria(categoria, tipo, null);
         r.frequencia = exigirFrequencia(frequencia);
         r.mesDoAno = validarMesDoAno(frequencia, mesDoAno);
@@ -81,6 +88,7 @@ public class Recorrencia {
      * {@link #criar}: o que não passaria lá também não passa aqui. Na anual, o primeiro mês de referência é o próximo
      * {@code mesDoAno} a partir do início. Já passou é o mesmo critério do atrasado: data antes de hoje.
      *
+     * @param noCartao se cai em um cartão: a data não passa para dia de banco
      * @param mesAtual e {@code hoje} vêm de quem chama, no fuso do usuário
      */
     public static PrimeiraOcorrencia primeiraOcorrencia(
@@ -88,11 +96,15 @@ public class Recorrencia {
             Frequencia frequencia,
             Integer mesDoAno,
             RegraDeData regra,
+            boolean noCartao,
             YearMonth inicio,
             YearMonth mesAtual,
             LocalDate hoje) {
         if (tipo == null) {
             throw new RegraDeNegocioException("Informe se a recorrência é receita ou despesa.");
+        }
+        if (noCartao) {
+            exigirDespesa(tipo);
         }
         exigirFrequencia(frequencia);
         Integer mes = validarMesDoAno(frequencia, mesDoAno);
@@ -106,7 +118,7 @@ public class Recorrencia {
                 referencia = referencia.plusYears(1);
             }
         }
-        LocalDate data = regra.dataEm(referencia, tipo);
+        LocalDate data = data(regra, referencia, tipo, noCartao);
         return new PrimeiraOcorrencia(referencia, data, data.isBefore(hoje));
     }
 
@@ -114,6 +126,7 @@ public class Recorrencia {
             UUID id,
             UUID userId,
             UUID contaId,
+            UUID cartaoId,
             UUID categoriaId,
             String nome,
             TipoMovimento tipo,
@@ -128,6 +141,7 @@ public class Recorrencia {
         r.id = id;
         r.userId = userId;
         r.contaId = contaId;
+        r.cartaoId = cartaoId;
         r.categoriaId = categoriaId;
         r.nome = nome;
         r.tipo = tipo;
@@ -142,22 +156,31 @@ public class Recorrencia {
     }
 
     /**
-     * Só os campos que podem mudar. A conta e a categoria atuais são aceitas mesmo arquivadas; uma nova precisa
-     * estar ativa. {@code categoria} nula tira a categoria.
+     * Só os campos que podem mudar. Pode trocar a conta por um cartão e o contrário. Conta, cartão e categoria atuais
+     * são aceitos mesmo arquivados; um novo precisa estar ativo. {@code categoria} nula tira a categoria.
      */
     public void editar(
-            String nome, BigDecimal valor, Conta conta, Categoria categoria, RegraDeData regra, YearMonth mesAtual) {
+            String nome,
+            BigDecimal valor,
+            Conta conta,
+            Cartao cartao,
+            Categoria categoria,
+            RegraDeData regra,
+            YearMonth mesAtual) {
         if (isEncerrada(mesAtual)) {
             throw new RegraDeNegocioException("A recorrência está encerrada e não pode ser editada.");
         }
         String novoNome = normalizarNome(nome);
         BigDecimal novoValor = validarValor(tipo, valor);
+        exigirContaOuCartao(conta, cartao);
         UUID novaContaId = validarConta(conta, contaId);
+        UUID novoCartaoId = validarCartao(cartao, tipo, cartaoId);
         UUID novaCategoriaId = validarCategoria(categoria, tipo, categoriaId);
         RegraDeData novaRegra = exigirRegra(regra);
         this.nome = novoNome;
         this.valor = novoValor;
         this.contaId = novaContaId;
+        this.cartaoId = novoCartaoId;
         this.categoriaId = novaCategoriaId;
         this.regra = novaRegra;
     }
@@ -204,11 +227,21 @@ public class Recorrencia {
     }
 
     /**
-     * O dia pela regra, já ajustado para dia de banco (ADR 0025). Pode cair fora do mês de referência: o aluguel do
-     * dia 31 de janeiro de 2027, que é domingo, cai em 01/02 e continua sendo a ocorrência de janeiro.
+     * O dia pela regra, já ajustado para dia de banco (ADR 0025), a não ser no cartão. Pode cair fora do mês de
+     * referência: o aluguel do dia 31 de janeiro de 2027, que é domingo, cai em 01/02 e continua sendo a ocorrência de
+     * janeiro.
      */
     public LocalDate dataPelaRegra(YearMonth mesReferencia) {
-        return regra.dataEm(mesReferencia, tipo);
+        return data(regra, mesReferencia, tipo, isNoCartao());
+    }
+
+    /** A cobrança no cartão cai no próprio dia: passar para dia de banco poderia jogá-la para a fatura errada. */
+    private static LocalDate data(RegraDeData regra, YearMonth mes, TipoMovimento tipo, boolean noCartao) {
+        return noCartao ? regra.dataSemAjuste(mes, tipo) : regra.dataEm(mes, tipo);
+    }
+
+    public boolean isNoCartao() {
+        return cartaoId != null;
     }
 
     private static String normalizarNome(String nome) {
@@ -233,9 +266,36 @@ public class Recorrencia {
         return emCentavos;
     }
 
+    private static void exigirContaOuCartao(Conta conta, Cartao cartao) {
+        if (conta == null && cartao == null) {
+            throw new RegraDeNegocioException("Informe a conta ou o cartão da recorrência.");
+        }
+        if (conta != null && cartao != null) {
+            throw new RegraDeNegocioException("A recorrência cai em uma conta ou em um cartão, e não nos dois.");
+        }
+    }
+
+    private static void exigirDespesa(TipoMovimento tipo) {
+        if (tipo != TipoMovimento.DESPESA) {
+            throw new RegraDeNegocioException("No cartão, a recorrência é sempre uma despesa.");
+        }
+    }
+
+    private static UUID validarCartao(Cartao cartao, TipoMovimento tipo, UUID cartaoAtual) {
+        if (cartao == null) {
+            return null;
+        }
+        exigirDespesa(tipo);
+        if (cartao.isArquivado() && !cartao.getId().equals(cartaoAtual)) {
+            throw new RegraDeNegocioException(
+                    "O cartão " + cartao.getNome() + " está arquivado. Desarquive-o para usar de novo.");
+        }
+        return cartao.getId();
+    }
+
     private static UUID validarConta(Conta conta, UUID contaAtual) {
         if (conta == null) {
-            throw new RegraDeNegocioException("Informe a conta da recorrência.");
+            return null;
         }
         // Arquivar a conta não apaga a recorrência que já a usa; só impede escolhê-la de novo
         if (conta.isArquivada() && !conta.getId().equals(contaAtual)) {
@@ -317,8 +377,14 @@ public class Recorrencia {
         return userId;
     }
 
+    /** Nula se cai em um cartão. */
     public UUID getContaId() {
         return contaId;
+    }
+
+    /** Nulo se cai em uma conta. */
+    public UUID getCartaoId() {
+        return cartaoId;
     }
 
     public UUID getCategoriaId() {

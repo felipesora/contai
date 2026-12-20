@@ -1,5 +1,6 @@
 package br.com.contai.domain.recorrencia.model;
 
+import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -13,7 +14,7 @@ import java.util.stream.Collectors;
 
 /**
  * Monta os previstos na hora, sem gravar nada (ADR 0026), a partir das recorrências, das linhas de ocorrência e dos
- * lançamentos do mês pedido. Java puro e sem relógio: {@code hoje} vem de quem chama.
+ * lançamentos e compras do mês pedido. Java puro e sem relógio: {@code hoje} vem de quem chama.
  */
 public final class CalculadoraDePrevistos {
 
@@ -26,11 +27,13 @@ public final class CalculadoraDePrevistos {
      * @param recorrencias todas as do usuário, inclusive as encerradas, que podem ter atrasados e confirmados
      * @param ocorrencias todas as linhas de ocorrência do usuário
      * @param lancamentosDoMes os lançamentos com data no mês pedido: os confirmados contam no mês do lançamento
+     * @param comprasDoMes as compras no cartão com data no mês pedido, pelo mesmo motivo
      */
     public static Previstos calcular(
             List<Recorrencia> recorrencias,
             List<Ocorrencia> ocorrencias,
             List<Lancamento> lancamentosDoMes,
+            List<Compra> comprasDoMes,
             YearMonth mes,
             LocalDate hoje) {
         Map<Chave, Ocorrencia> porMes = ocorrencias.stream()
@@ -44,6 +47,7 @@ public final class CalculadoraDePrevistos {
             doMes.addAll(pendentesEPuladosNoMes(recorrencia, porMes, mes, hoje));
         }
         doMes.addAll(confirmadosNoMes(recorrencias, ocorrencias, lancamentosDoMes, mes));
+        doMes.addAll(confirmadosNoCartao(recorrencias, ocorrencias, comprasDoMes, mes));
 
         atrasados.sort(POR_DATA);
         doMes.sort(POR_DATA);
@@ -121,7 +125,9 @@ public final class CalculadoraDePrevistos {
                 ajustada,
                 recorrencia.getValor(),
                 recorrencia.getContaId(),
+                recorrencia.getCartaoId(),
                 recorrencia.getCategoriaId(),
+                null,
                 null);
     }
 
@@ -137,7 +143,7 @@ public final class CalculadoraDePrevistos {
         Map<UUID, Recorrencia> recorrenciaPorId =
                 recorrencias.stream().collect(Collectors.toMap(Recorrencia::getId, Function.identity()));
         Map<UUID, Ocorrencia> ocorrenciaPorLancamento = ocorrencias.stream()
-                .filter(Ocorrencia::isConfirmada)
+                .filter(o -> o.getLancamentoId() != null)
                 .collect(Collectors.toMap(Ocorrencia::getLancamentoId, Function.identity()));
 
         List<Previsto> confirmados = new ArrayList<>();
@@ -157,8 +163,46 @@ public final class CalculadoraDePrevistos {
                     false,
                     lancamento.getValor(),
                     lancamento.getContaId(),
+                    null,
                     lancamento.getCategoriaId(),
-                    lancamento.getId()));
+                    lancamento.getId(),
+                    null));
+        }
+        return confirmados;
+    }
+
+    /**
+     * Pela data da compra, e não pelo mês da fatura em que ela cai. Valor, data, cartão e categoria são os da compra.
+     */
+    private static List<Previsto> confirmadosNoCartao(
+            List<Recorrencia> recorrencias, List<Ocorrencia> ocorrencias, List<Compra> comprasDoMes, YearMonth mes) {
+        Map<UUID, Recorrencia> recorrenciaPorId =
+                recorrencias.stream().collect(Collectors.toMap(Recorrencia::getId, Function.identity()));
+        Map<UUID, Ocorrencia> ocorrenciaPorCompra = ocorrencias.stream()
+                .filter(o -> o.getCompraId() != null)
+                .collect(Collectors.toMap(Ocorrencia::getCompraId, Function.identity()));
+
+        List<Previsto> confirmados = new ArrayList<>();
+        for (Compra compra : comprasDoMes) {
+            Ocorrencia ocorrencia = ocorrenciaPorCompra.get(compra.getId());
+            if (ocorrencia == null || !YearMonth.from(compra.getData()).equals(mes)) {
+                continue;
+            }
+            Recorrencia recorrencia = recorrenciaPorId.get(ocorrencia.getRecorrenciaId());
+            confirmados.add(new Previsto(
+                    recorrencia.getId(),
+                    ocorrencia.getMesReferencia(),
+                    recorrencia.getNome(),
+                    recorrencia.getTipo(),
+                    SituacaoPrevisto.CONFIRMADO,
+                    compra.getData(),
+                    false,
+                    compra.getValor(),
+                    null,
+                    compra.getCartaoId(),
+                    compra.getCategoriaId(),
+                    null,
+                    compra.getId()));
         }
         return confirmados;
     }

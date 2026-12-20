@@ -64,8 +64,7 @@ public class CriarCompraUseCase {
         YearMonth fatura = escolhida ? faturas.escolher(data, mesFatura, null) : daData;
         Compra compra =
                 Compra.criar(cartao, tipo, valor, parcelas, data, descricao, categoria, fatura, escolhida, hoje, clock);
-        faturas.exigirDepoisDaPrimeira(compra);
-        faturas.exigirNenhumaPaga(compra);
+        faturas.exigirQueAceita(compra);
 
         compraRepository.salvar(compra);
         return CompraDto.de(compra, categoria);

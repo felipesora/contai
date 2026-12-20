@@ -15,8 +15,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias},
- * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} (com as compras) como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
- * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
+ * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} (com as compras) como um usuário logado. Os
+ * métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste conferir o status. Não é
+ * bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
 
@@ -381,6 +382,39 @@ public class ApiFinanceira {
                 {"data":%s}""".formatted(data == null ? "null" : "\"" + data + "\""));
     }
 
+    /** Netflix mensal de 40,00 no dia 15, no cartão, começando em {@code inicio}. */
+    public MvcTestResult criarNetflix(UsuarioLogado quem, UUID cartaoId, YearMonth inicio) {
+        return criarRecorrencia(quem, """
+                {"nome":"Netflix","tipo":"DESPESA","valor":"-40.00","cartaoId":"%s","frequencia":"MENSAL",
+                 "regra":{"tipo":"DIA_FIXO","numero":15},"inicio":"%s"}""".formatted(cartaoId, inicio));
+    }
+
+    /** Netflix que precisa ser criada; devolve o id. */
+    public UUID netflix(UsuarioLogado quem, UUID cartaoId, YearMonth inicio) {
+        MvcTestResult resultado = criarNetflix(quem, cartaoId, inicio);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult confirmar(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia, String json) {
+        return enviar(
+                quem,
+                mvc.post().uri("/api/recorrencias/{id}/previstos/{mes}/confirmar", recorrenciaId, mesReferencia),
+                json);
+    }
+
+    public MvcTestResult confirmarNoCartao(
+            UsuarioLogado quem,
+            UUID recorrenciaId,
+            YearMonth mesReferencia,
+            String valor,
+            LocalDate data,
+            UUID cartaoId) {
+        return confirmar(quem, recorrenciaId, mesReferencia, """
+                {"valor":"%s","data":"%s","cartaoId":"%s"}""".formatted(valor, data, cartaoId));
+    }
+
     public MvcTestResult confirmar(
             UsuarioLogado quem,
             UUID recorrenciaId,
@@ -406,7 +440,7 @@ public class ApiFinanceira {
             UUID contaId) {
         MvcTestResult resultado = confirmar(quem, recorrenciaId, mesReferencia, valor, data, contaId, false);
         assertThat(resultado).hasStatus(201);
-        return UUID.fromString(ler(resultado, "$.id"));
+        return UUID.fromString(ler(resultado, "$.lancamento.id"));
     }
 
     public MvcTestResult encerrar(UsuarioLogado quem, UUID recorrenciaId, YearMonth ultimoMes) {

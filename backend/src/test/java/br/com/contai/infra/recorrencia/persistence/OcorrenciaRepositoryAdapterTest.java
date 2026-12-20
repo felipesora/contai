@@ -200,6 +200,7 @@ class OcorrenciaRepositoryAdapterTest {
                 userId,
                 conta.getId(),
                 null,
+                null,
                 "Salário",
                 TipoMovimento.RECEITA,
                 new BigDecimal("4000.00"),
