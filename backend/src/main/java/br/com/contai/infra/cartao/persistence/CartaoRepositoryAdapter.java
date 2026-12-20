@@ -2,6 +2,7 @@ package br.com.contai.infra.cartao.persistence;
 
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.repository.CartaoRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,16 @@ public class CartaoRepositoryAdapter implements CartaoRepository {
     @Override
     public List<Cartao> listarArquivados(UUID userId) {
         return jpa.findByUserIdAndArquivadoTrueOrderByNomeAsc(userId).stream()
+                .map(CartaoEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
+    public List<Cartao> buscarPorIds(Collection<UUID> ids, UUID userId) {
+        if (ids.isEmpty()) {
+            return List.of(); // "in ()" vazio não é SQL válido
+        }
+        return jpa.findByIdInAndUserId(ids, userId).stream()
                 .map(CartaoEntity::paraDominio)
                 .toList();
     }

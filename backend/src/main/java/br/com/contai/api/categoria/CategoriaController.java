@@ -56,7 +56,7 @@ public class CategoriaController {
 
     /**
      * Total de cada categoria no mês: {@code GET /api/categorias/totais?mes=2026-12}. {@code categoria: null} é o
-     * "Sem categoria"; categoria sem lançamento no mês não vem.
+     * "Sem categoria"; categoria sem nada no mês não vem. As compras do cartão contam no mês em que a fatura foi paga.
      */
     @GetMapping("/totais")
     public List<TotalDoMesResponse> totais(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes) {

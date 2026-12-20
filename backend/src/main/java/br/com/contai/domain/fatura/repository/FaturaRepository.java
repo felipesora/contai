@@ -18,5 +18,8 @@ public interface FaturaRepository {
 
     Optional<FaturaGravada> buscar(UUID cartaoId, YearMonth mesReferencia, UUID userId);
 
+    /** As faturas que esses lançamentos pagaram. */
+    List<FaturaGravada> listarPorPagamentos(Collection<UUID> lancamentoIds, UUID userId);
+
     void salvar(FaturaGravada fatura);
 }

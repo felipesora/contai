@@ -37,6 +37,14 @@ public class FaturaRepositoryEmMemoria implements FaturaRepository {
     }
 
     @Override
+    public List<FaturaGravada> listarPorPagamentos(Collection<UUID> lancamentoIds, UUID userId) {
+        return porId.values().stream()
+                .filter(f -> f.userId().equals(userId) && f.isPaga())
+                .filter(f -> lancamentoIds.contains(f.lancamentoId()))
+                .toList();
+    }
+
+    @Override
     public void salvar(FaturaGravada fatura) {
         porId.put(fatura.id(), fatura);
     }

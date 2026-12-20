@@ -2,6 +2,7 @@ package br.com.contai.application.support;
 
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.repository.CartaoRepository;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +42,14 @@ public class CartaoRepositoryEmMemoria implements CartaoRepository {
         return porId.values().stream()
                 .filter(c -> c.getUserId().equals(userId) && c.isArquivado() == arquivados)
                 .sorted(Comparator.comparing(Cartao::getNome))
+                .map(CartaoRepositoryEmMemoria::copiar)
+                .toList();
+    }
+
+    @Override
+    public List<Cartao> buscarPorIds(Collection<UUID> ids, UUID userId) {
+        return porId.values().stream()
+                .filter(c -> ids.contains(c.getId()) && c.getUserId().equals(userId))
                 .map(CartaoRepositoryEmMemoria::copiar)
                 .toList();
     }

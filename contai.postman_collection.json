@@ -1387,7 +1387,7 @@
                 }
               ]
             },
-            "description": "Soma de receitas e despesas do mês por categoria, de todas as contas (arquivadas também). Transferências e saldo inicial ficam de fora. Despesas primeiro, \"Sem categoria\" (categoria null) por último em cada tipo."
+            "description": "Soma de receitas e despesas do mês por categoria, de todas as contas (arquivadas também). Transferências e saldo inicial ficam de fora. Despesas primeiro, \"Sem categoria\" (categoria null) por último em cada tipo. As compras do cartão contam na categoria delas, no mês em que a fatura foi paga; o pagamento da fatura não entra."
           }
         },
         {
@@ -2309,6 +2309,31 @@
               ]
             },
             "description": "204, com todas as parcelas."
+          }
+        },
+        {
+          "name": "Compras pagas no mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/compras-pagas?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "compras-pagas"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "As compras das faturas pagas no mês, pela data do pagamento, e não pelo mês da fatura. Cada parcela conta na fatura dela. conta é a que pagou. São elas que entram em \"Totais do mês\", das categorias."
           }
         }
       ]

@@ -8,6 +8,7 @@ import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.RecalculadorSaldoInicial;
+import br.com.contai.application.fatura.usecase.ComprasPagas;
 import br.com.contai.application.recorrencia.usecase.OcorrenciasDoUsuario;
 import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
@@ -69,6 +70,7 @@ public class CenarioContas {
             new OcorrenciasDoUsuario(recorrenciasDoUsuario, ocorrencias, clock);
     public final CartoesDoUsuario cartoesDoUsuario = new CartoesDoUsuario(cartoes, usuarioLogado);
     public final ComprasDoUsuario comprasDoUsuario = new ComprasDoUsuario(compras, faturas, usuarioLogado);
+    public final ComprasPagas comprasPagas = new ComprasPagas(lancamentos, faturas, compras);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;

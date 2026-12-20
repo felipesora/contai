@@ -27,8 +27,8 @@ class TotaisDoMesUseCaseTest {
             cenario.recalculador,
             cenario.calendario,
             cenario.clock);
-    private final TotaisDoMesUseCase totais =
-            new TotaisDoMesUseCase(cenario.lancamentos, cenario.categorias, cenario.usuarioLogado);
+    private final TotaisDoMesUseCase totais = new TotaisDoMesUseCase(
+            cenario.lancamentos, cenario.categorias, cenario.comprasPagas, cenario.usuarioLogado);
 
     private void lancar(UUID conta, TipoLancamento tipo, String valor, UUID categoria) {
         lancar.executar(conta, tipo, new BigDecimal(valor), HOJE, null, categoria, false);

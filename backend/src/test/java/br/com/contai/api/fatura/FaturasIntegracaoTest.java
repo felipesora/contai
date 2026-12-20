@@ -251,6 +251,61 @@ class FaturasIntegracaoTest {
         assertThat(api.arquivarCartao(usuario, cartao)).hasStatus(204);
     }
 
+    // ---------- totais por categoria ----------
+
+    @Test
+    void totaisPorCategoriaFechamComOQueSaiuDasContas() {
+        UUID mercado = api.categoriaChamada(usuario, "Mercado", "DESPESA");
+        jdbc.update("UPDATE compra SET categoria_id = ? WHERE cartao_id = ?", mercado, cartao);
+        UUID outroCartao = api.cartao(usuario, "Inter", conta);
+        jdbc.update("""
+                INSERT INTO compra (user_id, cartao_id, tipo, valor, parcelas, data, primeira_fatura, ultima_fatura)
+                SELECT user_id, id, 'COMPRA', -100, 3, CURRENT_DATE, ?, ? FROM cartao WHERE id = ?
+                """, fechada.atDay(1), fechada.plusMonths(2).atDay(1), outroCartao);
+        jdbc.update("UPDATE cartao SET primeira_fatura = ? WHERE id = ?", fechada.atDay(1), outroCartao);
+        UUID reserva = api.contaDeInvestimento(usuario, "Reserva", "0.00");
+        api.transferencia(usuario, conta, reserva, "50.00", hoje);
+        api.lancamento(usuario, conta, "DESPESA", "-20.00", hoje, mercado);
+        YearMonth mes = YearMonth.from(hoje);
+
+        UUID pagamento = UUID.fromString(ler(pagar(), "$.id"));
+        MvcTestResult outra = api.pagarFatura(usuario, outroCartao, fechada, hoje, conta, "-33.34");
+        assertThat(outra).hasStatus(201);
+
+        MvcTestResult totais = api.totaisDoMes(usuario, mes);
+        assertThat(ler(totais, "$[0].categoria.nome")).isEqualTo("Mercado");
+        assertThat(ler(totais, "$[0].total")).isEqualTo("-320.00");
+        assertThat(ler(totais, "$[1].total")).isEqualTo("-33.34");
+        String tipos = "('DESPESA', 'PAGAMENTO_FATURA')";
+        String sql = "SELECT sum(valor)::text FROM lancamento WHERE conta_id = ? AND tipo IN " + tipos;
+        assertThat(jdbc.queryForObject(sql, String.class, conta)).isEqualTo("-353.34");
+
+        assertThat(api.excluirLancamento(usuario, pagamento)).hasStatus(204);
+        assertThat(ler(api.totaisDoMes(usuario, mes), "$[0].total")).isEqualTo("-20.00");
+    }
+
+    @Test
+    void comprasPagasTrazemAFaturaEAConta() {
+        YearMonth mes = YearMonth.from(hoje);
+        var antes = assertThat(api.comprasPagas(usuario, mes)).hasStatusOk().bodyJson();
+        antes.extractingPath("$[*].compraId").asArray().isEmpty();
+        assertThat(pagar()).hasStatus(201);
+
+        var json = assertThat(api.comprasPagas(usuario, mes)).hasStatusOk().bodyJson();
+
+        json.extractingPath("$[0].cartao.nome").isEqualTo("Nubank");
+        json.extractingPath("$[0].mesFatura").isEqualTo(fechada.toString());
+        json.extractingPath("$[0].tipo").isEqualTo("COMPRA");
+        json.extractingPath("$[0].dataPagamento").isEqualTo(hoje.toString());
+        json.extractingPath("$[0].parcelas").isEqualTo(1);
+        json.extractingPath("$[0].valor").isEqualTo("-300.00");
+        json.extractingPath("$[0].conta.id").isEqualTo(conta.toString());
+        json.extractingPath("$[0].categoria").isNull();
+        String caminho = "$[?(@.cartao.id == '%s')]".formatted(cartao);
+        var doOutro = assertThat(api.comprasPagas(sessoes.usuarioB(), mes)).bodyJson();
+        doOutro.extractingPath(caminho).asArray().isEmpty();
+    }
+
     // ---------- isolamento ----------
 
     @Test
