@@ -7,7 +7,7 @@ import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
 import { useEditarLancamento } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
-import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
+import { destinoDeVolta } from '@/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
 
 /** Rota: /contas/:contaId/lancamentos/:lancamentoId/editar?mes=AAAA-MM */

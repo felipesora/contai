@@ -9,9 +9,6 @@ export type TipoFiltro = (typeof TIPOS_FILTRO)[number];
 /** Valor de `categoria` na URL para os lançamentos sem categoria. */
 export const SEM_CATEGORIA = 'sem';
 
-/** Os nomes dos parâmetros na URL: `/lancamentos?conta=…&tipo=DESPESA&categoria=sem&busca=feira`. */
-export const CHAVES_FILTRO = ['conta', 'tipo', 'categoria', 'busca'] as const;
-
 export type Filtros = {
   conta: string | null;
   tipo: TipoFiltro | null;

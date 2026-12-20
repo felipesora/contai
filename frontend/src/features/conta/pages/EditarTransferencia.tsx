@@ -7,7 +7,7 @@ import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
 import { useEditarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
-import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
+import { destinoDeVolta } from '@/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
 
 /** Rota: /contas/:contaId/transferencias/:transferenciaId/editar?mes=AAAA-MM */

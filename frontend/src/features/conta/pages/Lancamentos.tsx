@@ -34,7 +34,7 @@ import {
   temFiltro,
   type Filtros,
 } from '@/features/conta/lib/filtrosLancamentos';
-import { estadoDeVolta, type EstadoDeVolta } from '@/features/conta/lib/voltarPara';
+import { estadoDeVolta, type EstadoDeVolta } from '@/lib/voltarPara';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
