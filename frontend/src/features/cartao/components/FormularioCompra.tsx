@@ -7,7 +7,6 @@ import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
 import type { DadosNovaCompra, ItemDaFatura } from '@/features/cartao/api/faturas';
-import { useFaturaDaCompra } from '@/features/cartao/hooks/useFaturas';
 import {
   esquemaCompraForm,
   paraApi,
@@ -16,9 +15,11 @@ import {
   type Estorno,
   type FormCompra,
 } from '@/features/cartao/lib/esquemasCompra';
-import { textoDasParcelas, textoDoDestino, venceEm } from '@/features/cartao/lib/textosFatura';
+import { textoDasParcelas } from '@/features/cartao/lib/textosFatura';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useFaturaDaCompra } from '@/hooks/useFaturaDaCompra';
 import { hojeIso } from '@/lib/datas';
+import { recebeCompras, textoDoDestino, textoQueNaoRecebe, venceEm } from '@/lib/destinoDaCompra';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { dataAteHoje } from '@/lib/esquemasDeCampo';
 import { formatarMes, type Mes } from '@/lib/mes';
@@ -77,8 +78,7 @@ export function FormularioCompra({
   const sugerida = destino.data?.sugerida;
   const opcoes = destino.data?.opcoes ?? [];
   // Já paga ou antes da primeira do cartão: pela data, a compra não é aceita
-  const exigeFatura =
-    sugerida !== undefined && !opcoes.some((o) => o.mesReferencia === sugerida.mesReferencia);
+  const exigeFatura = destino.data !== undefined && !recebeCompras(destino.data);
 
   const categorias = useCategorias();
   const divisao = parcelasDigitadas({ tipo, valor, parcelas });
@@ -227,8 +227,7 @@ function FaturaDestino({
   if (exigeFatura && !escolhida) {
     return (
       <p role="status" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">
-        Pela data, seria a fatura de {formatarMes(sugerida.mesReferencia)}, que não recebe mais
-        compras. {opcoes.length > 0 ? 'Escolha outra.' : 'Confira a data.'}
+        {textoQueNaoRecebe(sugerida)} {opcoes.length > 0 ? 'Escolha outra.' : 'Confira a data.'}
       </p>
     );
   }

@@ -61,12 +61,9 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
 
       {acoes === 'pendente' && (
         <div className="flex flex-wrap gap-2">
-          {/* O diálogo só conhece conta: no cartão, criaria uma despesa em vez de uma compra */}
-          {!previsto.cartao && (
-            <button type="button" className={LINK_PRIMARIO} onClick={() => aoConfirmar(previsto)}>
-              {textoConfirmar(previsto.tipo)}
-            </button>
-          )}
+          <button type="button" className={LINK_PRIMARIO} onClick={() => aoConfirmar(previsto)}>
+            {textoConfirmar(previsto)}
+          </button>
           <button
             type="button"
             className={LINK_SECUNDARIO}

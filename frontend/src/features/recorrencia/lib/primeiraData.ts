@@ -6,7 +6,7 @@ import { erroDoNumero, numeroEntre } from '@/lib/regraDeData';
 
 type CamposDaRegra = Pick<
   FormRecorrencia,
-  'tipo' | 'frequencia' | 'mesDoAno' | 'tipoRegra' | 'numeroRegra' | 'inicio'
+  'tipo' | 'saiDe' | 'frequencia' | 'mesDoAno' | 'tipoRegra' | 'numeroRegra' | 'inicio'
 >;
 
 /**
@@ -26,6 +26,8 @@ export function parametrosDaPrimeiraData(form: CamposDaRegra): Record<string, st
     regraTipo: form.tipoRegra,
     ...(form.tipoRegra !== 'ULTIMO_DIA' && { regraNumero: String(Number(numero)) }),
     inicio: form.inicio,
+    // No cartão, a data não passa para dia de banco
+    ...(form.saiDe === 'CARTAO' && { noCartao: 'true' }),
   };
 }
 

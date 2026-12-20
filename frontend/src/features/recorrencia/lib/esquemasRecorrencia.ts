@@ -24,7 +24,11 @@ export const esquemaRecorrencia = z
       .min(1, { error: 'Informe o nome.' })
       .max(MAXIMO_NOME, { error: `Use no máximo ${MAXIMO_NOME} caracteres.` }),
     valor: valorPositivo,
-    contaId: z.string().min(1, { error: 'Escolha a conta.' }),
+    /** A receita é sempre de conta. */
+    saiDe: z.enum(['CONTA', 'CARTAO']),
+    // Só o do destino escolhido é conferido e enviado
+    contaId: z.string(),
+    cartaoId: z.string(),
     // "" é a opção "Sem categoria" do select; vira null antes de enviar
     categoriaId: z.string(),
     frequencia: z.enum(FREQUENCIAS),
@@ -34,6 +38,12 @@ export const esquemaRecorrencia = z
     inicio: z.string().regex(/^\d{4}-\d{2}$/, { error: 'Escolha o mês de início.' }),
   })
   .superRefine((dados, contexto) => {
+    if (dados.saiDe === 'CONTA' && !dados.contaId) {
+      contexto.addIssue({ code: 'custom', path: ['contaId'], message: 'Escolha a conta.' });
+    }
+    if (dados.saiDe === 'CARTAO' && !dados.cartaoId) {
+      contexto.addIssue({ code: 'custom', path: ['cartaoId'], message: 'Escolha o cartão.' });
+    }
     const erroDaRegra = erroDoNumero(dados.tipoRegra, dados.numeroRegra);
     if (erroDaRegra) {
       contexto.addIssue({ code: 'custom', path: ['numeroRegra'], message: erroDaRegra });
@@ -52,7 +62,7 @@ export function paraDadosDaApi(form: FormRecorrencia): DadosNovaRecorrencia {
     nome: form.nome,
     tipo: form.tipo,
     valor: form.tipo === 'DESPESA' ? negar(valor) : valor,
-    contaId: form.contaId,
+    ...(form.saiDe === 'CARTAO' ? { cartaoId: form.cartaoId } : { contaId: form.contaId }),
     categoriaId: form.categoriaId || null,
     frequencia: form.frequencia,
     mesDoAno: form.frequencia === 'ANUAL' ? Number(form.mesDoAno) : null,

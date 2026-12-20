@@ -6,6 +6,7 @@ import {
   listarPrevistos,
   pularPrevisto,
   type DadosConfirmar,
+  type DadosConfirmarNoCartao,
   type Previsto,
 } from '@/features/recorrencia/api/previstos';
 import { CHAVES } from '@/lib/chavesConsulta';
@@ -43,5 +44,18 @@ export function useConfirmarPrevisto(previsto: Previsto) {
   return useMutation({
     mutationFn: (dados: DadosConfirmar) => confirmarPrevisto(previsto, dados),
     onSuccess: () => invalidarDependentesDeLancamentos(queryClient),
+  });
+}
+
+/** No cartão, cria uma compra: só as faturas e os previstos mudam. */
+export function useConfirmarNoCartao(previsto: Previsto) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dados: DadosConfirmarNoCartao) => confirmarPrevisto(previsto, dados),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+      ]),
   });
 }

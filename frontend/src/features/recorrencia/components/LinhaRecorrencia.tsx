@@ -21,9 +21,12 @@ export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
           {' · '}
           {(conta ?? cartao)?.nome} · {categoria?.nome ?? 'Sem categoria'}
         </p>
-        {/* A encerrada não se edita: não há outra conta para escolher */}
+        {/* A encerrada não se edita: não há o que escolher */}
         {conta?.arquivada && !recorrencia.encerrada && (
           <p className="text-sm font-medium text-alerta">Conta arquivada. Escolha outra.</p>
+        )}
+        {cartao?.arquivado && !recorrencia.encerrada && (
+          <p className="text-sm font-medium text-alerta">Cartão arquivado. Escolha outro.</p>
         )}
         {detalhe}
       </div>

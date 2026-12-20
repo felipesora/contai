@@ -49,16 +49,6 @@ export const esquemaFatura = z.object({
   itens: z.array(esquemaItem),
 });
 
-const esquemaResumo = z.object({
-  mesReferencia: esquemaMes,
-  fechamento: esquemaData,
-  vencimento: esquemaData,
-  situacao: z.enum(SITUACOES_FATURA),
-});
-
-/** Se `sugerida` não está em `opcoes`, a compra nessa data só é aceita em outra fatura. */
-const esquemaFaturaDaCompra = z.object({ sugerida: esquemaResumo, opcoes: z.array(esquemaResumo) });
-
 const esquemaCompra = z.object({
   id: z.string(),
   primeiraFatura: esquemaMes,
@@ -68,8 +58,6 @@ const esquemaCompra = z.object({
 export type Fatura = z.infer<typeof esquemaFatura>;
 export type ItemDaFatura = z.infer<typeof esquemaItem>;
 export type TipoCompra = ItemDaFatura['tipo'];
-export type ResumoDaFatura = z.infer<typeof esquemaResumo>;
-export type FaturaDaCompra = z.infer<typeof esquemaFaturaDaCompra>;
 export type Compra = z.infer<typeof esquemaCompra>;
 
 export type DadosEditarCompra = {
@@ -116,13 +104,6 @@ export async function listarFaturas(cartaoId: string) {
 /** Antes da primeira fatura do cartão: 404. */
 export async function buscarFatura(cartaoId: string, mes: Mes) {
   return validarResposta(esquemaFatura, await api<unknown>(ROTAS_CARTOES.fatura(cartaoId, mes)));
-}
-
-export async function buscarFaturaDaCompra(cartaoId: string, data: string) {
-  return validarResposta(
-    esquemaFaturaDaCompra,
-    await api<unknown>(ROTAS_CARTOES.faturaDaCompra(cartaoId, data)),
-  );
 }
 
 /** Pode passar compras para a fatura vizinha. Fatura paga ou datas fora de ordem: 422. */

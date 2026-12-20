@@ -62,6 +62,7 @@ export function previstoFalso(dados: Partial<Previsto> = {}): Previsto {
     cartao: null,
     categoria: null,
     lancamentoId: null,
+    compraId: null,
     ...dados,
   };
 }

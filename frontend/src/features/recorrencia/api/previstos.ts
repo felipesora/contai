@@ -29,6 +29,8 @@ export const esquemaPrevisto = z.object({
   cartao: z.object({ id: z.string(), nome: z.string(), arquivado: z.boolean() }).nullable(),
   categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
   lancamentoId: z.string().nullable(),
+  /** Confirmado no cartão; no resto, null. */
+  compraId: z.string().nullable(),
 });
 
 export const esquemaPrevistos = z.object({
@@ -50,6 +52,9 @@ export type DadosConfirmar = {
   incluidoNoSaldoInicial: boolean;
 };
 
+/** No cartão: cria uma compra, e o saldo só muda quando a fatura é paga. */
+export type DadosConfirmarNoCartao = { valor: ValorApi; data: string; cartaoId: string };
+
 type Alvo = { recorrenciaId: string; mesReferencia: Mes };
 
 const rota = ({ recorrenciaId, mesReferencia }: Alvo, acao: string) =>
@@ -59,8 +64,14 @@ export async function listarPrevistos(mes: Mes) {
   return validarResposta(esquemaPrevistos, await api<unknown>(ROTAS_RECORRENCIAS.previstos(mes)));
 }
 
-/** Cria o lançamento e liga o mês a ele. Já confirmado, pulado, data futura ou conta arquivada: 422. */
-export async function confirmarPrevisto(alvo: Alvo, dados: DadosConfirmar) {
+/**
+ * Cria o lançamento ou a compra e liga o mês a ele. Já confirmado, pulado, data futura, conta ou cartão arquivado, ou
+ * fatura já paga: 422.
+ */
+export async function confirmarPrevisto(
+  alvo: Alvo,
+  dados: DadosConfirmar | DadosConfirmarNoCartao,
+) {
   await api<unknown>(rota(alvo, 'confirmar'), { method: 'POST', body: JSON.stringify(dados) });
 }
 

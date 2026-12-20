@@ -7,6 +7,7 @@ import { Vazio } from '@/components/ui/Vazio';
 import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import { DialogoAjustarData } from '@/features/recorrencia/components/DialogoAjustarData';
 import { DialogoConfirmar } from '@/features/recorrencia/components/DialogoConfirmar';
+import { DialogoConfirmarNoCartao } from '@/features/recorrencia/components/DialogoConfirmarNoCartao';
 import { LinhaPrevisto } from '@/features/recorrencia/components/LinhaPrevisto';
 import { usePrevistos } from '@/features/recorrencia/hooks/usePrevistos';
 import { chaveDoPrevisto, estaNaLista } from '@/features/recorrencia/lib/previstos';
@@ -24,7 +25,8 @@ type Aviso = { mes: Mes; texto: string };
 
 /**
  * Atrasados de qualquer mês no topo e, depois, os itens do mês escolhido no cabeçalho. O previsto não
- * mexe no saldo: só o lançamento criado ao confirmar (ADR 0026).
+ * mexe no saldo: só o lançamento criado ao confirmar (ADR 0026). No cartão, confirmar cria uma compra, e o saldo muda
+ * quando a fatura é paga (ADR 0027).
  *
  * `ocultarSeVazio`: sem recorrências ativas e sem nada previsto, a seção não aparece, e o convite de
  * criar a primeira recorrência fica sozinho na tela.
@@ -57,6 +59,12 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
   }
 
   const { atrasados, doMes } = previstos.data;
+  const DialogoDeConfirmar =
+    dialogo?.acao !== 'confirmar'
+      ? null
+      : dialogo.previsto.cartao
+        ? DialogoConfirmarNoCartao
+        : DialogoConfirmar;
   if (ocultarSeVazio && atrasados.length === 0 && doMes.length === 0) return null;
 
   const linhas = (lista: Previsto[]) =>
@@ -101,8 +109,8 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
         )}
       </div>
 
-      {dialogo?.acao === 'confirmar' && (
-        <DialogoConfirmar
+      {DialogoDeConfirmar && dialogo && (
+        <DialogoDeConfirmar
           key={chaveDoPrevisto(dialogo.previsto)}
           previsto={dialogo.previsto}
           aoCancelar={() => setDialogo(null)}

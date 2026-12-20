@@ -28,12 +28,18 @@ describe('previstos', () => {
   });
 
   it('rótulo da situação; o confirmado diz recebido ou pago', () => {
-    expect(rotuloSituacao({ situacao: 'PREVISTO', tipo: 'DESPESA' })).toBe('Previsto');
-    expect(rotuloSituacao({ situacao: 'A_CONFIRMAR', tipo: 'DESPESA' })).toBe('Hoje');
-    expect(rotuloSituacao({ situacao: 'ATRASADO', tipo: 'DESPESA' })).toBe('Atrasado');
-    expect(rotuloSituacao({ situacao: 'CONFIRMADO', tipo: 'RECEITA' })).toBe('Recebido');
-    expect(rotuloSituacao({ situacao: 'CONFIRMADO', tipo: 'DESPESA' })).toBe('Pago');
-    expect(rotuloSituacao({ situacao: 'PULADO', tipo: 'RECEITA' })).toBe('Pulado');
+    expect(rotuloSituacao({ situacao: 'PREVISTO', tipo: 'DESPESA', cartao: null })).toBe(
+      'Previsto',
+    );
+    expect(rotuloSituacao({ situacao: 'A_CONFIRMAR', tipo: 'DESPESA', cartao: null })).toBe('Hoje');
+    expect(rotuloSituacao({ situacao: 'ATRASADO', tipo: 'DESPESA', cartao: null })).toBe(
+      'Atrasado',
+    );
+    expect(rotuloSituacao({ situacao: 'CONFIRMADO', tipo: 'RECEITA', cartao: null })).toBe(
+      'Recebido',
+    );
+    expect(rotuloSituacao({ situacao: 'CONFIRMADO', tipo: 'DESPESA', cartao: null })).toBe('Pago');
+    expect(rotuloSituacao({ situacao: 'PULADO', tipo: 'RECEITA', cartao: null })).toBe('Pulado');
   });
 
   it('ações de cada situação', () => {
@@ -45,8 +51,8 @@ describe('previstos', () => {
   });
 
   it('o botão é "Recebi" na receita e "Paguei" na despesa', () => {
-    expect(textoConfirmar('RECEITA')).toBe('Recebi');
-    expect(textoConfirmar('DESPESA')).toBe('Paguei');
+    expect(textoConfirmar({ tipo: 'RECEITA', cartao: null })).toBe('Recebi');
+    expect(textoConfirmar({ tipo: 'DESPESA', cartao: null })).toBe('Paguei');
   });
 
   it('"referente a" só quando a data cai em outro mês, com o ano se for outro', () => {
