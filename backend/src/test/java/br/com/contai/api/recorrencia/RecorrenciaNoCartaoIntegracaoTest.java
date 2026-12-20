@@ -86,7 +86,8 @@ class RecorrenciaNoCartaoIntegracaoTest {
     @Test
     void listaComOCartaoEAContaNula() {
         assertThat(api.listarRecorrencias(usuario)).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-                [{"id":"%s","conta":null,"cartao":{"id":"%s","nome":"Nubank","arquivado":false}}]""".formatted(netflix, cartao));
+                [{"id":"%s","conta":null,"cartao":{"id":"%s","nome":"Nubank","arquivado":false}}]""".formatted(
+                        netflix, cartao));
     }
 
     @Test
@@ -118,7 +119,8 @@ class RecorrenciaNoCartaoIntegracaoTest {
                 .containsExactly("CONFIRMADO");
 
         // A fatura de hoje ainda está aberta: passa para a anterior, já fechada, que dá para pagar
-        YearMonth fechada = YearMonth.parse(ler(resultado, "$.compra.primeiraFatura")).minusMonths(1);
+        YearMonth fechada =
+                YearMonth.parse(ler(resultado, "$.compra.primeiraFatura")).minusMonths(1);
         LocalDate mes = fechada.atDay(1);
         jdbc.update("UPDATE cartao SET primeira_fatura = ? WHERE id = ?", mes, cartao);
         String mover = "UPDATE compra SET primeira_fatura = ?, ultima_fatura = ?, fatura_escolhida = true WHERE id = ?";

@@ -92,8 +92,8 @@ class PrimeiraDataUseCaseTest {
         assertThatThrownBy(() ->
                         primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, null, false, DEZEMBRO))
                 .hasMessage("Informe em que dia a recorrência cai.");
-        assertThatThrownBy(() ->
-                        primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, null))
+        assertThatThrownBy(
+                        () -> primeiraData.executar(TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, null))
                 .hasMessage("Informe o mês de início.");
         assertThatThrownBy(() -> primeiraData.executar(
                         TipoMovimento.DESPESA, Frequencia.MENSAL, null, regra, false, YearMonth.of(2026, 11)))
