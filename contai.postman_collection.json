@@ -2629,6 +2629,31 @@
             },
             "description": "As barras do mês e as linhas do ano. Sempre 12 itens, de janeiro a dezembro, só com o que já aconteceu (nada previsto). receitas: lançamentos RECEITA. despesas: DESPESA e PAGAMENTO_FATURA, em valor POSITIVO, ao contrário do resto da API, porque o gráfico compara tamanhos. investimentos: transferências de conta comum para conta de investimento, em valor positivo; resgate e transferência entre contas comuns ou entre contas de investimento não contam. Saldo inicial não entra. Contas arquivadas contam. Mês futuro vem com os três nulos (a linha para ali); mês passado ou atual sem nada vem com \"0.00\". Ano inválido: 400."
           }
+        },
+        {
+          "name": "Gastos por categoria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/gastos-por-categoria?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "gastos-por-categoria"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "O segundo gráfico: quanto foi gasto em cada categoria no mês, já pago e ainda previsto, em valor POSITIVO, como em meses. pago: as despesas de /api/categorias/totais, com as compras do cartão no mês em que a fatura foi paga. previsto: recorrências de despesa em conta não confirmadas, com data no mês, e compras, parcelas e recorrências de cartão das faturas não pagas que vencem no mês. Um atrasado fica no mês em que venceu. Estorno diminui o gasto e pode deixar uma categoria negativa. categoria null é o \"Sem categoria\". Só categorias com algum valor, arquivadas incluídas, da maior soma (pago + previsto) para a menor. Receitas não entram. Mês inválido: 400. Mais de 24 meses à frente: 422."
+          }
         }
       ]
     },
