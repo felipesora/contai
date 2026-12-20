@@ -4,12 +4,21 @@ import { esquemaData, esquemaMes, esquemaRegra, esquemaValor } from '@/api/esque
 import { ROTAS_CARTOES } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 
-const esquemaFaturaResumida = z.object({
+export const SITUACOES_FATURA = [
+  'PAGA',
+  'FUTURA',
+  'ABERTA',
+  'SEM_COBRANCA',
+  'FECHADA',
+  'ATRASADA',
+] as const;
+
+export const esquemaFaturaResumida = z.object({
   /** O mês do vencimento pela regra (ADR 0027). */
   mesReferencia: esquemaMes,
   fechamento: esquemaData,
   vencimento: esquemaData,
-  situacao: z.enum(['PAGA', 'FUTURA', 'ABERTA', 'SEM_COBRANCA', 'FECHADA', 'ATRASADA']),
+  situacao: z.enum(SITUACOES_FATURA),
   /** Negativo é o que a pessoa deve; positivo, crédito. */
   total: esquemaValor,
 });

@@ -59,6 +59,15 @@ export const ROTAS_CARTOES = {
   desarquivar: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/desarquivar`,
   datas: (parametros: Record<string, string>) =>
     `/api/cartoes/datas?${new URLSearchParams(parametros)}`,
+  faturas: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/faturas`,
+  fatura: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}`,
+  datasDaFatura: (cartaoId: string, mes: string) =>
+    `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/datas`,
+  faturaDaCompra: (cartaoId: string, data: string) =>
+    `/api/cartoes/${id(cartaoId)}/fatura-da-compra?${new URLSearchParams({ data })}`,
+  compras: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/compras`,
+  compra: (compraId: string) => `/api/compras/${id(compraId)}`,
+  categoriaDaCompra: (compraId: string) => `/api/compras/${id(compraId)}/categoria`,
 } as const;
 
 export const ROTAS_ADMIN = {

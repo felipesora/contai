@@ -131,6 +131,15 @@ const CartoesArquivados = lazy(() =>
     default: m.CartoesArquivados,
   })),
 );
+const FaturaDoCartao = lazy(() =>
+  import('@/features/cartao/pages/FaturaDoCartao').then((m) => ({ default: m.FaturaDoCartao })),
+);
+const NovaCompra = lazy(() =>
+  import('@/features/cartao/pages/NovaCompra').then((m) => ({ default: m.NovaCompra })),
+);
+const EditarCompra = lazy(() =>
+  import('@/features/cartao/pages/EditarCompra').then((m) => ({ default: m.EditarCompra })),
+);
 const AlterarSenha = lazy(() =>
   import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
 );
@@ -193,7 +202,10 @@ function App() {
             <Route path="cartoes" element={<Cartoes />} />
             <Route path="cartoes/novo" element={<NovoCartao />} />
             <Route path="cartoes/arquivados" element={<CartoesArquivados />} />
+            <Route path="cartoes/:cartaoId" element={<FaturaDoCartao />} />
             <Route path="cartoes/:cartaoId/editar" element={<EditarCartao />} />
+            <Route path="cartoes/:cartaoId/compras/nova" element={<NovaCompra />} />
+            <Route path="cartoes/:cartaoId/compras/:compraId/editar" element={<EditarCompra />} />
             <Route path="categorias" element={<Categorias />} />
             <Route path="categorias/nova" element={<NovaCategoria />} />
             <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />

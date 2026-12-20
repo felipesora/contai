@@ -36,6 +36,16 @@ export function ehNegativo(valor: ValorApi): boolean {
   return paraCentavos(valor) < 0n;
 }
 
+/** Parcelas de um valor positivo: os centavos que sobram ficam na primeira, igual ao backend (ADR 0027). */
+export function dividirEmParcelas(valor: ValorApi, parcelas: number) {
+  const total = paraCentavos(valor);
+  const demais = total / BigInt(parcelas);
+  return {
+    primeira: deCentavos(demais + (total % BigInt(parcelas))),
+    demais: deCentavos(demais),
+  };
+}
+
 /** Mesmo limite do NUMERIC(12,2) do banco: até 10 dígitos antes da vírgula. */
 const MAXIMO_DIGITOS_INTEIROS = 10;
 

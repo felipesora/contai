@@ -1,0 +1,56 @@
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import type { Cartao } from '@/api/cartoes';
+import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Carregando } from '@/components/ui/Carregando';
+import { ComCartao } from '@/features/cartao/components/ComCartao';
+import { FormularioCompra } from '@/features/cartao/components/FormularioCompra';
+import { useCriarCompra } from '@/features/cartao/hooks/useFaturas';
+import { estornoDoEstado } from '@/features/cartao/lib/esquemasCompra';
+import { useCategorias } from '@/hooks/useCategorias';
+
+export function NovaCompra() {
+  const { cartaoId = '' } = useParams();
+  return (
+    <section className="max-w-lg space-y-6">
+      <ComCartao cartaoId={cartaoId}>{(cartao) => <Criar cartao={cartao} />}</ComCartao>
+    </section>
+  );
+}
+
+function Criar({ cartao }: { cartao: Cartao }) {
+  const navigate = useNavigate();
+  const categorias = useCategorias();
+  const criar = useCriarCompra(cartao.id, (compra) =>
+    // Abre a fatura em que a compra caiu, para ela aparecer na lista
+    navigate(`/cartoes/${cartao.id}?fatura=${compra.primeiraFatura}`),
+  );
+
+  const estorno = estornoDoEstado(useLocation().state);
+  // Categoria arquivada não vale em registro novo: só entra se ainda está entre as ativas
+  const categoriaAtiva = categorias.data?.some((c) => c.id === estorno?.categoriaId);
+  const esperando = estorno !== undefined && categorias.isPending;
+
+  return (
+    <>
+      <CabecalhoTela
+        titulo={estorno ? 'Registrar estorno' : 'Nova compra'}
+        subtitulo={cartao.nome}
+        voltarPara={`/cartoes/${cartao.id}`}
+      />
+      {esperando ? (
+        <Carregando texto="Carregando categorias…" />
+      ) : (
+        <FormularioCompra
+          cartaoId={cartao.id}
+          estorno={
+            estorno && { ...estorno, categoriaId: categoriaAtiva ? estorno.categoriaId : null }
+          }
+          enviando={criar.isPending}
+          erro={criar.error}
+          textoBotao="Salvar"
+          aoEnviar={(dados, aoErro) => criar.mutate(dados, { onError: aoErro })}
+        />
+      )}
+    </>
+  );
+}
