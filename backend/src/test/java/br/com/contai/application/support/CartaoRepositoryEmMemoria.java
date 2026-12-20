@@ -21,6 +21,12 @@ public class CartaoRepositoryEmMemoria implements CartaoRepository {
                 .map(CartaoRepositoryEmMemoria::copiar);
     }
 
+    /** Aqui não há concorrência: trava nenhuma, só a mesma busca. */
+    @Override
+    public Optional<Cartao> buscarPorIdTravando(UUID id, UUID userId) {
+        return buscarPorId(id, userId);
+    }
+
     @Override
     public List<Cartao> listarAtivos(UUID userId) {
         return listar(userId, false);

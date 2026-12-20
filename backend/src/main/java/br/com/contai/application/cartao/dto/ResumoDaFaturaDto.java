@@ -4,5 +4,5 @@ import br.com.contai.domain.fatura.model.SituacaoFatura;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
-public record FaturaEmAbertoDto(
+public record ResumoDaFaturaDto(
         YearMonth mesReferencia, LocalDate fechamento, LocalDate vencimento, SituacaoFatura situacao) {}

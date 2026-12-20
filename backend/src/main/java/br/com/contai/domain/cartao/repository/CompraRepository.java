@@ -1,9 +1,31 @@
 package br.com.contai.domain.cartao.repository;
 
+import br.com.contai.domain.cartao.model.Compra;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-/** Toda busca recebe o userId (ADR 0010). Gravar e listar compras vêm na issue #175. */
+/** Toda busca recebe o userId: compra de outro usuário volta vazia, e o caso de uso responde 404 (ADR 0010). */
 public interface CompraRepository {
 
+    Optional<Compra> buscarPorId(UUID id, UUID userId);
+
+    /**
+     * Só o cartão da compra, sem carregá-la: quem vai mudar a compra trava o cartão primeiro e só depois lê a compra.
+     * Se a lesse antes, continuaria vendo os valores velhos depois de esperar a trava.
+     */
+    Optional<UUID> buscarCartaoId(UUID id, UUID userId);
+
+    /** Todas as do cartão, de qualquer fatura. */
+    List<Compra> listarPorCartao(UUID cartaoId, UUID userId);
+
+    /** A chave estrangeira impede excluir um cartão com compras. */
     boolean existePorCartao(UUID cartaoId, UUID userId);
+
+    /** A chave estrangeira impede excluir uma categoria usada por uma compra. */
+    boolean existePorCategoria(UUID categoriaId, UUID userId);
+
+    void salvar(Compra compra);
+
+    void excluir(Compra compra);
 }

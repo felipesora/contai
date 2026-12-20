@@ -135,6 +135,10 @@
     {
       "key": "cartaoId",
       "value": ""
+    },
+    {
+      "key": "compraId",
+      "value": ""
     }
   ],
   "item": [
@@ -1397,7 +1401,7 @@
                 "{{categoriaId}}"
               ]
             },
-            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir. Categoria usada por uma recorrência também responde 422."
+            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir. Categoria usada por uma recorrência ou por uma compra no cartão também responde 422."
           }
         }
       ]
@@ -1951,6 +1955,52 @@
           ]
         },
         {
+          "name": "Criar cartão já em uso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes"
+              ]
+            },
+            "description": "valoresIniciais: quanto já tem em cada fatura que \"Datas de um novo cartão\" devolve; ajuste mesReferencia. parcelasEmAndamento: compras parceladas antigas; faltam não conta a parcela da fatura aberta, que já está no valor inicial. Os valores são negativos. Cada item vira uma compra. Guarda o id em cartaoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nubank\",\n  \"fechamento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 5\n  },\n  \"vencimento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 10\n  },\n  \"contaId\": \"{{contaId}}\",\n  \"valoresIniciais\": [\n    {\n      \"mesReferencia\": \"2027-01\",\n      \"valor\": \"-850.00\"\n    }\n  ],\n  \"parcelasEmAndamento\": [\n    {\n      \"descricao\": \"Celular\",\n      \"valorDaParcela\": \"-100.00\",\n      \"faltam\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('cartaoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Editar cartão",
           "request": {
             "method": "PUT",
@@ -1971,7 +2021,7 @@
                 "{{cartaoId}}"
               ]
             },
-            "description": "Tudo pode mudar. A conta atual vale mesmo arquivada; uma nova precisa estar ativa. limite null tira o limite. Cartão arquivado responde 422.",
+            "description": "Tudo pode mudar. A conta atual vale mesmo arquivada; uma nova precisa estar ativa. limite null tira o limite. Cartão arquivado responde 422. Mudar as datas recalcula a fatura das compras que o app colocou.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Nubank\",\n  \"fechamento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 10\n  },\n  \"vencimento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 17\n  },\n  \"contaId\": \"{{contaId}}\",\n  \"limite\": null\n}",
@@ -2040,6 +2090,220 @@
               ]
             },
             "description": "204. Com compras ou usado por uma recorrência, responde 422: arquive."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Compras no cartão",
+      "description": "Compras e estornos (ADR 0027). Não mexem no saldo: o dinheiro só sai da conta quando a fatura é paga. Nenhuma compra entra em uma fatura paga nem sai dela (422); só a categoria muda sempre.",
+      "item": [
+        {
+          "name": "Fatura da compra",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/fatura-da-compra?data=2026-12-14",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "fatura-da-compra"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "2026-12-14"
+                }
+              ]
+            },
+            "description": "Em que fatura cai uma compra feita na data (sugerida) e quais podem ser escolhidas (opcoes). As pagas e as anteriores à primeira do cartão não entram nas opções. Não grava nada."
+          }
+        },
+        {
+          "name": "Criar compra parcelada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "compras"
+              ]
+            },
+            "description": "valor é o total, e não o da parcela, e é negativo. parcelas de 1 a 48. Sem mesFatura, o app escolhe a fatura pela data; com mesFatura (\"2027-02\"), precisa ser a da data, a anterior ou a seguinte. Guarda o id em compraId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"COMPRA\",\n  \"valor\": \"-300.00\",\n  \"parcelas\": 3,\n  \"data\": \"2026-12-14\",\n  \"descricao\": \"Tênis\",\n  \"categoriaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('compraId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar estorno",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "compras"
+              ]
+            },
+            "description": "Valor positivo e sempre 1 parcela. A categoria também é de despesa. Guarda o id em compraId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"ESTORNO\",\n  \"valor\": \"50.00\",\n  \"parcelas\": 1,\n  \"data\": \"2026-12-14\",\n  \"descricao\": \"Devolução\",\n  \"categoriaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('compraId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar compra",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{compraId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{compraId}}"
+              ]
+            },
+            "description": "O tipo não muda. Sem mesFatura, a fatura volta a ser a da data: para manter a escolhida, mande a atual. categoriaId null tira a categoria.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"-280.00\",\n  \"parcelas\": 2,\n  \"data\": \"2026-12-14\",\n  \"descricao\": \"Tênis\",\n  \"categoriaId\": null,\n  \"mesFatura\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trocar categoria da compra",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{compraId}}/categoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{compraId}}",
+                "categoria"
+              ]
+            },
+            "description": "Vale mesmo com a fatura paga ou o cartão arquivado. categoriaId null tira a categoria.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoriaId\": \"{{categoriaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir compra",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{compraId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{compraId}}"
+              ]
+            },
+            "description": "204, com todas as parcelas."
           }
         }
       ]

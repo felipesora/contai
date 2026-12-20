@@ -6,6 +6,7 @@ import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.CartaoDeTeste;
 import br.com.contai.domain.cartao.model.CicloDoCartao;
 import br.com.contai.domain.cartao.model.Compra;
+import br.com.contai.domain.cartao.model.CompraDeTeste;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.cartao.model.TipoCompra;
 import br.com.contai.domain.shared.model.RegraDeData;
@@ -118,10 +119,10 @@ class FaturaTest {
     }
 
     private Compra compra(String valor, int parcelas, YearMonth primeiraFatura) {
-        return Compra.criar(cartao, TipoCompra.COMPRA, new BigDecimal(valor), parcelas, HOJE, primeiraFatura);
+        return CompraDeTeste.criar(cartao, TipoCompra.COMPRA, new BigDecimal(valor), parcelas, HOJE, primeiraFatura);
     }
 
     private Compra estorno(String valor, YearMonth fatura) {
-        return Compra.criar(cartao, TipoCompra.ESTORNO, new BigDecimal(valor), 1, HOJE, fatura);
+        return CompraDeTeste.criar(cartao, TipoCompra.ESTORNO, new BigDecimal(valor), 1, HOJE, fatura);
     }
 }

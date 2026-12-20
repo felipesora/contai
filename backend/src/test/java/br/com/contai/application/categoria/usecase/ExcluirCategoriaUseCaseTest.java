@@ -6,6 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.contai.application.lancamento.usecase.CriarLancamentoUseCase;
 import br.com.contai.application.support.CenarioContas;
+import br.com.contai.domain.cartao.model.Cartao;
+import br.com.contai.domain.cartao.model.Compra;
+import br.com.contai.domain.cartao.model.CompraDeTeste;
+import br.com.contai.domain.cartao.model.TipoCompra;
 import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.recorrencia.model.Frequencia;
@@ -24,7 +28,11 @@ class ExcluirCategoriaUseCaseTest {
 
     private final CenarioContas cenario = new CenarioContas();
     private final ExcluirCategoriaUseCase excluir = new ExcluirCategoriaUseCase(
-            cenario.categoriasDoUsuario, cenario.categorias, cenario.lancamentos, cenario.recorrencias);
+            cenario.categoriasDoUsuario,
+            cenario.categorias,
+            cenario.lancamentos,
+            cenario.recorrencias,
+            cenario.compras);
     private final CriarLancamentoUseCase lancar = new CriarLancamentoUseCase(
             cenario.contasDoUsuario,
             cenario.categoriasDoUsuario,
@@ -96,6 +104,23 @@ class ExcluirCategoriaUseCaseTest {
         excluir.executar(pets);
 
         assertThat(cenario.categorias.guardada(pets)).isEmpty();
+    }
+
+    @Test
+    void categoriaUsadaPorCompraNoCartaoE422SugerindoArquivar() {
+        UUID mercado = cenario.categoria("Mercado", TipoCategoria.DESPESA);
+        UUID cartaoId = cenario.cartao("Nubank", cenario.conta("Nubank", "1000.00"));
+        Cartao cartao = cenario.cartoes.guardado(cartaoId).orElseThrow();
+        BigDecimal valor = new BigDecimal("-10.00");
+        YearMonth janeiro = YearMonth.of(2027, 1);
+        Compra compra = CompraDeTeste.criar(cartao, TipoCompra.COMPRA, valor, 1, HOJE, janeiro);
+        compra.trocarCategoria(cenario.categorias.guardada(mercado).orElseThrow());
+        cenario.compras.salvar(compra);
+
+        assertThatThrownBy(() -> excluir.executar(mercado))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A categoria é usada por uma compra no cartão. Arquive-a para tirar das opções.");
+        assertThat(cenario.categorias.guardada(mercado)).isPresent();
     }
 
     /** Recorrência da Ana guardada direto no repositório, ativa ou encerrada: as duas impedem a exclusão. */

@@ -1,20 +1,55 @@
 package br.com.contai.infra.cartao.persistence;
 
+import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class CompraRepositoryAdapter implements CompraRepository {
 
-    private final CartaoJpaRepository jpa;
+    private final CompraJpaRepository jpa;
 
-    CompraRepositoryAdapter(CartaoJpaRepository jpa) {
+    CompraRepositoryAdapter(CompraJpaRepository jpa) {
         this.jpa = jpa;
     }
 
     @Override
+    public Optional<Compra> buscarPorId(UUID id, UUID userId) {
+        return jpa.findByIdAndUserId(id, userId).map(CompraEntity::paraDominio);
+    }
+
+    @Override
+    public Optional<UUID> buscarCartaoId(UUID id, UUID userId) {
+        return jpa.buscarCartaoId(id, userId);
+    }
+
+    @Override
+    public List<Compra> listarPorCartao(UUID cartaoId, UUID userId) {
+        return jpa.findByCartaoIdAndUserId(cartaoId, userId).stream()
+                .map(CompraEntity::paraDominio)
+                .toList();
+    }
+
+    @Override
     public boolean existePorCartao(UUID cartaoId, UUID userId) {
-        return jpa.temCompras(cartaoId, userId);
+        return jpa.existsByCartaoIdAndUserId(cartaoId, userId);
+    }
+
+    @Override
+    public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+        return jpa.existsByCategoriaIdAndUserId(categoriaId, userId);
+    }
+
+    @Override
+    public void salvar(Compra compra) {
+        jpa.save(CompraEntity.de(compra));
+    }
+
+    @Override
+    public void excluir(Compra compra) {
+        jpa.deleteById(compra.getId());
     }
 }
