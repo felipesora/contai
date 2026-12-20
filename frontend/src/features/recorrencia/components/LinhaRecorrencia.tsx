@@ -3,10 +3,6 @@ import { Valor } from '@/components/ui/Valor';
 import type { Recorrencia } from '@/features/recorrencia/api/recorrencias';
 import { descreverQuando } from '@/features/recorrencia/lib/descricoes';
 
-/** Classe dos botões de ação de cada linha, sempre visíveis para funcionar no celular. */
-export const ACAO_DA_LINHA =
-  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
-
 type Props = { recorrencia: Recorrencia; detalhe?: ReactNode; acoes: ReactNode };
 
 export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
