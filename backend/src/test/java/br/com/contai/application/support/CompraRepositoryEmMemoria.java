@@ -1,17 +1,77 @@
 package br.com.contai.application.support;
 
+import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
-/** Só os cartões que têm compras: guardar as compras vem na issue #175. */
+/** Guarda e devolve cópias, como um banco: alterar uma compra sem chamar salvar não muda o que está guardado. */
 public class CompraRepositoryEmMemoria implements CompraRepository {
 
-    public final Set<UUID> cartoesComCompras = new HashSet<>();
+    private final Map<UUID, Compra> porId = new LinkedHashMap<>();
+
+    @Override
+    public Optional<Compra> buscarPorId(UUID id, UUID userId) {
+        return Optional.ofNullable(porId.get(id))
+                .filter(c -> c.getUserId().equals(userId))
+                .map(CompraRepositoryEmMemoria::copiar);
+    }
+
+    @Override
+    public Optional<UUID> buscarCartaoId(UUID id, UUID userId) {
+        return buscarPorId(id, userId).map(Compra::getCartaoId);
+    }
+
+    @Override
+    public List<Compra> listarPorCartao(UUID cartaoId, UUID userId) {
+        return porId.values().stream()
+                .filter(c -> c.getUserId().equals(userId) && c.getCartaoId().equals(cartaoId))
+                .map(CompraRepositoryEmMemoria::copiar)
+                .toList();
+    }
 
     @Override
     public boolean existePorCartao(UUID cartaoId, UUID userId) {
-        return cartoesComCompras.contains(cartaoId);
+        return !listarPorCartao(cartaoId, userId).isEmpty();
+    }
+
+    @Override
+    public boolean existePorCategoria(UUID categoriaId, UUID userId) {
+        return porId.values().stream()
+                .anyMatch(c -> c.getUserId().equals(userId) && categoriaId.equals(c.getCategoriaId()));
+    }
+
+    @Override
+    public void salvar(Compra compra) {
+        porId.put(compra.getId(), copiar(compra));
+    }
+
+    @Override
+    public void excluir(Compra compra) {
+        porId.remove(compra.getId());
+    }
+
+    /** O que está guardado, sem filtro de usuário: só para as verificações dos testes. */
+    public Optional<Compra> guardada(UUID id) {
+        return Optional.ofNullable(porId.get(id)).map(CompraRepositoryEmMemoria::copiar);
+    }
+
+    private static Compra copiar(Compra c) {
+        return Compra.reconstituir(
+                c.getId(),
+                c.getUserId(),
+                c.getCartaoId(),
+                c.getTipo(),
+                c.getValor(),
+                c.getParcelas(),
+                c.getData(),
+                c.getDescricao(),
+                c.getCategoriaId(),
+                c.getPrimeiraFatura(),
+                c.isFaturaEscolhida(),
+                c.getCriadoEm());
     }
 }

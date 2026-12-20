@@ -67,7 +67,7 @@ class CompraTest {
 
     @Test
     void estornoTemUmaParcelaPositiva() {
-        Compra estorno = Compra.criar(cartao, TipoCompra.ESTORNO, new BigDecimal("50.00"), 1, HOJE, JANEIRO);
+        Compra estorno = CompraDeTeste.criar(cartao, TipoCompra.ESTORNO, new BigDecimal("50.00"), 1, HOJE, JANEIRO);
 
         assertThat(estorno.valorDaParcela(1)).isEqualByComparingTo("50.00");
         assertThat(estorno.getUltimaFatura()).isEqualTo(JANEIRO);
@@ -75,7 +75,7 @@ class CompraTest {
 
     @Test
     void parcelasAtravessamOAno() {
-        Compra compra = Compra.criar(cartao, TipoCompra.COMPRA, new BigDecimal("-300.00"), 3, HOJE, DEZEMBRO);
+        Compra compra = CompraDeTeste.criar(cartao, TipoCompra.COMPRA, new BigDecimal("-300.00"), 3, HOJE, DEZEMBRO);
 
         assertThat(compra.getUltimaFatura()).isEqualTo(FEVEREIRO);
         assertThat(compra.temParcelaEm(NOVEMBRO)).isFalse();
@@ -97,7 +97,7 @@ class CompraTest {
     @ParameterizedTest
     @CsvSource({"COMPRA, 300.00", "COMPRA, 0.00", "ESTORNO, -50.00", "ESTORNO, 0.00"})
     void recusaSinalErradoOuZero(TipoCompra tipo, BigDecimal valor) {
-        assertThatThrownBy(() -> Compra.criar(cartao, tipo, valor, 1, HOJE, JANEIRO))
+        assertThatThrownBy(() -> CompraDeTeste.criar(cartao, tipo, valor, 1, HOJE, JANEIRO))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessageContaining("Valor inválido");
     }
@@ -121,12 +121,12 @@ class CompraTest {
     void recusaEstornoParcelado() {
         BigDecimal valor = new BigDecimal("50.00");
 
-        assertThatThrownBy(() -> Compra.criar(cartao, TipoCompra.ESTORNO, valor, 2, HOJE, JANEIRO))
+        assertThatThrownBy(() -> CompraDeTeste.criar(cartao, TipoCompra.ESTORNO, valor, 2, HOJE, JANEIRO))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessageContaining("estorno não pode ser parcelado");
     }
 
     private Compra compra(String valor, int parcelas) {
-        return Compra.criar(cartao, TipoCompra.COMPRA, new BigDecimal(valor), parcelas, HOJE, JANEIRO);
+        return CompraDeTeste.criar(cartao, TipoCompra.COMPRA, new BigDecimal(valor), parcelas, HOJE, JANEIRO);
     }
 }

@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias},
- * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
+ * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} (com as compras) como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
  * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
@@ -486,6 +486,52 @@ public class ApiFinanceira {
         return mvc.delete()
                 .uri("/api/cartoes/{id}", cartaoId)
                 .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- compras no cartão ----------
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarCompra(UsuarioLogado quem, UUID cartaoId, String json) {
+        return enviar(quem, mvc.post().uri("/api/cartoes/{id}/compras", cartaoId), json);
+    }
+
+    /** Compra de 300,00 sem categoria, que precisa ser criada; devolve o id. */
+    public UUID compra(UsuarioLogado quem, UUID cartaoId, int parcelas, LocalDate data) {
+        MvcTestResult resultado = criarCompra(quem, cartaoId, compraJson(parcelas, data, null));
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Serve para criar e para editar, que ignora o tipo; {@code categoriaId} nulo vai como null no JSON. */
+    public static String compraJson(int parcelas, LocalDate data, UUID categoriaId) {
+        String categoria = jsonOuNull(categoriaId);
+        return """
+                {"tipo":"COMPRA","valor":"-300.00","parcelas":%d,"data":"%s","descricao":"Tênis",
+                 "categoriaId":%s}""".formatted(parcelas, data, categoria);
+    }
+
+    public MvcTestResult editarCompra(UsuarioLogado quem, UUID compraId, String json) {
+        return enviar(quem, mvc.put().uri("/api/compras/{id}", compraId), json);
+    }
+
+    public MvcTestResult trocarCategoriaDaCompra(UsuarioLogado quem, UUID compraId, UUID categoriaId) {
+        String json = "{\"categoriaId\":" + jsonOuNull(categoriaId) + "}";
+        return enviar(quem, mvc.patch().uri("/api/compras/{id}/categoria", compraId), json);
+    }
+
+    public MvcTestResult excluirCompra(UsuarioLogado quem, UUID compraId) {
+        return mvc.delete()
+                .uri("/api/compras/{id}", compraId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult faturaDaCompra(UsuarioLogado quem, UUID cartaoId, LocalDate data) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/fatura-da-compra?data={data}", cartaoId, data)
                 .cookie(quem.sessao().access())
                 .exchange();
     }

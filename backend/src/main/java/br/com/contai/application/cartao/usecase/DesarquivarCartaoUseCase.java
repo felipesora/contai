@@ -20,7 +20,7 @@ public class DesarquivarCartaoUseCase {
     }
 
     public void executar(UUID cartaoId) {
-        Cartao cartao = cartoes.buscar(cartaoId);
+        Cartao cartao = cartoes.buscarTravando(cartaoId);
         cartao.desarquivar();
         cartaoRepository.salvar(cartao);
     }

@@ -1,8 +1,9 @@
 package br.com.contai.api.cartao;
 
-import br.com.contai.api.cartao.dto.CartaoRequest;
 import br.com.contai.api.cartao.dto.CartaoResponse;
-import br.com.contai.api.cartao.dto.FaturaEmAbertoResponse;
+import br.com.contai.api.cartao.dto.CriarCartaoRequest;
+import br.com.contai.api.cartao.dto.EditarCartaoRequest;
+import br.com.contai.api.cartao.dto.ResumoDaFaturaResponse;
 import br.com.contai.application.cartao.usecase.ArquivarCartaoUseCase;
 import br.com.contai.application.cartao.usecase.CriarCartaoUseCase;
 import br.com.contai.application.cartao.usecase.DesarquivarCartaoUseCase;
@@ -61,7 +62,7 @@ public class CartaoController {
      * mensagens da criação.
      */
     @GetMapping("/datas")
-    public List<FaturaEmAbertoResponse> datas(
+    public List<ResumoDaFaturaResponse> datas(
             @RequestParam(required = false) TipoRegraDeData fechamentoTipo,
             @RequestParam(required = false) Integer fechamentoNumero,
             @RequestParam(required = false) TipoRegraDeData vencimentoTipo,
@@ -70,20 +71,25 @@ public class CartaoController {
         RegraDeData vencimento = new RegraDeData(vencimentoTipo, vencimentoNumero);
         RegrasDoCartao regras = new RegrasDoCartao(fechamento, vencimento);
         return faturasEmAberto.executar(regras).stream()
-                .map(FaturaEmAbertoResponse::de)
+                .map(ResumoDaFaturaResponse::de)
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CartaoResponse criar(@Valid @RequestBody CartaoRequest request) {
-        return CartaoResponse.de(
-                criar.executar(request.nome(), request.regras(), request.contaId(), request.limiteOuNulo()));
+    public CartaoResponse criar(@Valid @RequestBody CriarCartaoRequest request) {
+        return CartaoResponse.de(criar.executar(
+                request.nome(),
+                request.regras(),
+                request.contaId(),
+                request.limiteOuNulo(),
+                request.iniciais(),
+                request.parcelas()));
     }
 
-    /** Cartão arquivado: 422. */
+    /** Mudar as datas recalcula a fatura das compras que o app colocou. Cartão arquivado: 422. */
     @PutMapping("/{id}")
-    public CartaoResponse editar(@PathVariable UUID id, @Valid @RequestBody CartaoRequest request) {
+    public CartaoResponse editar(@PathVariable UUID id, @Valid @RequestBody EditarCartaoRequest request) {
         return CartaoResponse.de(
                 editar.executar(id, request.nome(), request.regras(), request.contaId(), request.limiteOuNulo()));
     }

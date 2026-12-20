@@ -26,9 +26,23 @@ public class CartoesDoUsuario {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cartão não encontrado."));
     }
 
-    /** Cartão arquivado fica só para consulta: não recebe compras. */
+    /** Cartão arquivado fica só para consulta: não recebe nem perde compras. */
     public Cartao buscarAtivo(UUID cartaoId) {
-        Cartao cartao = buscar(cartaoId);
+        return exigirAtivo(buscar(cartaoId));
+    }
+
+    /** Como o {@link #buscar}, travando a linha até o fim da transação: ver o CartaoRepository. */
+    public Cartao buscarTravando(UUID cartaoId) {
+        return cartaoRepository
+                .buscarPorIdTravando(cartaoId, currentUser.id())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cartão não encontrado."));
+    }
+
+    public Cartao buscarAtivoTravando(UUID cartaoId) {
+        return exigirAtivo(buscarTravando(cartaoId));
+    }
+
+    private static Cartao exigirAtivo(Cartao cartao) {
         if (cartao.isArquivado()) {
             throw new RegraDeNegocioException("O cartão está arquivado.");
         }

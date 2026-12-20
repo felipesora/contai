@@ -1,6 +1,7 @@
 package br.com.contai.application.support;
 
 import br.com.contai.application.cartao.usecase.CartoesDoUsuario;
+import br.com.contai.application.cartao.usecase.ComprasDoUsuario;
 import br.com.contai.application.cartao.usecase.CriarCartaoUseCase;
 import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
 import br.com.contai.application.categoria.usecase.CriarCategoriaUseCase;
@@ -11,9 +12,12 @@ import br.com.contai.application.recorrencia.usecase.OcorrenciasDoUsuario;
 import br.com.contai.application.recorrencia.usecase.RecorrenciasDoUsuario;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
+import br.com.contai.domain.cartao.model.AjusteDeDatas;
+import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.categoria.model.TipoCategoria;
 import br.com.contai.domain.conta.model.TipoConta;
+import br.com.contai.domain.fatura.model.FaturaGravada;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.shared.model.RegraDeData;
@@ -52,6 +56,7 @@ public class CenarioContas {
     public final OcorrenciaRepositoryEmMemoria ocorrencias = new OcorrenciaRepositoryEmMemoria();
     public final CartaoRepositoryEmMemoria cartoes = new CartaoRepositoryEmMemoria();
     public final CompraRepositoryEmMemoria compras = new CompraRepositoryEmMemoria();
+    public final FaturaRepositoryEmMemoria faturas = new FaturaRepositoryEmMemoria();
 
     private UUID logado = ana;
 
@@ -64,6 +69,7 @@ public class CenarioContas {
     public final OcorrenciasDoUsuario ocorrenciasDoUsuario =
             new OcorrenciasDoUsuario(recorrenciasDoUsuario, ocorrencias, clock);
     public final CartoesDoUsuario cartoesDoUsuario = new CartoesDoUsuario(cartoes, usuarioLogado);
+    public final ComprasDoUsuario comprasDoUsuario = new ComprasDoUsuario(compras, faturas, usuarioLogado);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;
@@ -105,9 +111,18 @@ public class CenarioContas {
     /** Cartão que fecha 5 e vence 10, criado pelo caso de uso, como o usuário logado; devolve o id. */
     public UUID cartao(String nome, UUID contaId) {
         RegrasDoCartao regras = new RegrasDoCartao(RegraDeData.diaFixo(5), RegraDeData.diaFixo(10));
-        return new CriarCartaoUseCase(contasDoUsuario, cartoes, calendario, clock)
-                .executar(nome, regras, contaId, null)
+        return new CriarCartaoUseCase(contasDoUsuario, cartoes, compras, calendario, clock)
+                .executar(nome, regras, contaId, null, List.of(), List.of())
                 .id();
+    }
+
+    /** Marca a fatura como paga, direto no repositório: pagar pela API vem na issue #176. */
+    public void pagarFatura(UUID cartaoId, YearMonth mes) {
+        Cartao cartao = cartoes.guardado(cartaoId).orElseThrow();
+        AjusteDeDatas semAjuste = new AjusteDeDatas(null, null);
+        UUID pagamento = UUID.randomUUID();
+        faturas.salvar(
+                new FaturaGravada(UUID.randomUUID(), cartao.getUserId(), cartaoId, mes, semAjuste, pagamento, AGORA));
     }
 
     /** Saldo como o banco calcula: a soma de todos os lançamentos da conta. */

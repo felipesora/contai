@@ -31,7 +31,7 @@ public class ExcluirCartaoUseCase {
     }
 
     public void executar(UUID cartaoId) {
-        Cartao cartao = cartoes.buscar(cartaoId);
+        Cartao cartao = cartoes.buscarTravando(cartaoId);
         // Sem estas verificações, as chaves estrangeiras recusariam a exclusão com um erro 500
         if (recorrenciaRepository.existePorCartao(cartao.getId(), cartao.getUserId())) {
             throw new RegraDeNegocioException(

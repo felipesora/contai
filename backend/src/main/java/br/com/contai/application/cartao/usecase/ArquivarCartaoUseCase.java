@@ -20,7 +20,7 @@ public class ArquivarCartaoUseCase {
     }
 
     public void executar(UUID cartaoId) {
-        Cartao cartao = cartoes.buscar(cartaoId);
+        Cartao cartao = cartoes.buscarTravando(cartaoId);
         cartao.arquivar();
         cartaoRepository.salvar(cartao);
     }

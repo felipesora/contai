@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class CartaoRepositoryAdapter implements CartaoRepository {
@@ -19,6 +21,13 @@ public class CartaoRepositoryAdapter implements CartaoRepository {
     @Override
     public Optional<Cartao> buscarPorId(UUID id, UUID userId) {
         return jpa.findByIdAndUserId(id, userId).map(CartaoEntity::paraDominio);
+    }
+
+    /** MANDATORY: fora de transação, a trava seria solta logo depois do SELECT e não protegeria nada. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Cartao> buscarPorIdTravando(UUID id, UUID userId) {
+        return jpa.buscarPorIdTravando(id, userId).map(CartaoEntity::paraDominio);
     }
 
     @Override

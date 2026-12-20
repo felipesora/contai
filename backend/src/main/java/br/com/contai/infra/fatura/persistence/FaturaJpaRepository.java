@@ -1,0 +1,11 @@
+package br.com.contai.infra.fatura.persistence;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+/** Spring Data da tabela fatura. Só o FaturaRepositoryAdapter usa. */
+interface FaturaJpaRepository extends JpaRepository<FaturaEntity, UUID> {
+
+    List<FaturaEntity> findByCartaoIdAndUserId(UUID cartaoId, UUID userId);
+}
