@@ -4,27 +4,26 @@ import type { Conta } from '@/api/contas';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
+import { CamposRegra } from '@/components/form/CamposRegra';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
 import { AvisoPrimeiraData } from '@/features/recorrencia/components/AvisoPrimeiraData';
 import type { DadosNovaRecorrencia, Recorrencia } from '@/features/recorrencia/api/recorrencias';
-import { fraseDoAjuste, nomeDoMes } from '@/features/recorrencia/lib/descricoes';
+import { nomeDoMes } from '@/features/recorrencia/lib/descricoes';
 import { parametrosDaPrimeiraData } from '@/features/recorrencia/lib/primeiraData';
 import {
   esquemaRecorrencia,
   paraDadosDaApi,
   type FormRecorrencia,
 } from '@/features/recorrencia/lib/esquemasRecorrencia';
-import {
-  OPCOES_MES_DO_ANO,
-  opcoesDeConta,
-  opcoesDeInicio,
-} from '@/features/recorrencia/lib/opcoes';
+import { OPCOES_MES_DO_ANO, opcoesDeInicio } from '@/features/recorrencia/lib/opcoes';
 import { useCategorias } from '@/hooks/useCategorias';
 import { valorParaDigitar } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { formatarMes, mesAtual } from '@/lib/mes';
 import { opcoesDeCategoriaDoLancamento } from '@/lib/opcoesDeCategoria';
+import { opcoesDeConta } from '@/lib/opcoesDeConta';
+import { fraseDoAjuste } from '@/lib/regraDeData';
 
 const CAMPOS_DO_BACKEND = ['nome', 'valor', 'contaId', 'categoriaId'] as const;
 
@@ -38,12 +37,6 @@ const OPCOES_TIPO = [
 const OPCOES_FREQUENCIA = [
   { valor: 'MENSAL', rotulo: 'Todo mês' },
   { valor: 'ANUAL', rotulo: 'Todo ano' },
-] as const;
-
-const OPCOES_REGRA = [
-  { valor: 'DIA_FIXO', rotulo: 'Todo dia …' },
-  { valor: 'DIA_UTIL', rotulo: 'No …º dia útil' },
-  { valor: 'ULTIMO_DIA', rotulo: 'No último dia do mês' },
 ] as const;
 
 type Props = {
@@ -204,33 +197,14 @@ export function FormularioRecorrencia({
         </>
       )}
 
-      <GrupoOpcoes
+      <CamposRegra
         legenda="Quando cai"
-        opcoes={[...OPCOES_REGRA]}
-        registro={register('tipoRegra')}
+        tipo={tipoRegra}
+        registroTipo={register('tipoRegra')}
+        registroNumero={register('numeroRegra')}
+        erro={errors.numeroRegra?.message}
+        explicacao={fraseDoAjuste(tipo, tipoRegra)}
       />
-      {tipoRegra === 'DIA_FIXO' && (
-        <Campo
-          rotulo="Dia do mês"
-          inputMode="numeric"
-          placeholder="Ex.: 10"
-          dica="Em mês mais curto, cai no último dia."
-          erro={errors.numeroRegra?.message}
-          {...register('numeroRegra')}
-        />
-      )}
-      {tipoRegra === 'DIA_UTIL' && (
-        <Campo
-          rotulo="Qual dia útil"
-          inputMode="numeric"
-          placeholder="Ex.: 5"
-          erro={errors.numeroRegra?.message}
-          {...register('numeroRegra')}
-        />
-      )}
-      <p role="note" className="text-sm text-texto-suave">
-        {fraseDoAjuste(tipo, tipoRegra)}
-      </p>
 
       {editando ? (
         <Campo

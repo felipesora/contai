@@ -1,4 +1,4 @@
-import { descreverQuando, fraseDoAjuste } from './descricoes';
+import { descreverQuando } from './descricoes';
 
 describe('descreverQuando', () => {
   const mensal = { frequencia: 'MENSAL' as const, mesDoAno: null };
@@ -26,23 +26,5 @@ describe('descreverQuando', () => {
     expect(
       descreverQuando({ ...anual, mesDoAno: 12, regra: { tipo: 'ULTIMO_DIA', numero: null } }),
     ).toBe('todo ano, último dia de dezembro');
-  });
-});
-
-describe('fraseDoAjuste', () => {
-  it('dia fixo e último dia: receita antecipa, despesa adia', () => {
-    expect(fraseDoAjuste('RECEITA', 'DIA_FIXO')).toBe('Se cair em dia sem banco, antecipa.');
-    expect(fraseDoAjuste('RECEITA', 'ULTIMO_DIA')).toBe('Se cair em dia sem banco, antecipa.');
-    expect(fraseDoAjuste('DESPESA', 'DIA_FIXO')).toBe(
-      'Se cair em dia sem banco, passa para o próximo dia útil.',
-    );
-    expect(fraseDoAjuste('DESPESA', 'ULTIMO_DIA')).toBe(
-      'Se cair em dia sem banco, passa para o próximo dia útil.',
-    );
-  });
-
-  it('dia útil: o sábado conta só na receita', () => {
-    expect(fraseDoAjuste('RECEITA', 'DIA_UTIL')).toBe('Sábado conta como dia útil.');
-    expect(fraseDoAjuste('DESPESA', 'DIA_UTIL')).toBe('Sábado não conta como dia útil.');
   });
 });

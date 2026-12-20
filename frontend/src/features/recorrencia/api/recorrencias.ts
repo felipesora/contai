@@ -1,26 +1,14 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
-import { esquemaData, esquemaValor } from '@/api/esquemas';
+import { esquemaData, esquemaMes, esquemaRegra, esquemaValor } from '@/api/esquemas';
 import { ROTAS_RECORRENCIAS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
+import type { Regra } from '@/lib/regraDeData';
 
 export const TIPOS_MOVIMENTO = ['DESPESA', 'RECEITA'] as const;
 export const FREQUENCIAS = ['MENSAL', 'ANUAL'] as const;
-export const TIPOS_REGRA = ['DIA_FIXO', 'DIA_UTIL', 'ULTIMO_DIA'] as const;
-
-/** Mês como a API manda: "2027-01". */
-const esquemaMes = z
-  .string()
-  .regex(/^\d{4}-\d{2}$/)
-  .transform((mes) => mes as Mes);
-
-const esquemaRegra = z.object({
-  tipo: z.enum(TIPOS_REGRA),
-  /** Null no último dia do mês. */
-  numero: z.number().int().nullable(),
-});
 
 export const esquemaRecorrencia = z.object({
   id: z.string(),
@@ -45,7 +33,6 @@ export const esquemaRecorrencia = z.object({
 export type Recorrencia = z.infer<typeof esquemaRecorrencia>;
 export type TipoMovimento = Recorrencia['tipo'];
 export type Frequencia = Recorrencia['frequencia'];
-export type Regra = Recorrencia['regra'];
 
 /** Tipo, frequência, mês do ano e início só na criação: depois eles não mudam (ADR 0026). */
 export type DadosEditarRecorrencia = {

@@ -1,4 +1,3 @@
-import type { Conta } from '@/api/contas';
 import { NOMES_DOS_MESES } from '@/features/recorrencia/lib/descricoes';
 import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
 
@@ -6,26 +5,6 @@ type Opcao = { valor: string; rotulo: string };
 
 /** Quantos meses à frente as listas de mês oferecem. */
 const MESES_A_FRENTE = 24;
-
-/**
- * Opções de conta: as ativas e, na edição, a atual mesmo arquivada. Sem ela, o select abriria em outra
- * conta, e salvar trocaria a conta sem a pessoa perceber. Na criação, com mais de uma conta, nenhuma vem
- * escolhida: a primeira opção pede a escolha.
- */
-export function opcoesDeConta(
-  ativas: Conta[],
-  atual: { id: string; nome: string; arquivada: boolean } | null,
-): Opcao[] {
-  const opcoes = ativas.map((c) => ({ valor: c.id, rotulo: c.nome }));
-  if (atual && !opcoes.some((o) => o.valor === atual.id)) {
-    opcoes.unshift({
-      valor: atual.id,
-      rotulo: atual.arquivada ? `${atual.nome} (arquivada)` : atual.nome,
-    });
-  }
-  const pedirEscolha = atual === null && ativas.length !== 1;
-  return pedirEscolha ? [{ valor: '', rotulo: 'Escolha a conta' }, ...opcoes] : opcoes;
-}
 
 /** "Janeiro" a "Dezembro", com o valor de 1 a 12 em texto, como o select devolve. */
 export const OPCOES_MES_DO_ANO: Opcao[] = NOMES_DOS_MESES.map((nome, indice) => ({

@@ -1,12 +1,8 @@
 import type { PrimeiraData } from '@/features/recorrencia/api/recorrencias';
-import {
-  MAIOR_DIA_FIXO,
-  MAIOR_DIA_UTIL,
-  numeroEntre,
-  type FormRecorrencia,
-} from '@/features/recorrencia/lib/esquemasRecorrencia';
+import type { FormRecorrencia } from '@/features/recorrencia/lib/esquemasRecorrencia';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
+import { erroDoNumero, numeroEntre } from '@/lib/regraDeData';
 
 type CamposDaRegra = Pick<
   FormRecorrencia,
@@ -19,8 +15,7 @@ type CamposDaRegra = Pick<
  */
 export function parametrosDaPrimeiraData(form: CamposDaRegra): Record<string, string> | null {
   const numero = form.numeroRegra.trim();
-  if (form.tipoRegra === 'DIA_FIXO' && !numeroEntre(numero, MAIOR_DIA_FIXO)) return null;
-  if (form.tipoRegra === 'DIA_UTIL' && !numeroEntre(numero, MAIOR_DIA_UTIL)) return null;
+  if (erroDoNumero(form.tipoRegra, numero)) return null;
   if (form.frequencia === 'ANUAL' && !numeroEntre(form.mesDoAno, 12)) return null;
   if (!/^\d{4}-\d{2}$/.test(form.inicio)) return null;
 

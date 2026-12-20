@@ -1,4 +1,5 @@
-import type { Frequencia, Regra, TipoMovimento } from '@/features/recorrencia/api/recorrencias';
+import type { Frequencia } from '@/features/recorrencia/api/recorrencias';
+import { descreverRegra, type Regra } from '@/lib/regraDeData';
 
 export const NOMES_DOS_MESES = [
   'janeiro',
@@ -39,20 +40,5 @@ export function descreverQuando({
     if (regra.tipo === 'DIA_UTIL') return `todo ano, ${regra.numero}º dia útil de ${mes}`;
     return `todo ano, último dia de ${mes}`;
   }
-  if (regra.tipo === 'DIA_FIXO') return `todo dia ${regra.numero}`;
-  if (regra.tipo === 'DIA_UTIL') return `${regra.numero}º dia útil`;
-  return 'último dia do mês';
-}
-
-/**
- * O que acontece quando a data cai em dia sem banco, ou o que conta como dia útil (ADR 0025). A receita
- * antecipa e conta o sábado; a despesa adia e não conta.
- */
-export function fraseDoAjuste(tipo: TipoMovimento, tipoRegra: Regra['tipo']): string {
-  if (tipoRegra === 'DIA_UTIL') {
-    return tipo === 'RECEITA' ? 'Sábado conta como dia útil.' : 'Sábado não conta como dia útil.';
-  }
-  return tipo === 'RECEITA'
-    ? 'Se cair em dia sem banco, antecipa.'
-    : 'Se cair em dia sem banco, passa para o próximo dia útil.';
+  return descreverRegra(regra);
 }

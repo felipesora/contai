@@ -10,16 +10,13 @@ import {
   DialogosDaRecorrencia,
   type Dialogo,
 } from '@/features/recorrencia/components/DialogosDaRecorrencia';
-import {
-  ACAO_DA_LINHA,
-  LinhaRecorrencia,
-} from '@/features/recorrencia/components/LinhaRecorrencia';
+import { LinhaRecorrencia } from '@/features/recorrencia/components/LinhaRecorrencia';
 import { PrevistosDoMes } from '@/features/recorrencia/components/PrevistosDoMes';
 import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useRecorrencias } from '@/features/recorrencia/hooks/useRecorrencias';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
-import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
+import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 
 export function Recorrencias() {
   const recorrencias = useRecorrencias();

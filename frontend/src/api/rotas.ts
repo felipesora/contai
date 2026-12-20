@@ -51,6 +51,16 @@ export const ROTAS_RECORRENCIAS = {
     `/api/recorrencias/${id(recorrenciaId)}/previstos/${id(mesReferencia)}/${acao}`,
 } as const;
 
+export const ROTAS_CARTOES = {
+  cartoes: '/api/cartoes',
+  arquivados: '/api/cartoes?arquivados=true',
+  cartao: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}`,
+  arquivar: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/arquivar`,
+  desarquivar: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/desarquivar`,
+  datas: (parametros: Record<string, string>) =>
+    `/api/cartoes/datas?${new URLSearchParams(parametros)}`,
+} as const;
+
 export const ROTAS_ADMIN = {
   usuarios: '/api/admin/usuarios',
   acaoUsuario: (id: string, acao: string) =>
