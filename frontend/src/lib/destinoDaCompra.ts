@@ -8,10 +8,14 @@ export function venceEm({ situacao, vencimento }: Pick<ResumoDaFatura, 'situacao
   return `${venceu ? 'venceu' : 'vence'} em ${formatarData(vencimento)}`;
 }
 
-/** "Vai para a fatura de janeiro de 2027, que vence em 11/01/2027." */
+/**
+ * "Vai para a fatura de janeiro de 2027, que fecha em 05/01/2027 e vence em 11/01/2027." O fechamento explica por que
+ * uma compra de depois dele cai na fatura seguinte.
+ */
 export function textoDoDestino(fatura: ResumoDaFatura, parcelas = 1): string {
   const oQue = parcelas > 1 ? 'A primeira parcela vai' : 'Vai';
-  return `${oQue} para a fatura de ${formatarMes(fatura.mesReferencia)}, que ${venceEm(fatura)}.`;
+  const fechou = ['FECHADA', 'ATRASADA', 'PAGA'].includes(fatura.situacao);
+  return `${oQue} para a fatura de ${formatarMes(fatura.mesReferencia)}, que ${fechou ? 'fechou' : 'fecha'} em ${formatarData(fatura.fechamento)} e ${venceEm(fatura)}.`;
 }
 
 /** Falso se a fatura da data já foi paga ou é de antes da primeira do cartão: a API recusa a compra nela. */

@@ -173,8 +173,11 @@ export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
   return item.conta.arquivada || item.contaDestino?.arquivada === true;
 }
 
-/** O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). */
-export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO';
+/**
+ * O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). Compra no
+ * cartão não é lançamento de conta: vira um item da fatura (ADR 0027).
+ */
+export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO' | 'COMPRA_CARTAO';
 
 export type ModoTransferencia = 'transferencia' | 'investimento';
 

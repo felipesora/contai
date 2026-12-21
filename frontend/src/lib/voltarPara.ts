@@ -12,6 +12,7 @@ const CHAVES_FILTRO = ['conta', 'tipo', 'categoria', 'busca'] as const;
  */
 const DESTINOS = {
   lancamentos: { caminho: '/lancamentos', parametros: CHAVES_FILTRO },
+  novoLancamento: { caminho: '/lancamentos/novo', parametros: [] },
 } as const;
 
 export type Origem = keyof typeof DESTINOS;
