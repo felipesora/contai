@@ -24,6 +24,7 @@ import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   AVISO_EXCLUIR_PAGAMENTO,
+  explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
   rotuloDoTipo,
   tituloDoLancamento,
@@ -137,9 +138,8 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
           <p className="text-3xl font-bold" data-testid="saldo-atual">
             <Valor valor={conta.saldoAtual} />
           </p>
-          <p className="mt-1 text-xs text-texto-suave">
-            Você informou <Valor valor={conta.saldoInformado} /> em{' '}
-            {formatarData(conta.dataReferencia)}.
+          <p className="mt-1 text-sm text-texto-suave" data-testid="explicacao-saldo">
+            {explicacaoDoSaldoAtual(conta)}
           </p>
         </div>
         {!somenteConsulta && (

@@ -6,9 +6,11 @@ import {
   contaQueFalta,
   contasDaTransferencia,
   contasDoItem,
+  explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
+  lancamentosDeHoje,
   rotuloDoTipo,
   saldoDisponivel,
   tituloDoItemDoMes,
@@ -124,6 +126,48 @@ describe('investimento e resgate no extrato', () => {
     expect(tituloDoLancamento(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
       'Investimento → Reserva',
     );
+  });
+});
+
+describe('explicacaoDoSaldoAtual', () => {
+  const conta = (saldoAtual: string) => ({
+    saldoInformado: '2000.00',
+    dataReferencia: '2026-12-21',
+    saldoAtual,
+  });
+
+  it('mostra a conta quando os lançamentos depois do saldo informado descontam', () => {
+    expect(explicacaoDoSaldoAtual(conta('350.00'))).toBe(
+      `${formatarMoeda('2000.00')} informados em 21/12/2026 − ${formatarMoeda('1650.00')} em lançamentos depois disso = ${formatarMoeda('350.00')}`,
+    );
+  });
+
+  it('mostra a conta quando somam, e quando o saldo fica negativo', () => {
+    expect(explicacaoDoSaldoAtual(conta('2500.00'))).toContain(
+      `+ ${formatarMoeda('500.00')} em lançamentos`,
+    );
+    expect(explicacaoDoSaldoAtual(conta('-100.50'))).toContain(
+      `− ${formatarMoeda('2100.50')} em lançamentos depois disso = ${formatarMoeda('-100.50')}`,
+    );
+  });
+
+  it('sem diferença, diz só o que foi informado', () => {
+    expect(explicacaoDoSaldoAtual(conta('2000.00'))).toBe(
+      `Você informou ${formatarMoeda('2000.00')} em 21/12/2026.`,
+    );
+  });
+});
+
+describe('lancamentosDeHoje', () => {
+  it('conta e soma só os de hoje, sem o saldo inicial', () => {
+    const extrato = [
+      lancamentoFalso({ id: 'l-0', tipo: 'SALDO_INICIAL', valor: '100.00', data: '2026-12-21' }),
+      lancamentoFalso({ id: 'l-1', valor: '500.00', data: '2026-12-21' }),
+      lancamentoFalso({ id: 'l-2', tipo: 'DESPESA', valor: '-120.30', data: '2026-12-21' }),
+      lancamentoFalso({ id: 'l-3', valor: '999.00', data: '2026-12-20' }),
+    ];
+    expect(lancamentosDeHoje(extrato, '2026-12-21')).toEqual({ quantidade: 2, total: '379.70' });
+    expect(lancamentosDeHoje(extrato, '2026-12-22')).toEqual({ quantidade: 0, total: '0.00' });
   });
 });
 

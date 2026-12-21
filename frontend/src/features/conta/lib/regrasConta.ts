@@ -1,6 +1,6 @@
 import type { Conta, TipoConta } from '@/api/contas';
 import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
-import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
+import { ehNegativo, negar, paraCentavos, somar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 
 export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
@@ -91,6 +91,36 @@ export function explicacaoDoSaldoInicial(
     );
   }
   return textos;
+}
+
+/**
+ * A conta do card de saldo: o saldo informado mais o que foi lançado depois dele (ADR 0022). Sem isso, a pessoa vê
+ * "informou R$ 2.000" e "saldo atual R$ 350" e não entende para onde foi a diferença. A diferença sai dos dois
+ * saldos da conta, sem buscar os lançamentos: eles podem estar em vários meses.
+ */
+export function explicacaoDoSaldoAtual(
+  conta: Pick<Conta, 'saldoInformado' | 'dataReferencia' | 'saldoAtual'>,
+): string {
+  const informado = `${formatarMoeda(conta.saldoInformado)} informados em ${formatarData(conta.dataReferencia)}`;
+  const diferenca = somar([conta.saldoAtual, negar(conta.saldoInformado)]);
+  if (paraCentavos(diferenca) === 0n) {
+    return `Você informou ${formatarMoeda(conta.saldoInformado)} em ${formatarData(conta.dataReferencia)}.`;
+  }
+  const sinal = ehNegativo(diferenca) ? '−' : '+';
+  const semSinal = ehNegativo(diferenca) ? negar(diferenca) : diferenca;
+  return `${informado} ${sinal} ${formatarMoeda(semSinal)} em lançamentos depois disso = ${formatarMoeda(conta.saldoAtual)}`;
+}
+
+/**
+ * Os lançamentos de hoje que a correção do saldo vai tratar como já incluídos no valor informado (ADR 0022). O saldo
+ * inicial fica de fora: ele é recalculado, não é um lançamento da pessoa.
+ */
+export function lancamentosDeHoje(
+  extrato: Lancamento[],
+  hoje: string,
+): { quantidade: number; total: ValorApi } {
+  const deHoje = extrato.filter((l) => l.tipo !== 'SALDO_INICIAL' && l.data === hoje);
+  return { quantidade: deHoje.length, total: somar(deHoje.map((l) => l.valor)) };
 }
 
 export type TotaisDoMes = { receitas: ValorApi; despesas: ValorApi; diferenca: ValorApi };
