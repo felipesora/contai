@@ -267,6 +267,7 @@ export function FormularioRecorrencia({
         registroTipo={register('tipoRegra')}
         registroNumero={register('numeroRegra')}
         erro={errors.numeroRegra?.message}
+        numero={numeroRegra}
         explicacao={
           noCartao && tipoRegra !== 'DIA_UTIL' ? FRASE_NO_CARTAO : fraseDoAjuste(tipo, tipoRegra)
         }

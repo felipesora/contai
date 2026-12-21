@@ -90,6 +90,17 @@ export function rotuloDoTipo(lancamento: Lancamento, tipos?: TiposDasContas): st
 }
 
 /**
+ * O tipo na linha de baixo do extrato. Se o título já é o selo ("Investimento → Tesouro"), repetir a direção embaixo
+ * só polui: fica o nome curto ("Investimento", "Transferência"), ou nada quando o título já é o próprio tipo.
+ */
+export function tipoNaLinhaDeBaixo(lancamento: Lancamento, tipos?: TiposDasContas): string | null {
+  const rotulo = rotuloDoTipo(lancamento, tipos);
+  if (tituloDoLancamento(lancamento, tipos) !== rotulo) return rotulo;
+  if (lancamento.tipo !== 'TRANSFERENCIA') return null;
+  return naturezaDaTransferencia(lancamento, tipos) ?? 'Transferência';
+}
+
+/**
  * O saldo inicial é calculado para o total bater com o saldo que a pessoa informou (ADR 0022), e pode
  * sair negativo quando os lançamentos de antes da data de referência somam mais que esse saldo.
  * Negativo só é estranho se o saldo informado não for: quem está no cheque especial informa negativo.
@@ -125,18 +136,6 @@ export function explicacaoDoSaldoAtual(
   const sinal = ehNegativo(diferenca) ? '−' : '+';
   const semSinal = ehNegativo(diferenca) ? negar(diferenca) : diferenca;
   return `${informado} ${sinal} ${formatarMoeda(semSinal)} em lançamentos depois disso = ${formatarMoeda(conta.saldoAtual)}`;
-}
-
-/**
- * Os lançamentos de hoje que a correção do saldo vai tratar como já incluídos no valor informado (ADR 0022). O saldo
- * inicial fica de fora: ele é recalculado, não é um lançamento da pessoa.
- */
-export function lancamentosDeHoje(
-  extrato: Lancamento[],
-  hoje: string,
-): { quantidade: number; total: ValorApi } {
-  const deHoje = extrato.filter((l) => l.tipo !== 'SALDO_INICIAL' && l.data === hoje);
-  return { quantidade: deHoje.length, total: somar(deHoje.map((l) => l.valor)) };
 }
 
 export type TotaisDoMes = { receitas: ValorApi; despesas: ValorApi; diferenca: ValorApi };

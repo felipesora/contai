@@ -129,7 +129,8 @@ describe('NovoCartao', () => {
     expect(fecha.getByRole('radio', { name: /dia útil/ })).toBeChecked();
     expect(screen.getByLabelText('Dia útil em que fecha')).toHaveValue('');
     expect(screen.getByLabelText('Dia útil em que vence')).toHaveValue('');
-    expect(screen.getAllByText('Conta só os dias úteis do mês.')).toHaveLength(2);
+    // Sem frase de ajuda em cada campo: a prévia da fatura já explica
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Dia útil em que fecha'), '3');
     await userEvent.type(screen.getByLabelText('Dia útil em que vence'), '8');

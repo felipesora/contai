@@ -63,6 +63,13 @@ public class ApiFinanceira {
                 {"saldoDeHoje":"%s"}""".formatted(saldoDeHoje));
     }
 
+    public MvcTestResult lancamentosDeHoje(UsuarioLogado quem, UUID contaId) {
+        return mvc.get()
+                .uri("/api/contas/{id}/saldo-hoje", contaId)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult arquivarConta(UsuarioLogado quem, UUID contaId) {
         return mvc.post()
                 .uri("/api/contas/{id}/arquivar", contaId)

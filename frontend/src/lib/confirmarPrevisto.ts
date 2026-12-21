@@ -18,6 +18,20 @@ export function textoConfirmar({
 export const DICA_CONFIRMAR_NO_CARTAO =
   'Confirme quando essa cobrança aparecer na fatura do cartão. Ela entra na fatura como uma compra.';
 
+/** O que o botão de confirmar faz, no `title` e no `aria-description`: a mesma frase em Recorrências e no Painel. */
+export function dicaConfirmar({
+  tipo,
+  cartao,
+}: {
+  tipo: PrevistoAConfirmar['tipo'];
+  cartao: object | null;
+}): string {
+  if (cartao) return DICA_CONFIRMAR_NO_CARTAO;
+  return tipo === 'RECEITA'
+    ? 'Confirma que o dinheiro entrou e cria o lançamento.'
+    : 'Confirma que essa conta foi paga e cria o lançamento.';
+}
+
 /** Sem as perguntas do saldo: ele só muda quando a fatura é paga (ADR 0027). */
 export const esquemaConfirmarNoCartao = z.object({
   valor: valorPositivo,

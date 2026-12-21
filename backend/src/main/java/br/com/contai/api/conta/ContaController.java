@@ -4,6 +4,7 @@ import br.com.contai.api.conta.dto.ContaResponse;
 import br.com.contai.api.conta.dto.CorrigirSaldoRequest;
 import br.com.contai.api.conta.dto.CriarContaRequest;
 import br.com.contai.api.conta.dto.EditarContaRequest;
+import br.com.contai.api.conta.dto.LancamentosDeHojeResponse;
 import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.conta.usecase.ArquivarContaUseCase;
 import br.com.contai.application.conta.usecase.CorrigirSaldoDeHojeUseCase;
@@ -11,6 +12,7 @@ import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.DesarquivarContaUseCase;
 import br.com.contai.application.conta.usecase.EditarContaUseCase;
 import br.com.contai.application.conta.usecase.ExcluirContaUseCase;
+import br.com.contai.application.conta.usecase.LancamentosDeHojeUseCase;
 import br.com.contai.application.conta.usecase.ListarContasUseCase;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,6 +31,7 @@ public class ContaController {
     private final ArquivarContaUseCase arquivar;
     private final DesarquivarContaUseCase desarquivar;
     private final ExcluirContaUseCase excluir;
+    private final LancamentosDeHojeUseCase lancamentosDeHoje;
 
     public ContaController(
             ListarContasUseCase listar,
@@ -37,7 +40,8 @@ public class ContaController {
             CorrigirSaldoDeHojeUseCase corrigirSaldo,
             ArquivarContaUseCase arquivar,
             DesarquivarContaUseCase desarquivar,
-            ExcluirContaUseCase excluir) {
+            ExcluirContaUseCase excluir,
+            LancamentosDeHojeUseCase lancamentosDeHoje) {
         this.listar = listar;
         this.criar = criar;
         this.editar = editar;
@@ -45,6 +49,7 @@ public class ContaController {
         this.arquivar = arquivar;
         this.desarquivar = desarquivar;
         this.excluir = excluir;
+        this.lancamentosDeHoje = lancamentosDeHoje;
     }
 
     /** Contas ativas, ou só as arquivadas com {@code ?arquivadas=true}; cada uma com o saldo atual. */
@@ -73,6 +78,12 @@ public class ContaController {
     @PutMapping("/{id}/saldo-hoje")
     public ContaResponse corrigirSaldoDeHoje(@PathVariable UUID id, @Valid @RequestBody CorrigirSaldoRequest request) {
         return ContaResponse.de(corrigirSaldo.executar(id, ValorMonetario.ler(request.saldoDeHoje())));
+    }
+
+    /** O que a correção do saldo de hoje vai tratar como já incluído, para a tela avisar antes de salvar. */
+    @GetMapping("/{id}/saldo-hoje")
+    public LancamentosDeHojeResponse lancamentosDeHoje(@PathVariable UUID id) {
+        return LancamentosDeHojeResponse.de(lancamentosDeHoje.executar(id));
     }
 
     @PostMapping("/{id}/arquivar")

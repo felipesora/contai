@@ -5,7 +5,6 @@ import br.com.contai.application.shared.Calendario;
 import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
-import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,9 +52,7 @@ public class CorrigirSaldoDeHojeUseCase {
      */
     private void incluirLancamentosDeHojeNoSaldoInformado(Conta conta, LocalDate hoje) {
         for (Lancamento lancamento : lancamentoRepository.listarPorConta(conta.getId(), conta.getUserId())) {
-            if (lancamento.getTipo() != TipoLancamento.SALDO_INICIAL
-                    && lancamento.getData().isEqual(hoje)
-                    && !lancamento.isIncluidoNoSaldoInicial()) {
+            if (lancamento.entraNaCorrecaoDeHoje(hoje)) {
                 lancamento.marcarComoIncluidoNoSaldoInicial();
                 lancamentoRepository.salvar(lancamento);
             }

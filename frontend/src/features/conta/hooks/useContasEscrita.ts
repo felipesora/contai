@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  buscarLancamentosDeHoje,
   arquivarConta,
   corrigirSaldoDeHoje,
   criarConta,
@@ -43,6 +44,14 @@ export function useExtrato(contaId: string, mes: Mes, { ativo = true } = {}) {
     queryKey: [...CHAVES.extrato, contaId, mes],
     queryFn: () => listarExtrato(contaId, mes),
     enabled: ativo,
+  });
+}
+
+/** Começa com a chave das contas: toda escrita de lançamento já a recarrega. */
+export function useLancamentosDeHoje(contaId: string) {
+  return useQuery({
+    queryKey: [...CHAVES.contas, contaId, 'lancamentosDeHoje'],
+    queryFn: () => buscarLancamentosDeHoje(contaId),
   });
 }
 

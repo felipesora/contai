@@ -109,6 +109,21 @@ export async function criarConta(dados: DadosNovaConta) {
   );
 }
 
+const esquemaLancamentosDeHoje = z.object({ quantidade: z.number().int(), total: esquemaValor });
+
+export type LancamentosDeHoje = z.infer<typeof esquemaLancamentosDeHoje>;
+
+/**
+ * Os lançamentos de hoje que a correção vai tratar como já incluídos. Calculado pelo backend, com a mesma regra da
+ * correção: o que uma correção anterior já incluiu não conta de novo.
+ */
+export async function buscarLancamentosDeHoje(contaId: string) {
+  return validarResposta(
+    esquemaLancamentosDeHoje,
+    await api<unknown>(ROTAS_CONTAS.saldoHoje(contaId)),
+  );
+}
+
 export async function corrigirSaldoDeHoje(contaId: string, saldoDeHoje: ValorApi) {
   const dados = await api<unknown>(ROTAS_CONTAS.saldoHoje(contaId), enviar('PUT', { saldoDeHoje }));
   return validarResposta(esquemaConta, dados);
