@@ -89,6 +89,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
   return (
     <>
       <CabecalhoTela
+        comMes
         titulo={conta.nome}
         subtitulo={[ROTULOS_TIPO_CONTA[conta.tipo], conta.produto, conta.instituicao]
           .filter(Boolean)

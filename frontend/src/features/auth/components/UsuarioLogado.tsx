@@ -1,16 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RotuloDoMenu } from '@/components/layout/RotuloDoMenu';
 import { IconePessoa } from '@/components/ui/Icones';
 import { useSessao } from '@/features/auth/hooks/useSessao';
 import { TELAS } from '@/features/auth/lib/sessao';
+import { ESTILO_ITEM_DO_MENU } from '@/lib/estilos';
 import { BotaoSair } from './BotaoSair';
 
 /**
- * O que é da pessoa, e não do dinheiro, fica num menu no nome dela: "Alterar senha" e "Sair". No celular, onde o nome
- * não cabe, o botão é só o ícone. É um botão que abre e fecha um painel (aria-expanded), sem role="menu": com dois
+ * O que é da pessoa, e não do dinheiro, fica num menu no nome dela: "Alterar senha" e "Sair". Fica no rodapé do menu
+ * lateral e abre para cima; no celular, os dois estão na tela "Mais". É um botão que abre e fecha um painel (aria-expanded), sem role="menu": com dois
  * itens, Tab basta, e role="menu" exigiria navegação por setas.
  */
-export function UsuarioLogado() {
+export function UsuarioLogado({ recolhido }: { recolhido: boolean }) {
   const { data: usuario } = useSessao();
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
@@ -43,16 +45,20 @@ export function UsuarioLogado() {
         aria-controls={idPainel}
         aria-label={`Menu de ${usuario?.nome ?? 'usuário'}`}
         onClick={() => setAberto((atual) => !atual)}
-        className="flex h-9 items-center gap-2 rounded-campo px-2 text-sm font-medium text-texto-suave hover:bg-fundo hover:text-texto"
+        className={ESTILO_ITEM_DO_MENU}
       >
         <IconePessoa />
-        {usuario && <span className="hidden sm:inline">{usuario.nome}</span>}
-        <span aria-hidden="true">▾</span>
+        {usuario && <RotuloDoMenu recolhido={recolhido}>{usuario.nome}</RotuloDoMenu>}
+        {!recolhido && (
+          <span aria-hidden="true" className="ml-auto">
+            ▴
+          </span>
+        )}
       </button>
       {aberto && (
         <div
           id={idPainel}
-          className="absolute top-full right-0 z-40 mt-2 w-56 space-y-2 rounded-campo border border-borda bg-superficie p-2 shadow-lg"
+          className="absolute bottom-full left-0 z-40 mb-2 w-56 space-y-2 rounded-campo border border-borda bg-superficie p-2 shadow-lg"
         >
           <Link
             ref={primeiro}

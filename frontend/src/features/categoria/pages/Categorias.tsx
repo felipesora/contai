@@ -40,6 +40,7 @@ export function Categorias() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comMes
         titulo="Categorias"
         subtitulo={<span className="first-letter:uppercase">Total de {formatarMes(mes)}</span>}
         acoes={

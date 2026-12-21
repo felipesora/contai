@@ -17,6 +17,13 @@
   --color-marca-suave: #9fc2ca;
   --color-destaque: #ff6b4a;
   --color-destaque-claro: #ff8466;
+  --color-destaque-texto: #2b0f08;
+
+  /* O menu lateral é escuro nos dois temas. Nele o foco é o coral: a cor da marca some no fundo. */
+  --color-menu: #0b3944;
+  --color-menu-texto: #bdd6dc;
+  --color-menu-ativo: rgb(255 255 255 / 0.13);
+  --color-menu-borda: rgb(255 255 255 / 0.14);
 
   --color-fundo: #f1f5f4;
   --color-superficie: #ffffff;
@@ -50,6 +57,7 @@
   --color-marca-fundo: #1b3942;
   --color-botao: #1b687c;
   --color-botao-escuro: #155467;
+  --color-menu: #081b21;
 
   --color-fundo: #0c1518;
   --color-superficie: #142227;

@@ -18,7 +18,7 @@ export function Painel() {
 
   return (
     <section className="space-y-6">
-      <CabecalhoTela titulo="Painel" />
+      <CabecalhoTela comMes titulo="Painel" />
       {contas.isPending ? (
         <Carregando />
       ) : semConta ? (

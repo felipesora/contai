@@ -32,7 +32,9 @@ const TEXTO_E_FUNDOS: Record<string, string[]> = {
   erro: ['fundo', 'superficie', 'erro-fundo'],
   sucesso: ['fundo', 'superficie', 'sucesso-fundo'],
   alerta: ['fundo', 'superficie', 'alerta-fundo'],
-  branco: ['botao', 'botao-escuro', 'perigo', 'petroleo'],
+  branco: ['botao', 'botao-escuro', 'perigo', 'petroleo', 'menu'],
+  'menu-texto': ['menu'],
+  'destaque-texto': ['destaque', 'destaque-claro'],
   'marca-clara': ['petroleo'],
   'marca-suave': ['petroleo'],
 };
@@ -46,5 +48,9 @@ describe.each([
 ])('contraste do tema %s', (_, tema: Record<string, string>) => {
   it.each(PARES)('%s sobre %s tem pelo menos 4,5:1', (texto, fundo) => {
     expect(contraste(tema[texto], tema[fundo])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('o foco no menu, em coral, tem pelo menos 3:1', () => {
+    expect(contraste(tema.destaque, tema.menu)).toBeGreaterThanOrEqual(3);
   });
 });

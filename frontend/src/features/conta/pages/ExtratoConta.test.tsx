@@ -518,8 +518,10 @@ describe('ExtratoConta: conta arquivada', () => {
     expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
     expect(within(lista).queryByRole('link')).not.toBeInTheDocument();
     expect(within(lista).queryByRole('button')).not.toBeInTheDocument();
+    // O menu tem um "Novo lançamento" geral; aqui importa o da conta
+    const naTela = within(screen.getByRole('main'));
     for (const acao of ['Novo lançamento', 'Transferir', 'Editar', 'Corrigir saldo de hoje']) {
-      expect(screen.queryByRole('link', { name: acao })).not.toBeInTheDocument();
+      expect(naTela.queryByRole('link', { name: acao })).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
   });
@@ -542,7 +544,9 @@ describe('ExtratoConta: conta arquivada', () => {
       'href',
       '/contas/c-9/saldo-hoje',
     );
-    expect(await screen.findByRole('link', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Novo lançamento' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       ROTAS_CONTAS.desarquivar('c-9'),
