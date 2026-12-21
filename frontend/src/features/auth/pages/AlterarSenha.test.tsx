@@ -54,7 +54,9 @@ describe('AlterarSenha', () => {
 
     await preencherEEnviar('senha-antiga-123', 'minha-senha-nova');
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Senha alterada.');
+    expect(await within(screen.getByRole('main')).findByRole('status')).toHaveTextContent(
+      'Senha alterada.',
+    );
     expect(screen.getByRole('heading', { name: 'Alterar senha' })).toBeInTheDocument();
     expect(screen.getByLabelText('Senha atual')).toHaveValue('');
     const corpo = fetchMock.mock.calls.find(([url]) => url === ROTAS_AUTH.trocarSenha)?.[1]?.body;
@@ -80,7 +82,7 @@ describe('AlterarSenha', () => {
     await preencherEEnviar('errada-1234', 'minha-senha-nova');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A senha atual está incorreta.');
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('mostra o erro de muitas tentativas', async () => {

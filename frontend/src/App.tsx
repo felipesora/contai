@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import type { ItemMenu } from '@/components/layout/itensDoMenu';
+import { AvisoProvider } from '@/components/ui/AvisoProvider';
 import { Carregando } from '@/components/ui/Carregando';
 import { IconeAdministracao, IconeSenha } from '@/components/ui/Icones';
 import { BotaoSair } from '@/features/auth/components/BotaoSair';
@@ -185,63 +186,65 @@ function MaisDoApp() {
 function App() {
   useAplicarTema();
   return (
-    <Suspense fallback={<Carregando />}>
-      <Routes>
-        <Route element={<SomenteVisitante />}>
-          <Route path={TELAS.login} element={<Entrar />} />
-          <Route path={TELAS.cadastro} element={<Cadastro />} />
-        </Route>
-
-        <Route element={<ExigeSessao />}>
-          <Route path={TELAS.trocarSenha} element={<TrocarSenha />} />
-          <Route path={TELAS.aguardandoAprovacao} element={<AguardandoAprovacao />} />
-          <Route path={TELAS.acessoRecusado} element={<AcessoRecusado />} />
-
-          <Route element={<LayoutDoApp />}>
-            <Route index element={<Painel />} />
-            <Route path="lancamentos" element={<Lancamentos />} />
-            <Route path="lancamentos/novo" element={<NovoLancamentoGeral />} />
-            <Route path="contas" element={<Contas />} />
-            <Route path="contas/nova" element={<NovaConta />} />
-            <Route path="contas/arquivadas" element={<ContasArquivadas />} />
-            <Route path="contas/:contaId" element={<ExtratoConta />} />
-            <Route path="contas/:contaId/saldo-hoje" element={<CorrigirSaldo />} />
-            <Route path="contas/:contaId/lancamentos/novo" element={<NovoLancamento />} />
-            <Route path="contas/:contaId/transferencias/nova" element={<NovaTransferencia />} />
-            <Route path="contas/:contaId/editar" element={<EditarConta />} />
-            <Route
-              path="contas/:contaId/lancamentos/:lancamentoId/editar"
-              element={<EditarLancamento />}
-            />
-            <Route
-              path="contas/:contaId/transferencias/:transferenciaId/editar"
-              element={<EditarTransferencia />}
-            />
-            <Route path="recorrencias" element={<Recorrencias />} />
-            <Route path="recorrencias/nova" element={<NovaRecorrencia />} />
-            <Route path="recorrencias/encerradas" element={<RecorrenciasEncerradas />} />
-            <Route path="recorrencias/:recorrenciaId/editar" element={<EditarRecorrencia />} />
-            <Route path="cartoes" element={<Cartoes />} />
-            <Route path="cartoes/novo" element={<NovoCartao />} />
-            <Route path="cartoes/arquivados" element={<CartoesArquivados />} />
-            <Route path="cartoes/:cartaoId" element={<FaturaDoCartao />} />
-            <Route path="cartoes/:cartaoId/editar" element={<EditarCartao />} />
-            <Route path="cartoes/:cartaoId/compras/nova" element={<NovaCompra />} />
-            <Route path="cartoes/:cartaoId/compras/:compraId/editar" element={<EditarCompra />} />
-            <Route path="categorias" element={<Categorias />} />
-            <Route path="categorias/nova" element={<NovaCategoria />} />
-            <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />
-            <Route path="categorias/:categoriaId/editar" element={<EditarCategoria />} />
-            <Route path="mais" element={<MaisDoApp />} />
-            <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
-            <Route element={<SomenteAdmin />}>
-              <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />
-            </Route>
-            <Route path="*" element={<NaoEncontrada />} />
+    <AvisoProvider>
+      <Suspense fallback={<Carregando />}>
+        <Routes>
+          <Route element={<SomenteVisitante />}>
+            <Route path={TELAS.login} element={<Entrar />} />
+            <Route path={TELAS.cadastro} element={<Cadastro />} />
           </Route>
-        </Route>
-      </Routes>
-    </Suspense>
+
+          <Route element={<ExigeSessao />}>
+            <Route path={TELAS.trocarSenha} element={<TrocarSenha />} />
+            <Route path={TELAS.aguardandoAprovacao} element={<AguardandoAprovacao />} />
+            <Route path={TELAS.acessoRecusado} element={<AcessoRecusado />} />
+
+            <Route element={<LayoutDoApp />}>
+              <Route index element={<Painel />} />
+              <Route path="lancamentos" element={<Lancamentos />} />
+              <Route path="lancamentos/novo" element={<NovoLancamentoGeral />} />
+              <Route path="contas" element={<Contas />} />
+              <Route path="contas/nova" element={<NovaConta />} />
+              <Route path="contas/arquivadas" element={<ContasArquivadas />} />
+              <Route path="contas/:contaId" element={<ExtratoConta />} />
+              <Route path="contas/:contaId/saldo-hoje" element={<CorrigirSaldo />} />
+              <Route path="contas/:contaId/lancamentos/novo" element={<NovoLancamento />} />
+              <Route path="contas/:contaId/transferencias/nova" element={<NovaTransferencia />} />
+              <Route path="contas/:contaId/editar" element={<EditarConta />} />
+              <Route
+                path="contas/:contaId/lancamentos/:lancamentoId/editar"
+                element={<EditarLancamento />}
+              />
+              <Route
+                path="contas/:contaId/transferencias/:transferenciaId/editar"
+                element={<EditarTransferencia />}
+              />
+              <Route path="recorrencias" element={<Recorrencias />} />
+              <Route path="recorrencias/nova" element={<NovaRecorrencia />} />
+              <Route path="recorrencias/encerradas" element={<RecorrenciasEncerradas />} />
+              <Route path="recorrencias/:recorrenciaId/editar" element={<EditarRecorrencia />} />
+              <Route path="cartoes" element={<Cartoes />} />
+              <Route path="cartoes/novo" element={<NovoCartao />} />
+              <Route path="cartoes/arquivados" element={<CartoesArquivados />} />
+              <Route path="cartoes/:cartaoId" element={<FaturaDoCartao />} />
+              <Route path="cartoes/:cartaoId/editar" element={<EditarCartao />} />
+              <Route path="cartoes/:cartaoId/compras/nova" element={<NovaCompra />} />
+              <Route path="cartoes/:cartaoId/compras/:compraId/editar" element={<EditarCompra />} />
+              <Route path="categorias" element={<Categorias />} />
+              <Route path="categorias/nova" element={<NovaCategoria />} />
+              <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />
+              <Route path="categorias/:categoriaId/editar" element={<EditarCategoria />} />
+              <Route path="mais" element={<MaisDoApp />} />
+              <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
+              <Route element={<SomenteAdmin />}>
+                <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />
+              </Route>
+              <Route path="*" element={<NaoEncontrada />} />
+            </Route>
+          </Route>
+        </Routes>
+      </Suspense>
+    </AvisoProvider>
   );
 }
 

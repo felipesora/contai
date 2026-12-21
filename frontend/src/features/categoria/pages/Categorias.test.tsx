@@ -55,6 +55,8 @@ describe('Categorias', () => {
     const receitas = screen.getByRole('list', { name: 'Receitas' });
 
     expect(linha(despesas, 'Mercado')).toHaveTextContent('-R$ 350,00');
+    // Gasto comum não é alerta: nem na linha, nem no total do grupo
+    expect(despesas.parentElement!.querySelector('.text-erro')).toBeNull();
     expect(linha(despesas, 'Lazer')).toHaveTextContent('R$ 0,00');
     expect(linha(receitas, 'Salário')).toHaveTextContent('R$ 4.000,00');
 
@@ -133,6 +135,7 @@ describe('Categorias', () => {
     await waitFor(() => expect(screen.queryByText('Mercado')).not.toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Lazer')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Categoria Mercado arquivada.');
   });
 
   it('exclui a categoria sem lançamentos', async () => {
@@ -157,6 +160,7 @@ describe('Categorias', () => {
     await waitFor(() => expect(screen.queryByText('Lazer')).not.toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chamadas(fetchMock)).toContain(`DELETE ${ROTAS_CATEGORIAS.categoria('cat-l')}`);
+    expect(screen.getByRole('status')).toHaveTextContent('Categoria Lazer excluída.');
   });
 
   it('excluir recusado por ter lançamentos oferece arquivar', async () => {

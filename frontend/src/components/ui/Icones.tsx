@@ -59,8 +59,8 @@ export function IconePessoa() {
   );
 }
 
-/** Os do menu e dos botões grandes: um traço só, um pouco maiores que os de ação. */
-function IconeDeTraco({ d }: { d: string }) {
+/** Os do menu, das categorias e dos botões grandes: um traço só, um pouco maiores que os de ação. */
+export function IconeDeTraco({ d }: { d: string }) {
   return (
     <svg {...PROPS_ICONE} width={20} height={20} className="shrink-0">
       <path d={d} />
@@ -126,4 +126,8 @@ export function IconeProximo() {
 
 export function IconeSenha() {
   return <IconeDeTraco d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />;
+}
+
+export function IconeFechar() {
+  return <IconeDeTraco d="M6 6l12 12M18 6L6 18" />;
 }
