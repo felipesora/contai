@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import type { Usuario } from '@/features/auth/api/auth';
@@ -134,17 +134,19 @@ describe('guardas de rota', () => {
 });
 
 describe('cabeçalho do app', () => {
-  it('o menu do usuário abre com o foco em "Alterar senha" e fecha com Esc', async () => {
+  it('o menu do usuário abre com o foco em "Configurações" e fecha com Esc', async () => {
     mockBackend(aprovado);
     renderComApp(<App />);
 
     const menu = await screen.findByRole('button', { name: 'Menu de Ana' });
     await userEvent.click(menu);
     expect(menu).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Alterar senha' })).toHaveFocus();
+    // O menu lateral também tem o link: aqui é o do painel que abriu
+    const painel = document.getElementById(menu.getAttribute('aria-controls')!)!;
+    expect(within(painel).getByRole('link', { name: 'Configurações' })).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('link', { name: 'Alterar senha' })).not.toBeInTheDocument();
+    expect(painel).not.toBeInTheDocument();
     expect(menu).toHaveFocus();
   });
 
@@ -158,7 +160,7 @@ describe('cabeçalho do app', () => {
     },
   );
 
-  it.each(['/contas/nova', '/contas/arquivadas', '/cartoes/novo', '/alterar-senha'])(
+  it.each(['/contas/nova', '/contas/arquivadas', '/cartoes/novo', '/configuracoes'])(
     'esconde o seletor de mês em %s, onde ele não faria nada',
     async (rota) => {
       mockBackend(aprovado);

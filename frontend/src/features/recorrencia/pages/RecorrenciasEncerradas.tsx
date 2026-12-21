@@ -22,6 +22,7 @@ export function RecorrenciasEncerradas() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comValores
         titulo="Recorrências encerradas"
         subtitulo="Não geram mais previstos. Os lançamentos já confirmados continuam."
         voltarPara="/recorrencias"

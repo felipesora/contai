@@ -70,6 +70,12 @@
   --color-cat-presentes: #a34a52;
   --color-cat-neutra: #5a6b72;
 
+  /* As miniaturas da escolha de tema mostram os dois temas ao mesmo tempo, então não mudam com ele. */
+  --color-mini-claro: #f1f5f4;
+  --color-mini-claro-caixa: #ffffff;
+  --color-mini-escuro: #0c1518;
+  --color-mini-escuro-caixa: #25383e;
+
   --radius-campo: 0.6875rem;
   --radius-card: 1.125rem;
 }

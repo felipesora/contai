@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import { Grafico } from '@/features/painel/components/Grafico';
 import { useGastosPorCategoria } from '@/features/painel/hooks/usePainel';
@@ -115,9 +116,10 @@ function Linha({ barra, mes }: { barra: BarraDaCategoria; mes: Mes }) {
       </div>
       <span className="text-right text-sm font-semibold tabular-nums sm:col-start-3 sm:row-start-1">
         <span className="sr-only">
-          Pago {formatarMoeda(barra.pago)}, previsto {formatarMoeda(barra.previsto)}, total{' '}
+          Pago <Valor valor={barra.pago} neutro />, previsto <Valor valor={barra.previsto} neutro />
+          , total{' '}
         </span>
-        {formatarMoeda(barra.total)}
+        <Valor valor={barra.total} neutro />
       </span>
     </li>
   );

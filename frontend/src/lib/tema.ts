@@ -6,8 +6,7 @@ export type TemaVisivel = Exclude<Tema, 'sistema'>;
 
 export const CHAVE_DO_TEMA = 'contai.tema';
 
-// Claro, e não "sistema", enquanto não houver tela para trocar: ninguém cai no escuro sem poder sair (issue #223).
-const TEMA_PADRAO: Tema = 'claro';
+const TEMA_PADRAO: Tema = 'sistema';
 
 const COR_DA_BARRA: Record<TemaVisivel, string> = { claro: '#0f4c5c', escuro: '#0c1518' };
 

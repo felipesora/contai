@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { MesDoAno } from '@/features/painel/api/painel';
 import { Grafico, Marcador } from '@/features/painel/components/Grafico';
@@ -16,15 +17,8 @@ import {
 } from '@/features/painel/lib/graficos';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
-import { formatarMoeda } from '@/lib/formatadores';
+import { formatarMoedaCurta } from '@/lib/formatadores';
 import { formatarMes, nomeDoMesDe, type Mes } from '@/lib/mes';
-
-const eixo = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
 
 /** Janeiro a dezembro do ano do mês do topo, com esse mês destacado. */
 export function LinhasDoAno() {
@@ -90,7 +84,9 @@ function Conteudo({ meses, mes, ano }: { meses: MesDoAno[]; mes: Mes; ano: numbe
             <tr key={item.mes}>
               <th scope="row">{nomeDoMesDe(item.mes)}</th>
               {SERIES.map((serie) => (
-                <td key={serie}>{formatarMoeda(item[serie] ?? '0')}</td>
+                <td key={serie}>
+                  <Valor valor={item[serie] ?? '0'} neutro />
+                </td>
               ))}
             </tr>
           ))}
@@ -139,7 +135,9 @@ function Desenho({ meses, linhas, mes }: { meses: MesDoAno[]; linhas: Linhas; me
               <div key={serie} className="flex items-center gap-1.5">
                 <Marcador serie={serie} />
                 <dt className="text-texto-suave">{NOME_DA_SERIE[serie]}</dt>
-                <dd className="font-semibold tabular-nums">{formatarMoeda(item[serie]!)}</dd>
+                <dd className="font-semibold">
+                  <Valor valor={item[serie]!} neutro />
+                </dd>
               </div>
             ))}
           </dl>
@@ -154,7 +152,7 @@ function Desenho({ meses, linhas, mes }: { meses: MesDoAno[]; linhas: Linhas; me
               className="absolute right-0 -translate-y-1/2 text-xs whitespace-nowrap text-texto-suave tabular-nums"
               style={{ top: `${(1 - valor / linhas.topo) * 100}%` }}
             >
-              {eixo.format(valor)}
+              {formatarMoedaCurta(valor)}
             </span>
           ))}
         </div>

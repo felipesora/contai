@@ -1,10 +1,11 @@
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
+import { Valor } from '@/components/ui/Valor';
 import type { ItemDaFatura } from '@/features/cartao/api/faturas';
 import { useExcluirCompra } from '@/features/cartao/hooks/useFaturas';
 import { avisoDasParcelas, tituloDoItem } from '@/features/cartao/lib/textosFatura';
 import { ehNegativo, negar } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
-import { formatarData, formatarMoeda } from '@/lib/formatadores';
+import { formatarData } from '@/lib/formatadores';
 
 type Props = { item: ItemDaFatura; aoFechar: () => void };
 
@@ -26,7 +27,8 @@ export function DialogoExcluirCompra({ item, aoFechar }: Props) {
     >
       <p className="font-semibold text-texto">{tituloDoItem(item)}</p>
       <p>
-        {formatarMoeda(ehNegativo(total) ? negar(total) : total)} · {formatarData(item.data)}
+        <Valor valor={ehNegativo(total) ? negar(total) : total} neutro /> ·{' '}
+        {formatarData(item.data)}
       </p>
       {aviso && <p className="mt-2">{aviso}</p>}
     </DialogoConfirmacao>

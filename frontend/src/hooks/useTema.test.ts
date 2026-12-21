@@ -66,11 +66,11 @@ afterEach(() => {
 });
 
 describe('useTema', () => {
-  it('começa no claro para quem nunca escolheu, mesmo com o sistema no escuro', async () => {
+  it('segue o sistema para quem nunca escolheu', async () => {
     sistemaFalso(true);
     const pagina = await abrirPagina();
-    expect(pagina.current.tema).toBe('claro');
-    expect(estadoDaPagina()).toEqual(PAGINA_CLARA);
+    expect(pagina.current.tema).toBe('sistema');
+    expect(estadoDaPagina()).toEqual(PAGINA_ESCURA);
   });
 
   it('troca para o escuro na hora e lembra depois de recarregar', async () => {
@@ -101,15 +101,16 @@ describe('useTema', () => {
   });
 
   it('com o claro escolhido, ignora a mudança do sistema', async () => {
+    localStorage.setItem(CHAVE, 'claro');
     const pagina = await abrirPagina();
     act(() => avisarSistema(true));
     expect(pagina.current.temaVisivel).toBe('claro');
   });
 
-  it('com o localStorage bloqueado, abre no claro e ainda deixa trocar', async () => {
+  it('com o localStorage bloqueado, segue o sistema e ainda deixa trocar', async () => {
     bloquearLocalStorage();
     const pagina = await abrirPagina();
-    expect(pagina.current.tema).toBe('claro');
+    expect(pagina.current.tema).toBe('sistema');
     act(() => pagina.current.escolherTema('escuro'));
     expect(estadoDaPagina()).toEqual(PAGINA_ESCURA);
   });
@@ -119,12 +120,13 @@ describe('script do index.html', () => {
   const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1];
 
   it.each([
-    { salvo: null, sistemaEscuro: true, esperado: PAGINA_CLARA },
+    { salvo: null, sistemaEscuro: true, esperado: PAGINA_ESCURA },
+    { salvo: null, sistemaEscuro: false, esperado: PAGINA_CLARA },
     { salvo: 'claro', sistemaEscuro: true, esperado: PAGINA_CLARA },
     { salvo: 'escuro', sistemaEscuro: false, esperado: PAGINA_ESCURA },
     { salvo: 'sistema', sistemaEscuro: true, esperado: PAGINA_ESCURA },
     { salvo: 'sistema', sistemaEscuro: false, esperado: PAGINA_CLARA },
-    { salvo: 'valor-invalido', sistemaEscuro: true, esperado: PAGINA_CLARA },
+    { salvo: 'valor-invalido', sistemaEscuro: true, esperado: PAGINA_ESCURA },
   ])(
     'deixa a página igual ao hook: $salvo, sistema escuro $sistemaEscuro',
     async ({ salvo, sistemaEscuro, esperado }) => {
