@@ -14,6 +14,25 @@ const mes = mesAtual();
 const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', saldoAtual: '4100.00' });
 
 describe('ExtratoConta', () => {
+  it('o card de saldo mostra a conta do saldo informado até o saldo atual', async () => {
+    backendContas({
+      contas: [
+        contaFalsa({
+          saldoInformado: '2000.00',
+          dataReferencia: '2026-12-21',
+          saldoAtual: '350.00',
+        }),
+      ],
+      extratos: { [urlExtrato('c-1', mes)]: [] },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+
+    const explicacao = await screen.findByTestId('explicacao-saldo');
+    expect(explicacao).toHaveTextContent(
+      'R$ 2.000,00 informados em 21/12/2026 − R$ 1.650,00 em lançamentos depois disso = R$ 350,00',
+    );
+  });
+
   it('mostra o saldo atual, o saldo inicial, os lançamentos e as transferências do mês', async () => {
     backendContas({
       contas: [nubank],
@@ -44,11 +63,12 @@ describe('ExtratoConta', () => {
     const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
     const linhas = within(lista).getAllByRole('listitem');
     expect(linhas).toHaveLength(4);
-    expect(linhas[0]).toHaveTextContent('Saldo inicial');
-    expect(linhas[1]).toHaveTextContent('Salário');
-    expect(linhas[2]).toHaveTextContent('Despesa');
-    expect(linhas[2]).toHaveTextContent('-R$ 120,50');
-    expect(linhas[3]).toHaveTextContent('Transferência enviada');
+    // Como no app do banco: o mais novo no topo, e o saldo inicial, ponto de partida, no fim
+    expect(linhas[0]).toHaveTextContent('Transferência enviada');
+    expect(linhas[1]).toHaveTextContent('Despesa');
+    expect(linhas[1]).toHaveTextContent('-R$ 120,50');
+    expect(linhas[2]).toHaveTextContent('Salário');
+    expect(linhas[3]).toHaveTextContent('Saldo inicial');
   });
 
   it('a transferência diz a outra conta: "para" na origem e "de" no destino', async () => {
@@ -78,7 +98,7 @@ describe('ExtratoConta', () => {
     renderComApp(<App />, { rota: '/contas/c-1' });
 
     const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
-    const [enviada, recebida] = within(lista).getAllByRole('listitem');
+    const [recebida, enviada] = within(lista).getAllByRole('listitem');
     expect(within(enviada).getAllByText(/Transferência para Inter/)).toHaveLength(2);
     expect(within(recebida).getByText('Reembolso')).toBeInTheDocument();
     expect(recebida).toHaveTextContent('Transferência de Poupança antiga');
@@ -162,7 +182,7 @@ describe('ExtratoConta: categoria', () => {
     renderComApp(<App />, { rota: '/contas/c-1' });
 
     const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
-    const [saldoInicial, feira, freela, transferencia] = within(lista).getAllByRole('listitem');
+    const [transferencia, freela, feira, saldoInicial] = within(lista).getAllByRole('listitem');
     expect(feira).toHaveTextContent('05/12/2026 · Despesa · Mercado');
     expect(freela).toHaveTextContent('06/12/2026 · Receita · Sem categoria');
     expect(saldoInicial).toHaveTextContent('01/12/2026');
@@ -170,6 +190,46 @@ describe('ExtratoConta: categoria', () => {
     expect(saldoInicial).not.toHaveTextContent('categoria');
     expect(transferencia).toHaveTextContent('07/12/2026 · Transferência para Inter');
     expect(transferencia).not.toHaveTextContent('Sem categoria');
+  });
+});
+
+describe('ExtratoConta: título e cores', () => {
+  it('sem descrição, a categoria vira o título; a receita é verde e a transferência, neutra', async () => {
+    backendContas({
+      contas: [nubank],
+      extratos: {
+        [urlExtrato('c-1', mes)]: [
+          lancamentoFalso({
+            id: 'l-1',
+            tipo: 'DESPESA',
+            descricao: null,
+            valor: '-40.00',
+            categoria: { id: 'cat-a', nome: 'Alimentação' },
+          }),
+          lancamentoFalso({ id: 'l-2', descricao: 'Freela', valor: '300.00' }),
+          lancamentoFalso({
+            id: 'l-3',
+            tipo: 'TRANSFERENCIA',
+            descricao: null,
+            valor: '-30.00',
+            transferenciaId: 't-1',
+            outraConta: { id: 'c-2', nome: 'Inter' },
+          }),
+        ],
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+
+    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const [transferencia, freela, alimentacao] = within(lista).getAllByRole('listitem');
+    expect(within(alimentacao).getByText('Alimentação', { selector: 'p' })).toBeInTheDocument();
+    // A categoria já é o título: não se repete na linha de baixo
+    expect(alimentacao).not.toHaveTextContent('Despesa · Alimentação');
+    expect(within(alimentacao).getByText(/-R\$\s40,00/)).toHaveClass('text-erro');
+    expect(within(freela).getByText(/R\$\s300,00/)).toHaveClass('text-sucesso');
+    const valorTransferencia = within(transferencia).getByText(/-R\$\s30,00/);
+    expect(valorTransferencia).not.toHaveClass('text-erro');
+    expect(valorTransferencia).not.toHaveClass('text-sucesso');
   });
 });
 
@@ -194,13 +254,13 @@ describe('ExtratoConta: saldo inicial', () => {
   }
 
   it('positivo: só diz de onde vem o valor', async () => {
-    const [saldoInicial] = await linhaDoSaldoInicial('100.00');
+    const [, saldoInicial] = await linhaDoSaldoInicial('100.00');
     expect(saldoInicial).toHaveTextContent(CALCULADO);
     expect(saldoInicial).not.toHaveTextContent(NEGATIVO);
   });
 
   it('negativo com saldo informado positivo ou zero: explica o negativo, sem vermelho', async () => {
-    const [saldoInicial] = await linhaDoSaldoInicial('-4000.00');
+    const [, saldoInicial] = await linhaDoSaldoInicial('-4000.00');
     expect(saldoInicial).toHaveTextContent(CALCULADO);
     expect(saldoInicial).toHaveTextContent(NEGATIVO);
     const valor = within(saldoInicial).getByText(/-R\$\s4\.000,00/);
@@ -208,18 +268,18 @@ describe('ExtratoConta: saldo inicial', () => {
   });
 
   it('negativo com saldo informado zero também explica o negativo', async () => {
-    const [saldoInicial] = await linhaDoSaldoInicial('-10.00', '0.00');
+    const [, saldoInicial] = await linhaDoSaldoInicial('-10.00', '0.00');
     expect(saldoInicial).toHaveTextContent(NEGATIVO);
   });
 
   it('negativo com saldo informado negativo (cheque especial): só o primeiro texto', async () => {
-    const [saldoInicial] = await linhaDoSaldoInicial('-500.00', '-300.00');
+    const [, saldoInicial] = await linhaDoSaldoInicial('-500.00', '-300.00');
     expect(saldoInicial).toHaveTextContent('Calculado para bater com os -R$ 300,00');
     expect(saldoInicial).not.toHaveTextContent(NEGATIVO);
   });
 
   it('os outros valores negativos do extrato continuam em vermelho', async () => {
-    const [, feira] = await linhaDoSaldoInicial('-4000.00');
+    const [feira] = await linhaDoSaldoInicial('-4000.00');
     expect(within(feira).getByText(/-R\$\s50,00/)).toHaveClass('text-erro');
   });
 });
@@ -283,7 +343,7 @@ describe('ExtratoConta: editar e excluir', () => {
   it('cada linha tem editar e excluir, menos o saldo inicial', async () => {
     backend();
     const lista = await abrir();
-    const [saldoInicial, salario, transferencia] = within(lista).getAllByRole('listitem');
+    const [transferencia, salario, saldoInicial] = within(lista).getAllByRole('listitem');
 
     expect(within(saldoInicial).queryByRole('link')).not.toBeInTheDocument();
     expect(within(saldoInicial).queryByRole('button')).not.toBeInTheDocument();

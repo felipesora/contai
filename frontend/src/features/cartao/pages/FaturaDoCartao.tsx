@@ -196,6 +196,12 @@ function Conteudo({
             Vencimento: {formatarData(fatura.vencimento)}
             {fatura.vencimentoAjustado && ' (ajustado)'}
           </p>
+          {fatura.fechamentoAjustado && (
+            <p className="text-sm text-texto-suave">
+              Fechamento ajustado: compras depois de {formatarData(fatura.fechamento)} vão para a
+              próxima fatura.
+            </p>
+          )}
         </div>
         {!travada && (
           <div className="flex flex-wrap gap-2">

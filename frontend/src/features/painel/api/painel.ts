@@ -64,6 +64,8 @@ const esquemaVencimento = z.object({
   mesReferencia: esquemaMes,
   /** Null na fatura que ainda não fechou: ainda não dá para pagar. */
   acao: z.enum(ACOES_VENCIMENTO).nullable(),
+  /** Só na recorrência que a regra moveu para dia de banco: o dia antes de mover. */
+  dataDaRegra: esquemaData.nullish(),
 });
 
 export type Saldos = z.infer<typeof esquemaSaldos>;

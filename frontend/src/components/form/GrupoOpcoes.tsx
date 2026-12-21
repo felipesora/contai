@@ -31,7 +31,7 @@ export function GrupoOpcoes<T extends string>({
         {opcoes.map((opcao) => (
           <label
             key={opcao.valor}
-            className="flex h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-campo border border-borda bg-superficie px-3 text-sm font-semibold has-checked:border-marca has-checked:bg-marca/10 has-checked:text-marca"
+            className="relative flex h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-campo border border-borda bg-superficie px-3 text-sm font-semibold has-checked:border-marca has-checked:bg-marca has-checked:text-white has-focus-visible:ring-3 has-focus-visible:ring-marca/30"
           >
             <input
               type="radio"

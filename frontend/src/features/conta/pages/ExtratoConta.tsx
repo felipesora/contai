@@ -24,14 +24,19 @@ import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   AVISO_EXCLUIR_PAGAMENTO,
+  explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
+  ordenarExtrato,
   rotuloDoTipo,
   tituloDoLancamento,
+  type TiposDasContas,
 } from '@/features/conta/lib/regrasConta';
+import { useContas } from '@/hooks/useContas';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
+import { tomDoTipo } from '@/lib/tomDoValor';
 
 const ACAO_DA_LINHA =
   'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
@@ -74,6 +79,12 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
   const [aExcluir, setAExcluir] = useState<Lancamento | null>(null);
+  const contas = useContas();
+  // Só as ativas: com a outra conta arquivada, a linha fica como transferência comum
+  const tipos: TiposDasContas = {
+    daConta: conta.tipo,
+    daOutra: (id) => contas.data?.find((c) => c.id === id)?.tipo,
+  };
 
   return (
     <>
@@ -129,9 +140,8 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
           <p className="text-3xl font-bold" data-testid="saldo-atual">
             <Valor valor={conta.saldoAtual} />
           </p>
-          <p className="mt-1 text-xs text-texto-suave">
-            Você informou <Valor valor={conta.saldoInformado} /> em{' '}
-            {formatarData(conta.dataReferencia)}.
+          <p className="mt-1 text-sm text-texto-suave" data-testid="explicacao-saldo">
+            {explicacaoDoSaldoAtual(conta)}
           </p>
         </div>
         {!somenteConsulta && (
@@ -164,12 +174,13 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
             aria-label="Lançamentos do mês"
             className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
           >
-            {extrato.data.map((lancamento) => (
+            {ordenarExtrato(extrato.data).map((lancamento) => (
               <LinhaDoExtrato
                 key={lancamento.id}
                 conta={conta}
                 mes={mes}
                 lancamento={lancamento}
+                tipos={tipos}
                 comAcoes={!somenteConsulta}
                 aoExcluir={() => setAExcluir(lancamento)}
               />
@@ -189,7 +200,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
       )}
       {aExcluir && (
         <DialogoExcluirLancamento
-          titulo={tituloDoLancamento(aExcluir)}
+          titulo={tituloDoLancamento(aExcluir, tipos)}
           valor={aExcluir.valor}
           data={aExcluir.data}
           exclusao={
@@ -218,12 +229,13 @@ type PropsLinha = {
   conta: Conta;
   mes: Mes;
   lancamento: Lancamento;
+  tipos: TiposDasContas;
   comAcoes: boolean;
   aoExcluir: () => void;
 };
 
-function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLinha) {
-  const titulo = tituloDoLancamento(lancamento);
+function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: PropsLinha) {
+  const titulo = tituloDoLancamento(lancamento, tipos);
   const editarEm =
     lancamento.tipo === 'TRANSFERENCIA'
       ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
@@ -239,8 +251,9 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
           {/* No saldo inicial o título já diz o tipo */}
           {[
             formatarData(lancamento.data),
-            !saldoInicial && rotuloDoTipo(lancamento),
-            nomeDaCategoria(lancamento),
+            !saldoInicial && rotuloDoTipo(lancamento, tipos),
+            // Sem descrição, a categoria já é o título
+            lancamento.descricao !== null && nomeDaCategoria(lancamento),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -252,8 +265,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
             </p>
           ))}
       </div>
-      {/* Negativo aqui não é gasto: é o ajuste para bater com o saldo informado */}
-      <Valor valor={lancamento.valor} neutro={saldoInicial} className="font-semibold" />
+      <Valor valor={lancamento.valor} tom={tomDoTipo(lancamento.tipo)} className="font-semibold" />
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
       {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">

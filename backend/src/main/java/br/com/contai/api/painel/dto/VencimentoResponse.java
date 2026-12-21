@@ -12,6 +12,7 @@ import java.util.UUID;
 /**
  * Valor com sinal, como no resto da API: despesa e fatura negativas. {@code acao} diz qual rota a tela chama, com
  * {@code recorrenciaId} e {@code mesReferencia} na recorrência, ou {@code cartao.id} e {@code mesReferencia} na fatura.
+ * {@code dataDaRegra} só vem na recorrência que a regra moveu para dia de banco.
  */
 public record VencimentoResponse(
         String tipo,
@@ -25,7 +26,8 @@ public record VencimentoResponse(
         Categoria categoria,
         UUID recorrenciaId,
         String mesReferencia,
-        String acao) {
+        String acao,
+        LocalDate dataDaRegra) {
 
     public record Conta(UUID id, String nome, boolean arquivada) {
 
@@ -62,6 +64,7 @@ public record VencimentoResponse(
                 Categoria.de(dto.categoria()),
                 v.recorrenciaId(),
                 v.mesReferencia().toString(),
-                v.acao() == null ? null : v.acao().name());
+                v.acao() == null ? null : v.acao().name(),
+                v.dataDaRegra());
     }
 }

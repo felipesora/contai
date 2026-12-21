@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { PrevistoAConfirmar } from '@/api/previstos';
 import { dataAteHoje, valorPositivo } from '@/lib/esquemasDeCampo';
 
-/** No cartão, só importa se ele existe. */
+/** No cartão, só importa se ele existe: a pessoa confirma que a cobrança apareceu na fatura. */
 export function textoConfirmar({
   tipo,
   cartao,
@@ -10,9 +10,13 @@ export function textoConfirmar({
   tipo: PrevistoAConfirmar['tipo'];
   cartao: object | null;
 }): string {
-  if (cartao) return 'Caiu na fatura';
+  if (cartao) return 'Confirmar na fatura';
   return tipo === 'RECEITA' ? 'Recebi' : 'Paguei';
 }
+
+/** O que acontece ao confirmar no cartão, para a pessoa saber antes de clicar. */
+export const DICA_CONFIRMAR_NO_CARTAO =
+  'Confirme quando essa cobrança aparecer na fatura do cartão. Ela entra na fatura como uma compra.';
 
 /** Sem as perguntas do saldo: ele só muda quando a fatura é paga (ADR 0027). */
 export const esquemaConfirmarNoCartao = z.object({

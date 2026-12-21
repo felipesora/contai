@@ -3,9 +3,9 @@ import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
-import { ACAO_DA_LINHA, LINK_PRIMARIO } from '@/lib/estilos';
+import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
-import { formatarMes } from '@/lib/mes';
+import { formatarMes, somarMeses } from '@/lib/mes';
 
 type Props = {
   cartao: Cartao;
@@ -84,6 +84,23 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
           {textoDoLimite(limiteDisponivel, limite)}
         </p>
       )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          to={`/cartoes/${cartao.id}/compras/nova`}
+          aria-label={`Nova compra em ${nome}`}
+          className={LINK_SECUNDARIO}
+        >
+          Nova compra
+        </Link>
+        {/* A paga some da lista: este link leva a ela pela tela da fatura, que navega entre os meses */}
+        <LinkTexto
+          to={`/cartoes/${cartao.id}?fatura=${somarMeses(faturaAtual.mesReferencia, -1)}`}
+          className="text-sm"
+        >
+          Ver faturas anteriores
+        </LinkTexto>
+      </div>
     </li>
   );
 }

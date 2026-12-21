@@ -17,7 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const CRIAR = `POST ${ROTAS_CARTOES.compras('k-1')}`;
 const EDITAR = `PUT ${ROTAS_CARTOES.compra('co-1')}`;
-const VAI = 'Vai para a fatura de janeiro de 2027, que vence em 18/01/2027.';
+const VAI = 'Vai para a fatura de janeiro de 2027, que fecha em 11/01/2027 e vence em 18/01/2027.';
 
 const abrirNova = () => renderComApp(<App />, { rota: '/cartoes/k-1/compras/nova' });
 const abrirEdicao = () =>

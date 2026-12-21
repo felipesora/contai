@@ -28,6 +28,8 @@ export function Campo({
       id={id}
       aria-invalid={erro ? true : undefined}
       aria-describedby={descricao ? idDescricao : undefined}
+      // As sugestões do navegador atrapalham em valor e descrição; login e senha passam o seu e ganham deste
+      autoComplete="off"
       className={`h-12.5 w-full rounded-campo border border-borda bg-superficie px-4 text-base text-texto placeholder:text-texto-suave/60 focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none aria-invalid:border-erro ${acaoNoCampo ? 'pr-13' : ''} ${className ?? ''}`}
       {...input}
     />

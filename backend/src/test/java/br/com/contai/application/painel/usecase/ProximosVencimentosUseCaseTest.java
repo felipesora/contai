@@ -120,11 +120,12 @@ class ProximosVencimentosUseCaseTest {
                 null,
                 CenarioContas.AGORA));
 
-        // 16/03/2025 é domingo e passa para segunda; a de 2027 ainda não chegou
+        // 16/03/2025 é domingo e passa para segunda, e a linha diz o dia da regra; a de 2027 ainda não chegou
         assertThat(listar())
-                .extracting(Vencimento::nome, Vencimento::data, Vencimento::atrasado)
+                .extracting(Vencimento::nome, Vencimento::data, Vencimento::atrasado, Vencimento::dataDaRegra)
                 .containsExactly(
-                        tuple("IPVA", LocalDate.of(2025, 3, 17), true), tuple("IPVA", LocalDate.of(2026, 3, 16), true));
+                        tuple("IPVA", LocalDate.of(2025, 3, 17), true, LocalDate.of(2025, 3, 16)),
+                        tuple("IPVA", LocalDate.of(2026, 3, 16), true, null));
     }
 
     // ---------- recorrências ----------

@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CARTOES, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
 import type { Conta } from '@/api/contas';
 import { backendContas, porMetodo } from '@/features/conta/test/backendContas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
@@ -276,8 +277,41 @@ describe('NovoLancamentoGeral', () => {
       expect(screen.getByText(/precisa de uma conta de investimento/)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Criar conta de investimento' })).toHaveAttribute(
         'href',
-        '/contas/nova',
+        '/contas/nova?tipo=INVESTIMENTO',
       );
+    });
+
+    it('cria a conta de investimento e volta para o investimento, com ela já escolhida', async () => {
+      let contas = [nubank, inter];
+      backendContas({
+        categorias,
+        doMes: { [mes]: [] },
+        extras: {
+          [ROTAS_CONTAS.contas]: porMetodo({
+            GET: () => Response.json(contas),
+            POST: () => {
+              contas = [nubank, inter, cdb];
+              return Response.json(cdb, { status: 201 });
+            },
+          }),
+        },
+      });
+      await abrir();
+      await escolher('Investimento');
+      await userEvent.click(screen.getByRole('link', { name: 'Criar conta de investimento' }));
+
+      expect(await screen.findByLabelText('Tipo')).toHaveValue('INVESTIMENTO');
+      expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
+        'href',
+        '/lancamentos/novo',
+      );
+      await userEvent.type(screen.getByLabelText('Nome da conta'), 'CDB');
+      await userEvent.type(screen.getByLabelText('Produto'), 'CDB');
+      await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+      expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+      expect(await screen.findByRole('radio', { name: 'Investimento' })).toBeChecked();
+      expect(await screen.findByLabelText('Vai para')).toHaveValue('c-3');
     });
 
     it('investimento sem conta comum diz que ela falta', async () => {
@@ -297,5 +331,53 @@ describe('NovoLancamentoGeral', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as contas'),
     );
+  });
+});
+
+describe('NovoLancamentoGeral: compra no cartão', () => {
+  const abrir = () => renderComApp(<App />, { rota: '/lancamentos/novo' });
+  const comCartoes = (cartoes: ReturnType<typeof cartaoFalso>[]) =>
+    backendContas({
+      contas: [nubank],
+      categorias,
+      extras: { [ROTAS_CARTOES.cartoes]: () => Response.json(cartoes) },
+    });
+
+  it('escolhe o cartão e continua na Nova compra, que volta para o Novo lançamento', async () => {
+    comCartoes([cartaoFalso(), cartaoFalso({ id: 'k-2', nome: 'Itaú' })]);
+    abrir();
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Compra no cartão' }));
+    const continuar = await screen.findByRole('button', { name: 'Continuar' });
+    // Com mais de um cartão, nenhum vem escolhido
+    expect(continuar).toBeDisabled();
+
+    await userEvent.selectOptions(screen.getByLabelText('Cartão'), 'k-2');
+    await userEvent.click(continuar);
+
+    expect(await screen.findByRole('heading', { name: 'Nova compra' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
+      'href',
+      '/lancamentos/novo',
+    );
+  });
+
+  it('com um cartão só, ele já vem escolhido', async () => {
+    comCartoes([cartaoFalso()]);
+    abrir();
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Compra no cartão' }));
+    expect(await screen.findByLabelText('Cartão')).toHaveValue('k-1');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+  });
+
+  it('sem cartão, pede para cadastrar um primeiro', async () => {
+    comCartoes([]);
+    abrir();
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Compra no cartão' }));
+    expect(
+      await screen.findByRole('link', { name: 'Cadastre um cartão primeiro' }),
+    ).toHaveAttribute('href', '/cartoes/novo');
   });
 });

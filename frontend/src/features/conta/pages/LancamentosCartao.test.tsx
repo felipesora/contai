@@ -87,14 +87,17 @@ describe('pagamento de fatura em Lançamentos', () => {
     backend();
     abrir();
 
-    await screen.findByRole('combobox', { name: 'Categoria de Feira' });
+    await screen.findByRole('button', { name: /^Categoria de Feira:/ });
     expect(await titulos()).toEqual(['Pagamento da fatura Roxo', 'Feira', 'Padaria']);
     const [linha] = await linhas();
     expect(linha).toHaveTextContent('Nubank');
     expect(linha).not.toHaveTextContent('categoria');
-    expect(within(linha).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(linha).queryByRole('button', { name: /^Categoria de/ })).not.toBeInTheDocument();
     expect(within(linha).queryByRole('link', { name: /Editar/ })).not.toBeInTheDocument();
     expect(despesas()).toHaveTextContent('-R$ 230,00');
+    expect(screen.getByText(/de pagamento de fatura/)).toHaveTextContent(
+      'Inclui R$ 130,00 de pagamento de fatura',
+    );
 
     await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Despesa');
     expect(await titulos()).toContain('Pagamento da fatura Roxo');

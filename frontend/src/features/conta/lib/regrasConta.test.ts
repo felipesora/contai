@@ -6,9 +6,13 @@ import {
   contaQueFalta,
   contasDaTransferencia,
   contasDoItem,
+  explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
+  ordenarExtrato,
+  pagamentosDeFatura,
+  lancamentosDeHoje,
   rotuloDoTipo,
   saldoDisponivel,
   tituloDoItemDoMes,
@@ -73,6 +77,142 @@ describe('transferência com a outra conta', () => {
   it('sem descrição, o título também diz a outra conta; com descrição, mantém a descrição', () => {
     expect(tituloDoLancamento(transferencia('-300.00'))).toBe('Transferência para Inter');
     expect(tituloDoLancamento(transferencia('-300.00', 'Reserva'))).toBe('Reserva');
+  });
+});
+
+describe('investimento e resgate no extrato', () => {
+  const transferencia = (valor: string) =>
+    lancamentoFalso({
+      tipo: 'TRANSFERENCIA',
+      valor,
+      descricao: null,
+      transferenciaId: 't-1',
+      outraConta: { id: 'c-2', nome: 'Reserva' },
+    });
+  const tipos = (daConta: Conta['tipo'], daOutra: Conta['tipo'] | undefined) => ({
+    daConta,
+    daOutra: () => daOutra,
+  });
+
+  it('na conta comum, a ida para o investimento é investimento e a volta é resgate', () => {
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+      'Investimento → Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+      'Resgate ← Reserva',
+    );
+  });
+
+  it('na conta de investimento, o mesmo dinheiro tem o mesmo nome', () => {
+    expect(rotuloDoTipo(transferencia('300.00'), tipos('INVESTIMENTO', 'CORRENTE'))).toBe(
+      'Investimento ← Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('INVESTIMENTO', 'CORRENTE'))).toBe(
+      'Resgate → Reserva',
+    );
+  });
+
+  it('entre contas do mesmo grupo, ou sem saber o tipo da outra, é transferência comum', () => {
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', 'POUPANCA'))).toBe(
+      'Transferência para Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('INVESTIMENTO', 'INVESTIMENTO'))).toBe(
+      'Transferência para Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', undefined))).toBe(
+      'Transferência para Reserva',
+    );
+  });
+
+  it('sem descrição, o título também diz investimento', () => {
+    expect(tituloDoLancamento(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+      'Investimento → Reserva',
+    );
+  });
+});
+
+describe('explicacaoDoSaldoAtual', () => {
+  const conta = (saldoAtual: string) => ({
+    saldoInformado: '2000.00',
+    dataReferencia: '2026-12-21',
+    saldoAtual,
+  });
+
+  it('mostra a conta quando os lançamentos depois do saldo informado descontam', () => {
+    expect(explicacaoDoSaldoAtual(conta('350.00'))).toBe(
+      `${formatarMoeda('2000.00')} informados em 21/12/2026 − ${formatarMoeda('1650.00')} em lançamentos depois disso = ${formatarMoeda('350.00')}`,
+    );
+  });
+
+  it('mostra a conta quando somam, e quando o saldo fica negativo', () => {
+    expect(explicacaoDoSaldoAtual(conta('2500.00'))).toContain(
+      `+ ${formatarMoeda('500.00')} em lançamentos`,
+    );
+    expect(explicacaoDoSaldoAtual(conta('-100.50'))).toContain(
+      `− ${formatarMoeda('2100.50')} em lançamentos depois disso = ${formatarMoeda('-100.50')}`,
+    );
+  });
+
+  it('sem diferença, diz só o que foi informado', () => {
+    expect(explicacaoDoSaldoAtual(conta('2000.00'))).toBe(
+      `Você informou ${formatarMoeda('2000.00')} em 21/12/2026.`,
+    );
+  });
+});
+
+describe('lancamentosDeHoje', () => {
+  it('conta e soma só os de hoje, sem o saldo inicial', () => {
+    const extrato = [
+      lancamentoFalso({ id: 'l-0', tipo: 'SALDO_INICIAL', valor: '100.00', data: '2026-12-21' }),
+      lancamentoFalso({ id: 'l-1', valor: '500.00', data: '2026-12-21' }),
+      lancamentoFalso({ id: 'l-2', tipo: 'DESPESA', valor: '-120.30', data: '2026-12-21' }),
+      lancamentoFalso({ id: 'l-3', valor: '999.00', data: '2026-12-20' }),
+    ];
+    expect(lancamentosDeHoje(extrato, '2026-12-21')).toEqual({ quantidade: 2, total: '379.70' });
+    expect(lancamentosDeHoje(extrato, '2026-12-22')).toEqual({ quantidade: 0, total: '0.00' });
+  });
+});
+
+describe('título sem descrição', () => {
+  const mercado = { id: 'cat-m', nome: 'Mercado' };
+
+  it('no extrato e na tela Lançamentos, usa a categoria antes do tipo', () => {
+    expect(
+      tituloDoLancamento(lancamentoFalso({ tipo: 'DESPESA', descricao: null, categoria: mercado })),
+    ).toBe('Mercado');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: mercado }))).toBe(
+      'Mercado',
+    );
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: null }))).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira', categoria: mercado }))).toBe(
+      'Feira',
+    );
+  });
+});
+
+describe('ordenarExtrato', () => {
+  it('o mais novo primeiro, e o saldo inicial sempre no fim', () => {
+    // Como a API manda: data e criação crescentes
+    const extrato = [
+      lancamentoFalso({ id: 'si', tipo: 'SALDO_INICIAL', data: '2026-12-10' }),
+      lancamentoFalso({ id: 'a', data: '2026-12-10' }),
+      lancamentoFalso({ id: 'b', data: '2026-12-10' }),
+      lancamentoFalso({ id: 'c', data: '2026-12-12' }),
+    ];
+    expect(ordenarExtrato(extrato).map((l) => l.id)).toEqual(['c', 'b', 'a', 'si']);
+    expect(extrato.map((l) => l.id)).toEqual(['si', 'a', 'b', 'c']);
+  });
+});
+
+describe('pagamentosDeFatura', () => {
+  it('soma os pagamentos de fatura, sem sinal; sem pagamento, é zero', () => {
+    const itens = [
+      itemDoMesFalso({ id: '1', tipo: 'PAGAMENTO_FATURA', valor: '-740.00' }),
+      itemDoMesFalso({ id: '2', tipo: 'PAGAMENTO_FATURA', valor: '-10.30' }),
+      itemDoMesFalso({ id: '3', tipo: 'DESPESA', valor: '-300.00' }),
+    ];
+    expect(pagamentosDeFatura(itens)).toBe('750.30');
+    expect(pagamentosDeFatura([])).toBe('0.00');
   });
 });
 

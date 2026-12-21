@@ -148,7 +148,10 @@ const Painel = lazy(() =>
 );
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
-const ITEM_ALTERAR_SENHA: ItemMenu = { para: TELAS.alterarSenha, rotulo: 'Alterar senha' };
+
+/** As telas em que o mês do topo muda o que aparece. */
+const ROTAS_COM_MES = ['/', '/lancamentos', '/recorrencias', '/contas/:contaId', '/categorias'];
+const ROTAS_SEM_MES = ['/contas/nova', '/contas/arquivadas'];
 
 // Monta o layout com o que vem das features: o layout compartilhado não importa delas (ADR 0020).
 function LayoutDoApp() {
@@ -156,9 +159,9 @@ function LayoutDoApp() {
   return (
     <Layout
       acoesDoCabecalho={<UsuarioLogado />}
-      itensExtrasDoMenu={
-        usuario?.papel === 'ADMIN' ? [ITEM_ADMIN, ITEM_ALTERAR_SENHA] : [ITEM_ALTERAR_SENHA]
-      }
+      rotasComMes={ROTAS_COM_MES}
+      rotasSemMes={ROTAS_SEM_MES}
+      itensExtrasDoMenu={usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : []}
     />
   );
 }

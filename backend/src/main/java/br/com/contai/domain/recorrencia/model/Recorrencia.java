@@ -235,6 +235,11 @@ public class Recorrencia {
         return data(regra, mesReferencia, tipo, isNoCartao());
     }
 
+    /** O dia pela regra antes de passar para dia de banco, para explicar por que a data foi movida. */
+    public LocalDate dataSemAjuste(YearMonth mesReferencia) {
+        return regra.dataSemAjuste(mesReferencia, tipo);
+    }
+
     /** A cobrança no cartão cai no próprio dia: passar para dia de banco poderia jogá-la para a fatura errada. */
     private static LocalDate data(RegraDeData regra, YearMonth mes, TipoMovimento tipo, boolean noCartao) {
         return noCartao ? regra.dataSemAjuste(mes, tipo) : regra.dataEm(mes, tipo);

@@ -74,7 +74,9 @@ describe('Painel', () => {
 
     const investido = await card('Total investido');
     expect(investido).toHaveTextContent('R$ 5.000,00');
-    expect(investido).toHaveTextContent('Hoje, sem rendimentos');
+    expect(investido).toHaveTextContent(
+      'Tudo o que está nas contas de investimento hoje, sem rendimentos',
+    );
   });
 
   it('o previsto segue o mês do topo e some em mês passado; os outros cards ficam', async () => {
@@ -136,6 +138,7 @@ describe('Painel', () => {
         }),
         vencimentoFalso({
           nome: 'Netflix',
+          atrasado: true,
           conta: null,
           cartao: { id: 'k-1', nome: 'Inter' },
           recorrenciaId: 'r-3',
@@ -161,7 +164,10 @@ describe('Painel', () => {
     expect(await linha('Salário')).not.toHaveTextContent('Atrasado');
     expect(botoes(await linha('Salário'))).toEqual(['Recebi']);
     expect(await linha('Netflix')).toHaveTextContent('Inter');
-    expect(botoes(await linha('Netflix'))).toEqual(['Caiu na fatura']);
+    // No cartão não há o que pagar: o atrasado só espera a confirmação
+    expect(await linha('Netflix')).toHaveTextContent('Aguardando confirmação');
+    expect(await linha('Netflix')).not.toHaveTextContent('Atrasado');
+    expect(botoes(await linha('Netflix'))).toEqual(['Confirmar na fatura']);
     expect(botoes(await linha('Fatura Roxinho'))).toEqual(['Pagar fatura']);
 
     // A fatura que ainda não fechou aparece, mas sem botão
@@ -170,6 +176,15 @@ describe('Painel', () => {
       'href',
       `/cartoes/k-1?fatura=${somarMeses(mes, 1)}`,
     );
+  });
+
+  it('a recorrência movida pela regra diz por quê', async () => {
+    backendPainel({
+      vencimentos: [vencimentoFalso({ data: '2027-01-11', dataDaRegra: '2027-01-10' })],
+    });
+    renderComApp(<App />);
+
+    expect(await within(await lista()).findByText('(10/01/2027 é domingo)')).toBeInTheDocument();
   });
 
   it('sem vencimentos, avisa', async () => {
@@ -207,7 +222,7 @@ describe('Painel', () => {
     expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
   });
 
-  it('"Caiu na fatura" pela tabela cria a compra e recarrega o painel', async () => {
+  it('"Confirmar na fatura" pela tabela cria a compra e recarrega o painel', async () => {
     const url = ROTAS_RECORRENCIAS.previsto('r-3', mes, 'confirmar');
     const netflix = vencimentoFalso({
       nome: 'Netflix',
@@ -222,10 +237,10 @@ describe('Painel', () => {
     renderComApp(<App />);
 
     await userEvent.click(
-      within(await linha('Netflix')).getByRole('button', { name: 'Caiu na fatura' }),
+      within(await linha('Netflix')).getByRole('button', { name: 'Confirmar na fatura' }),
     );
-    const dialogo = screen.getByRole('dialog', { name: 'Caiu na fatura: Netflix' });
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Caiu na fatura' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar na fatura: Netflix' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar na fatura' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(corpos[url]).toEqual({ valor: '-55.90', data: hoje, cartaoId: 'k-1' });

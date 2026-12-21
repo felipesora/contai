@@ -1,6 +1,6 @@
 import type { Conta, TipoConta } from '@/api/contas';
 import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
-import { ehNegativo, somar, type ValorApi } from '@/lib/dinheiro';
+import { ehNegativo, negar, paraCentavos, somar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 
 export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
@@ -15,18 +15,60 @@ export function saldoDisponivel(contas: Conta[]): ValorApi {
   return somar(contas.filter((c) => c.tipo !== 'INVESTIMENTO').map((c) => c.saldoAtual));
 }
 
-/** Título da linha no extrato: a descrição, ou o que o lançamento é quando não tem descrição. */
-export function tituloDoLancamento(lancamento: Lancamento): string {
+/**
+ * Os tipos da conta do extrato e da outra conta da transferência. A linha do extrato não diz se a transferência é
+ * investimento, então a tela descobre pelo tipo das contas; sem eles, fica "Transferência".
+ */
+export type TiposDasContas = {
+  daConta: TipoConta;
+  daOutra: (contaId: string) => TipoConta | undefined;
+};
+
+/**
+ * Título da linha no extrato: a descrição; sem ela, a categoria, que diferencia uma despesa da outra; sem as duas, o
+ * que o lançamento é.
+ */
+export function tituloDoLancamento(lancamento: Lancamento, tipos?: TiposDasContas): string {
   if (lancamento.tipo === 'SALDO_INICIAL') return 'Saldo inicial';
   if (lancamento.descricao) return lancamento.descricao;
-  return rotuloDoTipo(lancamento);
+  if (lancamento.categoria) return lancamento.categoria.nome;
+  return rotuloDoTipo(lancamento, tipos);
+}
+
+/**
+ * O extrato vem da API do mais antigo para o mais novo. Na tela, fica como no app do banco: o mais novo no topo e, no
+ * mesmo dia, o criado por último em cima. O saldo inicial é o ponto de partida e fica sempre no fim.
+ */
+export function ordenarExtrato(extrato: Lancamento[]): Lancamento[] {
+  const invertido = [...extrato].reverse();
+  return [
+    ...invertido.filter((l) => l.tipo !== 'SALDO_INICIAL'),
+    ...invertido.filter((l) => l.tipo === 'SALDO_INICIAL'),
+  ];
+}
+
+/**
+ * Investimento é o dinheiro que vai de conta comum para conta de investimento; resgate é a volta. É a mesma regra do
+ * painel (MesesDoPainelUseCase). Entre duas contas do mesmo grupo, é transferência comum.
+ */
+function naturezaDaTransferencia(
+  lancamento: Lancamento,
+  tipos: TiposDasContas | undefined,
+): 'Investimento' | 'Resgate' | null {
+  const outra = lancamento.outraConta && tipos?.daOutra(lancamento.outraConta.id);
+  if (!tipos || !outra) return null;
+  const estaEmInvestimento = tipos.daConta === 'INVESTIMENTO';
+  if (estaEmInvestimento === (outra === 'INVESTIMENTO')) return null;
+  const entrouNoInvestimento = estaEmInvestimento !== ehNegativo(lancamento.valor);
+  return entrouNoInvestimento ? 'Investimento' : 'Resgate';
 }
 
 /**
  * Selo da linha no extrato. A transferência diz a outra conta: "Transferência para Inter" na conta de
- * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal.
+ * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal. Investimento e
+ * resgate usam o mesmo nome da tela Lançamentos, com a seta no sentido do dinheiro.
  */
-export function rotuloDoTipo(lancamento: Lancamento): string {
+export function rotuloDoTipo(lancamento: Lancamento, tipos?: TiposDasContas): string {
   switch (lancamento.tipo) {
     case 'RECEITA':
       return 'Receita';
@@ -40,6 +82,8 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       const saiu = ehNegativo(lancamento.valor);
       const outra = lancamento.outraConta?.nome;
       if (!outra) return saiu ? 'Transferência enviada' : 'Transferência recebida';
+      const natureza = naturezaDaTransferencia(lancamento, tipos);
+      if (natureza) return `${natureza} ${saiu ? '→' : '←'} ${outra}`;
       return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
     }
   }
@@ -63,6 +107,36 @@ export function explicacaoDoSaldoInicial(
     );
   }
   return textos;
+}
+
+/**
+ * A conta do card de saldo: o saldo informado mais o que foi lançado depois dele (ADR 0022). Sem isso, a pessoa vê
+ * "informou R$ 2.000" e "saldo atual R$ 350" e não entende para onde foi a diferença. A diferença sai dos dois
+ * saldos da conta, sem buscar os lançamentos: eles podem estar em vários meses.
+ */
+export function explicacaoDoSaldoAtual(
+  conta: Pick<Conta, 'saldoInformado' | 'dataReferencia' | 'saldoAtual'>,
+): string {
+  const informado = `${formatarMoeda(conta.saldoInformado)} informados em ${formatarData(conta.dataReferencia)}`;
+  const diferenca = somar([conta.saldoAtual, negar(conta.saldoInformado)]);
+  if (paraCentavos(diferenca) === 0n) {
+    return `Você informou ${formatarMoeda(conta.saldoInformado)} em ${formatarData(conta.dataReferencia)}.`;
+  }
+  const sinal = ehNegativo(diferenca) ? '−' : '+';
+  const semSinal = ehNegativo(diferenca) ? negar(diferenca) : diferenca;
+  return `${informado} ${sinal} ${formatarMoeda(semSinal)} em lançamentos depois disso = ${formatarMoeda(conta.saldoAtual)}`;
+}
+
+/**
+ * Os lançamentos de hoje que a correção do saldo vai tratar como já incluídos no valor informado (ADR 0022). O saldo
+ * inicial fica de fora: ele é recalculado, não é um lançamento da pessoa.
+ */
+export function lancamentosDeHoje(
+  extrato: Lancamento[],
+  hoje: string,
+): { quantidade: number; total: ValorApi } {
+  const deHoje = extrato.filter((l) => l.tipo !== 'SALDO_INICIAL' && l.data === hoje);
+  return { quantidade: deHoje.length, total: somar(deHoje.map((l) => l.valor)) };
 }
 
 export type TotaisDoMes = { receitas: ValorApi; despesas: ValorApi; diferenca: ValorApi };
@@ -90,9 +164,18 @@ export function totaisDoMes(
   return { receitas, despesas, diferenca: somar([receitas, despesas]) };
 }
 
-/** Título da linha na tela Lançamentos: a descrição, ou o que o item é quando não tem descrição. */
+/**
+ * Quanto das despesas é pagamento de fatura, sem sinal. Sem essa linha, a pessoa não entende por que as despesas
+ * passam do que ela gastou na conta.
+ */
+export function pagamentosDeFatura(itens: LancamentoDoMes[]): ValorApi {
+  return negar(somar(itens.filter((i) => i.tipo === 'PAGAMENTO_FATURA').map((i) => i.valor)));
+}
+
+/** Título da linha na tela Lançamentos: a descrição, a categoria ou, sem as duas, o que o item é. */
 export function tituloDoItemDoMes(item: LancamentoDoMes): string {
   if (item.descricao) return item.descricao;
+  if (item.categoria) return item.categoria.nome;
   switch (item.tipo) {
     case 'RECEITA':
       return 'Receita';
@@ -115,8 +198,25 @@ export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
   return item.conta.arquivada || item.contaDestino?.arquivada === true;
 }
 
-/** O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). */
-export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO';
+/**
+ * O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). Compra no
+ * cartão não é lançamento de conta: vira um item da fatura (ADR 0027).
+ */
+export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO' | 'COMPRA_CARTAO';
+
+const O_QUE_LANCAR: OQueLancar[] = [
+  'DESPESA',
+  'RECEITA',
+  'TRANSFERENCIA',
+  'INVESTIMENTO',
+  'COMPRA_CARTAO',
+];
+
+/** O que estava sendo lançado, guardado no `state` ao sair para criar uma conta. Outra coisa qualquer vira undefined. */
+export function oQueLancarDoEstado(estado: unknown): OQueLancar | undefined {
+  if (typeof estado !== 'object' || estado === null || !('oQueLancar' in estado)) return undefined;
+  return O_QUE_LANCAR.find((o) => o === estado.oQueLancar);
+}
 
 export type ModoTransferencia = 'transferencia' | 'investimento';
 

@@ -69,8 +69,8 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
     cartao !== undefined &&
     parametros !== null &&
     JSON.stringify(parametros) !== JSON.stringify(parametrosDasDatas(inicial));
-  // Na edição, as datas só interessam se mudarem: as atuais já aparecem na lista
-  const datas = useFaturasEmAberto(cartao && !mudouAsDatas ? null : parametros);
+  // Também na edição: a prévia mostra as datas que o modo escolhido dá
+  const datas = useFaturasEmAberto(parametros);
   const faturas = (!cartao && datas.data) || SEM_FATURAS;
 
   /** Trocar entre dia do mês e dia útil muda os dois campos. Os números saem: o dia 10 não é o 10º dia útil. */
@@ -137,6 +137,10 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
         datas={datas}
         comValores={!cartao}
         registrar={(mes) => register(`iniciais.${mes}`, { value: '0,00' })}
+        regras={{
+          fechamento: { tipo: tipoFechamento, numero: numeroFechamento },
+          vencimento: { tipo: tipoVencimento, numero: numeroVencimento },
+        }}
         erroDo={(mes) => errors.iniciais?.[mes]?.message}
       />
 
