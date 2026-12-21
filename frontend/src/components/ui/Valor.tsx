@@ -1,20 +1,24 @@
 import { ehNegativo, type ValorApi } from '@/lib/dinheiro';
 import { formatarMoeda } from '@/lib/formatadores';
+import type { TomDoValor } from '@/lib/tomDoValor';
 
 type Props = {
   valor: ValorApi;
   className?: string;
   /** Sem o vermelho do negativo, para valor negativo que não é dívida nem gasto (ex.: saldo inicial). */
   neutro?: boolean;
+  /** Nas listas de lançamentos, a cor vem do tipo (ver tomDoTipo), e não do sinal. */
+  tom?: TomDoValor;
 };
 
-/** Valor em BRL, vermelho quando negativo. */
-export function Valor({ valor, className = '', neutro = false }: Props) {
-  return (
-    <span
-      className={`tabular-nums ${!neutro && ehNegativo(valor) ? 'text-erro' : ''} ${className}`}
-    >
-      {formatarMoeda(valor)}
-    </span>
-  );
+const COR_DO_TOM: Record<TomDoValor, string> = {
+  receita: 'text-sucesso',
+  despesa: 'text-erro',
+  neutro: '',
+};
+
+/** Valor em BRL, vermelho quando negativo, a não ser que `tom` ou `neutro` digam outra coisa. */
+export function Valor({ valor, className = '', neutro = false, tom }: Props) {
+  const cor = tom ? COR_DO_TOM[tom] : !neutro && ehNegativo(valor) ? 'text-erro' : '';
+  return <span className={`tabular-nums ${cor} ${className}`}>{formatarMoeda(valor)}</span>;
 }

@@ -24,11 +24,27 @@ export type TiposDasContas = {
   daOutra: (contaId: string) => TipoConta | undefined;
 };
 
-/** Título da linha no extrato: a descrição, ou o que o lançamento é quando não tem descrição. */
+/**
+ * Título da linha no extrato: a descrição; sem ela, a categoria, que diferencia uma despesa da outra; sem as duas, o
+ * que o lançamento é.
+ */
 export function tituloDoLancamento(lancamento: Lancamento, tipos?: TiposDasContas): string {
   if (lancamento.tipo === 'SALDO_INICIAL') return 'Saldo inicial';
   if (lancamento.descricao) return lancamento.descricao;
+  if (lancamento.categoria) return lancamento.categoria.nome;
   return rotuloDoTipo(lancamento, tipos);
+}
+
+/**
+ * O extrato vem da API do mais antigo para o mais novo. Na tela, fica como no app do banco: o mais novo no topo e, no
+ * mesmo dia, o criado por último em cima. O saldo inicial é o ponto de partida e fica sempre no fim.
+ */
+export function ordenarExtrato(extrato: Lancamento[]): Lancamento[] {
+  const invertido = [...extrato].reverse();
+  return [
+    ...invertido.filter((l) => l.tipo !== 'SALDO_INICIAL'),
+    ...invertido.filter((l) => l.tipo === 'SALDO_INICIAL'),
+  ];
 }
 
 /**
@@ -148,9 +164,18 @@ export function totaisDoMes(
   return { receitas, despesas, diferenca: somar([receitas, despesas]) };
 }
 
-/** Título da linha na tela Lançamentos: a descrição, ou o que o item é quando não tem descrição. */
+/**
+ * Quanto das despesas é pagamento de fatura, sem sinal. Sem essa linha, a pessoa não entende por que as despesas
+ * passam do que ela gastou na conta.
+ */
+export function pagamentosDeFatura(itens: LancamentoDoMes[]): ValorApi {
+  return negar(somar(itens.filter((i) => i.tipo === 'PAGAMENTO_FATURA').map((i) => i.valor)));
+}
+
+/** Título da linha na tela Lançamentos: a descrição, a categoria ou, sem as duas, o que o item é. */
 export function tituloDoItemDoMes(item: LancamentoDoMes): string {
   if (item.descricao) return item.descricao;
+  if (item.categoria) return item.categoria.nome;
   switch (item.tipo) {
     case 'RECEITA':
       return 'Receita';

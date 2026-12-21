@@ -10,6 +10,8 @@ import {
   explicacaoDoSaldoInicial,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
+  ordenarExtrato,
+  pagamentosDeFatura,
   lancamentosDeHoje,
   rotuloDoTipo,
   saldoDisponivel,
@@ -168,6 +170,49 @@ describe('lancamentosDeHoje', () => {
     ];
     expect(lancamentosDeHoje(extrato, '2026-12-21')).toEqual({ quantidade: 2, total: '379.70' });
     expect(lancamentosDeHoje(extrato, '2026-12-22')).toEqual({ quantidade: 0, total: '0.00' });
+  });
+});
+
+describe('título sem descrição', () => {
+  const mercado = { id: 'cat-m', nome: 'Mercado' };
+
+  it('no extrato e na tela Lançamentos, usa a categoria antes do tipo', () => {
+    expect(
+      tituloDoLancamento(lancamentoFalso({ tipo: 'DESPESA', descricao: null, categoria: mercado })),
+    ).toBe('Mercado');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: mercado }))).toBe(
+      'Mercado',
+    );
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: null }))).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira', categoria: mercado }))).toBe(
+      'Feira',
+    );
+  });
+});
+
+describe('ordenarExtrato', () => {
+  it('o mais novo primeiro, e o saldo inicial sempre no fim', () => {
+    // Como a API manda: data e criação crescentes
+    const extrato = [
+      lancamentoFalso({ id: 'si', tipo: 'SALDO_INICIAL', data: '2026-12-10' }),
+      lancamentoFalso({ id: 'a', data: '2026-12-10' }),
+      lancamentoFalso({ id: 'b', data: '2026-12-10' }),
+      lancamentoFalso({ id: 'c', data: '2026-12-12' }),
+    ];
+    expect(ordenarExtrato(extrato).map((l) => l.id)).toEqual(['c', 'b', 'a', 'si']);
+    expect(extrato.map((l) => l.id)).toEqual(['si', 'a', 'b', 'c']);
+  });
+});
+
+describe('pagamentosDeFatura', () => {
+  it('soma os pagamentos de fatura, sem sinal; sem pagamento, é zero', () => {
+    const itens = [
+      itemDoMesFalso({ id: '1', tipo: 'PAGAMENTO_FATURA', valor: '-740.00' }),
+      itemDoMesFalso({ id: '2', tipo: 'PAGAMENTO_FATURA', valor: '-10.30' }),
+      itemDoMesFalso({ id: '3', tipo: 'DESPESA', valor: '-300.00' }),
+    ];
+    expect(pagamentosDeFatura(itens)).toBe('750.30');
+    expect(pagamentosDeFatura([])).toBe('0.00');
   });
 });
 

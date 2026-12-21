@@ -81,15 +81,17 @@ describe('Lancamentos', () => {
 
     expect(receita).toHaveTextContent('Salário');
     expect(receita).toHaveTextContent('Nubank');
+    // A categoria é uma etiqueta: o seletor só aparece ao clicar
     expect(
-      await within(receita).findByRole('combobox', { name: 'Categoria de Salário' }),
-    ).toHaveDisplayValue('Trabalho');
+      await within(receita).findByRole('button', { name: /^Categoria de Salário:/ }),
+    ).toHaveTextContent('Trabalho');
+    expect(within(receita).queryByRole('combobox')).not.toBeInTheDocument();
     expect(receita).toHaveTextContent('R$ 4.000,00');
 
     expect(despesa).toHaveTextContent('Despesa');
     expect(
-      within(despesa).getByRole('combobox', { name: 'Categoria de Despesa' }),
-    ).toHaveDisplayValue('Sem categoria');
+      within(despesa).getByRole('button', { name: /^Categoria de Despesa:/ }),
+    ).toHaveTextContent('Sem categoria');
     expect(despesa).toHaveTextContent('-R$ 120,50');
 
     expect(transferencia).toHaveTextContent('Reserva');
@@ -519,26 +521,41 @@ describe('Lancamentos: trocar a categoria na lista', () => {
     });
   }
 
-  const campo = (titulo: string) =>
-    screen.findByRole('combobox', { name: `Categoria de ${titulo}` });
+  const etiqueta = (titulo: string) =>
+    screen.findByRole('button', { name: new RegExp(`^Categoria de ${titulo}:`) });
+  /** Clica na etiqueta e devolve o seletor que aparece no lugar dela. */
+  const campo = async (titulo: string) => {
+    await userEvent.click(await etiqueta(titulo));
+    return screen.findByRole('combobox', { name: `Categoria de ${titulo}` });
+  };
   const opcoesDe = async (titulo: string) =>
     within(await campo(titulo))
       .getAllByRole('option')
       .map((o) => o.textContent);
+
+  it('clicar na etiqueta abre o seletor; sair sem escolher volta a etiqueta', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    const seletor = await campo('Feira');
+    expect(seletor).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(await etiqueta('Feira')).toHaveFocus();
+    expect(screen.queryByRole('combobox', { name: 'Categoria de Feira' })).not.toBeInTheDocument();
+  });
 
   it('escolher já salva: trocar e tirar a categoria', async () => {
     const { corpos } = backend();
     renderComApp(<App />, { rota: '/lancamentos' });
 
     await userEvent.selectOptions(await campo('Feira'), 'Mercado');
-    await waitFor(() => expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled());
+    await waitFor(async () => expect(await etiqueta('Feira')).toHaveTextContent('Mercado'));
     expect(corpos[ROTAS_LANCAMENTOS.categoria('l-feira')]).toEqual({ categoriaId: 'cat-m' });
-    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Mercado');
+    expect(await etiqueta('Feira')).toHaveFocus();
 
     await userEvent.selectOptions(await campo('Feira'), 'Sem categoria');
-    await waitFor(() => expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled());
+    await waitFor(async () => expect(await etiqueta('Feira')).toHaveTextContent('Sem categoria'));
     expect(corpos[ROTAS_LANCAMENTOS.categoria('l-feira')]).toEqual({ categoriaId: null });
-    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Sem categoria');
   });
 
   it('só as categorias do mesmo tipo, e a atual arquivada com "(arquivada)"', async () => {
@@ -547,23 +564,27 @@ describe('Lancamentos: trocar a categoria na lista', () => {
 
     expect(await opcoesDe('Feira')).toEqual(['Sem categoria', 'Mercado', 'Presentes']);
     expect(await opcoesDe('Bico')).toEqual(['Sem categoria', 'Bicos (arquivada)', 'Trabalho']);
-    expect(await campo('Bico')).toHaveDisplayValue('Bicos (arquivada)');
+    expect(screen.getByRole('combobox', { name: 'Categoria de Bico' })).toHaveDisplayValue(
+      'Bicos (arquivada)',
+    );
   });
 
-  it('sem campo em transferência, investimento e conta arquivada', async () => {
+  it('sem etiqueta de trocar em transferência, investimento e conta arquivada', async () => {
     backend();
     renderComApp(<App />, { rota: '/lancamentos' });
-    await campo('Feira');
+    await etiqueta('Feira');
 
     const linhas = within(await lista()).getAllByRole('listitem');
     const [, , , transferencia, investimento, arquivada] = linhas;
     for (const linha of [transferencia, investimento, arquivada]) {
-      expect(within(linha).queryByRole('combobox')).not.toBeInTheDocument();
+      expect(
+        within(linha).queryByRole('button', { name: /^Categoria de/ }),
+      ).not.toBeInTheDocument();
     }
     expect(arquivada).toHaveTextContent('Sem categoria');
   });
 
-  it('enquanto salva, só o campo daquela linha fica desativado', async () => {
+  it('enquanto salva, só a etiqueta daquela linha fica desativada', async () => {
     let responder: (resposta: Response) => void = () => {};
     backend({
       patch: { 'l-feira': () => new Promise<Response>((resolver) => (responder = resolver)) },
@@ -571,12 +592,14 @@ describe('Lancamentos: trocar a categoria na lista', () => {
     renderComApp(<App />, { rota: '/lancamentos' });
 
     await userEvent.selectOptions(await campo('Feira'), 'Mercado');
-    expect(screen.getByLabelText('Categoria de Feira')).toBeDisabled();
-    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Mercado');
-    expect(screen.getByLabelText('Categoria de Padaria')).toBeEnabled();
+    expect(await etiqueta('Feira')).toHaveAttribute('aria-disabled', 'true');
+    expect(await etiqueta('Feira')).toHaveTextContent('Salvando…');
+    expect(await etiqueta('Padaria')).toHaveAttribute('aria-disabled', 'false');
 
     responder(Response.json(lancamentoFalso({ id: 'l-feira' })));
-    await waitFor(() => expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled());
+    await waitFor(async () =>
+      expect(await etiqueta('Feira')).toHaveAttribute('aria-disabled', 'false'),
+    );
   });
 
   it('erro da API volta a categoria anterior e mostra a mensagem na linha', async () => {
@@ -585,36 +608,44 @@ describe('Lancamentos: trocar a categoria na lista', () => {
 
     await userEvent.selectOptions(await campo('Feira'), 'Mercado');
 
-    const linha = (await campo('Feira')).closest('li')!;
+    const linha = (await etiqueta('Feira')).closest('li')!;
     expect(await within(linha).findByRole('alert')).toHaveTextContent(
       'Não foi possível trocar a categoria: A categoria está arquivada.',
     );
-    expect(screen.getByLabelText('Categoria de Feira')).toHaveDisplayValue('Sem categoria');
-    expect(screen.getByLabelText('Categoria de Feira')).toBeEnabled();
+    await waitFor(async () =>
+      expect(await etiqueta('Feira')).toHaveAttribute('aria-disabled', 'false'),
+    );
+    expect(await etiqueta('Feira')).toHaveTextContent('Sem categoria');
   });
 
   it('com o filtro "Sem categoria", a linha some, os totais mudam e o foco vai para a próxima', async () => {
     backend();
     renderComApp(<App />, { rota: '/lancamentos?categoria=sem' });
 
-    // Feira, Padaria e a Anuidade da conta arquivada, que fica sem campo
-    await campo('Feira');
+    // Feira, Padaria e a Anuidade da conta arquivada, que fica sem etiqueta
+    await etiqueta('Feira');
     expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 110,00');
 
     await userEvent.selectOptions(await campo('Feira'), 'Mercado');
     await waitFor(() =>
-      expect(screen.queryByLabelText('Categoria de Feira')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole('button', { name: /^Categoria de Feira:/ }),
+      ).not.toBeInTheDocument(),
     );
     expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 30,00');
-    expect(screen.getByLabelText('Categoria de Padaria')).toHaveFocus();
+    await waitFor(async () => expect(await etiqueta('Padaria')).toHaveFocus());
 
-    // Sem próxima linha com campo, o foco vai para o título da lista
-    await userEvent.selectOptions(screen.getByLabelText('Categoria de Padaria'), 'Presentes');
+    // Sem próxima linha com etiqueta, o foco vai para o título da lista
+    await userEvent.selectOptions(await campo('Padaria'), 'Presentes');
     await waitFor(() =>
-      expect(screen.queryByLabelText('Categoria de Padaria')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole('button', { name: /^Categoria de Padaria:/ }),
+      ).not.toBeInTheDocument(),
     );
     expect(within(await lista()).getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus(),
+    );
   });
 
   it('se as categorias não carregam, mostra o nome atual como texto e o resto funciona', async () => {
@@ -623,7 +654,7 @@ describe('Lancamentos: trocar a categoria na lista', () => {
 
     const linhas = within(await lista()).getAllByRole('listitem');
     await waitFor(() => expect(linhas[2]).toHaveTextContent('Bicos'));
-    expect(screen.queryByRole('combobox', { name: /^Categoria de/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Categoria de/ })).not.toBeInTheDocument();
     expect(linhas[0]).toHaveTextContent('Sem categoria');
     expect(within(linhas[0]).getByRole('link', { name: 'Editar Feira' })).toBeInTheDocument();
   });

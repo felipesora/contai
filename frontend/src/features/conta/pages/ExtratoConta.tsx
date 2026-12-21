@@ -26,6 +26,7 @@ import {
   AVISO_EXCLUIR_PAGAMENTO,
   explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
+  ordenarExtrato,
   rotuloDoTipo,
   tituloDoLancamento,
   type TiposDasContas,
@@ -35,6 +36,7 @@ import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
+import { tomDoTipo } from '@/lib/tomDoValor';
 
 const ACAO_DA_LINHA =
   'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
@@ -172,7 +174,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
             aria-label="Lançamentos do mês"
             className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
           >
-            {extrato.data.map((lancamento) => (
+            {ordenarExtrato(extrato.data).map((lancamento) => (
               <LinhaDoExtrato
                 key={lancamento.id}
                 conta={conta}
@@ -250,7 +252,8 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
           {[
             formatarData(lancamento.data),
             !saldoInicial && rotuloDoTipo(lancamento, tipos),
-            nomeDaCategoria(lancamento),
+            // Sem descrição, a categoria já é o título
+            lancamento.descricao !== null && nomeDaCategoria(lancamento),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -262,8 +265,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
             </p>
           ))}
       </div>
-      {/* Negativo aqui não é gasto: é o ajuste para bater com o saldo informado */}
-      <Valor valor={lancamento.valor} neutro={saldoInicial} className="font-semibold" />
+      <Valor valor={lancamento.valor} tom={tomDoTipo(lancamento.tipo)} className="font-semibold" />
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
       {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">
