@@ -12,7 +12,7 @@ export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-medium">{nome}</p>
-          <Valor valor={valor} className="shrink-0 font-semibold" />
+          <Valor valor={valor} neutro className="shrink-0 font-semibold" />
         </div>
         <p className="text-sm text-texto-suave">
           <span className="first-letter:uppercase inline-block">
