@@ -2,6 +2,7 @@ import type { FaturaResumida } from '@/api/cartoes';
 import type { FaturaEmAberto } from '@/features/cartao/api/cartoes';
 import { ehNegativo, negar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
+import { formatarMes } from '@/lib/mes';
 import { fraseDoAjuste, type TipoRegra } from '@/lib/regraDeData';
 
 /** O que a pessoa deve vem negativo da API e aparece positivo; o crédito aparece dito. */
@@ -25,16 +26,32 @@ export function textoDoVencimento({
   return `${situacao === 'ATRASADA' ? 'Venceu' : 'Vence'} em ${formatarData(vencimento)}`;
 }
 
-export function textoDaFaturaAtual(
-  fatura: Pick<FaturaEmAberto, 'fechamento' | 'vencimento'>,
-): string {
-  return `A fatura atual fecha em ${formatarData(fatura.fechamento)} e vence em ${formatarData(fatura.vencimento)}.`;
+export type RegraEscolhida = { tipo: TipoRegra; numero: string };
+
+/** "dia 10", "4º dia útil" ou "último dia do mês": o modo vai escrito, para um modo errado saltar aos olhos. */
+export function descreverRegra({ tipo, numero }: RegraEscolhida): string {
+  if (tipo === 'ULTIMO_DIA') return 'último dia do mês';
+  const n = Number(numero.trim());
+  return tipo === 'DIA_UTIL' ? `${n}º dia útil` : `dia ${n}`;
 }
 
-/** Dia fixo e dia útil são fáceis de confundir: diz o que cada um quer dizer. */
-export function explicarRegra(tipo: TipoRegra): string {
-  const ajuste = fraseDoAjuste('DESPESA', tipo);
-  if (tipo === 'DIA_UTIL') return `Conta só os dias úteis, desde o começo do mês. ${ajuste}`;
-  if (tipo === 'DIA_FIXO') return `O mesmo dia todo mês. ${ajuste}`;
-  return ajuste;
+/**
+ * "Na fatura de janeiro de 2027: fecha em 07/01/2027 (4º dia útil) e vence em 15/01/2027 (10º dia útil)." As datas
+ * vêm do backend; o modo, do formulário.
+ */
+export function previaDaFatura(
+  fatura: Pick<FaturaEmAberto, 'mesReferencia' | 'fechamento' | 'vencimento'>,
+  fechamento: RegraEscolhida,
+  vencimento: RegraEscolhida,
+): string {
+  return `Na fatura de ${formatarMes(fatura.mesReferencia)}: fecha em ${formatarData(fatura.fechamento)} (${descreverRegra(fechamento)}) e vence em ${formatarData(fatura.vencimento)} (${descreverRegra(vencimento)}).`;
 }
+
+/** Uma linha por campo, só o que o modo quer dizer; o ajuste de fim de semana vai uma vez, na prévia. */
+export function explicarRegra(tipo: TipoRegra): string {
+  if (tipo === 'DIA_UTIL') return 'Conta só os dias úteis do mês.';
+  if (tipo === 'DIA_FIXO') return 'O mesmo dia todo mês.';
+  return 'O último dia de cada mês.';
+}
+
+export const AJUSTE_DO_CARTAO = fraseDoAjuste('DESPESA', 'DIA_FIXO');

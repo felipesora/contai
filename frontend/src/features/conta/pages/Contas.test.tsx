@@ -102,6 +102,36 @@ describe('NovaConta', () => {
     expect(await screen.findByText(/Informe o produto do investimento/)).toBeInTheDocument();
   });
 
+  it('saldo em branco é zero, sem erro', async () => {
+    const criada = contaFalsa({ id: 'c-9', nome: 'Carteira', saldoAtual: '0.00' });
+    const { corpos } = backendContas({
+      extras: {
+        [ROTAS_CONTAS.contas]: porMetodo({
+          GET: () => Response.json([criada]),
+          POST: () => Response.json(criada, { status: 201 }),
+        }),
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/nova' });
+
+    await userEvent.type(await screen.findByLabelText('Nome da conta'), 'Carteira');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    expect(await screen.findByRole('heading', { name: 'Carteira' })).toBeInTheDocument();
+    expect(corpos[ROTAS_CONTAS.contas]).toMatchObject({ saldoDeHoje: '0.00' });
+  });
+
+  it('o tipo vem da URL, e um tipo desconhecido é ignorado', async () => {
+    backendContas();
+    const { unmount } = renderComApp(<App />, { rota: '/contas/nova?tipo=INVESTIMENTO' });
+    expect(await screen.findByLabelText('Tipo')).toHaveValue('INVESTIMENTO');
+    expect(screen.getByLabelText('Produto')).toBeInTheDocument();
+    unmount();
+
+    renderComApp(<App />, { rota: '/contas/nova?tipo=QUALQUER' });
+    expect(await screen.findByLabelText('Tipo')).toHaveValue('CORRENTE');
+  });
+
   it('valida o valor antes de enviar', async () => {
     const { fetchMock } = backendContas();
     renderComApp(<App />, { rota: '/contas/nova' });

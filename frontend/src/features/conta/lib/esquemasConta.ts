@@ -15,6 +15,15 @@ const saldo = z
     error: VALOR_INVALIDO,
   });
 
+/** Na conta nova, vazio é zero: quem não tem nada na conta não precisa digitar 0. A API continua recebendo um valor. */
+const saldoDaContaNova = z
+  .string()
+  .trim()
+  .transform((texto) => texto || '0')
+  .refine((texto) => lerValorDigitado(texto, { permitirNegativo: true }) !== null, {
+    error: VALOR_INVALIDO,
+  });
+
 const textoOpcional = z
   .string()
   .trim()
@@ -31,7 +40,7 @@ export const esquemaNovaConta = z
     tipo: z.enum(TIPOS_CONTA, { error: 'Escolha o tipo da conta.' }),
     instituicao: textoOpcional,
     produto: textoOpcional,
-    saldoDeHoje: saldo,
+    saldoDeHoje: saldoDaContaNova,
   })
   .refine((dados) => dados.tipo !== 'INVESTIMENTO' || dados.produto.length > 0, {
     error: 'Informe o produto do investimento (CDB, Tesouro, ações...).',

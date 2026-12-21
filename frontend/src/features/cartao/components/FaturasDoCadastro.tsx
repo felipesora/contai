@@ -2,7 +2,11 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { Campo } from '@/components/form/Campo';
 import type { FaturaEmAberto } from '@/features/cartao/api/cartoes';
 import type { useFaturasEmAberto } from '@/features/cartao/hooks/useFaturasEmAberto';
-import { textoDaFaturaAtual } from '@/features/cartao/lib/textosCartao';
+import {
+  AJUSTE_DO_CARTAO,
+  previaDaFatura,
+  type RegraEscolhida,
+} from '@/features/cartao/lib/textosCartao';
 import { formatarData } from '@/lib/formatadores';
 import type { Mes } from '@/lib/mes';
 
@@ -12,13 +16,15 @@ type Props = {
   comValores: boolean;
   registrar: (mes: Mes) => UseFormRegisterReturn;
   erroDo: (mes: Mes) => string | undefined;
+  /** O que está escolhido no formulário, para a prévia dizer o modo. */
+  regras: { fechamento: RegraEscolhida; vencimento: RegraEscolhida };
 };
 
 /**
  * As datas que as regras escolhidas dão e, na criação, o que já existe em cada fatura em aberto. As datas vêm do
  * backend, que sabe os feriados (ADR 0025).
  */
-export function FaturasDoCadastro({ datas, comValores, registrar, erroDo }: Props) {
+export function FaturasDoCadastro({ datas, comValores, registrar, erroDo, regras }: Props) {
   if (datas.isError) {
     return (
       <div role="status" className="space-y-1 text-sm text-alerta">
@@ -38,9 +44,12 @@ export function FaturasDoCadastro({ datas, comValores, registrar, erroDo }: Prop
   return (
     <>
       {aberta && (
-        <p role="status" className="rounded-campo bg-marca/10 p-3 text-sm font-medium text-marca">
-          {textoDaFaturaAtual(aberta)}
-        </p>
+        <div role="status" className="space-y-1 rounded-campo bg-marca/10 p-3 text-sm text-marca">
+          <p className="font-semibold">
+            {previaDaFatura(aberta, regras.fechamento, regras.vencimento)}
+          </p>
+          <p>{AJUSTE_DO_CARTAO}</p>
+        </div>
       )}
       {comValores &&
         datas.data.map((fatura) => (
