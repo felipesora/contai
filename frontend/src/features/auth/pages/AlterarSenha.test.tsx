@@ -30,12 +30,15 @@ const abrir = () => {
 };
 
 describe('AlterarSenha', () => {
-  it('o menu de um usuário comum leva para a tela, que avisa sobre os outros aparelhos', async () => {
+  it('o menu do usuário leva para a tela, que avisa sobre os outros aparelhos', async () => {
     backend();
     renderComApp(<App />);
 
+    // Saiu do menu lateral: fica no menu do nome, junto de "Sair"
     const menu = await screen.findByRole('navigation', { name: 'Menu principal' });
-    await userEvent.click(within(menu).getByRole('link', { name: 'Alterar senha' }));
+    expect(within(menu).queryByRole('link', { name: 'Alterar senha' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Menu de / }));
+    await userEvent.click(screen.getByRole('link', { name: 'Alterar senha' }));
 
     expect(await screen.findByRole('heading', { name: 'Alterar senha' })).toBeInTheDocument();
     expect(screen.getByText(/outros aparelhos conectados precisarão entrar de novo/)).toBeVisible();

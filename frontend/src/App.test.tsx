@@ -131,6 +131,39 @@ describe('guardas de rota', () => {
 });
 
 describe('cabeçalho do app', () => {
+  it('o menu do usuário abre com o foco em "Alterar senha" e fecha com Esc', async () => {
+    mockBackend(aprovado);
+    renderComApp(<App />);
+
+    const menu = await screen.findByRole('button', { name: 'Menu de Ana' });
+    await userEvent.click(menu);
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Alterar senha' })).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('link', { name: 'Alterar senha' })).not.toBeInTheDocument();
+    expect(menu).toHaveFocus();
+  });
+
+  it.each(['/', '/lancamentos', '/recorrencias', '/contas/c-1', '/categorias'])(
+    'mostra o seletor de mês em %s, onde o mês muda o que aparece',
+    async (rota) => {
+      mockBackend(aprovado);
+      renderComApp(<App />, { rota });
+      expect(await screen.findByRole('button', { name: 'Próximo mês' })).toBeInTheDocument();
+    },
+  );
+
+  it.each(['/contas/nova', '/contas/arquivadas', '/cartoes/novo', '/alterar-senha'])(
+    'esconde o seletor de mês em %s, onde ele não faria nada',
+    async (rota) => {
+      mockBackend(aprovado);
+      renderComApp(<App />, { rota });
+      await screen.findByRole('button', { name: 'Menu de Ana' });
+      expect(screen.queryByRole('button', { name: 'Próximo mês' })).not.toBeInTheDocument();
+    },
+  );
+
   it('mostra o nome do usuário e sai pelo botão "Sair"', async () => {
     let logado = true;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
@@ -146,7 +179,10 @@ describe('cabeçalho do app', () => {
     });
     renderComApp(<App />);
 
-    expect(await screen.findByText('Ana')).toBeInTheDocument();
+    const menu = await screen.findByRole('button', { name: 'Menu de Ana' });
+    expect(menu).toHaveTextContent('Ana');
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(menu);
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
