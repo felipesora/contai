@@ -164,7 +164,9 @@ public final class CalculadoraDePrevistos {
                 recorrencia.getCartaoId(),
                 recorrencia.getCategoriaId(),
                 null,
-                null);
+                null,
+                data,
+                dataDaRegra(recorrencia, ref, data, ajustada));
     }
 
     /**
@@ -202,7 +204,9 @@ public final class CalculadoraDePrevistos {
                     null,
                     lancamento.getCategoriaId(),
                     lancamento.getId(),
-                    null));
+                    null,
+                    dataPrevista(recorrencia, ocorrencia),
+                    dataDaRegra(recorrencia, ocorrencia)));
         }
         return confirmados;
     }
@@ -238,9 +242,36 @@ public final class CalculadoraDePrevistos {
                     compra.getCartaoId(),
                     compra.getCategoriaId(),
                     null,
-                    compra.getId()));
+                    compra.getId(),
+                    dataPrevista(recorrencia, ocorrencia),
+                    dataDaRegra(recorrencia, ocorrencia)));
         }
         return confirmados;
+    }
+
+    /** O dia em que a ocorrência confirmada era esperada: o do ajuste, se houve, ou o da regra. */
+    private static LocalDate dataPrevista(Recorrencia recorrencia, Ocorrencia ocorrencia) {
+        return ocorrencia.getDataAjustada() != null
+                ? ocorrencia.getDataAjustada()
+                : recorrencia.dataPelaRegra(ocorrencia.getMesReferencia());
+    }
+
+    private static LocalDate dataDaRegra(Recorrencia recorrencia, Ocorrencia ocorrencia) {
+        return dataDaRegra(
+                recorrencia,
+                ocorrencia.getMesReferencia(),
+                dataPrevista(recorrencia, ocorrencia),
+                ocorrencia.getDataAjustada() != null);
+    }
+
+    /** Só quando a regra moveu o dia para dia de banco; um ajuste à mão não precisa de explicação. */
+    private static LocalDate dataDaRegra(
+            Recorrencia recorrencia, YearMonth ref, LocalDate dataPrevista, boolean ajustada) {
+        if (ajustada) {
+            return null;
+        }
+        LocalDate semAjuste = recorrencia.dataSemAjuste(ref);
+        return semAjuste.equals(dataPrevista) ? null : semAjuste;
     }
 
     private record Chave(UUID recorrenciaId, YearMonth mesReferencia) {}

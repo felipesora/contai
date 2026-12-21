@@ -15,6 +15,7 @@ import java.util.UUID;
  * @param recorrenciaId nulo na fatura
  * @param mesReferencia o da ocorrência ou o da fatura, para a tela chamar a rota de confirmar ou de pagar
  * @param acao nula na fatura que ainda não fechou: ainda não dá para pagar
+ * @param dataDaRegra só na recorrência que a regra moveu para dia de banco: o dia antes de mover
  */
 public record Vencimento(
         Tipo tipo,
@@ -28,7 +29,8 @@ public record Vencimento(
         UUID categoriaId,
         UUID recorrenciaId,
         YearMonth mesReferencia,
-        Acao acao) {
+        Acao acao,
+        LocalDate dataDaRegra) {
 
     public enum Tipo {
         RECORRENCIA,

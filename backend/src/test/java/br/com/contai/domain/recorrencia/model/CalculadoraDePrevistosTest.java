@@ -359,6 +359,91 @@ class CalculadoraDePrevistosTest {
         assertThat(confirmado.lancamentoId()).isEqualTo(recebido.getId());
     }
 
+    // ---------- data prevista e dia movido pela regra (issue #209, item 11) ----------
+
+    @Test
+    void confirmadoGuardaODiaEmQueEraEsperado() {
+        Lancamento recebido = lancamento(nubank, "4000.00", LocalDate.of(2027, 2, 21), null);
+        ocorrencias.add(confirmada(salario, FEVEREIRO, recebido));
+        lancamentos.add(recebido);
+
+        Previsto confirmado = calcular(FEVEREIRO, salario).doMes().getFirst();
+
+        assertThat(confirmado.data()).isEqualTo(LocalDate.of(2027, 2, 21));
+        assertThat(confirmado.dataPrevista()).isEqualTo(LocalDate.of(2027, 2, 5));
+        assertThat(confirmado.dataDaRegra()).isNull();
+    }
+
+    @Test
+    void pendenteMovidoDoDomingoTrazODiaDaRegra() {
+        // 31/01/2027 é domingo: o aluguel de janeiro passa para 01/02
+        Previsto deJaneiro = calcular(FEVEREIRO, aluguel).atrasados().getFirst();
+
+        assertThat(deJaneiro.data()).isEqualTo(LocalDate.of(2027, 2, 1));
+        assertThat(deJaneiro.dataPrevista()).isEqualTo(LocalDate.of(2027, 2, 1));
+        assertThat(deJaneiro.dataDaRegra()).isEqualTo(LocalDate.of(2027, 1, 31));
+    }
+
+    @Test
+    void pendenteQueNaoFoiMovidoNaoTrazODiaDaRegra() {
+        assertThat(calcular(MARCO, salario, aluguel).doMes())
+                .extracting(Previsto::nome, Previsto::data, Previsto::dataDaRegra)
+                .contains(
+                        tuple("Salário", LocalDate.of(2027, 3, 5), null),
+                        tuple("Aluguel", LocalDate.of(2027, 3, 31), null));
+    }
+
+    @Test
+    void confirmadoMovidoDoDomingoTrazODiaDaRegra() {
+        Lancamento pago = lancamento(nubank, "-1500.00", LocalDate.of(2027, 2, 3), null);
+        ocorrencias.add(confirmada(aluguel, JANEIRO, pago));
+        lancamentos.add(pago);
+
+        Previsto confirmado = calcular(FEVEREIRO, aluguel).doMes().stream()
+                .filter(p -> p.situacao() == CONFIRMADO)
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(confirmado.dataPrevista()).isEqualTo(LocalDate.of(2027, 2, 1));
+        assertThat(confirmado.dataDaRegra()).isEqualTo(LocalDate.of(2027, 1, 31));
+    }
+
+    @Test
+    void dataAjustadaAMaoNaoTrazODiaDaRegra() {
+        Ocorrencia ajustada = ocorrencia(aluguel, JANEIRO);
+        ajustada.ajustarData(LocalDate.of(2027, 2, 2));
+        ocorrencias.add(ajustada);
+
+        Previsto deJaneiro = calcular(FEVEREIRO, aluguel).atrasados().getFirst();
+
+        assertThat(deJaneiro.dataPrevista()).isEqualTo(LocalDate.of(2027, 2, 2));
+        assertThat(deJaneiro.dataDaRegra()).isNull();
+    }
+
+    @Test
+    void noCartaoODiaNaoEMovidoEntaoNaoTrazODiaDaRegra() {
+        Recorrencia streaming = Recorrencia.reconstituir(
+                UUID.randomUUID(),
+                ana,
+                null,
+                UUID.randomUUID(),
+                null,
+                "Streaming",
+                TipoMovimento.DESPESA,
+                new BigDecimal("-40.00"),
+                Frequencia.MENSAL,
+                null,
+                RegraDeData.diaFixo(31),
+                JANEIRO,
+                null,
+                Instant.parse("2026-12-10T12:00:00Z"));
+
+        Previsto deJaneiro = calcular(FEVEREIRO, streaming).atrasados().getFirst();
+
+        assertThat(deJaneiro.data()).isEqualTo(LocalDate.of(2027, 1, 31));
+        assertThat(deJaneiro.dataDaRegra()).isNull();
+    }
+
     @Test
     void confirmadoNaoSeRepeteComoPendenteNoMesDaRegra() {
         Lancamento recebido = lancamento(nubank, "4000.00", LocalDate.of(2027, 2, 5), null);

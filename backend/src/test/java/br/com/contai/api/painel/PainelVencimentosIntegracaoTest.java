@@ -88,7 +88,7 @@ class PainelVencimentosIntegracaoTest {
                 [{"tipo":"RECORRENCIA","atrasado":false,"data":"%s","nome":"Streaming","movimento":"DESPESA",
                   "valor":"-40.00","conta":null,"cartao":{"id":"%s","nome":"Nubank"},
                   "categoria":{"id":"%s","nome":"Streaming"},"recorrenciaId":"%s","mesReferencia":"%s",
-                  "acao":"CONFIRMAR"}]""".formatted(
+                  "acao":"CONFIRMAR","dataDaRegra":null}]""".formatted(
                         hoje, montado.cartao(), montado.categoria(), montado.recorrencia(), mesAtual));
     }
 

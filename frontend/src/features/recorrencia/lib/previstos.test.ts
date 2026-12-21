@@ -8,6 +8,7 @@ import {
   limitesDoAjuste,
   referenteA,
   rotuloSituacao,
+  textoDaData,
 } from './previstos';
 
 describe('previstos', () => {
@@ -80,5 +81,53 @@ describe('previstos', () => {
   it('o ajuste vai do dia 1 do mês anterior ao último dia do seguinte', () => {
     expect(limitesDoAjuste('2027-01')).toEqual({ min: '2026-12-01', max: '2027-02-28' });
     expect(limitesDoAjuste('2028-01')).toEqual({ min: '2027-12-01', max: '2028-02-29' });
+  });
+
+  describe('textoDaData', () => {
+    it('pendente mostra só a data', () => {
+      expect(textoDaData(previstoFalso({ dataPrevista: '2027-01-11' }))).toBe('11/01/2027');
+    });
+
+    it('pendente movido pela regra diz por quê', () => {
+      expect(
+        textoDaData(previstoFalso({ dataPrevista: '2027-01-11', dataDaRegra: '2027-01-10' })),
+      ).toBe('11/01/2027 (10/01/2027 é domingo)');
+    });
+
+    it('confirmado em outro dia mostra o previsto e o pagamento', () => {
+      const conta = previstoFalso({
+        situacao: 'CONFIRMADO',
+        data: '2026-12-21',
+        dataPrevista: '2026-12-10',
+      });
+      expect(textoDaData(conta)).toBe('Previsto 10/12/2026 · Pago em 21/12/2026');
+      expect(textoDaData({ ...conta, tipo: 'RECEITA' })).toBe(
+        'Previsto 10/12/2026 · Recebido em 21/12/2026',
+      );
+      expect(textoDaData({ ...conta, cartao: { id: 'k', nome: 'Nubank', arquivado: false } })).toBe(
+        'Previsto 10/12/2026 · Comprado em 21/12/2026',
+      );
+    });
+
+    it('confirmado no dia previsto mostra uma data só', () => {
+      expect(
+        textoDaData(
+          previstoFalso({ situacao: 'CONFIRMADO', data: '2026-12-10', dataPrevista: '2026-12-10' }),
+        ),
+      ).toBe('10/12/2026');
+    });
+
+    it('confirmado de um dia movido explica o previsto', () => {
+      expect(
+        textoDaData(
+          previstoFalso({
+            situacao: 'CONFIRMADO',
+            data: '2027-01-13',
+            dataPrevista: '2027-01-11',
+            dataDaRegra: '2027-01-10',
+          }),
+        ),
+      ).toBe('Previsto 11/01/2027 (10/01/2027 é domingo) · Pago em 13/01/2027');
+    });
   });
 });

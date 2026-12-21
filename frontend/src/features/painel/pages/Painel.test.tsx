@@ -178,6 +178,15 @@ describe('Painel', () => {
     );
   });
 
+  it('a recorrência movida pela regra diz por quê', async () => {
+    backendPainel({
+      vencimentos: [vencimentoFalso({ data: '2027-01-11', dataDaRegra: '2027-01-10' })],
+    });
+    renderComApp(<App />);
+
+    expect(await within(await lista()).findByText('(10/01/2027 é domingo)')).toBeInTheDocument();
+  });
+
   it('sem vencimentos, avisa', async () => {
     backendPainel({ vencimentos: [] });
     renderComApp(<App />);

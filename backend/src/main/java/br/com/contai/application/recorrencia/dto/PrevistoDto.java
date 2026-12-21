@@ -12,6 +12,8 @@ import java.util.UUID;
  * Um previsto com os nomes para a tela, que podem ser de itens arquivados. Conta ou cartão: o outro é nulo.
  *
  * @param faturaPrevista só no cartão: a fatura em que o item cai pela data ou, se confirmado, a da compra
+ * @param dataPrevista o dia em que era esperado; no confirmado pode ser outro que {@code data}
+ * @param dataDaRegra o dia da regra, só quando ela o moveu para dia de banco
  */
 public record PrevistoDto(
         UUID recorrenciaId,
@@ -27,7 +29,9 @@ public record PrevistoDto(
         RecorrenciaDto.Categoria categoria,
         UUID lancamentoId,
         UUID compraId,
-        YearMonth faturaPrevista) {
+        YearMonth faturaPrevista,
+        LocalDate dataPrevista,
+        LocalDate dataDaRegra) {
 
     public static PrevistoDto de(
             Previsto previsto,
@@ -49,6 +53,8 @@ public record PrevistoDto(
                 RecorrenciaDto.Categoria.de(categoria),
                 previsto.lancamentoId(),
                 previsto.compraId(),
-                faturaPrevista);
+                faturaPrevista,
+                previsto.dataPrevista(),
+                previsto.dataDaRegra());
     }
 }

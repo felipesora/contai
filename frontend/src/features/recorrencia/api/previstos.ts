@@ -31,6 +31,10 @@ export const esquemaPrevisto = z.object({
   lancamentoId: z.string().nullable(),
   /** Confirmado no cartão; no resto, null. */
   compraId: z.string().nullable(),
+  /** O dia em que era esperado, pela regra ou pelo ajuste. No confirmado, `data` é a do pagamento e pode ser outra. */
+  dataPrevista: esquemaData.nullish(),
+  /** O dia da regra, só quando ela o moveu para dia de banco: a tela explica que era domingo ou feriado. */
+  dataDaRegra: esquemaData.nullish(),
 });
 
 export const esquemaPrevistos = z.object({

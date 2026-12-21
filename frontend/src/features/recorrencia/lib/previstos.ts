@@ -1,6 +1,8 @@
 import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import { nomeDoMes } from '@/features/recorrencia/lib/descricoes';
+import { motivoDaDataMovida } from '@/lib/dataMovida';
 import { hojeIso, mesDaData } from '@/lib/datas';
+import { formatarData } from '@/lib/formatadores';
 import { somarMeses, type Mes } from '@/lib/mes';
 
 /**
@@ -46,6 +48,22 @@ export function acoesDaSituacao(situacao: Previsto['situacao']): 'pendente' | 'p
   if (situacao === 'CONFIRMADO') return 'nenhuma';
   if (situacao === 'PULADO') return 'pulado';
   return 'pendente';
+}
+
+/**
+ * A data da linha. Confirmado em outro dia mostra os dois, "Previsto 10/12/2026 · Pago em 21/12/2026": só a data do
+ * pagamento parecia um erro na regra (issue #209). Se a regra moveu o dia, diz por quê: "(10/01/2027 é domingo)".
+ */
+export function textoDaData(
+  previsto: Pick<Previsto, 'situacao' | 'tipo' | 'cartao' | 'data' | 'dataPrevista' | 'dataDaRegra'>,
+): string {
+  const { situacao, tipo, cartao, data, dataPrevista, dataDaRegra } = previsto;
+  const motivo = dataDaRegra ? ` (${motivoDaDataMovida(dataDaRegra)})` : '';
+  if (situacao !== 'CONFIRMADO' || !dataPrevista || dataPrevista === data) {
+    return `${formatarData(data)}${motivo}`;
+  }
+  const verbo = cartao ? 'Comprado' : tipo === 'RECEITA' ? 'Recebido' : 'Pago';
+  return `Previsto ${formatarData(dataPrevista)}${motivo} · ${verbo} em ${formatarData(data)}`;
 }
 
 /** "referente a janeiro" quando a data cai fora do mês de referência; o ano só se for outro. */
