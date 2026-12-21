@@ -31,6 +31,7 @@ export function Cartoes() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comValores
         titulo="Cartões"
         subtitulo="Quanto já tem em cada fatura."
         acoes={

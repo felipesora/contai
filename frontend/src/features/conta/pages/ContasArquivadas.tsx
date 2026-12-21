@@ -12,6 +12,7 @@ export function ContasArquivadas() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comValores
         titulo="Contas arquivadas"
         subtitulo="Ficam fora do saldo disponível e só para consulta. Abra uma para desarquivar."
         voltarPara="/contas"

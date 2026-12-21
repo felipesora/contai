@@ -26,6 +26,7 @@ const TELAS_DO_APP = [
   '/',
   '/cartoes',
   '/categorias',
+  '/configuracoes',
   '/contas',
   '/lancamentos',
   '/lancamentos/novo',
@@ -104,13 +105,13 @@ describe('navegação do celular', () => {
     expect(tela.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
 
     const alcancadas = [...daBarra, ...doMais].filter((rota) => rota !== '/mais');
-    expect(alcancadas.sort()).toEqual([...TELAS_DO_APP, '/alterar-senha', ...extras].sort());
+    expect(alcancadas.sort()).toEqual([...TELAS_DO_APP, ...extras].sort());
   });
 
   it.each([
     { rota: '/mais', atual: 'page' },
     { rota: '/contas/nova', atual: 'true' },
-    { rota: '/alterar-senha', atual: 'true' },
+    { rota: '/configuracoes', atual: 'true' },
     { rota: '/cartoes', atual: null },
   ])('"Mais" marcado em $rota: $atual', async ({ rota, atual }) => {
     abrir(rota);

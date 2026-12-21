@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import type { ItemMenu } from '@/components/layout/itensDoMenu';
 import { AvisoProvider } from '@/components/ui/AvisoProvider';
 import { Carregando } from '@/components/ui/Carregando';
-import { IconeAdministracao, IconeSenha } from '@/components/ui/Icones';
+import { IconeAdministracao, IconeConfiguracoes } from '@/components/ui/Icones';
 import { BotaoSair } from '@/features/auth/components/BotaoSair';
 import {
   ExigeSessao,
@@ -16,6 +16,7 @@ import { useSessao } from '@/features/auth/hooks/useSessao';
 import { TELAS } from '@/features/auth/lib/sessao';
 import { TELA_ADMIN } from '@/features/admin/lib/acoesUsuario';
 import { useAplicarTema } from '@/hooks/useTema';
+import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { Mais } from '@/pages/Mais';
 import { NaoEncontrada } from '@/pages/NaoEncontrada';
 
@@ -145,8 +146,8 @@ const NovaCompra = lazy(() =>
 const EditarCompra = lazy(() =>
   import('@/features/cartao/pages/EditarCompra').then((m) => ({ default: m.EditarCompra })),
 );
-const AlterarSenha = lazy(() =>
-  import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
+const Configuracoes = lazy(() =>
+  import('@/features/auth/pages/Configuracoes').then((m) => ({ default: m.Configuracoes })),
 );
 const Painel = lazy(() =>
   import('@/features/painel/pages/Painel').then((m) => ({ default: m.Painel })),
@@ -157,34 +158,35 @@ const ITEM_ADMIN: ItemMenu = {
   rotulo: 'Administração',
   Icone: IconeAdministracao,
 };
-const ITEM_SENHA: ItemMenu = {
-  para: TELAS.alterarSenha,
-  rotulo: 'Alterar senha',
-  Icone: IconeSenha,
+const ITEM_CONFIGURACOES: ItemMenu = {
+  para: TELAS.configuracoes,
+  rotulo: 'Configurações',
+  Icone: IconeConfiguracoes,
 };
 
 // Monta o layout e a tela "Mais" com o que vem das features: o compartilhado não importa delas (ADR 0020).
 function useItensExtras() {
   const { data: usuario } = useSessao();
-  return usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : [];
+  return usuario?.papel === 'ADMIN' ? [ITEM_ADMIN, ITEM_CONFIGURACOES] : [ITEM_CONFIGURACOES];
 }
 
 function LayoutDoApp() {
   return (
     <Layout
       itensExtras={useItensExtras()}
-      outrasRotasDoMais={[TELAS.alterarSenha]}
       usuario={(recolhido) => <UsuarioLogado recolhido={recolhido} />}
     />
   );
 }
 
 function MaisDoApp() {
-  return <Mais itensExtras={[...useItensExtras(), ITEM_SENHA]} sair={<BotaoSair />} />;
+  return <Mais itensExtras={useItensExtras()} sair={<BotaoSair />} />;
 }
 
 function App() {
   useAplicarTema();
+  // Só para redesenhar as telas quando muda: quem esconde é o formatarMoeda
+  useValoresOcultos();
   return (
     <AvisoProvider>
       <Suspense fallback={<Carregando />}>
@@ -235,7 +237,9 @@ function App() {
               <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />
               <Route path="categorias/:categoriaId/editar" element={<EditarCategoria />} />
               <Route path="mais" element={<MaisDoApp />} />
-              <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
+              <Route path={TELAS.configuracoes} element={<Configuracoes />} />
+              {/* O endereço antigo, de quem salvou nos favoritos */}
+              <Route path="alterar-senha" element={<Navigate to={TELAS.configuracoes} replace />} />
               <Route element={<SomenteAdmin />}>
                 <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />
               </Route>

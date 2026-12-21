@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
+import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, somarMeses } from '@/lib/mes';
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
+  const ocultos = useValoresOcultos();
   const { nome, conta, faturaAtual, aPagar, limite, limiteDisponivel } = cartao;
   return (
     <Card como="li" className="space-y-3 p-4">
@@ -80,7 +82,7 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
 
       {limite !== null && limiteDisponivel !== null && (
         <p
-          className={`text-sm tabular-nums ${limiteDisponivel.startsWith('-') ? 'font-medium text-erro' : 'text-texto-suave'}`}
+          className={`text-sm tabular-nums ${!ocultos && limiteDisponivel.startsWith('-') ? 'font-medium text-erro' : 'text-texto-suave'}`}
         >
           {textoDoLimite(limiteDisponivel, limite)}
         </p>

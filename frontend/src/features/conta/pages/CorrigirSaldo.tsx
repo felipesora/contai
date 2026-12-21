@@ -52,6 +52,7 @@ function Formulario({ conta }: { conta: Conta }) {
   return (
     <>
       <CabecalhoTela
+        comValores
         titulo="Corrigir saldo de hoje"
         subtitulo={conta.nome}
         voltarPara={`/contas/${conta.id}`}

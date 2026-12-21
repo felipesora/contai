@@ -4,15 +4,17 @@ import { ehNegativo, negar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes } from '@/lib/mes';
 import { fraseDoAjuste, type TipoRegra } from '@/lib/regraDeData';
+import { valoresOcultos } from '@/lib/valoresOcultos';
 
-/** O que a pessoa deve vem negativo da API e aparece positivo; o crédito aparece dito. */
+/** O que a pessoa deve vem negativo da API e aparece positivo; o crédito aparece dito, a não ser com os valores ocultos. */
 export function textoDoTotal(total: ValorApi): string {
+  if (valoresOcultos()) return formatarMoeda(total);
   if (ehNegativo(total) || total === '0.00') return formatarMoeda(negar(total));
   return `${formatarMoeda(total)} a seu favor`;
 }
 
 export function textoDoLimite(disponivel: ValorApi, limite: ValorApi): string {
-  if (ehNegativo(disponivel)) {
+  if (ehNegativo(disponivel) && !valoresOcultos()) {
     return `Passou do limite de ${formatarMoeda(limite)} em ${formatarMoeda(negar(disponivel))}`;
   }
   return `Disponível: ${formatarMoeda(disponivel)} de ${formatarMoeda(limite)}`;

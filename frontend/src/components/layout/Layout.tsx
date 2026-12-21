@@ -8,8 +8,6 @@ import { MenuLateral } from './MenuLateral';
 // Tudo isto vem de fora (App): o layout é compartilhado e não importa de features (ADR 0020).
 type Props = {
   itensExtras?: ItemMenu[];
-  /** Telas que se abrem pelo "Mais" do celular, além dos itens do menu. */
-  outrasRotasDoMais?: string[];
   usuario: (recolhido: boolean) => ReactNode;
 };
 
@@ -19,7 +17,7 @@ type Props = {
  * - `relative` no main: os textos `sr-only` têm posição absoluta e, sem ele, escapam da área que rola e criam uma
  *   segunda barra de rolagem na página.
  */
-export function Layout({ itensExtras = [], outrasRotasDoMais = [], usuario }: Props) {
+export function Layout({ itensExtras = [], usuario }: Props) {
   return (
     <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <MenuLateral itensExtras={itensExtras} usuario={usuario} />
@@ -30,9 +28,7 @@ export function Layout({ itensExtras = [], outrasRotasDoMais = [], usuario }: Pr
           </Suspense>
         </div>
       </main>
-      <BarraInferior
-        rotasDoMais={[...itensExtras.map((item) => item.para), ...outrasRotasDoMais]}
-      />
+      <BarraInferior rotasDoMais={itensExtras.map((item) => item.para)} />
     </div>
   );
 }

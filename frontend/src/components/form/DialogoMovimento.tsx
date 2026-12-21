@@ -8,6 +8,7 @@ import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { useContas } from '@/hooks/useContas';
+import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado, negar, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
 import {
@@ -78,6 +79,7 @@ export function DialogoMovimento({
   aoConfirmar,
   aoCancelar,
 }: Props) {
+  const ocultos = useValoresOcultos();
   const consulta = useContas();
   const contas = consulta.data?.filter(contaServe);
   const contaArquivada = conta?.arquivada ?? false;
@@ -178,7 +180,7 @@ export function DialogoMovimento({
       <form noValidate className="flex flex-col gap-4 text-texto" onSubmit={enviar}>
         <div className="space-y-2 text-sm text-texto-suave">{children}</div>
         {valorFixo ? (
-          <Campo rotulo="Valor" value={valorParaDigitar(valor)} readOnly />
+          <Campo rotulo="Valor" value={ocultos ? '••••' : valorParaDigitar(valor)} readOnly />
         ) : (
           <Campo
             rotulo="Valor"

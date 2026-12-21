@@ -9,7 +9,7 @@ import { tituloDoItem } from '@/features/cartao/lib/textosFatura';
 import { Valor } from '@/components/ui/Valor';
 import { ehNegativo, negar } from '@/lib/dinheiro';
 import { ACAO_DA_LINHA } from '@/lib/estilos';
-import { formatarData, formatarMoeda } from '@/lib/formatadores';
+import { formatarData } from '@/lib/formatadores';
 import type { Mes } from '@/lib/mes';
 
 type Props = {
@@ -61,9 +61,7 @@ export function LinhaDaFatura({
         {ehEstorno ? (
           <Valor valor={item.valor} tom="receita" comSinal className="shrink-0 font-semibold" />
         ) : (
-          <p className="shrink-0 font-semibold tabular-nums">
-            {formatarMoeda(semSinal(item.valor))}
-          </p>
+          <Valor valor={semSinal(item.valor)} neutro className="shrink-0 font-semibold" />
         )}
         {!somenteConsulta && !parcelaPaga && (
           <div className="-my-2 -mr-2 flex shrink-0">

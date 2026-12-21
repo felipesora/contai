@@ -8,7 +8,7 @@ import { ESTILO_ITEM_DO_MENU } from '@/lib/estilos';
 import { BotaoSair } from './BotaoSair';
 
 /**
- * O que é da pessoa, e não do dinheiro, fica num menu no nome dela: "Alterar senha" e "Sair". Fica no rodapé do menu
+ * O que é da pessoa, e não do dinheiro, fica num menu no nome dela: "Configurações" e "Sair". Fica no rodapé do menu
  * lateral e abre para cima; no celular, os dois estão na tela "Mais". É um botão que abre e fecha um painel (aria-expanded), sem role="menu": com dois
  * itens, Tab basta, e role="menu" exigiria navegação por setas.
  */
@@ -62,11 +62,11 @@ export function UsuarioLogado({ recolhido }: { recolhido: boolean }) {
         >
           <Link
             ref={primeiro}
-            to={TELAS.alterarSenha}
+            to={TELAS.configuracoes}
             onClick={() => setAberto(false)}
             className="block rounded-md px-3 py-2 text-sm font-medium text-texto hover:bg-fundo"
           >
-            Alterar senha
+            Configurações
           </Link>
           <BotaoSair />
         </div>

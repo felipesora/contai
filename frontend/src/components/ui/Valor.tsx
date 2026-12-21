@@ -1,5 +1,6 @@
+import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ehNegativo, paraCentavos, type ValorApi } from '@/lib/dinheiro';
-import { formatarMoeda } from '@/lib/formatadores';
+import { formatarMoeda, MOEDA_OCULTA } from '@/lib/formatadores';
 import type { TomDoValor } from '@/lib/tomDoValor';
 
 type Props = {
@@ -21,6 +22,17 @@ const COR_DO_TOM: Record<TomDoValor, string> = {
 
 /** Valor em BRL. Negativo sem `tom` nem `neutro` é saldo negativo, e fica vermelho; gasto comum não é alerta. */
 export function Valor({ valor, className = '', neutro = false, tom, comSinal = false }: Props) {
+  const ocultos = useValoresOcultos();
+  if (ocultos) {
+    // Sem o sinal e sem o vermelho do saldo negativo, que também contam como a pessoa está
+    return (
+      <span className={`${tom ? COR_DO_TOM[tom] : ''} ${className}`}>
+        <span aria-hidden="true">{MOEDA_OCULTA}</span>
+        <span className="sr-only">Valor oculto</span>
+      </span>
+    );
+  }
+
   const cor = tom ? COR_DO_TOM[tom] : !neutro && ehNegativo(valor) ? 'text-erro' : '';
   const mais = comSinal && paraCentavos(valor) > 0n ? '+' : '';
   return (

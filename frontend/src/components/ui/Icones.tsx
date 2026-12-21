@@ -124,10 +124,22 @@ export function IconeProximo() {
   return <IconeDeTraco d="M9 5l7 7-7 7" />;
 }
 
-export function IconeSenha() {
-  return <IconeDeTraco d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />;
-}
-
 export function IconeFechar() {
   return <IconeDeTraco d="M6 6l12 12M18 6L6 18" />;
+}
+
+export function IconeConfiguracoes() {
+  return <IconeDeTraco d="M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4M4 12h5M13 12h7M11 10v4" />;
+}
+
+export function IconeOlho() {
+  return (
+    <IconeDeTraco d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
+  );
+}
+
+export function IconeOlhoRiscado() {
+  return (
+    <IconeDeTraco d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+  );
 }

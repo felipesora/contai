@@ -17,6 +17,7 @@ export function Contas() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comValores
         titulo="Contas"
         subtitulo="Onde está o seu dinheiro hoje."
         acoes={

@@ -1,12 +1,12 @@
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import { Grafico } from '@/features/painel/components/Grafico';
 import { useMesesDoAno } from '@/features/painel/hooks/usePainel';
 import { barrasDoMes, FUNDO_DA_SERIE, NOME_DA_SERIE } from '@/features/painel/lib/graficos';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
-import { formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
 
 /** Receitas, despesas e investimentos do mês do topo, lado a lado e na mesma escala, a partir de zero. */
@@ -50,7 +50,7 @@ function Barras({ resultado, mes }: { resultado: ReturnType<typeof barrasDoMes>;
               style={{ height: `${fracao * 100}%` }}
             >
               <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs font-semibold whitespace-nowrap tabular-nums sm:text-sm">
-                {formatarMoeda(valor)}
+                <Valor valor={valor} neutro />
               </span>
             </div>
           </div>
@@ -69,7 +69,9 @@ function Barras({ resultado, mes }: { resultado: ReturnType<typeof barrasDoMes>;
           {resultado.barras.map(({ serie, valor }) => (
             <tr key={serie}>
               <th scope="row">{NOME_DA_SERIE[serie]}</th>
-              <td>{formatarMoeda(valor)}</td>
+              <td>
+                <Valor valor={valor} neutro />
+              </td>
             </tr>
           ))}
         </tbody>

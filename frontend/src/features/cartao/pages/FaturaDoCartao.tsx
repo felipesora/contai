@@ -61,6 +61,7 @@ function Tela({ cartao }: { cartao: Cartao }) {
   return (
     <>
       <CabecalhoTela
+        comValores
         titulo={cartao.nome}
         voltarPara={destinoDeVolta(estado, '/cartoes')}
         acoes={
