@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { FUNDO_DA_SERIE, type Serie } from '@/features/painel/lib/graficos';
 
 /**
- * Além da cor, cada série tem uma forma: verde e laranja se confundem para muita gente. O anel branco separa o
+ * Além da cor, cada série tem uma forma: verde e laranja se confundem para muita gente. O anel, da cor do card, separa o
  * marcador da linha e dos marcadores vizinhos.
  */
 const FORMA_DA_SERIE: Record<Serie, string> = {

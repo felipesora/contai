@@ -111,7 +111,7 @@ export function DialogoConfirmarNoCartao({
         />
         {destino.data &&
           (recebeCompras(destino.data) ? (
-            <p role="status" className="rounded-campo bg-marca/10 p-3 text-sm text-marca">
+            <p role="status" className="rounded-campo bg-marca-fundo p-3 text-sm text-marca">
               {textoDoDestino(destino.data.sugerida)}
             </p>
           ) : (

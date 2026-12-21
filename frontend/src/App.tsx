@@ -12,6 +12,7 @@ import { UsuarioLogado } from '@/features/auth/components/UsuarioLogado';
 import { useSessao } from '@/features/auth/hooks/useSessao';
 import { TELAS } from '@/features/auth/lib/sessao';
 import { TELA_ADMIN } from '@/features/admin/lib/acoesUsuario';
+import { useAplicarTema } from '@/hooks/useTema';
 import { NaoEncontrada } from '@/pages/NaoEncontrada';
 
 const Entrar = lazy(() =>
@@ -167,6 +168,7 @@ function LayoutDoApp() {
 }
 
 function App() {
+  useAplicarTema();
   return (
     <Suspense fallback={<Carregando />}>
       <Routes>

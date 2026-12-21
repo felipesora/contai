@@ -18,7 +18,7 @@ export function CartaoUsuario({ usuario, acoes, ocupado, aoEscolherAcao }: Props
           <p className="font-semibold">{usuario.nome}</p>
           <SeloSituacao situacao={usuario.situacao} />
           {usuario.papel === 'ADMIN' && (
-            <span className="rounded-full bg-marca/10 px-2.5 py-0.5 text-xs font-semibold text-marca">
+            <span className="rounded-full bg-marca-fundo px-2.5 py-0.5 text-xs font-semibold text-marca">
               Admin
             </span>
           )}
@@ -46,7 +46,7 @@ export function CartaoUsuario({ usuario, acoes, ocupado, aoEscolherAcao }: Props
             onClick={() => aoEscolherAcao(acao)}
             className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-60 ${
               acao === 'aprovar'
-                ? 'bg-marca text-white hover:bg-marca-escura'
+                ? 'bg-botao text-white hover:bg-botao-escuro'
                 : 'border border-borda text-texto hover:bg-fundo'
             }`}
           >

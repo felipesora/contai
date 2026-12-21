@@ -23,7 +23,7 @@ export function MenuLateral({ aberto, aoFechar, itensExtras = [] }: Props) {
     <>
       {aberto && (
         <div
-          className="fixed inset-0 z-20 bg-black/40 md:hidden"
+          className="fixed inset-0 z-20 bg-veu md:hidden"
           onClick={aoFechar}
           aria-hidden="true"
         />
@@ -45,7 +45,7 @@ export function MenuLateral({ aberto, aoFechar, itensExtras = [] }: Props) {
                 className={({ isActive }) =>
                   `block rounded-md px-3 py-2 text-sm font-medium ${
                     isActive
-                      ? 'bg-marca/10 text-marca'
+                      ? 'bg-marca-fundo text-marca'
                       : 'text-texto-suave hover:bg-fundo hover:text-texto'
                   }`
                 }
