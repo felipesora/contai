@@ -18,7 +18,8 @@ interface OcorrenciaJpaRepository extends JpaRepository<OcorrenciaEntity, UUID> 
 
     @Query("""
             SELECT MAX(o.mesReferencia) FROM OcorrenciaEntity o
-            WHERE o.recorrenciaId = :recorrenciaId AND o.userId = :userId AND o.lancamentoId IS NOT NULL
+            WHERE o.recorrenciaId = :recorrenciaId AND o.userId = :userId
+              AND (o.lancamentoId IS NOT NULL OR o.compraId IS NOT NULL)
             """)
     Optional<LocalDate> ultimoMesConfirmado(@Param("recorrenciaId") UUID recorrenciaId, @Param("userId") UUID userId);
 }

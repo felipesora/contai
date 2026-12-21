@@ -31,10 +31,12 @@ function useEscrita<TDados, TResultado>(
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
+        queryClient.invalidateQueries({ queryKey: CHAVES.painel }),
         invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.extrato }),
         invalidarLancamentos &&
           queryClient.invalidateQueries({ queryKey: CHAVES.lancamentosDoMes }),
         invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.recorrencias }),
+        invalidarLancamentos && queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
       ]),
   });
 }

@@ -16,7 +16,7 @@ import {
   type ContaQueFalta,
   type OQueLancar,
 } from '@/features/conta/lib/regrasConta';
-import { destinoDeVolta } from '@/features/conta/lib/voltarPara';
+import { destinoDeVolta } from '@/lib/voltarPara';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';

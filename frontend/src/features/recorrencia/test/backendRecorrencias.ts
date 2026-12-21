@@ -38,6 +38,7 @@ export function recorrenciaFalsa(dados: Partial<Recorrencia> = {}): Recorrencia 
     mesDoAno: null,
     regra: { tipo: 'DIA_FIXO', numero: 10 },
     conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
+    cartao: null,
     categoria: null,
     inicio: '2026-12',
     fim: null,
@@ -58,8 +59,10 @@ export function previstoFalso(dados: Partial<Previsto> = {}): Previsto {
     dataAjustada: false,
     valor: '-1500.00',
     conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
+    cartao: null,
     categoria: null,
     lancamentoId: null,
+    compraId: null,
     ...dados,
   };
 }

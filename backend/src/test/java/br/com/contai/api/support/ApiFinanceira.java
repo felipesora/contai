@@ -14,9 +14,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias} e
- * {@code /api/recorrencias} (com os previstos) como um usuário logado. Os métodos que devolvem id exigem sucesso; os que devolvem
- * {@link MvcTestResult} deixam o teste conferir o status. Não é bean, pelo mesmo motivo do {@link SessoesDeTeste}.
+ * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias},
+ * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} (com as compras) como um usuário logado. Os
+ * métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste conferir o status. Não é
+ * bean, pelo mesmo motivo do {@link SessoesDeTeste}.
  */
 public class ApiFinanceira {
 
@@ -342,6 +343,37 @@ public class ApiFinanceira {
                  "regra":{"tipo":"ULTIMO_DIA","numero":null}}""".formatted(contaId, jsonOuNull(categoriaId)));
     }
 
+    // ---------- painel ----------
+
+    /** Com o {@code mes} como texto, para testar o formato. */
+    public MvcTestResult saldosDoPainel(UsuarioLogado quem, String mes) {
+        return mvc.get()
+                .uri("/api/painel/saldos?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult gastosPorCategoria(UsuarioLogado quem, String mes) {
+        return mvc.get()
+                .uri("/api/painel/gastos-por-categoria?mes={mes}", mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult vencimentos(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/painel/vencimentos")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult mesesDoPainel(UsuarioLogado quem, String ano) {
+        return mvc.get()
+                .uri("/api/painel/meses?ano={ano}", ano)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     // ---------- previstos ----------
 
     public MvcTestResult previstos(UsuarioLogado quem, YearMonth mes) {
@@ -381,6 +413,39 @@ public class ApiFinanceira {
                 {"data":%s}""".formatted(data == null ? "null" : "\"" + data + "\""));
     }
 
+    /** Netflix mensal de 40,00 no dia 15, no cartão, começando em {@code inicio}. */
+    public MvcTestResult criarNetflix(UsuarioLogado quem, UUID cartaoId, YearMonth inicio) {
+        return criarRecorrencia(quem, """
+                {"nome":"Netflix","tipo":"DESPESA","valor":"-40.00","cartaoId":"%s","frequencia":"MENSAL",
+                 "regra":{"tipo":"DIA_FIXO","numero":15},"inicio":"%s"}""".formatted(cartaoId, inicio));
+    }
+
+    /** Netflix que precisa ser criada; devolve o id. */
+    public UUID netflix(UsuarioLogado quem, UUID cartaoId, YearMonth inicio) {
+        MvcTestResult resultado = criarNetflix(quem, cartaoId, inicio);
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult confirmar(UsuarioLogado quem, UUID recorrenciaId, YearMonth mesReferencia, String json) {
+        return enviar(
+                quem,
+                mvc.post().uri("/api/recorrencias/{id}/previstos/{mes}/confirmar", recorrenciaId, mesReferencia),
+                json);
+    }
+
+    public MvcTestResult confirmarNoCartao(
+            UsuarioLogado quem,
+            UUID recorrenciaId,
+            YearMonth mesReferencia,
+            String valor,
+            LocalDate data,
+            UUID cartaoId) {
+        return confirmar(quem, recorrenciaId, mesReferencia, """
+                {"valor":"%s","data":"%s","cartaoId":"%s"}""".formatted(valor, data, cartaoId));
+    }
+
     public MvcTestResult confirmar(
             UsuarioLogado quem,
             UUID recorrenciaId,
@@ -406,7 +471,7 @@ public class ApiFinanceira {
             UUID contaId) {
         MvcTestResult resultado = confirmar(quem, recorrenciaId, mesReferencia, valor, data, contaId, false);
         assertThat(resultado).hasStatus(201);
-        return UUID.fromString(ler(resultado, "$.id"));
+        return UUID.fromString(ler(resultado, "$.lancamento.id"));
     }
 
     public MvcTestResult encerrar(UsuarioLogado quem, UUID recorrenciaId, YearMonth ultimoMes) {
@@ -418,6 +483,168 @@ public class ApiFinanceira {
         return mvc.delete()
                 .uri("/api/recorrencias/{id}", recorrenciaId)
                 .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- cartões ----------
+
+    public MvcTestResult listarCartoes(UsuarioLogado quem) {
+        return mvc.get().uri("/api/cartoes").cookie(quem.sessao().access()).exchange();
+    }
+
+    public MvcTestResult listarCartoesArquivados(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/cartoes?arquivados=true")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** {@code parametros} como na URL, para testar cada um. */
+    public MvcTestResult datasDoCartao(UsuarioLogado quem, String parametros) {
+        return mvc.get()
+                .uri("/api/cartoes/datas?" + parametros)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarCartao(UsuarioLogado quem, String json) {
+        return enviar(quem, mvc.post().uri("/api/cartoes"), json);
+    }
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult editarCartao(UsuarioLogado quem, UUID cartaoId, String json) {
+        return enviar(quem, mvc.put().uri("/api/cartoes/{id}", cartaoId), json);
+    }
+
+    /** Cartão que fecha 5 e vence 10, sem limite, que precisa ser criado; devolve o id. */
+    public UUID cartao(UsuarioLogado quem, String nome, UUID contaId) {
+        MvcTestResult resultado = criarCartao(quem, cartaoJson(nome, contaId));
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    public static String cartaoJson(String nome, UUID contaId) {
+        return """
+                {"nome":"%s","contaId":"%s","fechamento":{"tipo":"DIA_FIXO","numero":5},
+                 "vencimento":{"tipo":"DIA_FIXO","numero":10}}""".formatted(nome, contaId);
+    }
+
+    public MvcTestResult arquivarCartao(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.post()
+                .uri("/api/cartoes/{id}/arquivar", cartaoId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult desarquivarCartao(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.post()
+                .uri("/api/cartoes/{id}/desarquivar", cartaoId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult excluirCartao(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.delete()
+                .uri("/api/cartoes/{id}", cartaoId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- compras no cartão ----------
+
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarCompra(UsuarioLogado quem, UUID cartaoId, String json) {
+        return enviar(quem, mvc.post().uri("/api/cartoes/{id}/compras", cartaoId), json);
+    }
+
+    /** Compra de 300,00 sem categoria, que precisa ser criada; devolve o id. */
+    public UUID compra(UsuarioLogado quem, UUID cartaoId, int parcelas, LocalDate data) {
+        MvcTestResult resultado = criarCompra(quem, cartaoId, compraJson(parcelas, data, null));
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Serve para criar e para editar, que ignora o tipo; {@code categoriaId} nulo vai como null no JSON. */
+    public static String compraJson(int parcelas, LocalDate data, UUID categoriaId) {
+        String categoria = jsonOuNull(categoriaId);
+        return """
+                {"tipo":"COMPRA","valor":"-300.00","parcelas":%d,"data":"%s","descricao":"Tênis",
+                 "categoriaId":%s}""".formatted(parcelas, data, categoria);
+    }
+
+    public MvcTestResult editarCompra(UsuarioLogado quem, UUID compraId, String json) {
+        return enviar(quem, mvc.put().uri("/api/compras/{id}", compraId), json);
+    }
+
+    public MvcTestResult trocarCategoriaDaCompra(UsuarioLogado quem, UUID compraId, UUID categoriaId) {
+        String json = "{\"categoriaId\":" + jsonOuNull(categoriaId) + "}";
+        return enviar(quem, mvc.patch().uri("/api/compras/{id}/categoria", compraId), json);
+    }
+
+    public MvcTestResult excluirCompra(UsuarioLogado quem, UUID compraId) {
+        return mvc.delete()
+                .uri("/api/compras/{id}", compraId)
+                .with(csrf())
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult faturaDaCompra(UsuarioLogado quem, UUID cartaoId, LocalDate data) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/fatura-da-compra?data={data}", cartaoId, data)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    // ---------- faturas ----------
+
+    public MvcTestResult listarFaturas(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/faturas", cartaoId)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult fatura(UsuarioLogado quem, UUID cartaoId, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/faturas/{mes}", cartaoId, mes)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    /** {@code fechamento} nulo vai como null no JSON e volta para a regra; o vencimento fica sempre na regra. */
+    public MvcTestResult ajustarFechamento(UsuarioLogado quem, UUID cartaoId, YearMonth mes, LocalDate fechamento) {
+        String data = fechamento == null ? "null" : "\"" + fechamento + "\"";
+        String json = "{\"fechamento\":" + data + ",\"vencimento\":null}";
+        return enviar(quem, mvc.put().uri("/api/cartoes/{id}/faturas/{mes}/datas", cartaoId, mes), json);
+    }
+
+    public MvcTestResult pagarFatura(
+            UsuarioLogado quem, UUID cartaoId, YearMonth mes, LocalDate data, UUID contaId, String total) {
+        return pagarFatura(quem, cartaoId, mes, data, contaId, total, false);
+    }
+
+    public MvcTestResult pagarFatura(
+            UsuarioLogado quem,
+            UUID cartaoId,
+            YearMonth mes,
+            LocalDate data,
+            UUID contaId,
+            String total,
+            boolean incluidoNoSaldoInicial) {
+        String json = """
+                {"data":"%s","contaId":"%s","total":"%s","incluidoNoSaldoInicial":%s}""".formatted(data, contaId, total, incluidoNoSaldoInicial);
+        return enviar(quem, mvc.post().uri("/api/cartoes/{id}/faturas/{mes}/pagar", cartaoId, mes), json);
+    }
+
+    public MvcTestResult comprasPagas(UsuarioLogado quem, YearMonth mes) {
+        return mvc.get()
+                .uri("/api/cartoes/compras-pagas?mes={mes}", mes)
                 .cookie(quem.sessao().access())
                 .exchange();
     }

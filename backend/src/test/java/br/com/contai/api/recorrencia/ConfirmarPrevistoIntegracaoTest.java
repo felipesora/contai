@@ -106,13 +106,14 @@ class ConfirmarPrevistoIntegracaoTest {
     // ---------- confirmar ----------
 
     @Test
-    void respondeComoOPostDeLancamentos() {
+    void respondeComOLancamentoESemCompra() {
         MvcTestResult resultado = confirmarHoje(mesAtual);
 
         assertThat(resultado).hasStatus(201).bodyJson().isLenientlyEqualTo("""
-                {"contaId":"%s","tipo":"RECEITA","valor":"4000.00","data":"%s","descricao":"Salário",
-                 "transferenciaId":null,"incluidoNoSaldoInicial":false,"outraConta":null,
-                 "categoria":{"id":"%s","nome":"Salário"}}""".formatted(conta, hoje, categoria));
+                {"lancamento":{"contaId":"%s","tipo":"RECEITA","valor":"4000.00","data":"%s",
+                  "descricao":"Salário","transferenciaId":null,"incluidoNoSaldoInicial":false,
+                  "outraConta":null,"categoria":{"id":"%s","nome":"Salário"}},
+                 "compra":null}""".formatted(conta, hoje, categoria));
     }
 
     @Test
@@ -163,7 +164,7 @@ class ConfirmarPrevistoIntegracaoTest {
         assertThat(confirmarHoje(mesAtual))
                 .hasStatus(201)
                 .bodyJson()
-                .extractingPath("$.categoria.id")
+                .extractingPath("$.lancamento.categoria.id")
                 .isEqualTo(categoria.toString());
     }
 

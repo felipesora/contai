@@ -117,7 +117,7 @@ class CalculadoraDePrevistosTest {
     @Test
     void atrasadoContinuaAtrasadoDepoisDeVirarOMes() {
         Previstos emAbril = CalculadoraDePrevistos.calcular(
-                List.of(salario), ocorrencias, lancamentos, ABRIL, LocalDate.of(2027, 4, 20));
+                List.of(salario), ocorrencias, lancamentos, List.of(), ABRIL, LocalDate.of(2027, 4, 20));
 
         assertThat(emAbril.atrasados())
                 .extracting(Previsto::mesReferencia)
@@ -152,14 +152,15 @@ class CalculadoraDePrevistosTest {
                 null);
         LocalDate hoje = LocalDate.of(2026, 12, 18);
 
-        Previstos dezembro =
-                CalculadoraDePrevistos.calcular(List.of(rendimento), ocorrencias, lancamentos, DEZEMBRO_2026, hoje);
+        Previstos dezembro = CalculadoraDePrevistos.calcular(
+                List.of(rendimento), ocorrencias, lancamentos, List.of(), DEZEMBRO_2026, hoje);
 
         assertThat(dezembro.doMes())
                 .extracting(Previsto::mesReferencia, Previsto::data, Previsto::situacao)
                 .containsExactly(tuple(JANEIRO, LocalDate.of(2026, 12, 31), PREVISTO));
         // Janeiro fica sem: o de janeiro caiu em dezembro, e o de fevereiro cai em 01/02
-        assertThat(CalculadoraDePrevistos.calcular(List.of(rendimento), ocorrencias, lancamentos, JANEIRO, hoje)
+        assertThat(CalculadoraDePrevistos.calcular(
+                                List.of(rendimento), ocorrencias, lancamentos, List.of(), JANEIRO, hoje)
                         .doMes())
                 .isEmpty();
     }
@@ -222,7 +223,7 @@ class CalculadoraDePrevistosTest {
     @Test
     void dataIgualAHojeEAConfirmar() {
         Previstos previstos = CalculadoraDePrevistos.calcular(
-                List.of(salario), ocorrencias, lancamentos, FEVEREIRO, LocalDate.of(2027, 2, 5));
+                List.of(salario), ocorrencias, lancamentos, List.of(), FEVEREIRO, LocalDate.of(2027, 2, 5));
 
         assertThat(previstos.doMes()).extracting(Previsto::situacao).containsExactly(A_CONFIRMAR);
     }
@@ -306,7 +307,7 @@ class CalculadoraDePrevistosTest {
 
     @Test
     void mudarOValorMudaOsPendentesInclusiveOAtrasado() {
-        salario.editar("Salário", new BigDecimal("4500.00"), conta(), null, RegraDeData.diaUtil(5), FEVEREIRO);
+        salario.editar("Salário", new BigDecimal("4500.00"), conta(), null, null, RegraDeData.diaUtil(5), FEVEREIRO);
 
         Previstos previstos = calcular(FEVEREIRO, salario);
 
@@ -322,7 +323,7 @@ class CalculadoraDePrevistosTest {
         ajustada.ajustarData(LocalDate.of(2027, 2, 12));
         ocorrencias.add(ajustada);
 
-        salario.editar("Salário", new BigDecimal("4000.00"), conta(), null, RegraDeData.ultimoDia(), FEVEREIRO);
+        salario.editar("Salário", new BigDecimal("4000.00"), conta(), null, null, RegraDeData.ultimoDia(), FEVEREIRO);
 
         assertThat(calcular(FEVEREIRO, salario).doMes())
                 .extracting(Previsto::data, Previsto::dataAjustada)
@@ -378,10 +379,89 @@ class CalculadoraDePrevistosTest {
                 .containsExactly(PREVISTO);
     }
 
+    // ---------- pendentes até uma data ----------
+
+    @Test
+    void pendentesAteODiaTrazemOsAtrasadosEOQueCaiAteEle() {
+        List<Previsto> pendentes = pendentesAte(LocalDate.of(2027, 2, 28), salario, aluguel);
+
+        assertThat(pendentes)
+                .extracting(Previsto::nome, Previsto::mesReferencia, Previsto::situacao)
+                .containsExactly(
+                        tuple("Salário", JANEIRO, ATRASADO),
+                        tuple("Aluguel", JANEIRO, ATRASADO),
+                        tuple("Salário", FEVEREIRO, PREVISTO));
+    }
+
+    @Test
+    void pendentesDeUmLimiteMaisLongeNaoRepetemOsAtrasados() {
+        List<Previsto> pendentes = pendentesAte(LocalDate.of(2027, 3, 31), salario, aluguel);
+
+        assertThat(pendentes)
+                .extracting(Previsto::nome, Previsto::mesReferencia)
+                .containsExactly(
+                        tuple("Salário", JANEIRO),
+                        tuple("Aluguel", JANEIRO),
+                        tuple("Salário", FEVEREIRO),
+                        tuple("Aluguel", FEVEREIRO),
+                        tuple("Salário", MARCO),
+                        tuple("Aluguel", MARCO));
+    }
+
+    @Test
+    void pendenteDoMesSeguinteQueCaiAntesDoLimiteEntra() {
+        ocorrencias.add(Ocorrencia.reconstituir(
+                UUID.randomUUID(),
+                ana,
+                salario.getId(),
+                MARCO,
+                null,
+                null,
+                false,
+                LocalDate.of(2027, 2, 26),
+                Instant.now()));
+
+        List<Previsto> pendentes = pendentesAte(LocalDate.of(2027, 2, 28), salario);
+
+        assertThat(pendentes)
+                .extracting(Previsto::mesReferencia, Previsto::data)
+                .containsExactly(
+                        tuple(JANEIRO, LocalDate.of(2027, 1, 7)),
+                        tuple(FEVEREIRO, LocalDate.of(2027, 2, 5)),
+                        tuple(MARCO, LocalDate.of(2027, 2, 26)));
+    }
+
+    @Test
+    void pendentesSemOPuladoSemOConfirmadoEAteOFim() {
+        ocorrencias.add(Ocorrencia.reconstituir(
+                UUID.randomUUID(), ana, salario.getId(), JANEIRO, null, null, true, null, Instant.now()));
+        Lancamento recebido = lancamento(nubank, "4000.00", LocalDate.of(2027, 2, 3), null);
+        ocorrencias.add(confirmada(salario, FEVEREIRO, recebido));
+        Recorrencia encerrada = recorrencia(
+                "Academia",
+                TipoMovimento.DESPESA,
+                "-100.00",
+                RegraDeData.diaFixo(10),
+                Frequencia.MENSAL,
+                null,
+                JANEIRO,
+                JANEIRO);
+
+        List<Previsto> pendentes = pendentesAte(LocalDate.of(2027, 3, 31), salario, encerrada);
+
+        assertThat(pendentes)
+                .extracting(Previsto::nome, Previsto::mesReferencia)
+                .containsExactly(tuple("Academia", JANEIRO), tuple("Salário", MARCO));
+    }
+
     // ---------- auxiliares ----------
 
+    private List<Previsto> pendentesAte(LocalDate limite, Recorrencia... recorrencias) {
+        return CalculadoraDePrevistos.pendentesAte(List.of(recorrencias), ocorrencias, limite, HOJE);
+    }
+
     private Previstos calcular(YearMonth mes, Recorrencia... recorrencias) {
-        return CalculadoraDePrevistos.calcular(List.of(recorrencias), ocorrencias, lancamentos, mes, HOJE);
+        return CalculadoraDePrevistos.calcular(List.of(recorrencias), ocorrencias, lancamentos, List.of(), mes, HOJE);
     }
 
     private Recorrencia recorrencia(
@@ -398,6 +478,7 @@ class CalculadoraDePrevistosTest {
                 ana,
                 nubank,
                 null,
+                null,
                 nome,
                 tipo,
                 new BigDecimal(valor),
@@ -411,7 +492,7 @@ class CalculadoraDePrevistosTest {
 
     private Ocorrencia ocorrencia(Recorrencia recorrencia, YearMonth mesReferencia) {
         return Ocorrencia.reconstituir(
-                UUID.randomUUID(), ana, recorrencia.getId(), mesReferencia, null, false, null, Instant.now());
+                UUID.randomUUID(), ana, recorrencia.getId(), mesReferencia, null, null, false, null, Instant.now());
     }
 
     private Ocorrencia confirmada(Recorrencia recorrencia, YearMonth mesReferencia, Lancamento lancamento) {
@@ -421,6 +502,7 @@ class CalculadoraDePrevistosTest {
                 recorrencia.getId(),
                 mesReferencia,
                 lancamento.getId(),
+                null,
                 false,
                 null,
                 Instant.now());

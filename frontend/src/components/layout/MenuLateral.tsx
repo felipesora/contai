@@ -4,7 +4,7 @@ import { Logo } from '@/components/ui/Logo';
 export type ItemMenu = { para: string; rotulo: string };
 
 const ITENS: ItemMenu[] = [
-  { para: '/', rotulo: 'Dashboard' },
+  { para: '/', rotulo: 'Painel' },
   { para: '/lancamentos', rotulo: 'Lançamentos' },
   { para: '/recorrencias', rotulo: 'Recorrências' },
   { para: '/contas', rotulo: 'Contas' },

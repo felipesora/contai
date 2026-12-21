@@ -40,5 +40,7 @@ interface RecorrenciaJpaRepository extends JpaRepository<RecorrenciaEntity, UUID
 
     boolean existsByContaIdAndUserId(UUID contaId, UUID userId);
 
+    boolean existsByCartaoIdAndUserId(UUID cartaoId, UUID userId);
+
     boolean existsByCategoriaIdAndUserId(UUID categoriaId, UUID userId);
 }

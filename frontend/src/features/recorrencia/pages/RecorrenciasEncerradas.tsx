@@ -8,12 +8,10 @@ import {
   DialogosDaRecorrencia,
   type Dialogo,
 } from '@/features/recorrencia/components/DialogosDaRecorrencia';
-import {
-  ACAO_DA_LINHA,
-  LinhaRecorrencia,
-} from '@/features/recorrencia/components/LinhaRecorrencia';
+import { LinhaRecorrencia } from '@/features/recorrencia/components/LinhaRecorrencia';
 import { useRecorrenciasEncerradas } from '@/features/recorrencia/hooks/useRecorrencias';
 import { mensagemErro } from '@/lib/errosApi';
+import { ACAO_DA_LINHA } from '@/lib/estilos';
 import { formatarMes } from '@/lib/mes';
 
 export function RecorrenciasEncerradas() {

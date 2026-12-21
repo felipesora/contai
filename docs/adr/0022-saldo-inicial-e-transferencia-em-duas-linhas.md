@@ -20,6 +20,7 @@ no painel e não entra no cálculo.
 | `DESPESA` | − | Gasto, na categoria dele |
 | `TRANSFERENCIA` | + ou − (≠ 0) | Nem receita nem gasto |
 | `SALDO_INICIAL` | + ou − | Nem receita nem gasto |
+| `PAGAMENTO_FATURA` | − | Gasto, nas categorias das compras da fatura ([0027](0027-cartoes-fatura-calculada.md)) |
 
 **Todo lançamento já aconteceu.** Não existe situação pago/previsto no lançamento. O "previsto" do
 painel vem das faturas abertas e das recorrências que ainda não geraram lançamento; quando acontecem,

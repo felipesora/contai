@@ -23,6 +23,14 @@
   --color-alerta: #8a5300;
   --color-alerta-fundo: #fdf1dc;
 
+  /* Séries dos gráficos do painel: a mesma cor nos três. As três primeiras da paleta categórica validada para
+     daltonismo; como laranja e verde-água ficam abaixo de 3:1 no branco, todo gráfico traz nome ou marcador e uma
+     tabela para leitor de tela, nunca só a cor. O previsto é a despesa mais clara, com contorno. */
+  --color-receitas: #00b894;
+  --color-despesas: #f47230;
+  --color-despesas-previsto: #fcd5c1;
+  --color-investimentos: #257de0;
+
   --radius-campo: 0.625rem;
 }
 

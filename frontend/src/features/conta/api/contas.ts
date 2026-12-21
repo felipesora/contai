@@ -10,7 +10,7 @@ import type { Mes } from '@/lib/mes';
 export const esquemaLancamento = z.object({
   id: z.string(),
   contaId: z.string(),
-  tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA', 'SALDO_INICIAL']),
+  tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA', 'SALDO_INICIAL', 'PAGAMENTO_FATURA']),
   valor: esquemaValor,
   data: esquemaData,
   descricao: z.string().nullable(),
@@ -31,7 +31,7 @@ const esquemaContaDoItem = z.object({ id: z.string(), nome: z.string(), arquivad
 export const esquemaLancamentoDoMes = z.object({
   id: z.string(),
   transferenciaId: z.string().nullable(),
-  tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA']),
+  tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA', 'PAGAMENTO_FATURA']),
   investimento: z.boolean(),
   valor: esquemaValor,
   data: esquemaData,

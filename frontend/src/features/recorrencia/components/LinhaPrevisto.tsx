@@ -2,12 +2,8 @@ import { Alerta } from '@/components/ui/Alerta';
 import { Valor } from '@/components/ui/Valor';
 import type { Previsto } from '@/features/recorrencia/api/previstos';
 import { useDesfazerPulo, usePularPrevisto } from '@/features/recorrencia/hooks/usePrevistos';
-import {
-  acoesDaSituacao,
-  referenteA,
-  rotuloSituacao,
-  textoConfirmar,
-} from '@/features/recorrencia/lib/previstos';
+import { acoesDaSituacao, referenteA, rotuloSituacao } from '@/features/recorrencia/lib/previstos';
+import { textoConfirmar } from '@/lib/confirmarPrevisto';
 import { mensagemErro } from '@/lib/errosApi';
 import { ESTILO_LINK_BOTAO, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
@@ -45,7 +41,7 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
             )}
           </p>
           <p className="text-sm text-texto-suave">
-            {formatarData(previsto.data)} · {previsto.conta.nome} ·{' '}
+            {formatarData(previsto.data)} · {(previsto.conta ?? previsto.cartao)?.nome} ·{' '}
             {previsto.categoria?.nome ?? 'Sem categoria'}
           </p>
         </div>
@@ -62,7 +58,7 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
       {acoes === 'pendente' && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={LINK_PRIMARIO} onClick={() => aoConfirmar(previsto)}>
-            {textoConfirmar(previsto.tipo)}
+            {textoConfirmar(previsto)}
           </button>
           <button
             type="button"

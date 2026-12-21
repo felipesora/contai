@@ -57,6 +57,14 @@ public record RegraDeData(TipoRegraDeData tipo, Integer numero) {
         return data;
     }
 
+    /**
+     * O dia da regra sem passar para dia de banco, sempre dentro do mês. É o da cobrança no cartão, que cai no próprio
+     * dia mesmo no domingo (ADR 0027).
+     */
+    public LocalDate dataSemAjuste(YearMonth mes, TipoMovimento movimento) {
+        return diaAchado(mes, movimento);
+    }
+
     /** Passo 1 do cálculo, antes do ajuste para dia de banco; sempre dentro do mês. */
     LocalDate diaAchado(YearMonth mes, TipoMovimento movimento) {
         return switch (tipo) {

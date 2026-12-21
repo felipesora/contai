@@ -17,6 +17,7 @@ public record RecorrenciaResponse(
         Integer mesDoAno,
         Regra regra,
         Conta conta,
+        Cartao cartao,
         Categoria categoria,
         YearMonth inicio,
         YearMonth fim,
@@ -24,8 +25,21 @@ public record RecorrenciaResponse(
 
     public record Regra(TipoRegraDeData tipo, Integer numero) {}
 
-    /** Pode estar arquivada: a recorrência continua usando a conta até ser editada. */
-    public record Conta(UUID id, String nome, boolean arquivada) {}
+    /** Nula se cai em um cartão. Pode estar arquivada: a recorrência continua usando a conta até ser editada. */
+    public record Conta(UUID id, String nome, boolean arquivada) {
+
+        static Conta de(RecorrenciaDto.Conta conta) {
+            return conta == null ? null : new Conta(conta.id(), conta.nome(), conta.arquivada());
+        }
+    }
+
+    /** Nulo se cai em uma conta. Também pode estar arquivado. */
+    public record Cartao(UUID id, String nome, boolean arquivado) {
+
+        static Cartao de(RecorrenciaDto.Cartao cartao) {
+            return cartao == null ? null : new Cartao(cartao.id(), cartao.nome(), cartao.arquivado());
+        }
+    }
 
     /** Pode estar arquivada. Null é "Sem categoria". */
     public record Categoria(UUID id, String nome) {}
@@ -39,7 +53,8 @@ public record RecorrenciaResponse(
                 r.frequencia(),
                 r.mesDoAno(),
                 new Regra(r.regra().tipo(), r.regra().numero()),
-                new Conta(r.conta().id(), r.conta().nome(), r.conta().arquivada()),
+                Conta.de(r.conta()),
+                Cartao.de(r.cartao()),
                 r.categoria() == null
                         ? null
                         : new Categoria(r.categoria().id(), r.categoria().nome()),

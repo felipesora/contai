@@ -51,6 +51,35 @@ export const ROTAS_RECORRENCIAS = {
     `/api/recorrencias/${id(recorrenciaId)}/previstos/${id(mesReferencia)}/${acao}`,
 } as const;
 
+export const ROTAS_CARTOES = {
+  cartoes: '/api/cartoes',
+  arquivados: '/api/cartoes?arquivados=true',
+  cartao: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}`,
+  arquivar: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/arquivar`,
+  desarquivar: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/desarquivar`,
+  datas: (parametros: Record<string, string>) =>
+    `/api/cartoes/datas?${new URLSearchParams(parametros)}`,
+  faturas: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/faturas`,
+  fatura: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}`,
+  datasDaFatura: (cartaoId: string, mes: string) =>
+    `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/datas`,
+  faturaDaCompra: (cartaoId: string, data: string) =>
+    `/api/cartoes/${id(cartaoId)}/fatura-da-compra?${new URLSearchParams({ data })}`,
+  pagar: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/pagar`,
+  comprasPagas: (mes: string) => `/api/cartoes/compras-pagas?${new URLSearchParams({ mes })}`,
+  compras: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/compras`,
+  compra: (compraId: string) => `/api/compras/${id(compraId)}`,
+  categoriaDaCompra: (compraId: string) => `/api/compras/${id(compraId)}/categoria`,
+} as const;
+
+export const ROTAS_PAINEL = {
+  saldos: (mes: string) => `/api/painel/saldos?${new URLSearchParams({ mes })}`,
+  meses: (ano: number) => `/api/painel/meses?${new URLSearchParams({ ano: String(ano) })}`,
+  gastosPorCategoria: (mes: string) =>
+    `/api/painel/gastos-por-categoria?${new URLSearchParams({ mes })}`,
+  vencimentos: '/api/painel/vencimentos',
+} as const;
+
 export const ROTAS_ADMIN = {
   usuarios: '/api/admin/usuarios',
   acaoUsuario: (id: string, acao: string) =>

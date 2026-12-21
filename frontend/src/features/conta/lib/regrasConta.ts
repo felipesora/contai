@@ -34,6 +34,8 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       return 'Despesa';
     case 'SALDO_INICIAL':
       return 'Saldo inicial';
+    case 'PAGAMENTO_FATURA':
+      return 'Pagamento de fatura';
     case 'TRANSFERENCIA': {
       const saiu = ehNegativo(lancamento.valor);
       const outra = lancamento.outraConta?.nome;
@@ -69,12 +71,22 @@ export type TotaisDoMes = { receitas: ValorApi; despesas: ValorApi; diferenca: V
  * Totais da tela Lançamentos. Só receita e despesa entram: transferência e investimento não são ganho nem
  * gasto, só mudam o dinheiro de lugar. Lançamento de conta arquivada entra, como nos totais por categoria.
  * As despesas vêm negativas, então a diferença é a soma das duas.
+ *
+ * O pagamento de fatura é despesa. `compras` são as do cartão, só com uma categoria escolhida, quando o pagamento não
+ * está na lista; o estorno é positivo e diminui as despesas.
  */
-export function totaisDoMes(itens: LancamentoDoMes[]): TotaisDoMes {
+export function totaisDoMes(
+  itens: LancamentoDoMes[],
+  compras: { valor: ValorApi }[] = [],
+): TotaisDoMes {
   const valoresDo = (tipo: LancamentoDoMes['tipo']) =>
     itens.filter((item) => item.tipo === tipo).map((item) => item.valor);
   const receitas = somar(valoresDo('RECEITA'));
-  const despesas = somar(valoresDo('DESPESA'));
+  const despesas = somar([
+    ...valoresDo('DESPESA'),
+    ...valoresDo('PAGAMENTO_FATURA'),
+    ...compras.map((c) => c.valor),
+  ]);
   return { receitas, despesas, diferenca: somar([receitas, despesas]) };
 }
 
@@ -86,6 +98,8 @@ export function tituloDoItemDoMes(item: LancamentoDoMes): string {
       return 'Receita';
     case 'DESPESA':
       return 'Despesa';
+    case 'PAGAMENTO_FATURA':
+      return 'Pagamento de fatura';
     case 'TRANSFERENCIA':
       return item.investimento ? 'Investimento' : 'Transferência';
   }
@@ -128,6 +142,9 @@ export function contaQueFalta(contas: Conta[], oQueLancar: OQueLancar): ContaQue
   }
   return null;
 }
+
+/** O aviso ao excluir um pagamento de fatura. */
+export const AVISO_EXCLUIR_PAGAMENTO = 'A fatura volta a esperar o pagamento.';
 
 /** Id do campo de uma linha: a tela leva o foco para ele quando a linha anterior some da lista. */
 export const idDoCampoDeCategoria = (lancamentoId: string) => `categoria-${lancamentoId}`;

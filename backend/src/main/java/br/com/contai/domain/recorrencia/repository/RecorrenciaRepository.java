@@ -23,6 +23,9 @@ public interface RecorrenciaRepository {
     /** Encerrada ou não: a chave estrangeira impede excluir a conta de qualquer uma. */
     boolean existePorConta(UUID contaId, UUID userId);
 
+    /** Encerrada ou não: a chave estrangeira impede excluir o cartão de qualquer uma. */
+    boolean existePorCartao(UUID cartaoId, UUID userId);
+
     /** Encerrada ou não: a chave estrangeira impede excluir a categoria de qualquer uma. */
     boolean existePorCategoria(UUID categoriaId, UUID userId);
 

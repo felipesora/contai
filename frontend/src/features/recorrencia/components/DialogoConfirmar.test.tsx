@@ -1,16 +1,17 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ROTAS_RECORRENCIAS } from '@/api/rotas';
+import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
 import type { Previsto } from '@/features/recorrencia/api/previstos';
 import {
   backendRecorrencias,
   contaFalsa,
   previstoFalso,
 } from '@/features/recorrencia/test/backendRecorrencias';
+import { dataSugeridaParaConfirmar } from '@/features/recorrencia/lib/previstos';
 import { hojeIso } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/formatadores';
 import { renderComApp } from '@/test/renderComApp';
-import { DialogoConfirmar } from './DialogoConfirmar';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -42,7 +43,12 @@ async function abrir(previsto: Previsto = salario, contas = [nubank, itau]) {
   });
   const aoConcluir = vi.fn();
   renderComApp(
-    <DialogoConfirmar previsto={previsto} aoConcluir={aoConcluir} aoCancelar={vi.fn()} />,
+    <DialogoConfirmar
+      previsto={previsto}
+      dataSugerida={dataSugeridaParaConfirmar(previsto)}
+      aoConcluir={aoConcluir}
+      aoCancelar={vi.fn()}
+    />,
   );
   const dialogo = screen.getByRole('dialog');
   await within(dialogo).findByRole('option', { name: contas.at(-1)!.nome });

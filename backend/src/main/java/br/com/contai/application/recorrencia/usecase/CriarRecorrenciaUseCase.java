@@ -1,10 +1,8 @@
 package br.com.contai.application.recorrencia.usecase;
 
 import br.com.contai.application.categoria.usecase.CategoriasDoUsuario;
-import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.recorrencia.dto.RecorrenciaDto;
 import br.com.contai.domain.categoria.model.Categoria;
-import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.recorrencia.model.Frequencia;
 import br.com.contai.domain.recorrencia.model.Recorrencia;
 import br.com.contai.domain.recorrencia.repository.RecorrenciaRepository;
@@ -22,46 +20,51 @@ import org.springframework.transaction.annotation.Transactional;
 public class CriarRecorrenciaUseCase {
 
     private final RecorrenciasDoUsuario recorrencias;
-    private final ContasDoUsuario contas;
+    private final DestinosDoUsuario destinos;
     private final CategoriasDoUsuario categorias;
     private final RecorrenciaRepository recorrenciaRepository;
     private final Clock clock;
 
     public CriarRecorrenciaUseCase(
             RecorrenciasDoUsuario recorrencias,
-            ContasDoUsuario contas,
+            DestinosDoUsuario destinos,
             CategoriasDoUsuario categorias,
             RecorrenciaRepository recorrenciaRepository,
             Clock clock) {
         this.recorrencias = recorrencias;
-        this.contas = contas;
+        this.destinos = destinos;
         this.categorias = categorias;
         this.recorrenciaRepository = recorrenciaRepository;
         this.clock = clock;
     }
 
-    /** {@code categoriaId} e {@code fim} são opcionais; {@code mesDoAno} só na anual. */
+    /**
+     * {@code contaId} ou {@code cartaoId}, nunca os dois. {@code categoriaId} e {@code fim} são opcionais; {@code
+     * mesDoAno} só na anual.
+     */
     public RecorrenciaDto executar(
             String nome,
             TipoMovimento tipo,
             BigDecimal valor,
             UUID contaId,
+            UUID cartaoId,
             UUID categoriaId,
             Frequencia frequencia,
             Integer mesDoAno,
             RegraDeData regra,
             YearMonth inicio,
             YearMonth fim) {
-        // Busca antes de validar: conta ou categoria de outro usuário é 404, e não um erro de regra
-        Conta conta = contas.buscar(contaId);
+        // Busca antes de validar: conta, cartão ou categoria de outro usuário é 404, e não um erro de regra
+        Destino destino = destinos.buscar(contaId, cartaoId);
         Categoria categoria = categorias.buscarOpcional(categoriaId);
         YearMonth mesAtual = recorrencias.mesAtual();
         Recorrencia recorrencia = Recorrencia.criar(
-                conta.getUserId(),
+                recorrencias.userId(),
                 nome,
                 tipo,
                 valor,
-                conta,
+                destino.conta(),
+                destino.cartao(),
                 categoria,
                 frequencia,
                 mesDoAno,
@@ -72,6 +75,6 @@ public class CriarRecorrenciaUseCase {
                 clock);
 
         recorrenciaRepository.salvar(recorrencia);
-        return RecorrenciaDto.de(recorrencia, conta, categoria, mesAtual);
+        return RecorrenciaDto.de(recorrencia, destino.conta(), destino.cartao(), categoria, mesAtual);
     }
 }

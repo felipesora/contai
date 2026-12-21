@@ -2,20 +2,14 @@ import { z } from 'zod';
 import {
   FREQUENCIAS,
   TIPOS_MOVIMENTO,
-  TIPOS_REGRA,
   type DadosNovaRecorrencia,
 } from '@/features/recorrencia/api/recorrencias';
 import { lerValorDigitado, negar } from '@/lib/dinheiro';
 import { valorPositivo } from '@/lib/esquemasDeCampo';
 import type { Mes } from '@/lib/mes';
+import { erroDoNumero, numeroEntre, regraDoFormulario, TIPOS_REGRA } from '@/lib/regraDeData';
 
 const MAXIMO_NOME = 100;
-// Mesmos limites da RegraDeData do backend (ADR 0025)
-export const MAIOR_DIA_FIXO = 31;
-export const MAIOR_DIA_UTIL = 15;
-
-export const numeroEntre = (texto: string, maior: number) =>
-  /^\d{1,2}$/.test(texto) && Number(texto) >= 1 && Number(texto) <= maior;
 
 /**
  * Os selects e rádios devolvem texto: o mês do ano e o número da regra viram número só no envio. Na edição,
@@ -30,7 +24,11 @@ export const esquemaRecorrencia = z
       .min(1, { error: 'Informe o nome.' })
       .max(MAXIMO_NOME, { error: `Use no máximo ${MAXIMO_NOME} caracteres.` }),
     valor: valorPositivo,
-    contaId: z.string().min(1, { error: 'Escolha a conta.' }),
+    /** A receita é sempre de conta. */
+    saiDe: z.enum(['CONTA', 'CARTAO']),
+    // Só o do destino escolhido é conferido e enviado
+    contaId: z.string(),
+    cartaoId: z.string(),
     // "" é a opção "Sem categoria" do select; vira null antes de enviar
     categoriaId: z.string(),
     frequencia: z.enum(FREQUENCIAS),
@@ -40,19 +38,15 @@ export const esquemaRecorrencia = z
     inicio: z.string().regex(/^\d{4}-\d{2}$/, { error: 'Escolha o mês de início.' }),
   })
   .superRefine((dados, contexto) => {
-    if (dados.tipoRegra === 'DIA_FIXO' && !numeroEntre(dados.numeroRegra, MAIOR_DIA_FIXO)) {
-      contexto.addIssue({
-        code: 'custom',
-        path: ['numeroRegra'],
-        message: `Informe um dia de 1 a ${MAIOR_DIA_FIXO}.`,
-      });
+    if (dados.saiDe === 'CONTA' && !dados.contaId) {
+      contexto.addIssue({ code: 'custom', path: ['contaId'], message: 'Escolha a conta.' });
     }
-    if (dados.tipoRegra === 'DIA_UTIL' && !numeroEntre(dados.numeroRegra, MAIOR_DIA_UTIL)) {
-      contexto.addIssue({
-        code: 'custom',
-        path: ['numeroRegra'],
-        message: `Informe um dia útil de 1 a ${MAIOR_DIA_UTIL}.`,
-      });
+    if (dados.saiDe === 'CARTAO' && !dados.cartaoId) {
+      contexto.addIssue({ code: 'custom', path: ['cartaoId'], message: 'Escolha o cartão.' });
+    }
+    const erroDaRegra = erroDoNumero(dados.tipoRegra, dados.numeroRegra);
+    if (erroDaRegra) {
+      contexto.addIssue({ code: 'custom', path: ['numeroRegra'], message: erroDaRegra });
     }
     if (dados.frequencia === 'ANUAL' && !numeroEntre(dados.mesDoAno, 12)) {
       contexto.addIssue({ code: 'custom', path: ['mesDoAno'], message: 'Escolha o mês do ano.' });
@@ -68,14 +62,11 @@ export function paraDadosDaApi(form: FormRecorrencia): DadosNovaRecorrencia {
     nome: form.nome,
     tipo: form.tipo,
     valor: form.tipo === 'DESPESA' ? negar(valor) : valor,
-    contaId: form.contaId,
+    ...(form.saiDe === 'CARTAO' ? { cartaoId: form.cartaoId } : { contaId: form.contaId }),
     categoriaId: form.categoriaId || null,
     frequencia: form.frequencia,
     mesDoAno: form.frequencia === 'ANUAL' ? Number(form.mesDoAno) : null,
-    regra: {
-      tipo: form.tipoRegra,
-      numero: form.tipoRegra === 'ULTIMO_DIA' ? null : Number(form.numeroRegra),
-    },
+    regra: regraDoFormulario(form.tipoRegra, form.numeroRegra),
     inicio: form.inicio as Mes,
   };
 }

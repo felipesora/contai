@@ -3,14 +3,10 @@ import { Valor } from '@/components/ui/Valor';
 import type { Recorrencia } from '@/features/recorrencia/api/recorrencias';
 import { descreverQuando } from '@/features/recorrencia/lib/descricoes';
 
-/** Classe dos botões de ação de cada linha, sempre visíveis para funcionar no celular. */
-export const ACAO_DA_LINHA =
-  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
-
 type Props = { recorrencia: Recorrencia; detalhe?: ReactNode; acoes: ReactNode };
 
 export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
-  const { nome, valor, conta, categoria } = recorrencia;
+  const { nome, valor, conta, cartao, categoria } = recorrencia;
   return (
     <li className="flex items-center gap-3 p-4">
       <div className="min-w-0 flex-1 space-y-1">
@@ -23,11 +19,14 @@ export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
             {descreverQuando(recorrencia)}
           </span>
           {' · '}
-          {conta.nome} · {categoria?.nome ?? 'Sem categoria'}
+          {(conta ?? cartao)?.nome} · {categoria?.nome ?? 'Sem categoria'}
         </p>
-        {/* A encerrada não se edita: não há outra conta para escolher */}
-        {conta.arquivada && !recorrencia.encerrada && (
+        {/* A encerrada não se edita: não há o que escolher */}
+        {conta?.arquivada && !recorrencia.encerrada && (
           <p className="text-sm font-medium text-alerta">Conta arquivada. Escolha outra.</p>
+        )}
+        {cartao?.arquivado && !recorrencia.encerrada && (
+          <p className="text-sm font-medium text-alerta">Cartão arquivado. Escolha outro.</p>
         )}
         {detalhe}
       </div>

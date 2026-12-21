@@ -1,26 +1,14 @@
 import { z } from 'zod';
 import { api } from '@/api/client';
-import { esquemaData, esquemaValor } from '@/api/esquemas';
+import { esquemaData, esquemaMes, esquemaRegra, esquemaValor } from '@/api/esquemas';
 import { ROTAS_RECORRENCIAS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
+import type { Regra } from '@/lib/regraDeData';
 
 export const TIPOS_MOVIMENTO = ['DESPESA', 'RECEITA'] as const;
 export const FREQUENCIAS = ['MENSAL', 'ANUAL'] as const;
-export const TIPOS_REGRA = ['DIA_FIXO', 'DIA_UTIL', 'ULTIMO_DIA'] as const;
-
-/** Mês como a API manda: "2027-01". */
-const esquemaMes = z
-  .string()
-  .regex(/^\d{4}-\d{2}$/)
-  .transform((mes) => mes as Mes);
-
-const esquemaRegra = z.object({
-  tipo: z.enum(TIPOS_REGRA),
-  /** Null no último dia do mês. */
-  numero: z.number().int().nullable(),
-});
 
 export const esquemaRecorrencia = z.object({
   id: z.string(),
@@ -32,8 +20,9 @@ export const esquemaRecorrencia = z.object({
   /** 1 a 12, só na anual. */
   mesDoAno: z.number().int().nullable(),
   regra: esquemaRegra,
-  /** Pode estar arquivada: a recorrência continua com ela até ser editada. */
-  conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }),
+  /** Conta ou cartão: o outro é null. Pode estar arquivado: a recorrência continua com ele até ser editada. */
+  conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }).nullable(),
+  cartao: z.object({ id: z.string(), nome: z.string(), arquivado: z.boolean() }).nullable(),
   /** Pode estar arquivada. Null é "Sem categoria". */
   categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
   inicio: esquemaMes,
@@ -44,16 +33,17 @@ export const esquemaRecorrencia = z.object({
 export type Recorrencia = z.infer<typeof esquemaRecorrencia>;
 export type TipoMovimento = Recorrencia['tipo'];
 export type Frequencia = Recorrencia['frequencia'];
-export type Regra = Recorrencia['regra'];
+
+/** De onde sai ou para onde vai: a API aceita um dos dois, e nunca os dois. */
+export type Destino = { contaId: string } | { cartaoId: string };
 
 /** Tipo, frequência, mês do ano e início só na criação: depois eles não mudam (ADR 0026). */
 export type DadosEditarRecorrencia = {
   nome: string;
   valor: ValorApi;
-  contaId: string;
   categoriaId: string | null;
   regra: Regra;
-};
+} & Destino;
 
 export type DadosNovaRecorrencia = DadosEditarRecorrencia & {
   tipo: TipoMovimento;
@@ -121,7 +111,7 @@ export type PrimeiraData = z.infer<typeof esquemaPrimeiraData>;
 
 /**
  * Os parâmetros como a API pede: tipo, frequencia, mesDoAno (só na anual), regraTipo, regraNumero (sem ele no
- * último dia) e inicio. A data vem do backend, que sabe os feriados (ADR 0025).
+ * último dia), inicio e noCartao (só no cartão). A data vem do backend, que sabe os feriados (ADR 0025).
  */
 export async function buscarPrimeiraData(parametros: Record<string, string>) {
   return validarResposta(

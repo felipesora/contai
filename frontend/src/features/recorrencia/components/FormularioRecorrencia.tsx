@@ -4,29 +4,31 @@ import type { Conta } from '@/api/contas';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
+import { CamposRegra } from '@/components/form/CamposRegra';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
+import { LinkTexto } from '@/components/ui/LinkTexto';
 import { AvisoPrimeiraData } from '@/features/recorrencia/components/AvisoPrimeiraData';
 import type { DadosNovaRecorrencia, Recorrencia } from '@/features/recorrencia/api/recorrencias';
-import { fraseDoAjuste, nomeDoMes } from '@/features/recorrencia/lib/descricoes';
+import { nomeDoMes } from '@/features/recorrencia/lib/descricoes';
 import { parametrosDaPrimeiraData } from '@/features/recorrencia/lib/primeiraData';
 import {
   esquemaRecorrencia,
   paraDadosDaApi,
   type FormRecorrencia,
 } from '@/features/recorrencia/lib/esquemasRecorrencia';
-import {
-  OPCOES_MES_DO_ANO,
-  opcoesDeConta,
-  opcoesDeInicio,
-} from '@/features/recorrencia/lib/opcoes';
+import { OPCOES_MES_DO_ANO, opcoesDeInicio } from '@/features/recorrencia/lib/opcoes';
+import { useCartoes } from '@/hooks/useCartoes';
 import { useCategorias } from '@/hooks/useCategorias';
 import { valorParaDigitar } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { formatarMes, mesAtual } from '@/lib/mes';
+import { opcoesDeCartao } from '@/lib/opcoesDeCartao';
 import { opcoesDeCategoriaDoLancamento } from '@/lib/opcoesDeCategoria';
+import { opcoesDeConta } from '@/lib/opcoesDeConta';
+import { fraseDoAjuste } from '@/lib/regraDeData';
 
-const CAMPOS_DO_BACKEND = ['nome', 'valor', 'contaId', 'categoriaId'] as const;
+const CAMPOS_DO_BACKEND = ['nome', 'valor', 'contaId', 'cartaoId', 'categoriaId'] as const;
 
 const ROTULOS_TIPO = { DESPESA: 'Despesa', RECEITA: 'Receita' } as const;
 
@@ -35,16 +37,18 @@ const OPCOES_TIPO = [
   { valor: 'RECEITA', rotulo: ROTULOS_TIPO.RECEITA },
 ] as const;
 
+const OPCOES_SAI_DE = [
+  { valor: 'CONTA', rotulo: 'Uma conta' },
+  { valor: 'CARTAO', rotulo: 'Um cartão' },
+] as const;
+
 const OPCOES_FREQUENCIA = [
   { valor: 'MENSAL', rotulo: 'Todo mês' },
   { valor: 'ANUAL', rotulo: 'Todo ano' },
 ] as const;
 
-const OPCOES_REGRA = [
-  { valor: 'DIA_FIXO', rotulo: 'Todo dia …' },
-  { valor: 'DIA_UTIL', rotulo: 'No …º dia útil' },
-  { valor: 'ULTIMO_DIA', rotulo: 'No último dia do mês' },
-] as const;
+/** A cobrança no cartão cai no próprio dia, sem passar para dia de banco (ADR 0027). */
+const FRASE_NO_CARTAO = 'Cai nesse dia, mesmo no fim de semana.';
 
 type Props = {
   /** As contas ativas. */
@@ -58,13 +62,17 @@ type Props = {
 };
 
 function valoresIniciais(contas: Conta[], recorrencia?: Recorrencia): FormRecorrencia {
+  // Com mais de uma conta, nenhuma vem escolhida: a recorrência na conta errada passaria despercebida
+  const unicaConta = contas.length === 1 ? contas[0].id : '';
   if (recorrencia) {
     return {
       tipo: recorrencia.tipo,
       nome: recorrencia.nome,
       // A pessoa vê o valor positivo; o sinal vem do tipo
       valor: valorParaDigitar(recorrencia.valor),
-      contaId: recorrencia.conta.id,
+      saiDe: recorrencia.cartao ? 'CARTAO' : 'CONTA',
+      contaId: recorrencia.conta?.id ?? unicaConta,
+      cartaoId: recorrencia.cartao?.id ?? '',
       categoriaId: recorrencia.categoria?.id ?? '',
       frequencia: recorrencia.frequencia,
       mesDoAno: String(recorrencia.mesDoAno ?? 1),
@@ -78,8 +86,9 @@ function valoresIniciais(contas: Conta[], recorrencia?: Recorrencia): FormRecorr
     tipo: 'DESPESA',
     nome: '',
     valor: '',
-    // Com mais de uma conta, nenhuma vem escolhida: a recorrência na conta errada passaria despercebida
-    contaId: contas.length === 1 ? contas[0].id : '',
+    saiDe: 'CONTA',
+    contaId: unicaConta,
+    cartaoId: '',
     categoriaId: '',
     frequencia: 'MENSAL',
     mesDoAno: String(Number(agora.slice(5))),
@@ -104,6 +113,7 @@ export function FormularioRecorrencia({
     handleSubmit,
     setError,
     setValue,
+    getValues,
     control,
     formState: { errors },
   } = useForm<FormRecorrencia>({
@@ -111,10 +121,21 @@ export function FormularioRecorrencia({
     defaultValues: valoresIniciais(contas, recorrencia),
   });
 
-  const [tipo, frequencia, tipoRegra, mesDoAno, numeroRegra, inicio] = useWatch({
+  const [tipo, saiDe, frequencia, tipoRegra, mesDoAno, numeroRegra, inicio] = useWatch({
     control,
-    name: ['tipo', 'frequencia', 'tipoRegra', 'mesDoAno', 'numeroRegra', 'inicio'],
+    name: ['tipo', 'saiDe', 'frequencia', 'tipoRegra', 'mesDoAno', 'numeroRegra', 'inicio'],
   });
+  const noCartao = saiDe === 'CARTAO';
+  const cartoes = useCartoes();
+  const cartaoAtual = recorrencia?.cartao ?? null;
+  const semCartao = cartoes.isSuccess && cartoes.data.length === 0 && !cartaoAtual;
+
+  /** Com um cartão só, ele já vem escolhido, como a conta. */
+  const aoTrocarSaiDe = (novo: FormRecorrencia['saiDe']) => {
+    const unico = cartoes.data?.length === 1 ? cartoes.data[0].id : '';
+    if (novo === 'CARTAO' && !getValues('cartaoId')) setValue('cartaoId', unico);
+  };
+
   const categorias = useCategorias();
   const opcoesCategoria = opcoesDeCategoriaDoLancamento(
     tipo,
@@ -140,8 +161,14 @@ export function FormularioRecorrencia({
         <GrupoOpcoes
           legenda="Tipo"
           opcoes={[...OPCOES_TIPO]}
-          // Categoria é de um tipo só: ao trocar o tipo, a escolhida deixa de valer
-          registro={register('tipo', { onChange: () => setValue('categoriaId', '') })}
+          registro={register('tipo', {
+            onChange: (e) => {
+              // Categoria é de um tipo só: ao trocar o tipo, a escolhida deixa de valer
+              setValue('categoriaId', '');
+              // Receita só entra em conta
+              if (e.target.value === 'RECEITA') setValue('saiDe', 'CONTA');
+            },
+          })}
         />
       )}
 
@@ -158,12 +185,42 @@ export function FormularioRecorrencia({
         erro={errors.valor?.message}
         {...register('valor')}
       />
-      <CampoSelecao
-        rotulo="Conta"
-        opcoes={opcoesDeConta(contas, recorrencia?.conta ?? null)}
-        erro={errors.contaId?.message}
-        {...register('contaId')}
-      />
+      {tipo === 'DESPESA' && (
+        <GrupoOpcoes
+          legenda="Sai de"
+          opcoes={[...OPCOES_SAI_DE]}
+          registro={register('saiDe', { onChange: (e) => aoTrocarSaiDe(e.target.value) })}
+        />
+      )}
+      {!noCartao && (
+        <CampoSelecao
+          rotulo="Conta"
+          opcoes={opcoesDeConta(contas, recorrencia?.conta ?? null)}
+          erro={errors.contaId?.message}
+          {...register('contaId')}
+        />
+      )}
+      {noCartao && !semCartao && (
+        <CampoSelecao
+          rotulo="Cartão"
+          opcoes={opcoesDeCartao(cartoes.data, cartaoAtual)}
+          dica={
+            cartoes.isError
+              ? 'Não foi possível carregar os cartões.'
+              : 'Vira uma compra na fatura. O saldo só muda quando você pagar.'
+          }
+          erro={errors.cartaoId?.message}
+          {...register('cartaoId')}
+        />
+      )}
+      {noCartao && semCartao && (
+        <div className="space-y-1 text-sm">
+          <p className={errors.cartaoId ? 'text-erro' : 'text-texto-suave'}>
+            Você ainda não tem cartões.
+          </p>
+          <LinkTexto to="/cartoes/novo">Cadastrar o primeiro cartão</LinkTexto>
+        </div>
+      )}
       <CampoSelecao
         rotulo="Categoria"
         opcoes={opcoesCategoria}
@@ -204,33 +261,16 @@ export function FormularioRecorrencia({
         </>
       )}
 
-      <GrupoOpcoes
+      <CamposRegra
         legenda="Quando cai"
-        opcoes={[...OPCOES_REGRA]}
-        registro={register('tipoRegra')}
+        tipo={tipoRegra}
+        registroTipo={register('tipoRegra')}
+        registroNumero={register('numeroRegra')}
+        erro={errors.numeroRegra?.message}
+        explicacao={
+          noCartao && tipoRegra !== 'DIA_UTIL' ? FRASE_NO_CARTAO : fraseDoAjuste(tipo, tipoRegra)
+        }
       />
-      {tipoRegra === 'DIA_FIXO' && (
-        <Campo
-          rotulo="Dia do mês"
-          inputMode="numeric"
-          placeholder="Ex.: 10"
-          dica="Em mês mais curto, cai no último dia."
-          erro={errors.numeroRegra?.message}
-          {...register('numeroRegra')}
-        />
-      )}
-      {tipoRegra === 'DIA_UTIL' && (
-        <Campo
-          rotulo="Qual dia útil"
-          inputMode="numeric"
-          placeholder="Ex.: 5"
-          erro={errors.numeroRegra?.message}
-          {...register('numeroRegra')}
-        />
-      )}
-      <p role="note" className="text-sm text-texto-suave">
-        {fraseDoAjuste(tipo, tipoRegra)}
-      </p>
 
       {editando ? (
         <Campo
@@ -250,6 +290,7 @@ export function FormularioRecorrencia({
           <AvisoPrimeiraData
             parametros={parametrosDaPrimeiraData({
               tipo,
+              saiDe,
               frequencia,
               mesDoAno,
               tipoRegra,

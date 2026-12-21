@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import type { ItemMenu } from '@/components/layout/MenuLateral';
-import { PaginaVazia } from '@/components/PaginaVazia';
 import { Carregando } from '@/components/ui/Carregando';
 import {
   ExigeSessao,
@@ -118,10 +117,35 @@ const RecorrenciasEncerradas = lazy(() =>
     default: m.RecorrenciasEncerradas,
   })),
 );
+const Cartoes = lazy(() =>
+  import('@/features/cartao/pages/Cartoes').then((m) => ({ default: m.Cartoes })),
+);
+const NovoCartao = lazy(() =>
+  import('@/features/cartao/pages/NovoCartao').then((m) => ({ default: m.NovoCartao })),
+);
+const EditarCartao = lazy(() =>
+  import('@/features/cartao/pages/EditarCartao').then((m) => ({ default: m.EditarCartao })),
+);
+const CartoesArquivados = lazy(() =>
+  import('@/features/cartao/pages/CartoesArquivados').then((m) => ({
+    default: m.CartoesArquivados,
+  })),
+);
+const FaturaDoCartao = lazy(() =>
+  import('@/features/cartao/pages/FaturaDoCartao').then((m) => ({ default: m.FaturaDoCartao })),
+);
+const NovaCompra = lazy(() =>
+  import('@/features/cartao/pages/NovaCompra').then((m) => ({ default: m.NovaCompra })),
+);
+const EditarCompra = lazy(() =>
+  import('@/features/cartao/pages/EditarCompra').then((m) => ({ default: m.EditarCompra })),
+);
 const AlterarSenha = lazy(() =>
   import('@/features/auth/pages/AlterarSenha').then((m) => ({ default: m.AlterarSenha })),
 );
-const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Painel = lazy(() =>
+  import('@/features/painel/pages/Painel').then((m) => ({ default: m.Painel })),
+);
 
 const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
 const ITEM_ALTERAR_SENHA: ItemMenu = { para: TELAS.alterarSenha, rotulo: 'Alterar senha' };
@@ -154,7 +178,7 @@ function App() {
           <Route path={TELAS.acessoRecusado} element={<AcessoRecusado />} />
 
           <Route element={<LayoutDoApp />}>
-            <Route index element={<Dashboard />} />
+            <Route index element={<Painel />} />
             <Route path="lancamentos" element={<Lancamentos />} />
             <Route path="lancamentos/novo" element={<NovoLancamentoGeral />} />
             <Route path="contas" element={<Contas />} />
@@ -177,7 +201,13 @@ function App() {
             <Route path="recorrencias/nova" element={<NovaRecorrencia />} />
             <Route path="recorrencias/encerradas" element={<RecorrenciasEncerradas />} />
             <Route path="recorrencias/:recorrenciaId/editar" element={<EditarRecorrencia />} />
-            <Route path="cartoes" element={<PaginaVazia titulo="Cartões" />} />
+            <Route path="cartoes" element={<Cartoes />} />
+            <Route path="cartoes/novo" element={<NovoCartao />} />
+            <Route path="cartoes/arquivados" element={<CartoesArquivados />} />
+            <Route path="cartoes/:cartaoId" element={<FaturaDoCartao />} />
+            <Route path="cartoes/:cartaoId/editar" element={<EditarCartao />} />
+            <Route path="cartoes/:cartaoId/compras/nova" element={<NovaCompra />} />
+            <Route path="cartoes/:cartaoId/compras/:compraId/editar" element={<EditarCompra />} />
             <Route path="categorias" element={<Categorias />} />
             <Route path="categorias/nova" element={<NovaCategoria />} />
             <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />

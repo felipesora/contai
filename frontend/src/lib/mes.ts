@@ -1,6 +1,13 @@
 /** Mês no formato "AAAA-MM" (ex.: "2026-12"). */
 export type Mes = `${number}-${string}`;
 
+const FORMATO_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Para o mês que vem na URL, que pode ser qualquer texto. */
+export function ehMes(texto: string | null): texto is Mes {
+  return texto !== null && FORMATO_MES.test(texto);
+}
+
 function montar(ano: number, mes1a12: number): Mes {
   return `${ano}-${String(mes1a12).padStart(2, '0')}`;
 }
@@ -20,6 +27,11 @@ const nomeMes = new Intl.DateTimeFormat('pt-BR', {
   year: 'numeric',
   timeZone: 'UTC',
 });
+
+/** "2026-12" → "dezembro" */
+export function nomeDoMesDe(mes: Mes): string {
+  return formatarMes(mes).split(' de ')[0];
+}
 
 /** "2026-12" → "dezembro de 2026" */
 export function formatarMes(mes: Mes): string {

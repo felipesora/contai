@@ -131,6 +131,22 @@
     {
       "key": "mesReferencia",
       "value": "2027-01"
+    },
+    {
+      "key": "cartaoId",
+      "value": ""
+    },
+    {
+      "key": "compraId",
+      "value": ""
+    },
+    {
+      "key": "mesFatura",
+      "value": "2027-01"
+    },
+    {
+      "key": "ano",
+      "value": "2027"
     }
   ],
   "item": [
@@ -843,7 +859,7 @@
                 "{{contaId}}"
               ]
             },
-            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive. Conta usada por uma recorrência também responde 422."
+            "description": "Só conta sem lançamentos além do saldo inicial. Com histórico, responde 422: arquive. Conta usada por uma recorrência ou por um cartão também responde 422."
           }
         }
       ]
@@ -1079,7 +1095,8 @@
                 "lancamentos",
                 "{{lancamentoId}}"
               ]
-            }
+            },
+            "description": " Excluir um pagamento de fatura reabre a fatura."
           }
         }
       ]
@@ -1374,7 +1391,7 @@
                 }
               ]
             },
-            "description": "Soma de receitas e despesas do mês por categoria, de todas as contas (arquivadas também). Transferências e saldo inicial ficam de fora. Despesas primeiro, \"Sem categoria\" (categoria null) por último em cada tipo."
+            "description": "Soma de receitas e despesas do mês por categoria, de todas as contas (arquivadas também). Transferências e saldo inicial ficam de fora. Despesas primeiro, \"Sem categoria\" (categoria null) por último em cada tipo. As compras do cartão contam na categoria delas, no mês em que a fatura foi paga; o pagamento da fatura não entra."
           }
         },
         {
@@ -1393,7 +1410,7 @@
                 "{{categoriaId}}"
               ]
             },
-            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir. Categoria usada por uma recorrência também responde 422."
+            "description": "Só exclui categoria sem lançamentos (204). Com lançamentos responde 422: arquive em vez de excluir. Categoria usada por uma recorrência ou por uma compra no cartão também responde 422."
           }
         }
       ]
@@ -1484,10 +1501,15 @@
                   "key": "mesDoAno",
                   "value": "1",
                   "disabled": true
+                },
+                {
+                  "key": "noCartao",
+                  "value": "true",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Ajuda do formulário de criação: em que dia cai a primeira ocorrência e se já passou (jaPassou: true quer dizer que ela nasce atrasada). Não grava nada. mesDoAno só na anual; regraNumero não vai no ULTIMO_DIA. Na anual, o primeiro mês é o próximo mesDoAno a partir do início. O que falta ou não vale responde 422, com as mesmas mensagens da criação. Resposta: {\"mesReferencia\":\"2026-12\",\"data\":\"2026-12-04\",\"jaPassou\":true}."
+            "description": "Ajuda do formulário de criação: em que dia cai a primeira ocorrência e se já passou (jaPassou: true quer dizer que ela nasce atrasada). Não grava nada. noCartao=true quando ela cai em um cartão: a data não passa para dia de banco. mesDoAno só na anual; regraNumero não vai no ULTIMO_DIA. Na anual, o primeiro mês é o próximo mesDoAno a partir do início. O que falta ou não vale responde 422, com as mesmas mensagens da criação. Resposta: {\"mesReferencia\":\"2026-12\",\"data\":\"2026-12-04\",\"jaPassou\":true}."
           }
         },
         {
@@ -1583,6 +1605,52 @@
           ]
         },
         {
+          "name": "Criar Netflix (no cartão)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias"
+              ]
+            },
+            "description": "Despesa que cai no cartão: cartaoId no lugar de contaId. Os dois, nenhum ou receita no cartão: 422. A data não passa para dia de banco. Na resposta, conta vem nula e cartao preenchido. Guarda o id em recorrenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Netflix\",\n  \"tipo\": \"DESPESA\",\n  \"valor\": \"-40.00\",\n  \"cartaoId\": \"{{cartaoId}}\",\n  \"categoriaId\": null,\n  \"frequencia\": \"MENSAL\",\n  \"regra\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 15\n  },\n  \"inicio\": \"{{mes}}\",\n  \"fim\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('recorrenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Editar recorrência",
           "request": {
             "method": "PUT",
@@ -1603,7 +1671,7 @@
                 "{{recorrenciaId}}"
               ]
             },
-            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422.",
+            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422. Para passar para um cartão, mande cartaoId no lugar de contaId.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
@@ -1696,7 +1764,7 @@
                 }
               ]
             },
-            "description": "atrasados: os vencidos e não confirmados, de qualquer mês. doMes: os que caem no mês (PREVISTO, A_CONFIRMAR, PULADO) e os confirmados por lançamento do mês (CONFIRMADO, com valor, data e conta do lançamento)."
+            "description": "atrasados: os vencidos e não confirmados, de qualquer mês. doMes: os que caem no mês (PREVISTO, A_CONFIRMAR, PULADO) e os confirmados por lançamento do mês (CONFIRMADO, com valor, data e conta do lançamento). No cartão, conta vem nula, com cartao, compraId (só no confirmado) e faturaPrevista, o mês da fatura em que o item cai."
           }
         },
         {
@@ -1803,7 +1871,7 @@
                 "confirmar"
               ]
             },
-            "description": "Cria a receita ou despesa e responde 201 no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
+            "description": "Cria a receita ou despesa e responde 201 com {\"lancamento\": {...}, \"compra\": null}; o lancamento vem no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"4000.00\",\n  \"data\": \"2027-01-07\",\n  \"contaId\": \"{{contaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
@@ -1813,6 +1881,797 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "Confirmar mês no cartão",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recorrencias/{{recorrenciaId}}/previstos/{{mesReferencia}}/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recorrencias",
+                "{{recorrenciaId}}",
+                "previstos",
+                "{{mesReferencia}}",
+                "confirmar"
+              ]
+            },
+            "description": "Com cartaoId no lugar de contaId, cria uma compra à vista na fatura da data e responde 201 com {\"lancamento\": null, \"compra\": {...}}. O saldo só muda quando a fatura é paga. Valor, data e cartão podem ser corrigidos sem mudar o cadastro. Já confirmado ou pulado, data futura, cartão arquivado ou fatura paga: 422. Excluir a compra faz o previsto voltar a esperar confirmação. Guarda o id em compraId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"-40.00\",\n  \"data\": \"2026-12-15\",\n  \"cartaoId\": \"{{cartaoId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().compra?.id;",
+                  "    if (valor) pm.collectionVariables.set('compraId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cartões",
+      "description": "Cartões de crédito (ADR 0027). As faturas são calculadas a partir das datas do cartão, e não gravadas. Uma compra não mexe no saldo: o dinheiro só sai da conta quando a fatura é paga.",
+      "item": [
+        {
+          "name": "Listar cartões",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes"
+              ]
+            },
+            "description": "Os cartões ativos, em ordem de nome, com a conta que costuma pagar a fatura. Traz faturaAtual (a que recebe as compras de hoje), aPagar (fechadas e atrasadas) e limiteDisponivel."
+          }
+        },
+        {
+          "name": "Listar cartões arquivados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes?arquivados=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes"
+              ],
+              "query": [
+                {
+                  "key": "arquivados",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só os arquivados."
+          }
+        },
+        {
+          "name": "Datas de um novo cartão",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/datas?fechamentoTipo=DIA_FIXO&fechamentoNumero=5&vencimentoTipo=DIA_FIXO&vencimentoNumero=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "datas"
+              ],
+              "query": [
+                {
+                  "key": "fechamentoTipo",
+                  "value": "DIA_FIXO"
+                },
+                {
+                  "key": "fechamentoNumero",
+                  "value": "5"
+                },
+                {
+                  "key": "vencimentoTipo",
+                  "value": "DIA_FIXO"
+                },
+                {
+                  "key": "vencimentoNumero",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Ajuda do formulário de criação: as faturas em aberto de um cartão ainda não criado. Traz a aberta e, antes dela, a que já fechou e ainda não venceu. Não grava nada. O número não vai no ULTIMO_DIA. O que falta ou não vale responde 422, com as mesmas mensagens da criação."
+          }
+        },
+        {
+          "name": "Criar cartão",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes"
+              ]
+            },
+            "description": "Fechamento e vencimento: DIA_FIXO (1 a 31), DIA_UTIL (1 a 15) ou ULTIMO_DIA (sem número). Os dois por dia útil ou os dois por dia do mês, e nunca no mesmo dia. A conta precisa estar ativa e não pode ser de investimento. limite é opcional. Guarda o id em cartaoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nubank\",\n  \"fechamento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 5\n  },\n  \"vencimento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 10\n  },\n  \"contaId\": \"{{contaId}}\",\n  \"limite\": \"5000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('cartaoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar cartão já em uso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes"
+              ]
+            },
+            "description": "valoresIniciais: quanto já tem em cada fatura que \"Datas de um novo cartão\" devolve; ajuste mesReferencia. parcelasEmAndamento: compras parceladas antigas; faltam não conta a parcela da fatura aberta, que já está no valor inicial. Os valores são negativos. Cada item vira uma compra. Guarda o id em cartaoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nubank\",\n  \"fechamento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 5\n  },\n  \"vencimento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 10\n  },\n  \"contaId\": \"{{contaId}}\",\n  \"valoresIniciais\": [\n    {\n      \"mesReferencia\": \"2027-01\",\n      \"valor\": \"-850.00\"\n    }\n  ],\n  \"parcelasEmAndamento\": [\n    {\n      \"descricao\": \"Celular\",\n      \"valorDaParcela\": \"-100.00\",\n      \"faltam\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('cartaoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar cartão",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}"
+              ]
+            },
+            "description": "Tudo pode mudar. A conta atual vale mesmo arquivada; uma nova precisa estar ativa. limite null tira o limite. Cartão arquivado responde 422. Mudar as datas recalcula a fatura das compras que o app colocou.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nubank\",\n  \"fechamento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 10\n  },\n  \"vencimento\": {\n    \"tipo\": \"DIA_FIXO\",\n    \"numero\": 17\n  },\n  \"contaId\": \"{{contaId}}\",\n  \"limite\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Arquivar cartão",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/arquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "arquivar"
+              ]
+            },
+            "description": "204. Some da lista e não recebe compras, mas o histórico continua. Com fatura por pagar, contando as parcelas futuras: 422."
+          }
+        },
+        {
+          "name": "Desarquivar cartão",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/desarquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "desarquivar"
+              ]
+            },
+            "description": "204. Cartão que já está ativo: 422."
+          }
+        },
+        {
+          "name": "Excluir cartão",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}"
+              ]
+            },
+            "description": "204. Com compras ou usado por uma recorrência, responde 422: arquive."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Compras no cartão",
+      "description": "Compras e estornos (ADR 0027). Não mexem no saldo: o dinheiro só sai da conta quando a fatura é paga. Nenhuma compra entra em uma fatura paga nem sai dela (422); só a categoria muda sempre.",
+      "item": [
+        {
+          "name": "Fatura da compra",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/fatura-da-compra?data=2026-12-14",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "fatura-da-compra"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "2026-12-14"
+                }
+              ]
+            },
+            "description": "Em que fatura cai uma compra feita na data (sugerida) e quais podem ser escolhidas (opcoes). As pagas e as anteriores à primeira do cartão não entram nas opções. Não grava nada."
+          }
+        },
+        {
+          "name": "Criar compra parcelada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "compras"
+              ]
+            },
+            "description": "valor é o total, e não o da parcela, e é negativo. parcelas de 1 a 48. Sem mesFatura, o app escolhe a fatura pela data; com mesFatura (\"2027-02\"), precisa ser a da data, a anterior ou a seguinte. Guarda o id em compraId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"COMPRA\",\n  \"valor\": \"-300.00\",\n  \"parcelas\": 3,\n  \"data\": \"2026-12-14\",\n  \"descricao\": \"Tênis\",\n  \"categoriaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('compraId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar estorno",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "compras"
+              ]
+            },
+            "description": "Valor positivo e sempre 1 parcela. A categoria também é de despesa. Guarda o id em compraId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"ESTORNO\",\n  \"valor\": \"50.00\",\n  \"parcelas\": 1,\n  \"data\": \"2026-12-14\",\n  \"descricao\": \"Devolução\",\n  \"categoriaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('compraId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar compra",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{compraId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{compraId}}"
+              ]
+            },
+            "description": "O tipo não muda. Sem mesFatura, a fatura volta a ser a da data: para manter a escolhida, mande a atual. categoriaId null tira a categoria.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"-280.00\",\n  \"parcelas\": 2,\n  \"data\": \"2026-12-14\",\n  \"descricao\": \"Tênis\",\n  \"categoriaId\": null,\n  \"mesFatura\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trocar categoria da compra",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{compraId}}/categoria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{compraId}}",
+                "categoria"
+              ]
+            },
+            "description": "Vale mesmo com a fatura paga ou o cartão arquivado. categoriaId null tira a categoria.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoriaId\": \"{{categoriaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir compra",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{compraId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{compraId}}"
+              ]
+            },
+            "description": "204, com todas as parcelas."
+          }
+        },
+        {
+          "name": "Compras pagas no mês",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/compras-pagas?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "compras-pagas"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "As compras das faturas pagas no mês, pela data do pagamento, e não pelo mês da fatura. Cada parcela conta na fatura dela. conta é a que pagou. São elas que entram em \"Totais do mês\", das categorias."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Faturas",
+      "description": "Faturas de um cartão (ADR 0027), calculadas a partir das compras. mesFatura é o mês de referência, no formato yyyy-MM. Antes da primeira fatura do cartão: 404.",
+      "item": [
+        {
+          "name": "Listar faturas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas"
+              ]
+            },
+            "description": "Da primeira até a última com parcelas, e pelo menos até a aberta; sem os itens. Total negativo é o que você deve."
+          }
+        },
+        {
+          "name": "Ver fatura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas/{{mesFatura}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas",
+                "{{mesFatura}}"
+              ]
+            },
+            "description": "Com os itens, do mais novo para o mais antigo. Em cada item, valor é o da parcela e valorDaCompra é o total. pagamento é null se não foi paga."
+          }
+        },
+        {
+          "name": "Ajustar datas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas/{{mesFatura}}/datas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas",
+                "{{mesFatura}}",
+                "datas"
+              ]
+            },
+            "description": "Só naquele mês; null volta para a regra. O fechamento fica entre os das faturas vizinhas e não passa do vencimento. Mudar o fechamento recalcula a fatura das compras que o app colocou. Fatura paga: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechamento\": \"2027-01-06\",\n  \"vencimento\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pagar fatura",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cartoes/{{cartaoId}}/faturas/{{mesFatura}}/pagar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cartoes",
+                "{{cartaoId}}",
+                "faturas",
+                "{{mesFatura}}",
+                "pagar"
+              ]
+            },
+            "description": "201, o lançamento PAGAMENTO_FATURA: é aqui que o dinheiro sai da conta. Só fatura FECHADA ou ATRASADA. total é uma conferência: copie o de \"Ver fatura\". A data vai do fechamento até hoje. Para desfazer, use \"Excluir lançamento\". Guarda o id em lancamentoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": \"2027-01-11\",\n  \"contaId\": \"{{contaId}}\",\n  \"total\": \"-950.00\",\n  \"incluidoNoSaldoInicial\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('lancamentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Painel",
+      "description": "Painel, a tela inicial (ADR 0028). Só lê e soma o que as outras rotas guardam, sem gravar nada. Uma rota por bloco da tela. Valores com sinal, como no resto da API: despesas e faturas negativas.",
+      "item": [
+        {
+          "name": "Saldos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/saldos?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "saldos"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: contas de investimento ativas, sempre hoje. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
+          }
+        },
+        {
+          "name": "Receitas, despesas e investimentos do ano",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/meses?ano={{ano}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "meses"
+              ],
+              "query": [
+                {
+                  "key": "ano",
+                  "value": "{{ano}}"
+                }
+              ]
+            },
+            "description": "As barras do mês e as linhas do ano. Sempre 12 itens, de janeiro a dezembro, só com o que já aconteceu (nada previsto). receitas: lançamentos RECEITA. despesas: DESPESA e PAGAMENTO_FATURA, em valor POSITIVO, ao contrário do resto da API, porque o gráfico compara tamanhos. investimentos: transferências de conta comum para conta de investimento, em valor positivo; resgate e transferência entre contas comuns ou entre contas de investimento não contam. Saldo inicial não entra. Contas arquivadas contam. Mês futuro vem com os três nulos (a linha para ali); mês passado ou atual sem nada vem com \"0.00\". Ano inválido: 400."
+          }
+        },
+        {
+          "name": "Gastos por categoria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/gastos-por-categoria?mes={{mes}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "gastos-por-categoria"
+              ],
+              "query": [
+                {
+                  "key": "mes",
+                  "value": "{{mes}}"
+                }
+              ]
+            },
+            "description": "O segundo gráfico: quanto foi gasto em cada categoria no mês, já pago e ainda previsto, em valor POSITIVO, como em meses. pago: as despesas de /api/categorias/totais, com as compras do cartão no mês em que a fatura foi paga. previsto: recorrências de despesa em conta não confirmadas, com data no mês, e compras, parcelas e recorrências de cartão das faturas não pagas que vencem no mês. Um atrasado fica no mês em que venceu. Estorno diminui o gasto e pode deixar uma categoria negativa. categoria null é o \"Sem categoria\". Só categorias com algum valor, arquivadas incluídas, da maior soma (pago + previsto) para a menor. Receitas não entram. Mês inválido: 400. Mais de 24 meses à frente: 422."
+          }
+        },
+        {
+          "name": "Próximos vencimentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/vencimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "vencimentos"
+              ]
+            },
+            "description": "A tabela do que é preciso pagar ou receber agora. Não depende do mês escolhido: primeiro os atrasados, sem limite de tempo, do mais antigo para o mais novo; depois o que vence de hoje até daqui a 30 dias (os dois dias inclusive), por data. tipo RECORRENCIA: ocorrências não confirmadas nem puladas, de conta e de cartão, pela data (já ajustada), com acao CONFIRMAR, recorrenciaId e mesReferencia para POST /api/recorrencias/{id}/previstos/{mes}/confirmar. A de cartão vem com conta null e cartao preenchido. tipo FATURA: faturas não pagas com algo a pagar, pelo vencimento; valor é só o das compras, porque as recorrências de cartão pendentes já têm linha própria. conta é a que costuma pagar, e acao é PAGAR se a fatura já fechou, ou null se ainda está aberta. Faturas pagas, sem cobrança, zeradas ou com crédito não entram. Valores com sinal: despesa e fatura negativas."
           }
         }
       ]

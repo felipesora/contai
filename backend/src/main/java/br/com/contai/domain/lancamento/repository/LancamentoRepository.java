@@ -1,9 +1,11 @@
 package br.com.contai.domain.lancamento.repository;
 
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +58,25 @@ public interface LancamentoRepository {
      * arquivadas, para o total de um mês antigo não mudar; transferência e saldo inicial ficam de fora.
      */
     List<TotalPorCategoria> somarPorCategoria(LocalDate inicio, LocalDate fim, UUID userId);
+
+    /** Soma de um mês por tipo de lançamento. */
+    record TotalPorMes(YearMonth mes, TipoLancamento tipo, BigDecimal total) {}
+
+    /**
+     * Receitas, despesas e pagamentos de fatura entre as duas datas, inclusive, somados no banco por mês e tipo.
+     * Inclui contas arquivadas; transferência e saldo inicial ficam de fora. Mês sem nada não vem.
+     */
+    List<TotalPorMes> somarPorMes(LocalDate inicio, LocalDate fim, UUID userId);
+
+    /** Soma das entradas de transferência de um mês, separada pelos tipos da conta de origem e da de destino. */
+    record EntradasPorMes(YearMonth mes, TipoConta origem, TipoConta destino, BigDecimal total) {}
+
+    /**
+     * Linhas de entrada das transferências entre as duas datas, inclusive, somadas no banco por mês e pelos tipos das
+     * duas contas, arquivadas ou não. Quem chama decide o que é investimento, com {@link
+     * TipoConta#eInvestimento(TipoConta, TipoConta)}: a regra fica num lugar só.
+     */
+    List<EntradasPorMes> somarEntradasDeTransferenciaPorMes(LocalDate inicio, LocalDate fim, UUID userId);
 
     boolean existePorCategoria(UUID categoriaId, UUID userId);
 
