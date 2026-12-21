@@ -86,7 +86,8 @@ describe('Lancamentos', () => {
       await within(receita).findByRole('button', { name: /^Categoria de Salário:/ }),
     ).toHaveTextContent('Trabalho');
     expect(within(receita).queryByRole('combobox')).not.toBeInTheDocument();
-    expect(receita).toHaveTextContent('R$ 4.000,00');
+    // Receita verde e com "+"
+    expect(within(receita).getByText('+R$ 4.000,00')).toHaveClass('text-sucesso');
 
     expect(despesa).toHaveTextContent('Despesa');
     expect(
@@ -99,6 +100,7 @@ describe('Lancamentos', () => {
     const valorTransferencia = within(transferencia).getByText('R$ 300,00');
     expect(valorTransferencia).not.toHaveClass('text-erro');
     expect(transferencia).not.toHaveTextContent('-R$');
+    expect(transferencia).not.toHaveTextContent('+R$');
     expect(transferencia).not.toHaveTextContent('categoria');
 
     expect(investimento).toHaveTextContent('Investimento');

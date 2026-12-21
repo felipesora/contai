@@ -99,9 +99,14 @@ describe('ExtratoConta', () => {
 
     const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
     const [recebida, enviada] = within(lista).getAllByRole('listitem');
-    expect(within(enviada).getAllByText(/Transferência para Inter/)).toHaveLength(2);
+    // O título já diz a direção: embaixo fica só o tipo, sem repetir
+    expect(within(enviada).getAllByText(/Transferência para Inter/)).toHaveLength(1);
+    expect(within(enviada).getByText(/^\d{2}\/\d{2}\/\d{4} · Transferência$/)).toBeInTheDocument();
     expect(within(recebida).getByText('Reembolso')).toBeInTheDocument();
     expect(recebida).toHaveTextContent('Transferência de Poupança antiga');
+    // Neutras, com o sinal do lado em que o dinheiro foi
+    expect(within(enviada).getByText(/^-R\$\s300,00$/)).not.toHaveClass('text-erro');
+    expect(within(recebida).getByText(/^\+R\$\s50,00$/)).not.toHaveClass('text-sucesso');
   });
 
   it('busca o extrato do mês escolhido no cabeçalho', async () => {
@@ -226,7 +231,7 @@ describe('ExtratoConta: título e cores', () => {
     // A categoria já é o título: não se repete na linha de baixo
     expect(alimentacao).not.toHaveTextContent('Despesa · Alimentação');
     expect(within(alimentacao).getByText(/-R\$\s40,00/)).toHaveClass('text-erro');
-    expect(within(freela).getByText(/R\$\s300,00/)).toHaveClass('text-sucesso');
+    expect(within(freela).getByText(/^\+R\$\s300,00$/)).toHaveClass('text-sucesso');
     const valorTransferencia = within(transferencia).getByText(/-R\$\s30,00/);
     expect(valorTransferencia).not.toHaveClass('text-erro');
     expect(valorTransferencia).not.toHaveClass('text-sucesso');
@@ -572,6 +577,7 @@ describe('CorrigirSaldo', () => {
       extratos: { [urlExtrato('c-1', mes)]: [] },
       extras: {
         [ROTAS_CONTAS.saldoHoje('c-1')]: porMetodo({
+          GET: () => Response.json({ quantidade: 0, total: '0.00' }),
           PUT: () => Response.json({ ...nubank, saldoAtual: '4250.75' }),
         }),
       },

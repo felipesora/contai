@@ -101,6 +101,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
 
         naoEncontrado(api.editarConta(a, contaDeB, "Invadida"));
         naoEncontrado(api.corrigirSaldo(a, contaDeB, "999.99"));
+        naoEncontrado(api.lancamentosDeHoje(a, contaDeB));
 
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");
     }

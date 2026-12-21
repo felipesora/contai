@@ -193,6 +193,23 @@ class ContasELancamentosIntegracaoTest {
         assertThat(api.saldoAtual(usuario, conta)).isEqualTo("850.00");
     }
 
+    /** Roteiro do bug 1 da issue #218, pela API: o que uma correção já incluiu não conta de novo no aviso. */
+    @Test
+    void lancamentosDeHojeContaSoOQueAindaNaoFoiIncluido() {
+        UUID conta = api.conta(usuario, "1000.00");
+        assertThat(api.criarLancamento(usuario, conta, "RECEITA", "500.00", hoje, "Freela"))
+                .hasStatus(201);
+        assertThat(api.corrigirSaldo(usuario, conta, "1500.00")).hasStatusOk();
+        assertThat(api.criarLancamento(usuario, conta, "DESPESA", "-1650.00", hoje, "Mercado"))
+                .hasStatus(201);
+
+        assertThat(api.lancamentosDeHoje(usuario, conta))
+                .hasStatusOk()
+                .bodyJson()
+                .isStrictlyEqualTo("""
+                {"quantidade":1,"total":"-1650.00"}""");
+    }
+
     /** Roteiro do bug 2 da issue #110, pela API. */
     @Test
     void lancamentoComDataFuturaERecusado() {

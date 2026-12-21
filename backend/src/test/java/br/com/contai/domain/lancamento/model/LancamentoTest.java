@@ -156,6 +156,35 @@ class LancamentoTest {
     }
 
     @Nested
+    class EntraNaCorrecaoDeHoje {
+
+        @Test
+        void lancamentoDeHojeAindaNaoIncluidoEntra() {
+            assertThat(criar(TipoLancamento.DESPESA, "-50.00").entraNaCorrecaoDeHoje(DIA_14))
+                    .isTrue();
+        }
+
+        @Test
+        void lancamentoJaIncluidoNumaCorrecaoAnteriorNaoEntra() {
+            Lancamento freela = criar(TipoLancamento.RECEITA, "500.00");
+            freela.marcarComoIncluidoNoSaldoInicial();
+
+            assertThat(freela.entraNaCorrecaoDeHoje(DIA_14)).isFalse();
+        }
+
+        @Test
+        void lancamentoDeOutroDiaNaoEntra() {
+            assertThat(criar(TipoLancamento.DESPESA, "-50.00").entraNaCorrecaoDeHoje(DIA_14.plusDays(1)))
+                    .isFalse();
+        }
+
+        @Test
+        void saldoInicialNaoEntra() {
+            assertThat(saldoInicial("100.00").entraNaCorrecaoDeHoje(DIA_14)).isFalse();
+        }
+    }
+
+    @Nested
     class MarcarComoIncluidoNoSaldoInicial {
 
         @Test

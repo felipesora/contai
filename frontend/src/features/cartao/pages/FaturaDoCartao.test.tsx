@@ -88,7 +88,7 @@ describe('FaturaDoCartao', () => {
     const [estorno, compra] = within(await itens()).getAllByRole('listitem');
     expect(screen.getByTestId('total-da-fatura')).toHaveTextContent(/^R\$\s70,00$/);
     expect(screen.getByText(/Vencimento: 18\/01\/2027 \(ajustado\)/)).toBeInTheDocument();
-    expect(estorno).toHaveTextContent(/\+ R\$\s30,00/);
+    expect(estorno).toHaveTextContent(/\+R\$\s30,00/);
     expect(estorno).toHaveTextContent('15/12/2026 · Estorno');
     expect(compra).toHaveTextContent('Mercado');
     expect(compra).toHaveTextContent('2 de 3');
@@ -131,8 +131,13 @@ describe('FaturaDoCartao', () => {
     expect(screen.queryByRole('link', { name: /Registrar estorno/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajustar datas' })).not.toBeInTheDocument();
 
+    // A categoria é uma etiqueta, como em Lançamentos: o seletor só aparece ao clicar
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Categoria de Mercado: Sem categoria. Trocar' }),
+    );
     await userEvent.selectOptions(
-      await screen.findByRole('combobox', { name: 'Categoria de Mercado' }),
+      screen.getByRole('combobox', { name: 'Categoria de Mercado' }),
       'cat-2',
     );
     await waitFor(() => expect(corpos[CATEGORIA]).toEqual({ categoriaId: 'cat-2' }));

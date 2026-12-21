@@ -96,7 +96,7 @@ describe('NovaRecorrencia', () => {
 
     await userEvent.click(await screen.findByRole('radio', { name: 'Receita' }));
     await preencher('Bônus', '300');
-    await userEvent.click(screen.getByRole('radio', { name: 'No último dia do mês' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Último dia do mês' }));
     expect(screen.queryByLabelText('Dia do mês')).not.toBeInTheDocument();
     await salvar();
 

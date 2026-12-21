@@ -8,8 +8,9 @@ import {
   rotuloSituacao,
   textoDaData,
 } from '@/features/recorrencia/lib/previstos';
-import { DICA_CONFIRMAR_NO_CARTAO, textoConfirmar } from '@/lib/confirmarPrevisto';
+import { DICA_CONFIRMAR_NO_CARTAO, dicaConfirmar, textoConfirmar } from '@/lib/confirmarPrevisto';
 import { mensagemErro } from '@/lib/errosApi';
+import { tomDoTipo } from '@/lib/tomDoValor';
 import { ESTILO_LINK_BOTAO, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 
 const ESTILO_SITUACAO: Record<Previsto['situacao'], string> = {
@@ -60,7 +61,12 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <Valor valor={previsto.valor} className="font-semibold" />
+          <Valor
+            valor={previsto.valor}
+            tom={tomDoTipo(previsto.tipo)}
+            comSinal
+            className="font-semibold"
+          />
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${estiloSituacao}`}>
             {rotuloSituacao(previsto)}
           </span>
@@ -70,7 +76,13 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
       {acoes === 'pendente' && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={LINK_PRIMARIO} onClick={() => aoConfirmar(previsto)}>
+            <button
+              type="button"
+              className={LINK_PRIMARIO}
+              title={dicaConfirmar(previsto)}
+              aria-description={dicaConfirmar(previsto)}
+              onClick={() => aoConfirmar(previsto)}
+            >
               {textoConfirmar(previsto)}
             </button>
             <button

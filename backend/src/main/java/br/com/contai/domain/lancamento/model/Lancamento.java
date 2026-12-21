@@ -248,6 +248,14 @@ public class Lancamento {
     }
 
     /**
+     * Se a correção do saldo de hoje vai tratar este lançamento como já incluído no valor informado (ADR 0022): é de
+     * hoje, não é o SALDO_INICIAL e ainda não foi incluído numa correção anterior.
+     */
+    public boolean entraNaCorrecaoDeHoje(LocalDate hoje) {
+        return tipo != TipoLancamento.SALDO_INICIAL && data.isEqual(hoje) && !incluidoNoSaldoInicial;
+    }
+
+    /**
      * Ao corrigir o saldo de hoje, o lançamento de hoje que já existe está no valor que a pessoa informou
      * (ADR 0022). Serve também para linha de transferência, que o {@link #editar} recusa: só a linha da conta
      * corrigida muda.

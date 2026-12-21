@@ -8,13 +8,10 @@ import type { Conta } from '@/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { Valor } from '@/components/ui/Valor';
-import { useCorrigirSaldo, useExtrato } from '@/features/conta/hooks/useContasEscrita';
-import { lancamentosDeHoje } from '@/features/conta/lib/regrasConta';
+import { useCorrigirSaldo, useLancamentosDeHoje } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaCorrigirSaldo, type FormCorrigirSaldo } from '@/features/conta/lib/esquemasConta';
-import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
-import { mesAtual } from '@/lib/mes';
 
 const CAMPOS_DO_BACKEND = ['saldoDeHoje'] as const;
 
@@ -31,8 +28,7 @@ function Formulario({ conta }: { conta: Conta }) {
   const navigate = useNavigate();
   const corrigir = useCorrigirSaldo(conta.id);
   // Só para o aviso: carregando ou com erro, o formulário funciona igual, sem ele
-  const extrato = useExtrato(conta.id, mesAtual());
-  const deHoje = extrato.data ? lancamentosDeHoje(extrato.data, hojeIso()) : null;
+  const deHoje = useLancamentosDeHoje(conta.id).data;
   const {
     register,
     handleSubmit,
