@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
-import type { ItemMenu } from '@/components/layout/MenuLateral';
+import type { ItemMenu } from '@/components/layout/itensDoMenu';
 import { Carregando } from '@/components/ui/Carregando';
+import { IconeAdministracao, IconeSenha } from '@/components/ui/Icones';
+import { BotaoSair } from '@/features/auth/components/BotaoSair';
 import {
   ExigeSessao,
   SomenteAdmin,
@@ -13,6 +15,7 @@ import { useSessao } from '@/features/auth/hooks/useSessao';
 import { TELAS } from '@/features/auth/lib/sessao';
 import { TELA_ADMIN } from '@/features/admin/lib/acoesUsuario';
 import { useAplicarTema } from '@/hooks/useTema';
+import { Mais } from '@/pages/Mais';
 import { NaoEncontrada } from '@/pages/NaoEncontrada';
 
 const Entrar = lazy(() =>
@@ -148,23 +151,35 @@ const Painel = lazy(() =>
   import('@/features/painel/pages/Painel').then((m) => ({ default: m.Painel })),
 );
 
-const ITEM_ADMIN: ItemMenu = { para: TELA_ADMIN, rotulo: 'Administração' };
+const ITEM_ADMIN: ItemMenu = {
+  para: TELA_ADMIN,
+  rotulo: 'Administração',
+  Icone: IconeAdministracao,
+};
+const ITEM_SENHA: ItemMenu = {
+  para: TELAS.alterarSenha,
+  rotulo: 'Alterar senha',
+  Icone: IconeSenha,
+};
 
-/** As telas em que o mês do topo muda o que aparece. */
-const ROTAS_COM_MES = ['/', '/lancamentos', '/recorrencias', '/contas/:contaId', '/categorias'];
-const ROTAS_SEM_MES = ['/contas/nova', '/contas/arquivadas'];
-
-// Monta o layout com o que vem das features: o layout compartilhado não importa delas (ADR 0020).
-function LayoutDoApp() {
+// Monta o layout e a tela "Mais" com o que vem das features: o compartilhado não importa delas (ADR 0020).
+function useItensExtras() {
   const { data: usuario } = useSessao();
+  return usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : [];
+}
+
+function LayoutDoApp() {
   return (
     <Layout
-      acoesDoCabecalho={<UsuarioLogado />}
-      rotasComMes={ROTAS_COM_MES}
-      rotasSemMes={ROTAS_SEM_MES}
-      itensExtrasDoMenu={usuario?.papel === 'ADMIN' ? [ITEM_ADMIN] : []}
+      itensExtras={useItensExtras()}
+      outrasRotasDoMais={[TELAS.alterarSenha]}
+      usuario={(recolhido) => <UsuarioLogado recolhido={recolhido} />}
     />
   );
+}
+
+function MaisDoApp() {
+  return <Mais itensExtras={[...useItensExtras(), ITEM_SENHA]} sair={<BotaoSair />} />;
 }
 
 function App() {
@@ -217,6 +232,7 @@ function App() {
             <Route path="categorias/nova" element={<NovaCategoria />} />
             <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />
             <Route path="categorias/:categoriaId/editar" element={<EditarCategoria />} />
+            <Route path="mais" element={<MaisDoApp />} />
             <Route path={TELAS.alterarSenha} element={<AlterarSenha />} />
             <Route element={<SomenteAdmin />}>
               <Route path={TELA_ADMIN} element={<AdministracaoUsuarios />} />

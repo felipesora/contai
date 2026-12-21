@@ -1,10 +1,18 @@
 import type { ReactNode } from 'react';
+import { SeletorMes } from '@/components/layout/SeletorMes';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { TituloPagina } from '@/components/ui/TituloPagina';
 
-type Props = { titulo: string; subtitulo?: ReactNode; voltarPara?: string; acoes?: ReactNode };
+type Props = {
+  titulo: string;
+  subtitulo?: ReactNode;
+  voltarPara?: string;
+  acoes?: ReactNode;
+  /** Só nas telas em que o mês muda o que aparece; nas outras, o seletor não faria nada. */
+  comMes?: boolean;
+};
 
-export function CabecalhoTela({ titulo, subtitulo, voltarPara, acoes }: Props) {
+export function CabecalhoTela({ titulo, subtitulo, voltarPara, acoes, comMes = false }: Props) {
   return (
     <header className="space-y-3">
       <TituloPagina titulo={titulo} />
@@ -18,7 +26,12 @@ export function CabecalhoTela({ titulo, subtitulo, voltarPara, acoes }: Props) {
           <h1 className="text-2xl font-bold">{titulo}</h1>
           {subtitulo && <p className="text-texto-suave">{subtitulo}</p>}
         </div>
-        {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
+        {(comMes || acoes) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {comMes && <SeletorMes />}
+            {acoes}
+          </div>
+        )}
       </div>
     </header>
   );

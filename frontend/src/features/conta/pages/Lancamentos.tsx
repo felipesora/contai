@@ -140,6 +140,7 @@ export function Lancamentos() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comMes
         titulo="Lançamentos"
         subtitulo={<span className="first-letter:uppercase">{formatarMes(mes)}</span>}
         acoes={

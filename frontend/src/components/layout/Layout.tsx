@@ -1,51 +1,38 @@
-import { Suspense, useState, type ReactNode } from 'react';
-import { matchPath, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, type ReactNode } from 'react';
+import { Outlet } from 'react-router-dom';
 import { Carregando } from '@/components/ui/Carregando';
-import { Cabecalho } from './Cabecalho';
-import { MenuLateral, type ItemMenu } from './MenuLateral';
+import { BarraInferior } from './BarraInferior';
+import type { ItemMenu } from './itensDoMenu';
+import { MenuLateral } from './MenuLateral';
 
-// acoesDoCabecalho vem de fora (App): o layout é compartilhado e não importa de features (ADR 0020).
-// rotasComMes também vem do App, que sabe quais telas usam o mês do topo.
+// Tudo isto vem de fora (App): o layout é compartilhado e não importa de features (ADR 0020).
 type Props = {
-  acoesDoCabecalho?: ReactNode;
-  itensExtrasDoMenu?: ItemMenu[];
-  /** Padrões do React Router, como "/contas/:contaId". */
-  rotasComMes?: string[];
-  /** Caminhos que casariam com um padrão, mas não usam o mês (ex.: "/contas/nova" e "/contas/:contaId"). */
-  rotasSemMes?: string[];
+  itensExtras?: ItemMenu[];
+  /** Telas que se abrem pelo "Mais" do celular, além dos itens do menu. */
+  outrasRotasDoMais?: string[];
+  usuario: (recolhido: boolean) => ReactNode;
 };
 
-/** Estrutura comum a todas as páginas; cada página aparece no <Outlet />. */
-export function Layout({
-  acoesDoCabecalho,
-  itensExtrasDoMenu,
-  rotasComMes = [],
-  rotasSemMes = [],
-}: Props) {
-  const [menuAberto, setMenuAberto] = useState(false);
-  const { pathname } = useLocation();
-  const casa = (padrao: string) => matchPath(padrao, pathname) !== null;
-  const comMes = rotasComMes.some(casa) && !rotasSemMes.some(casa);
-
+/**
+ * Estrutura comum a todas as páginas; cada página aparece no <Outlet />.
+ * - `dvh`, e não `screen`: no Safari do iPhone, 100vh passa por baixo da barra do navegador e esconderia a nossa.
+ * - `relative` no main: os textos `sr-only` têm posição absoluta e, sem ele, escapam da área que rola e criam uma
+ *   segunda barra de rolagem na página.
+ */
+export function Layout({ itensExtras = [], outrasRotasDoMais = [], usuario }: Props) {
   return (
-    <div className="flex h-screen">
-      <MenuLateral
-        aberto={menuAberto}
-        aoFechar={() => setMenuAberto(false)}
-        itensExtras={itensExtrasDoMenu}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Cabecalho
-          aoAbrirMenu={() => setMenuAberto(true)}
-          acoes={acoesDoCabecalho}
-          comMes={comMes}
-        />
-        <main className="flex-1 overflow-y-auto p-6">
+    <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
+      <MenuLateral itensExtras={itensExtras} usuario={usuario} />
+      <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-7xl px-4 pt-5 pb-6 md:px-8 md:pt-6 md:pb-10">
           <Suspense fallback={<Carregando />}>
             <Outlet />
           </Suspense>
-        </main>
-      </div>
+        </div>
+      </main>
+      <BarraInferior
+        rotasDoMais={[...itensExtras.map((item) => item.para), ...outrasRotasDoMais]}
+      />
     </div>
   );
 }

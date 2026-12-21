@@ -73,7 +73,8 @@ describe('NovoLancamentoGeral', () => {
     backend();
     renderComApp(<App />, { rota: '/lancamentos?tipo=DESPESA' });
 
-    await userEvent.click(await screen.findByRole('link', { name: 'Novo lançamento' }));
+    const tela = within(await screen.findByRole('main'));
+    await userEvent.click(await tela.findByRole('link', { name: 'Novo lançamento' }));
     expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
       'href',

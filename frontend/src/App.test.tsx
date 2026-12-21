@@ -55,6 +55,9 @@ describe('App', () => {
     expect(rotulo.textContent).not.toBe(inicial);
     await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(rotulo.textContent).toBe(inicial);
+    // "Dezembro de 2026", e não "Dezembro De 2026"
+    expect(rotulo).toHaveClass('first-letter:uppercase');
+    expect(rotulo).not.toHaveClass('capitalize');
   });
 });
 
@@ -145,7 +148,8 @@ describe('cabeçalho do app', () => {
     expect(menu).toHaveFocus();
   });
 
-  it.each(['/', '/lancamentos', '/recorrencias', '/contas/c-1', '/categorias'])(
+  // O extrato (/contas/:id) também tem; o teste dele está no ExtratoConta.test.tsx
+  it.each(['/', '/lancamentos', '/recorrencias', '/categorias'])(
     'mostra o seletor de mês em %s, onde o mês muda o que aparece',
     async (rota) => {
       mockBackend(aprovado);

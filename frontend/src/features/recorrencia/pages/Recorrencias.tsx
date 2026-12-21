@@ -35,6 +35,7 @@ export function Recorrencias() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comMes
         titulo="Recorrências"
         subtitulo="Receitas e despesas que se repetem todo mês ou todo ano."
         acoes={
