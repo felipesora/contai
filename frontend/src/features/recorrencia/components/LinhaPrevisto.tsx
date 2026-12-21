@@ -3,7 +3,7 @@ import { Valor } from '@/components/ui/Valor';
 import type { Previsto } from '@/features/recorrencia/api/previstos';
 import { useDesfazerPulo, usePularPrevisto } from '@/features/recorrencia/hooks/usePrevistos';
 import { acoesDaSituacao, referenteA, rotuloSituacao } from '@/features/recorrencia/lib/previstos';
-import { textoConfirmar } from '@/lib/confirmarPrevisto';
+import { DICA_CONFIRMAR_NO_CARTAO, textoConfirmar } from '@/lib/confirmarPrevisto';
 import { mensagemErro } from '@/lib/errosApi';
 import { ESTILO_LINK_BOTAO, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
@@ -15,6 +15,12 @@ const ESTILO_SITUACAO: Record<Previsto['situacao'], string> = {
   CONFIRMADO: 'bg-sucesso-fundo text-sucesso',
   PULADO: 'bg-fundo text-texto-suave line-through',
 };
+
+/** No cartão, o atrasado só espera confirmação: o alerta é amarelo, não vermelho. */
+const ESTILO_AGUARDANDO = 'bg-alerta-fundo text-alerta';
+
+const DICA_PULAR = 'Este mês não acontece. A recorrência continua nos próximos meses.';
+const DICA_AJUSTAR_DATA = 'Muda a data só deste mês, sem mudar a recorrência.';
 
 type Props = {
   previsto: Previsto;
@@ -29,6 +35,10 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
   const acoes = acoesDaSituacao(previsto.situacao);
   const referente = referenteA(previsto);
   const erro = pular.error ?? desfazer.error;
+  const estiloSituacao =
+    previsto.situacao === 'ATRASADO' && previsto.cartao
+      ? ESTILO_AGUARDANDO
+      : ESTILO_SITUACAO[previsto.situacao];
 
   return (
     <li className="space-y-3 p-4">
@@ -47,34 +57,42 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Valor valor={previsto.valor} className="font-semibold" />
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ESTILO_SITUACAO[previsto.situacao]}`}
-          >
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${estiloSituacao}`}>
             {rotuloSituacao(previsto)}
           </span>
         </div>
       </div>
 
       {acoes === 'pendente' && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={LINK_PRIMARIO} onClick={() => aoConfirmar(previsto)}>
-            {textoConfirmar(previsto)}
-          </button>
-          <button
-            type="button"
-            className={LINK_SECUNDARIO}
-            disabled={pular.isPending}
-            onClick={() => pular.mutate(previsto)}
-          >
-            {pular.isPending ? 'Pulando…' : 'Pular'}
-          </button>
-          <button
-            type="button"
-            className={`${ESTILO_LINK_BOTAO} text-texto-suave hover:bg-fundo hover:text-texto`}
-            onClick={() => aoAjustarData(previsto)}
-          >
-            Ajustar data
-          </button>
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={LINK_PRIMARIO} onClick={() => aoConfirmar(previsto)}>
+              {textoConfirmar(previsto)}
+            </button>
+            <button
+              type="button"
+              className={LINK_SECUNDARIO}
+              title={DICA_PULAR}
+              aria-description={DICA_PULAR}
+              disabled={pular.isPending}
+              onClick={() => pular.mutate(previsto)}
+            >
+              {pular.isPending ? 'Pulando…' : 'Pular'}
+            </button>
+            <button
+              type="button"
+              className={`${ESTILO_LINK_BOTAO} text-texto-suave hover:bg-fundo hover:text-texto`}
+              title={DICA_AJUSTAR_DATA}
+              aria-description={DICA_AJUSTAR_DATA}
+              onClick={() => aoAjustarData(previsto)}
+            >
+              Ajustar data
+            </button>
+          </div>
+          {/* Dica escrita, não só tooltip: no celular não há hover */}
+          {previsto.cartao && (
+            <p className="text-sm text-texto-suave">{DICA_CONFIRMAR_NO_CARTAO}</p>
+          )}
         </div>
       )}
       {acoes === 'pulado' && (

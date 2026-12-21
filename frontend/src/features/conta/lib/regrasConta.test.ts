@@ -76,6 +76,57 @@ describe('transferência com a outra conta', () => {
   });
 });
 
+describe('investimento e resgate no extrato', () => {
+  const transferencia = (valor: string) =>
+    lancamentoFalso({
+      tipo: 'TRANSFERENCIA',
+      valor,
+      descricao: null,
+      transferenciaId: 't-1',
+      outraConta: { id: 'c-2', nome: 'Reserva' },
+    });
+  const tipos = (daConta: Conta['tipo'], daOutra: Conta['tipo'] | undefined) => ({
+    daConta,
+    daOutra: () => daOutra,
+  });
+
+  it('na conta comum, a ida para o investimento é investimento e a volta é resgate', () => {
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+      'Investimento → Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+      'Resgate ← Reserva',
+    );
+  });
+
+  it('na conta de investimento, o mesmo dinheiro tem o mesmo nome', () => {
+    expect(rotuloDoTipo(transferencia('300.00'), tipos('INVESTIMENTO', 'CORRENTE'))).toBe(
+      'Investimento ← Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('INVESTIMENTO', 'CORRENTE'))).toBe(
+      'Resgate → Reserva',
+    );
+  });
+
+  it('entre contas do mesmo grupo, ou sem saber o tipo da outra, é transferência comum', () => {
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', 'POUPANCA'))).toBe(
+      'Transferência para Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('INVESTIMENTO', 'INVESTIMENTO'))).toBe(
+      'Transferência para Reserva',
+    );
+    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', undefined))).toBe(
+      'Transferência para Reserva',
+    );
+  });
+
+  it('sem descrição, o título também diz investimento', () => {
+    expect(tituloDoLancamento(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+      'Investimento → Reserva',
+    );
+  });
+});
+
 // ---------- tela Lançamentos (#137) ----------
 
 const nubank = { id: 'c-1', nome: 'Nubank', arquivada: false };

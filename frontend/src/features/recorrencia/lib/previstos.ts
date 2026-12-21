@@ -27,7 +27,8 @@ export function rotuloSituacao({
     case 'A_CONFIRMAR':
       return 'Hoje';
     case 'ATRASADO':
-      return 'Atrasado';
+      // No cartão não há o que pagar: quem se paga é a fatura. Falta só confirmar que a cobrança veio.
+      return cartao ? 'Aguardando confirmação' : 'Atrasado';
     case 'CONFIRMADO':
       // No cartão, o dinheiro ainda não saiu: só sai quando a fatura é paga
       if (cartao) return 'Na fatura';

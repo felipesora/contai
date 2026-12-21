@@ -23,7 +23,7 @@ describe('vencimentos', () => {
     expect(textoDoBotao(vencimentoFalso({ movimento: 'RECEITA' }))).toBe('Recebi');
     expect(
       textoDoBotao(vencimentoFalso({ conta: null, cartao: { id: 'k-1', nome: 'Inter' } })),
-    ).toBe('Caiu na fatura');
+    ).toBe('Confirmar na fatura');
     expect(textoDoBotao(fatura)).toBe('Pagar fatura');
     expect(textoDoBotao({ ...fatura, acao: null })).toBeNull();
   });

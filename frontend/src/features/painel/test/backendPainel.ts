@@ -82,7 +82,7 @@ export function gastoFalso(
 }
 
 /**
- * Backend falso do painel: o /me, as contas, os cartões (opções do "Caiu na fatura") e os vencimentos. Os saldos de
+ * Backend falso do painel: o /me, as contas, os cartões (opções do "Confirmar na fatura") e os vencimentos. Os saldos de
  * cada mês vêm de `saldos`; sem ele, de `saldosFalsos`. Os meses do ano vêm de `meses` e os gastos de `gastos`; sem
  * eles, um ano zerado e nenhum gasto. `extras` acrescenta ou troca rotas; `corpos` guarda o JSON
  * enviado em cada escrita, por URL.

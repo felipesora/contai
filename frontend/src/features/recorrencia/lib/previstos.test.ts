@@ -41,6 +41,13 @@ describe('previstos', () => {
     expect(rotuloSituacao({ situacao: 'PULADO', tipo: 'RECEITA', cartao: null })).toBe('Pulado');
   });
 
+  it('no cartão, o atrasado aguarda confirmação: quem se paga é a fatura', () => {
+    const cartao = { id: 'k-1', nome: 'Inter', arquivado: false };
+    expect(rotuloSituacao({ situacao: 'ATRASADO', tipo: 'DESPESA', cartao })).toBe(
+      'Aguardando confirmação',
+    );
+  });
+
   it('ações de cada situação', () => {
     expect(acoesDaSituacao('PREVISTO')).toBe('pendente');
     expect(acoesDaSituacao('A_CONFIRMAR')).toBe('pendente');
