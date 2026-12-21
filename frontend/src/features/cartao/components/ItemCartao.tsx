@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Cartao, FaturaResumida } from '@/api/cartoes';
+import { Card } from '@/components/ui/Card';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
@@ -17,7 +18,7 @@ type Props = {
 export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
   const { nome, conta, faturaAtual, aPagar, limite, limiteDisponivel } = cartao;
   return (
-    <li className="space-y-3 rounded-2xl border border-borda bg-superficie p-4">
+    <Card como="li" className="space-y-3 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-semibold">
@@ -101,7 +102,7 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
           Ver faturas anteriores
         </LinkTexto>
       </div>
-    </li>
+    </Card>
   );
 }
 

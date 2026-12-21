@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
 import { DialogoConfirmarNoCartao } from '@/components/dialogos/DialogoConfirmarNoCartao';
 import { Alerta } from '@/components/ui/Alerta';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { Vazio } from '@/components/ui/Vazio';
@@ -88,12 +89,9 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
       {atrasados.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Atrasados</h2>
-          <ul
-            aria-label="Atrasados"
-            className="divide-y divide-borda rounded-2xl border border-erro/30 bg-superficie"
-          >
+          <Card como="ul" aria-label="Atrasados" className="divide-y divide-borda border-erro/30">
             {linhas(atrasados)}
-          </ul>
+          </Card>
         </div>
       )}
 
@@ -104,12 +102,13 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
         {doMes.length === 0 ? (
           <Vazio>Nada previsto em {formatarMes(mes)}.</Vazio>
         ) : (
-          <ul
+          <Card
+            como="ul"
             aria-label={`Previstos de ${formatarMes(mes)}`}
-            className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
+            className="divide-y divide-borda"
           >
             {linhas(doMes)}
-          </ul>
+          </Card>
         )}
       </div>
 

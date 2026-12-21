@@ -3,9 +3,11 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import type { Cartao } from '@/api/cartoes';
 import { ApiError } from '@/api/client';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Selo, type TomDoSelo } from '@/components/ui/Selo';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
@@ -149,13 +151,13 @@ function Seta({
   );
 }
 
-const COR_DA_SITUACAO: Record<Fatura['situacao'], string> = {
-  FUTURA: 'bg-fundo text-texto-suave',
-  ABERTA: 'bg-marca-fundo text-marca',
-  FECHADA: 'bg-alerta-fundo text-alerta',
-  ATRASADA: 'bg-erro-fundo text-erro',
-  PAGA: 'bg-sucesso-fundo text-sucesso',
-  SEM_COBRANCA: 'bg-fundo text-texto-suave',
+const TOM_DA_SITUACAO: Record<Fatura['situacao'], TomDoSelo> = {
+  FUTURA: 'neutro',
+  ABERTA: 'marca',
+  FECHADA: 'alerta',
+  ATRASADA: 'erro',
+  PAGA: 'sucesso',
+  SEM_COBRANCA: 'neutro',
 };
 
 function Conteudo({
@@ -179,12 +181,10 @@ function Conteudo({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-borda bg-superficie p-5">
+      <Card className="flex flex-wrap items-end justify-between gap-4 p-5">
         <div className="space-y-2">
-          <p
-            className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${COR_DA_SITUACAO[fatura.situacao]}`}
-          >
-            {rotuloDaSituacao(fatura)}
+          <p>
+            <Selo tom={TOM_DA_SITUACAO[fatura.situacao]}>{rotuloDaSituacao(fatura)}</Selo>
           </p>
           <p className="text-3xl font-bold tabular-nums" data-testid="total-da-fatura">
             {textoDoTotal(fatura.total)}
@@ -215,7 +215,7 @@ function Conteudo({
             </button>
           </div>
         )}
-      </div>
+      </Card>
 
       {paga && fatura.pagamento && (
         <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
@@ -234,10 +234,7 @@ function Conteudo({
       {fatura.itens.length === 0 ? (
         <Vazio>Nenhuma compra nesta fatura.</Vazio>
       ) : (
-        <ul
-          aria-label="Compras da fatura"
-          className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-        >
+        <Card como="ul" aria-label="Compras da fatura" className="divide-y divide-borda">
           {fatura.itens.map((item) => (
             <LinhaDaFatura
               key={item.compraId}
@@ -250,7 +247,7 @@ function Conteudo({
               aoExcluir={() => setAExcluir(item)}
             />
           ))}
-        </ul>
+        </Card>
       )}
 
       {pagando && (

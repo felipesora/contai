@@ -51,7 +51,7 @@ export function Contas() {
 
       {contas.isSuccess && contas.data.length > 0 && (
         <>
-          <div className="rounded-2xl bg-petroleo p-5 text-white">
+          <div className="rounded-card bg-petroleo p-5 text-white">
             <p className="text-sm text-white/80">Saldo disponível</p>
             <p className="text-3xl font-bold tabular-nums" data-testid="saldo-disponivel">
               <Valor valor={saldoDisponivel(contas.data)} className="text-white" />

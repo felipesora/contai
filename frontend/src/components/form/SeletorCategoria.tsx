@@ -61,7 +61,7 @@ export function SeletorCategoria({
         autoFocus={autoFocus}
         onBlur={aoSair}
         onKeyDown={(e) => e.key === 'Escape' && aoSair?.()}
-        className="h-9 max-w-full rounded-campo border border-borda bg-superficie px-2 text-base text-texto focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none disabled:cursor-wait disabled:opacity-70 sm:text-sm"
+        className="h-11 max-w-full rounded-campo border border-borda bg-superficie px-2 text-base text-texto focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none disabled:cursor-wait disabled:opacity-70 sm:text-sm"
       >
         {opcoes.map((opcao) => (
           <option key={opcao.valor} value={opcao.valor}>

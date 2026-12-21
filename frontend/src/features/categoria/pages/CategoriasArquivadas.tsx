@@ -1,6 +1,7 @@
 import type { Categoria } from '@/api/categorias';
 import { Alerta } from '@/components/ui/Alerta';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { Vazio } from '@/components/ui/Vazio';
@@ -37,14 +38,11 @@ export function CategoriasArquivadas() {
       )}
 
       {categorias.isSuccess && categorias.data.length > 0 && (
-        <ul
-          aria-label="Categorias arquivadas"
-          className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-        >
+        <Card como="ul" aria-label="Categorias arquivadas" className="divide-y divide-borda">
           {categorias.data.map((categoria) => (
             <LinhaArquivada key={categoria.id} categoria={categoria} />
           ))}
-        </ul>
+        </Card>
       )}
     </section>
   );

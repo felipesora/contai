@@ -1,6 +1,7 @@
 import type { Cartao } from '@/api/cartoes';
 import { Alerta } from '@/components/ui/Alerta';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
@@ -37,14 +38,11 @@ export function CartoesArquivados() {
       )}
 
       {cartoes.isSuccess && cartoes.data.length > 0 && (
-        <ul
-          aria-label="Cartões arquivados"
-          className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-        >
+        <Card como="ul" aria-label="Cartões arquivados" className="divide-y divide-borda">
           {cartoes.data.map((cartao) => (
             <LinhaArquivada key={cartao.id} cartao={cartao} />
           ))}
-        </ul>
+        </Card>
       )}
     </section>
   );

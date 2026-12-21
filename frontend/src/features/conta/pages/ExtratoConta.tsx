@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import { Alerta } from '@/components/ui/Alerta';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
@@ -20,7 +21,7 @@ import {
   useExcluirConta,
   useExtrato,
 } from '@/features/conta/hooks/useContasEscrita';
-import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
+import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   AVISO_EXCLUIR_PAGAMENTO,
@@ -37,9 +38,6 @@ import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
 import { tomDoTipo } from '@/lib/tomDoValor';
-
-const ACAO_DA_LINHA =
-  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
 
 export function ExtratoConta() {
   const { contaId = '' } = useParams();
@@ -135,7 +133,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         </p>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-borda bg-superficie p-5">
+      <Card className="flex flex-wrap items-end justify-between gap-4 p-5">
         <div>
           <p className="text-sm text-texto-suave">Saldo atual</p>
           <p className="text-3xl font-bold" data-testid="saldo-atual">
@@ -150,7 +148,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
             Corrigir saldo de hoje
           </Link>
         )}
-      </div>
+      </Card>
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold first-letter:uppercase">
@@ -171,10 +169,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         )}
 
         {extrato.isSuccess && extrato.data.length > 0 && (
-          <ul
-            aria-label="Lançamentos do mês"
-            className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-          >
+          <Card como="ul" aria-label="Lançamentos do mês" className="divide-y divide-borda">
             {ordenarExtrato(extrato.data).map((lancamento) => (
               <LinhaDoExtrato
                 key={lancamento.id}
@@ -186,7 +181,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
                 aoExcluir={() => setAExcluir(lancamento)}
               />
             ))}
-          </ul>
+          </Card>
         )}
       </div>
 

@@ -26,13 +26,21 @@ const claro = { ...cores('@theme'), branco: '#ffffff' };
 const escuro = { ...claro, ...cores(':root.escuro') };
 
 const TEXTO_E_FUNDOS: Record<string, string[]> = {
-  texto: ['fundo', 'superficie', 'borda'],
+  texto: ['fundo', 'superficie', 'borda', 'trilho'],
   'texto-suave': ['fundo', 'superficie', 'erro-fundo', 'alerta-fundo'],
-  marca: ['fundo', 'superficie', 'marca-fundo'],
+  marca: ['fundo', 'superficie', 'marca-fundo', 'borda'],
   erro: ['fundo', 'superficie', 'erro-fundo'],
   sucesso: ['fundo', 'superficie', 'sucesso-fundo'],
   alerta: ['fundo', 'superficie', 'alerta-fundo'],
-  branco: ['botao', 'botao-escuro', 'perigo', 'petroleo', 'menu'],
+  branco: [
+    'botao',
+    'botao-escuro',
+    'perigo',
+    'petroleo',
+    'menu',
+    'aviso',
+    ...Object.keys(claro).filter((nome) => nome.startsWith('cat-')),
+  ],
   'menu-texto': ['menu'],
   'destaque-texto': ['destaque', 'destaque-claro'],
   'marca-clara': ['petroleo'],

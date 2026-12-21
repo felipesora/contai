@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
 import { DialogoConfirmarNoCartao } from '@/components/dialogos/DialogoConfirmarNoCartao';
 import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Selo } from '@/components/ui/Selo';
 import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Vencimento } from '@/features/painel/api/painel';
@@ -52,7 +54,7 @@ export function ProximosVencimentos() {
       ) : vencimentos.data.length === 0 ? (
         <Vazio>Nada para pagar ou receber nos próximos 30 dias.</Vazio>
       ) : (
-        <div className="rounded-2xl border border-borda bg-superficie">
+        <Card>
           {/* Só no desktop: no celular, cada linha vira um bloco com os próprios rótulos */}
           <div
             aria-hidden="true"
@@ -73,7 +75,7 @@ export function ProximosVencimentos() {
               />
             ))}
           </ul>
-        </div>
+        </Card>
       )}
       {aberto && (
         <Dialogo
@@ -114,13 +116,9 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
         {/* O destaque não é só a cor: a palavra vai junto */}
         {vencimento.atrasado &&
           (noCartao ? (
-            <span className="rounded-full bg-alerta-fundo px-2 py-0.5 text-xs font-semibold text-alerta">
-              Aguardando confirmação
-            </span>
+            <Selo tom="alerta">Aguardando confirmação</Selo>
           ) : (
-            <span className="rounded-full bg-erro-fundo px-2 py-0.5 text-xs font-semibold text-erro">
-              Atrasado
-            </span>
+            <Selo tom="erro">Atrasado</Selo>
           ))}
       </span>
       <span className="col-start-1 row-start-2 min-w-0 font-medium break-words md:col-start-auto md:row-start-auto">

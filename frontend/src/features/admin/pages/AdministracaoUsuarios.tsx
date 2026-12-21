@@ -4,7 +4,9 @@ import { Campo } from '@/components/form/Campo';
 import { Alerta } from '@/components/ui/Alerta';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
+import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { TituloPagina } from '@/components/ui/TituloPagina';
+import { Vazio } from '@/components/ui/Vazio';
 import type { UsuarioAdmin } from '@/features/admin/api/admin';
 import { CartaoUsuario } from '@/features/admin/components/CartaoUsuario';
 import { DialogoSenhaTemporaria } from '@/features/admin/components/DialogoSenhaTemporaria';
@@ -100,26 +102,16 @@ export function AdministracaoUsuarios() {
       {usuarios.isPending && <Carregando texto="Carregando usuários…" />}
 
       {usuarios.isError && (
-        <div role="alert" className="space-y-2 rounded-campo bg-erro-fundo p-4 text-erro">
-          <p>Não foi possível carregar os usuários: {mensagemErro(usuarios.error)}</p>
-          <button
-            type="button"
-            className="font-semibold underline"
-            onClick={() => usuarios.refetch()}
-          >
-            Tentar de novo
-          </button>
-        </div>
+        <ErroAoCarregar
+          mensagem={`Não foi possível carregar os usuários: ${mensagemErro(usuarios.error)}`}
+          aoTentarDeNovo={() => usuarios.refetch()}
+        />
       )}
 
-      {usuarios.isSuccess && visiveis.length === 0 && !pesquisando && (
-        <p className="rounded-2xl border border-dashed border-borda p-8 text-center text-texto-suave">
-          {filtro.vazio}
-        </p>
-      )}
+      {usuarios.isSuccess && visiveis.length === 0 && !pesquisando && <Vazio>{filtro.vazio}</Vazio>}
 
       {usuarios.isSuccess && visiveis.length === 0 && pesquisando && (
-        <div className="space-y-3 rounded-2xl border border-dashed border-borda p-8 text-center text-texto-suave">
+        <Vazio>
           <p>
             {filtro.valor === 'TODOS'
               ? 'Nenhum usuário encontrado.'
@@ -134,7 +126,7 @@ export function AdministracaoUsuarios() {
               Buscar em todos
             </button>
           )}
-        </div>
+        </Vazio>
       )}
 
       {visiveis.length > 0 && admin && (

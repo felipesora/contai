@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Selo } from '@/components/ui/Selo';
 import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Categoria } from '@/api/categorias';
@@ -47,15 +49,12 @@ import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { CHAVES } from '@/lib/chavesConsulta';
 import { mensagemErro } from '@/lib/errosApi';
-import { LINK_PRIMARIO } from '@/lib/estilos';
+import { ACAO_DA_LINHA, LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { ehMes, formatarMes } from '@/lib/mes';
 
 const BOTAO_TEXTO =
   'font-semibold text-marca underline decoration-marca/30 underline-offset-4 hover:text-texto hover:decoration-current';
-
-const ACAO_DA_LINHA =
-  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
 
 /** Receitas, despesas e transferências do mês de todas as contas, do mais novo para o mais antigo. */
 export function Lancamentos() {
@@ -224,10 +223,7 @@ export function Lancamentos() {
                   </button>
                 </Vazio>
               ) : (
-                <ul
-                  aria-labelledby="titulo-da-lista"
-                  className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-                >
+                <Card como="ul" aria-labelledby="titulo-da-lista" className="divide-y divide-borda">
                   {linhas.map((linha) => {
                     if (linha.tipo === 'compra') {
                       const { compra } = linha;
@@ -253,7 +249,7 @@ export function Lancamentos() {
                       />
                     );
                   })}
-                </ul>
+                </Card>
               )}
             </>
           )}
@@ -292,7 +288,7 @@ function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraP
   const { receitas, despesas, diferenca } = totaisDoMes(itens, compras);
   const pagamentos = pagamentosDeFatura(itens);
   return (
-    <dl className="grid gap-4 rounded-2xl border border-borda bg-superficie p-5 sm:grid-cols-3">
+    <Card como="dl" className="grid gap-4 p-5 sm:grid-cols-3">
       <div>
         <dt className="text-sm text-texto-suave">Receitas</dt>
         <dd className="text-xl font-bold" data-testid="total-receitas">
@@ -302,7 +298,7 @@ function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraP
       <div>
         <dt className="text-sm text-texto-suave">Despesas</dt>
         <dd className="text-xl font-bold" data-testid="total-despesas">
-          <Valor valor={despesas} />
+          <Valor valor={despesas} tom="despesa" />
         </dd>
         {paraCentavos(pagamentos) > 0n && (
           <dd className="text-sm text-texto-suave">
@@ -316,7 +312,7 @@ function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraP
           <Valor valor={diferenca} />
         </dd>
       </div>
-    </dl>
+    </Card>
   );
 }
 
@@ -359,11 +355,7 @@ function Linha({
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
           <span>{titulo}</span>
-          {somenteConsulta && (
-            <span className="rounded-full bg-fundo px-2.5 py-0.5 text-xs font-semibold text-texto-suave">
-              Arquivada
-            </span>
-          )}
+          {somenteConsulta && <Selo tom="neutro">Arquivada</Selo>}
         </p>
         <p className="text-sm text-texto-suave">
           {[formatarData(item.data), contasDoItem(item), categoria].filter(Boolean).join(' · ')}

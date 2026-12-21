@@ -1,4 +1,5 @@
 import { Alerta } from '@/components/ui/Alerta';
+import { Selo, type TomDoSelo } from '@/components/ui/Selo';
 import { Valor } from '@/components/ui/Valor';
 import type { Previsto } from '@/features/recorrencia/api/previstos';
 import { useDesfazerPulo, usePularPrevisto } from '@/features/recorrencia/hooks/usePrevistos';
@@ -13,16 +14,13 @@ import { mensagemErro } from '@/lib/errosApi';
 import { tomDoTipo } from '@/lib/tomDoValor';
 import { ESTILO_LINK_BOTAO, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 
-const ESTILO_SITUACAO: Record<Previsto['situacao'], string> = {
-  PREVISTO: 'bg-fundo text-texto-suave',
-  A_CONFIRMAR: 'bg-marca-fundo text-marca',
-  ATRASADO: 'bg-erro-fundo text-erro',
-  CONFIRMADO: 'bg-sucesso-fundo text-sucesso',
-  PULADO: 'bg-fundo text-texto-suave line-through',
+const TOM_DA_SITUACAO: Record<Previsto['situacao'], TomDoSelo> = {
+  PREVISTO: 'neutro',
+  A_CONFIRMAR: 'marca',
+  ATRASADO: 'erro',
+  CONFIRMADO: 'sucesso',
+  PULADO: 'neutro',
 };
-
-/** No cartão, o atrasado só espera confirmação: o alerta é amarelo, não vermelho. */
-const ESTILO_AGUARDANDO = 'bg-alerta-fundo text-alerta';
 
 const DICA_PULAR = 'Este mês não acontece. A recorrência continua nos próximos meses.';
 const DICA_AJUSTAR_DATA = 'Muda a data só deste mês, sem mudar a recorrência.';
@@ -40,10 +38,11 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
   const acoes = acoesDaSituacao(previsto.situacao);
   const referente = referenteA(previsto);
   const erro = pular.error ?? desfazer.error;
-  const estiloSituacao =
+  // No cartão, o atrasado só espera confirmação: o alerta é amarelo, não vermelho
+  const tomSituacao =
     previsto.situacao === 'ATRASADO' && previsto.cartao
-      ? ESTILO_AGUARDANDO
-      : ESTILO_SITUACAO[previsto.situacao];
+      ? 'alerta'
+      : TOM_DA_SITUACAO[previsto.situacao];
 
   return (
     <li className="space-y-3 p-4">
@@ -67,9 +66,9 @@ export function LinhaPrevisto({ previsto, aoConfirmar, aoAjustarData }: Props) {
             comSinal
             className="font-semibold"
           />
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${estiloSituacao}`}>
+          <Selo tom={tomSituacao} className={previsto.situacao === 'PULADO' ? 'line-through' : ''}>
             {rotuloSituacao(previsto)}
-          </span>
+          </Selo>
         </div>
       </div>
 
