@@ -7,6 +7,7 @@ import { FormularioCompra } from '@/features/cartao/components/FormularioCompra'
 import { useCriarCompra } from '@/features/cartao/hooks/useFaturas';
 import { estornoDoEstado } from '@/features/cartao/lib/esquemasCompra';
 import { useCategorias } from '@/hooks/useCategorias';
+import { destinoDeVolta } from '@/lib/voltarPara';
 
 export function NovaCompra() {
   const { cartaoId = '' } = useParams();
@@ -25,7 +26,10 @@ function Criar({ cartao }: { cartao: Cartao }) {
     navigate(`/cartoes/${cartao.id}?fatura=${compra.primeiraFatura}`),
   );
 
-  const estorno = estornoDoEstado(useLocation().state);
+  const estado = useLocation().state;
+  const estorno = estornoDoEstado(estado);
+  // Quem escolheu o cartão no Novo lançamento volta para lá
+  const voltarPara = destinoDeVolta(estado, `/cartoes/${cartao.id}`);
   // Categoria arquivada não vale em registro novo: só entra se ainda está entre as ativas
   const categoriaAtiva = categorias.data?.some((c) => c.id === estorno?.categoriaId);
   const esperando = estorno !== undefined && categorias.isPending;
@@ -35,7 +39,7 @@ function Criar({ cartao }: { cartao: Cartao }) {
       <CabecalhoTela
         titulo={estorno ? 'Registrar estorno' : 'Nova compra'}
         subtitulo={cartao.nome}
-        voltarPara={`/cartoes/${cartao.id}`}
+        voltarPara={voltarPara}
       />
       {esperando ? (
         <Carregando texto="Carregando categorias…" />

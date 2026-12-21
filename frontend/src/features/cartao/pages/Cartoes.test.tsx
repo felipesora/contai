@@ -17,6 +17,22 @@ const abrir = (rota = '/cartoes') => renderComApp(<App />, { rota });
 const lista = () => screen.findByRole('list', { name: 'Cartões' });
 
 describe('Cartoes', () => {
+  it('cada cartão leva à nova compra e às faturas anteriores', async () => {
+    backendCartoes({ ativos: [cartaoFalso()] });
+    abrir();
+
+    const cartoes = await lista();
+    expect(within(cartoes).getByRole('link', { name: 'Nova compra em Nubank' })).toHaveAttribute(
+      'href',
+      '/cartoes/k-1/compras/nova',
+    );
+    // A fatura atual é a de janeiro de 2027: as anteriores começam em dezembro
+    expect(within(cartoes).getByRole('link', { name: 'Ver faturas anteriores' })).toHaveAttribute(
+      'href',
+      '/cartoes/k-1?fatura=2026-12',
+    );
+  });
+
   it('sem limite e sem fatura a pagar: só a fatura atual', async () => {
     backendCartoes({ ativos: [cartaoFalso()] });
     abrir();

@@ -8,7 +8,10 @@ import { Vazio } from '@/components/ui/Vazio';
 import type { Conta } from '@/api/contas';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
+import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
+import { useCartoes } from '@/hooks/useCartoes';
+import { opcoesDeCartao } from '@/lib/opcoesDeCartao';
 import { useContas } from '@/hooks/useContas';
 import { useCriarLancamento, useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import {
@@ -16,7 +19,8 @@ import {
   type ContaQueFalta,
   type OQueLancar,
 } from '@/features/conta/lib/regrasConta';
-import { destinoDeVolta } from '@/lib/voltarPara';
+import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
+import { LINK_PRIMARIO } from '@/lib/estilos';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -26,6 +30,7 @@ const OPCOES: { valor: OQueLancar; rotulo: string }[] = [
   { valor: 'RECEITA', rotulo: 'Receita' },
   { valor: 'TRANSFERENCIA', rotulo: 'Transferência' },
   { valor: 'INVESTIMENTO', rotulo: 'Investimento' },
+  { valor: 'COMPRA_CARTAO', rotulo: 'Compra no cartão' },
 ];
 
 const FALTA: Record<Exclude<ContaQueFalta, 'nenhuma'>, { texto: string; link: string }> = {
@@ -112,6 +117,8 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
             {FALTA[falta].link}
           </LinkTexto>
         </Vazio>
+      ) : oQueLancar === 'COMPRA_CARTAO' ? (
+        <CompraNoCartao />
       ) : oQueLancar === 'DESPESA' || oQueLancar === 'RECEITA' ? (
         // Um formulário só para despesa e receita: trocar entre elas mantém o que foi digitado
         <FormularioLancamento
@@ -146,5 +153,60 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
         />
       )}
     </>
+  );
+}
+
+/**
+ * A compra se lança na tela Nova compra do cartão: aqui só se escolhe o cartão. O formulário de compra é da feature
+ * cartao, e uma feature não importa de outra (ADR 0020).
+ */
+function CompraNoCartao() {
+  const navigate = useNavigate();
+  const cartoes = useCartoes();
+  // Com um cartão só, ele já vem escolhido
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const cartaoId = escolhido ?? (cartoes.data?.length === 1 ? cartoes.data[0].id : '');
+
+  if (cartoes.isPending) return <Carregando texto="Carregando cartões…" />;
+  if (cartoes.isError) {
+    return (
+      <ErroAoCarregar
+        mensagem={`Não foi possível carregar os cartões: ${mensagemErro(cartoes.error)}`}
+        aoTentarDeNovo={() => cartoes.refetch()}
+      />
+    );
+  }
+  if (cartoes.data.length === 0) {
+    return (
+      <Vazio>
+        <p>Você ainda não tem cartões.</p>
+        <LinkTexto to="/cartoes/novo" className="mt-2 inline-block">
+          Cadastre um cartão primeiro
+        </LinkTexto>
+      </Vazio>
+    );
+  }
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (cartaoId) {
+          navigate(`/cartoes/${cartaoId}/compras/nova`, { state: estadoDeVolta('novoLancamento') });
+        }
+      }}
+    >
+      <CampoSelecao
+        rotulo="Cartão"
+        opcoes={opcoesDeCartao(cartoes.data, null)}
+        dica="Na próxima tela você informa o valor, a data e as parcelas, e vê em que fatura a compra cai."
+        value={cartaoId}
+        onChange={(e) => setEscolhido(e.target.value)}
+      />
+      <button type="submit" className={LINK_PRIMARIO} disabled={!cartaoId}>
+        Continuar
+      </button>
+    </form>
   );
 }
