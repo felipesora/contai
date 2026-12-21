@@ -19,6 +19,9 @@ type Props = {
   };
   aoEscolher?: () => void;
   aoTerminar?: () => void;
+  /** Para quem abre o seletor só ao clicar: foca ao aparecer e avisa quando a pessoa sai sem escolher. */
+  autoFocus?: boolean;
+  aoSair?: () => void;
 };
 
 /** Escolher já salva. Enquanto salva, só este campo fica desativado; se der erro, volta para a anterior. */
@@ -31,6 +34,8 @@ export function SeletorCategoria({
   trocar,
   aoEscolher,
   aoTerminar,
+  autoFocus,
+  aoSair,
 }: Props) {
   const [escolhida, setEscolhida] = useState('');
   // Enquanto salva, mostra a escolhida; fora disso, sempre a do item, e é assim que o erro desfaz
@@ -53,6 +58,9 @@ export function SeletorCategoria({
         value={valor}
         disabled={trocar.isPending}
         onChange={escolher}
+        autoFocus={autoFocus}
+        onBlur={aoSair}
+        onKeyDown={(e) => e.key === 'Escape' && aoSair?.()}
         className="h-9 max-w-full rounded-campo border border-borda bg-superficie px-2 text-base text-texto focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none disabled:cursor-wait disabled:opacity-70 sm:text-sm"
       >
         {opcoes.map((opcao) => (

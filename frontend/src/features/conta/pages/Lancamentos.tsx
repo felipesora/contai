@@ -23,9 +23,12 @@ import {
   contasDoItem,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
+  pagamentosDeFatura,
   tituloDoItemDoMes,
   totaisDoMes,
 } from '@/features/conta/lib/regrasConta';
+import { paraCentavos } from '@/lib/dinheiro';
+import { tomDoTipo } from '@/lib/tomDoValor';
 import {
   categoriasDoFiltro,
   filtrarLancamentos,
@@ -286,6 +289,7 @@ export function Lancamentos() {
 /** Transferência e investimento não entram: não são ganho nem gasto (ver totaisDoMes). */
 function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraPaga[] }) {
   const { receitas, despesas, diferenca } = totaisDoMes(itens, compras);
+  const pagamentos = pagamentosDeFatura(itens);
   return (
     <dl className="grid gap-4 rounded-2xl border border-borda bg-superficie p-5 sm:grid-cols-3">
       <div>
@@ -299,6 +303,11 @@ function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraP
         <dd className="text-xl font-bold" data-testid="total-despesas">
           <Valor valor={despesas} />
         </dd>
+        {paraCentavos(pagamentos) > 0n && (
+          <dd className="text-sm text-texto-suave">
+            Inclui <Valor valor={pagamentos} /> de pagamento de fatura
+          </dd>
+        )}
       </div>
       <div>
         <dt className="text-sm text-texto-suave">Diferença</dt>
@@ -368,8 +377,7 @@ function Linha({
           />
         )}
       </div>
-      {/* A transferência chega positiva: sai sem sinal e sem cor, porque não é ganho nem gasto */}
-      <Valor valor={item.valor} className="font-semibold" />
+      <Valor valor={item.valor} tom={tomDoTipo(item.tipo)} className="font-semibold" />
       {!somenteConsulta && (
         <div className="flex shrink-0">
           {!ehPagamento && (

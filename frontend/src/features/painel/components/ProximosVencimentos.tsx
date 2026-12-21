@@ -21,6 +21,7 @@ import { mensagemErro } from '@/lib/errosApi';
 import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
 import { LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
+import { tomDoTipo } from '@/lib/tomDoValor';
 
 /**
  * O que vence até daqui a 30 dias, com os atrasados no topo, na ordem da API. Sempre de hoje: não segue o mês do topo.
@@ -120,6 +121,7 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
       </span>
       <Valor
         valor={vencimento.valor}
+        tom={vencimento.tipo === 'FATURA' ? 'despesa' : tomDoTipo(vencimento.movimento)}
         className="col-start-2 row-start-2 text-right font-semibold md:col-start-auto md:row-start-auto"
       />
       <span className="col-span-2 md:col-span-1 md:text-right">

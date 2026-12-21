@@ -23,7 +23,12 @@ export function LinhaDaCompra({ compra, estadoVolta }: Props) {
           </p>
           <p className="text-sm text-texto-suave">{detalhesDaCompra(compra)}</p>
         </div>
-        <Valor valor={compra.valor} className="font-semibold" />
+        {/* O estorno devolve dinheiro, mas não é receita: fica neutro */}
+        <Valor
+          valor={compra.valor}
+          tom={compra.tipo === 'ESTORNO' ? 'neutro' : 'despesa'}
+          className="font-semibold"
+        />
       </Link>
     </li>
   );
