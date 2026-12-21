@@ -15,7 +15,7 @@ import { ESTILO_LINK_BOTAO, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos
 
 const ESTILO_SITUACAO: Record<Previsto['situacao'], string> = {
   PREVISTO: 'bg-fundo text-texto-suave',
-  A_CONFIRMAR: 'bg-marca/10 text-marca',
+  A_CONFIRMAR: 'bg-marca-fundo text-marca',
   ATRASADO: 'bg-erro-fundo text-erro',
   CONFIRMADO: 'bg-sucesso-fundo text-sucesso',
   PULADO: 'bg-fundo text-texto-suave line-through',

@@ -151,7 +151,7 @@ function Seta({
 
 const COR_DA_SITUACAO: Record<Fatura['situacao'], string> = {
   FUTURA: 'bg-fundo text-texto-suave',
-  ABERTA: 'bg-marca/10 text-marca',
+  ABERTA: 'bg-marca-fundo text-marca',
   FECHADA: 'bg-alerta-fundo text-alerta',
   ATRASADA: 'bg-erro-fundo text-erro',
   PAGA: 'bg-sucesso-fundo text-sucesso',

@@ -15,7 +15,7 @@ export function FiltroSituacao({ valor, aoMudar }: Props) {
             onClick={() => aoMudar(filtro.valor)}
             className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
               ativo
-                ? 'border-marca bg-marca text-white'
+                ? 'border-botao bg-botao text-white'
                 : 'border-borda bg-superficie text-texto-suave hover:text-texto'
             }`}
           >

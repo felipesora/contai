@@ -21,7 +21,7 @@ export function LayoutAuth({
     <div className="min-h-screen lg:flex">
       <TituloPagina titulo={titulo} />
 
-      <aside className="relative hidden overflow-hidden bg-marca px-18 py-16 lg:flex lg:w-1/2 lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-petroleo px-18 py-16 lg:flex lg:w-1/2 lg:flex-col">
         <AnelDaMarca className="absolute -right-45 -bottom-45 size-140 opacity-12" />
         <Logo variante="clara" className="h-13.5" />
         <div className="relative mt-auto max-w-120 space-y-5">

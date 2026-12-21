@@ -44,7 +44,10 @@ export function FaturasDoCadastro({ datas, comValores, registrar, erroDo, regras
   return (
     <>
       {aberta && (
-        <div role="status" className="space-y-1 rounded-campo bg-marca/10 p-3 text-sm text-marca">
+        <div
+          role="status"
+          className="space-y-1 rounded-campo bg-marca-fundo p-3 text-sm text-marca"
+        >
           <p className="font-semibold">
             {previaDaFatura(aberta, regras.fechamento, regras.vencimento)}
           </p>

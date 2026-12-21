@@ -1,5 +1,6 @@
 import logoBranco from '@/assets/marca/contai-logo-branco.png';
 import logoVerde from '@/assets/marca/contai-logo-verde.png';
+import { useTema } from '@/hooks/useTema';
 
 type Variante = 'clara' | 'escura';
 
@@ -10,8 +11,11 @@ const ARQUIVOS: Record<Variante, string> = {
 
 type Props = { variante?: Variante; className?: string };
 
-export function Logo({ variante = 'escura', className = 'h-10' }: Props) {
-  return <img src={ARQUIVOS[variante]} alt="ContAI" className={`w-auto self-start ${className}`} />;
+/** Sem `variante`, acompanha o tema: a petróleo some no fundo escuro. */
+export function Logo({ variante, className = 'h-10' }: Props) {
+  const { temaVisivel } = useTema();
+  const arquivo = ARQUIVOS[variante ?? (temaVisivel === 'escuro' ? 'clara' : 'escura')];
+  return <img src={arquivo} alt="ContAI" className={`w-auto self-start ${className}`} />;
 }
 
 type PropsAnel = { className?: string };

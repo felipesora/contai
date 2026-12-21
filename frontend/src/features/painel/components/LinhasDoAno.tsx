@@ -171,7 +171,7 @@ function Desenho({ meses, linhas, mes }: { meses: MesDoAno[]; linhas: Linhas; me
           {indiceDoTopo >= 0 && (
             <div
               aria-hidden="true"
-              className="absolute inset-y-0 rounded bg-marca-clara/30"
+              className="absolute inset-y-0 rounded bg-marca-fundo"
               style={{ left: `${(indiceDoTopo / 12) * 100}%`, width: `${100 / 12}%` }}
             />
           )}
