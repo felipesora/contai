@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>ContAI, novo visual</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+.ct{--fundo:#f1f5f4;--sup:#fff;--texto:#1b2428;--suave:#55626a;--borda:#dfe6e4;--marca:#0f4c5c;--marcaf:#e1edef;--botao:#0f4c5c;--rec:#1d6b4f;--erro:#b42318;--errof:#fdecea;--trilho:#e8eeec;--prev:#fbc9b1;--inv:#257de0;--sombra:0 1px 2px rgba(15,60,72,.05),0 6px 20px rgba(15,60,72,.06);container-type:inline-size;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--texto);background:var(--fundo)}
+.ct.escuro{--fundo:#0c1518;--sup:#142227;--texto:#e8eeee;--suave:#9fb2b7;--borda:#25383e;--marca:#82cbd9;--marcaf:#1b3942;--botao:#1b687c;--rec:#54d3a8;--erro:#ff9f92;--errof:#3b1f1d;--trilho:#20333a;--prev:#7a4128;--inv:#5a9ff2;--sombra:none}
+.ct .menu{--mf:#0b3944;--mt:#bdd6dc;--ma:rgba(255,255,255,.13);--mx:#fff;--ml:rgba(255,255,255,.14)}
+.ct.escuro .menu{--mf:#081b21}
+.ct .menu.claro{--mf:var(--sup);--mt:var(--suave);--ma:var(--marcaf);--mx:var(--marca);--ml:var(--borda)}
+.ct *{box-sizing:border-box}.ct button,.ct input,.ct select{font:inherit;color:inherit}.ct button{cursor:pointer}
+.ct :focus-visible{outline:2px solid #ff6b4a;outline-offset:2px}
+.ct .card{background:var(--sup);border:1px solid var(--borda);border-radius:18px;box-shadow:var(--sombra);padding:20px}
+.ct .bt{border:0;border-radius:11px;min-height:44px;padding:0 16px;font-weight:600;background:var(--botao);color:#fff}.ct .bt.sec{background:var(--marcaf);color:var(--marca)}
+.ct .ic{border:0;background:none;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;color:var(--suave);flex:none}.ct .ic:hover{background:var(--trilho);color:var(--texto)}
+.ct .nav{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 13px;border:0;border-radius:11px;background:none;color:var(--mt);font-weight:500;text-align:left}.ct .nav:hover,.ct .nav.on{background:var(--ma);color:var(--mx)}
+.ct .rec .so{display:none}.ct .rec .rot{position:absolute;left:56px;z-index:9;padding:6px 10px;border-radius:8px;background:#1b2428;color:#fff;font-size:13px;white-space:nowrap;opacity:0;pointer-events:none}.ct .rec .nav:hover .rot,.ct .rec .nav:focus-visible .rot{opacity:1}
+.ct .campo{width:100%;min-height:46px;border:1px solid var(--borda);border-radius:11px;background:var(--sup);padding:0 13px}
+.ct .linha{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--borda)}.ct .linha:first-child{border-top:0}
+.ct .sk{border-radius:10px;background:var(--trilho);animation:pulso 1.4s ease-in-out infinite}@keyframes pulso{50%{opacity:.5}}
+.ct .baixo{display:none}
+@container (max-width:1040px){.ct .g3,.ct .g2,.ct .g2b{grid-template-columns:minmax(0,1fr)!important}}
+@container (max-width:720px){.ct .menu,.ct .sod{display:none!important}.ct .baixo{display:flex}.ct .miolo{padding:16px 16px 24px!important}.ct .vb{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){.ct .sk{animation:none}}
+</style>
+</helmet>
+<div class="ct {{tema}}">
+<div style="display: flex; min-height: 100vh">
+
+<nav class="menu {{menuClasse}}" aria-label="Menu principal" style="width: {{larguraMenu}}; position: sticky; top: 0; z-index: 5; align-self: flex-start; height: 100vh; min-height: 650px; flex: none; display: flex; flex-direction: column; gap: 18px; padding: 18px 14px; background: var(--mf); border-right: 1px solid var(--ml)">
+<div style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 4px">
+<svg viewBox="0 0 64 64" width="36" height="36" role="img" aria-label="ContAI" style="flex: none; color: var(--mx)"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="12.8" stroke-dasharray="86.7 151" transform="rotate(45 32 32)"></circle><circle cx="32" cy="32" r="24" fill="none" stroke="#ff6b4a" stroke-width="12.8" stroke-dasharray="23.9 151" stroke-dashoffset="-89.2" transform="rotate(45 32 32)"></circle></svg>
+<span class="so" style="font-size: 23px; font-weight: 800; letter-spacing: -0.5px; color: var(--mx)">Cont<span style="color: #ff6b4a">AI</span></span>
+</div>
+<button type="button" class="nav" onClick="{{abrirNovo}}" style="background: #ff6b4a; color: #2b0f08; font-weight: 700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg><span class="rot">Novo lançamento</span></button>
+<sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<div class="so" style="padding: 0 13px 4px; font-size: 12px; font-weight: 600; color: var(--mt)">{{g.nome}}</div>
+<sc-for list="{{g.itens}}" as="i" hint-placeholder-count="3">
+<button type="button" class="nav {{i.on}}" aria-current="{{i.cur}}" onClick="{{i.ir}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{i.d}}"></path></svg><span class="rot">{{i.nome}}</span></button>
+</sc-for>
+</div>
+</sc-for>
+<div style="margin-top: auto; padding-top: 12px; border-top: 1px solid var(--ml); display: flex; flex-direction: column; gap: 3px">
+<sc-for list="{{rodape}}" as="i" hint-placeholder-count="2">
+<button type="button" class="nav {{i.on}}" aria-current="{{i.cur}}" onClick="{{i.ir}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{i.d}}"></path></svg><span class="rot">{{i.nome}}</span></button>
+</sc-for>
+<button type="button" class="nav" aria-expanded="{{menuAberto}}" onClick="{{alternarMenu}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{setaMenu}}"></path></svg><span class="rot">{{textoMenu}}</span></button>
+</div>
+</nav>
+
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<main class="miolo" style="flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px">
+<div style="flex: 1 1 180px; min-width: 0"><h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.4px">{{titulo}}</h1><div style="color: var(--suave)">{{subtitulo}}</div></div>
+<sc-if value="{{comMes}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; background: var(--sup); border: 1px solid var(--borda); border-radius: 13px">
+<button type="button" class="ic" aria-label="Mês anterior" onClick="{{outroMes}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<span style="font-weight: 600; white-space: nowrap">Dezembro de 2026</span>
+<button type="button" class="ic" aria-label="Próximo mês" onClick="{{outroMes}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+</div>
+</sc-if>
+<button type="button" class="ic" aria-label="{{textoOlho}}" title="{{textoOlho}}" onClick="{{alternarOlho}}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{olho}}"></path></svg></button>
+</header>
+
+<sc-if value="{{pCarregando}}" hint-placeholder-val="{{ false }}">
+<div aria-label="Carregando" style="display: flex; flex-direction: column; gap: 20px">
+<div class="g3" style="display: grid; grid-template-columns: 1.5fr 1.25fr 1fr; gap: 20px"><div class="sk" style="height: 176px; border-radius: 18px"></div><div class="sk" style="height: 176px; border-radius: 18px"></div><div class="sk" style="height: 176px; border-radius: 18px"></div></div>
+<div class="g2" style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px">
+<sc-for list="{{doisBlocos}}" as="b" hint-placeholder-count="2"><div class="card" style="display: flex; flex-direction: column; gap: 22px"><div class="sk" style="width: 45%; height: 20px"></div><sc-for list="{{cincoLinhas}}" as="l" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 12px"><div class="sk" style="width: 40px; height: 40px"></div><div class="sk" style="flex: 1; height: 15px"></div><div class="sk" style="width: 80px; height: 15px"></div></div></sc-for></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{pPainel}}" hint-placeholder-val="{{ true }}">
+<div class="g3" style="display: grid; grid-template-columns: 1.5fr 1.25fr 1fr; gap: 20px">
+<section class="card" style="background: #0f4c5c; border-color: #0f4c5c; color: #fff; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px">
+<div><h2 style="margin: 0; font-size: 15px; font-weight: 500; color: #cfe2e6">Saldo atual</h2><div style="font-size: 38px; line-height: 1.25; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums">{{saldo}}</div></div>
+<div style="color: #cfe2e6">Hoje, somando suas contas. Não inclui investimentos.</div>
+</section>
+<section class="card">
+<h2 style="margin: 0; font-size: 15px; font-weight: 500; color: var(--suave)">Previsto em 31/12</h2>
+<div style="font-size: 25px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">{{previsto}}</div>
+<dl style="margin: 10px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; font-size: 14px; color: var(--suave); text-align: left; font-variant-numeric: tabular-nums">
+<dt>A receber</dt><dd style="margin: 0; text-align: right; color: var(--rec); font-weight: 600">{{aReceber}}</dd><dt>Contas a pagar</dt><dd style="margin: 0; text-align: right; color: var(--texto); font-weight: 600">{{aPagar}}</dd><dt>Faturas a pagar</dt><dd style="margin: 0; text-align: right; color: var(--texto); font-weight: 600">{{faturas}}</dd></dl>
+</section>
+<section class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 12px">
+<div><h2 style="margin: 0; font-size: 15px; font-weight: 500; color: var(--suave)">Total investido</h2><div style="font-size: 25px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">{{investido}}</div></div>
+<div style="font-size: 14px; color: var(--suave)">{{investidoMes}} neste mês. Sem contar rendimentos.</div>
+</section>
+</div>
+
+<div class="g2" style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: start">
+<section class="card">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">Próximos vencimentos</h2>
+<div style="font-size: 14px; color: var(--suave); margin-bottom: 8px">Atrasados e os próximos 30 dias</div>
+<sc-if value="{{semVenc}}" hint-placeholder-val="{{ false }}"><div style="padding: 32px 0; text-align: center; color: var(--suave)">Tudo em dia. Nada para pagar nos próximos 30 dias.</div></sc-if>
+<div>
+<sc-for list="{{venc}}" as="v" hint-placeholder-count="5">
+<div class="linha">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: {{v.cor}}; color: #fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{v.d}}"></path></svg></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">{{v.nome}}</div><div style="font-size: 13px; color: var(--suave)"><sc-if value="{{v.atrasado}}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 99px; background: var(--errof); color: var(--erro); font-weight: 600">Atrasada</span></sc-if>{{v.quando}}</div></div>
+<div style="font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: {{v.tom}}">{{v.valor}}</div>
+<button type="button" class="bt sec vb" onClick="{{v.pagar}}" aria-label="{{v.aria}}">{{v.acao}}</button>
+</div>
+</sc-for>
+</div>
+</section>
+<section class="card">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Gastos por categoria</h2>
+<div style="display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--suave)"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #f47230"></span> Pago</span><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--prev)"></span> Previsto</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 15px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: {{c.cor}}; color: #fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg></span>
+<div style="flex: 1; min-width: 0"><div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 500">{{c.nome}}</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">{{c.total}}</span></div>
+<div style="display: flex; gap: 2px; height: 8px; margin-top: 5px; border-radius: 4px; overflow: hidden; background: var(--trilho)"><span style="width: {{c.wp}}; background: #f47230"></span><span style="width: {{c.wv}}; background: var(--prev)"></span></div></div>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<div class="g2b" style="display: grid; grid-template-columns: 1fr 1.9fr; gap: 20px">
+<section class="card">
+<h2 style="margin: 0 0 14px; font-size: 18px; font-weight: 700">O mês até hoje</h2>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{mes}}" as="m" hint-placeholder-count="3"><div><div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: var(--suave)">{{m.nome}}</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">{{m.valor}}</span></div><div style="height: 12px; margin-top: 6px; border-radius: 6px; overflow: hidden; background: var(--trilho)"><div style="height: 100%; border-radius: 6px; width: {{m.w}}; background: {{m.cor}}"></div></div></div></sc-for>
+</div>
+</section>
+<section class="card">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin-bottom: 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">O ano de 2026</h2><div style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--suave)"><sc-for list="{{mes}}" as="m" hint-placeholder-count="3"><span><span style="display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; background: {{m.cor}}"></span> {{m.nome}}</span></sc-for></div></div>
+<div style="display: flex; gap: 10px">
+<div aria-hidden="true" style="display: flex; flex-direction: column; justify-content: space-between; height: 150px; font-size: 12px; line-height: 1; color: var(--suave); white-space: nowrap; text-align: right"><span>{{eixo8}}</span><span>{{eixo4}}</span><span>{{eixo0}}</span></div>
+<div style="flex: 1; min-width: 0">
+<svg viewBox="0 0 1200 150" preserveAspectRatio="none" role="img" aria-label="Receitas, despesas e investimentos em cada mês de 2026" style="display: block; width: 100%; height: 150px"><path d="M0 1H1200M0 75H1200M0 149H1200" stroke="var(--borda)" stroke-width="1" vector-effect="non-scaling-stroke"></path><sc-for list="{{linhas}}" as="l" hint-placeholder-count="3"><polyline points="{{l.pts}}" fill="none" stroke="{{l.cor}}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline></sc-for></svg>
+<div aria-hidden="true" style="display: flex; margin-top: 8px; font-size: 12px; color: var(--suave)"><sc-for list="{{meses}}" as="n" hint-placeholder-count="12"><span style="flex: 1; min-width: 0; text-align: center">{{n}}</span></sc-for></div>
+</div></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{pLanc}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label style="flex: 1 1 240px"><span style="display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500">Buscar na descrição</span><input class="campo" type="search" placeholder="Ex.: mercado" value="{{busca}}" onChange="{{buscar}}"></label>
+<div role="group" aria-label="Tipo" style="display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-end">
+<sc-for list="{{filtros}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.ir}}" aria-pressed="{{f.on}}" style="min-height: 44px; padding: 0 15px; border-radius: 99px; border: 1px solid {{f.borda}}; background: {{f.fundo}}; color: {{f.cor}}; font-weight: 600">{{f.nome}}</button></sc-for></div>
+</div>
+<sc-if value="{{semLanc}}" hint-placeholder-val="{{ false }}"><div class="card" style="text-align: center; padding: 40px 20px; color: var(--suave)">Nenhum lançamento encontrado. Tente outra palavra ou outro tipo.</div></sc-if>
+<sc-for list="{{dias}}" as="g" hint-placeholder-count="4">
+<section><h2 style="margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--suave)">{{g.dia}}</h2>
+<div class="card" style="padding: 4px 18px">
+<sc-for list="{{g.itens}}" as="l" hint-placeholder-count="2">
+<div class="linha"><span style="width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: {{l.cor}}; color: #fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{l.d}}"></path></svg></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">{{l.nome}}</div><div style="font-size: 13px; color: var(--suave)">{{l.cat}} · Conta principal</div></div>
+<div style="font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: {{l.tom}}">{{l.valor}}</div>
+<button type="button" class="ic" aria-label="{{l.aria}}" onClick="{{l.excluir}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></div>
+</sc-for>
+</div></section>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{pContas}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px">
+<sc-for list="{{contas}}" as="c" hint-placeholder-count="5"><section class="card" style="display: flex; flex-direction: column; gap: 22px"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center; background: {{c.cor}}; color: #fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg></span><div><h2 style="margin: 0; font-size: 16px; font-weight: 600">{{c.nome}}</h2><div style="font-size: 13px; color: var(--suave)">{{c.tipo}}</div></div></div><div style="font-size: 25px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">{{c.valor}}</div></section></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{pCartoes}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="max-width: 560px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center; background: #7a4fb5; color: #fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"></path></svg></span><div><h2 style="margin: 0; font-size: 17px; font-weight: 600">Cartão principal</h2><div style="font-size: 13px; color: var(--suave)">Paga com Conta principal</div></div></div>
+<div><div style="color: var(--suave)">{{faturaTexto}}</div><div style="font-size: 32px; font-weight: 700; letter-spacing: -0.6px; font-variant-numeric: tabular-nums">{{faturas}}</div></div>
+<sc-if value="{{faturaAberta}}" hint-placeholder-val="{{ true }}"><button type="button" class="bt" onClick="{{pagarFatura}}" style="align-self: flex-start">Pagar fatura</button></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{pConfig}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 760px; display: flex; flex-direction: column; gap: 20px">
+<section class="card" style="padding: 24px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">Aparência</h2><p style="margin: 2px 0 16px; color: var(--suave)">Escolha como o ContAI aparece neste aparelho.</p>
+<div role="group" aria-label="Tema" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{temas}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.ir}}" aria-pressed="{{t.on}}" style="padding: 8px 8px 11px; border-radius: 15px; border: 2px solid {{t.borda}}; background: none; font-weight: 600"><span aria-hidden="true" style="display: flex; height: 76px; margin-bottom: 9px; border-radius: 9px; overflow: hidden; border: 1px solid var(--borda)"><span style="flex: 1; padding: 10px; background: {{t.a}}"><span style="display: block; height: 22px; border-radius: 5px; background: {{t.a2}}"></span><span style="display: block; width: 60%; height: 7px; margin-top: 9px; border-radius: 4px; background: #ff6b4a"></span></span><span style="flex: 1; padding: 10px; background: {{t.b}}"><span style="display: block; height: 22px; border-radius: 5px; background: {{t.b2}}"></span></span></span>{{t.nome}}</button></sc-for></div>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 16px"><input type="checkbox" checked="{{oculto}}" onChange="{{alternarOlho}}" style="width: 20px; height: 20px; flex: none; accent-color: #ff6b4a"><span><span style="font-weight: 600">Ocultar valores</span><br><span style="font-size: 14px; color: var(--suave)">Esconde os números para abrir o app perto de outras pessoas.</span></span></label>
+</section>
+<section class="card" style="padding: 24px">
+<h2 style="margin: 0 0 14px; font-size: 18px; font-weight: 700">Perfil</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 14px"><label style="flex: 1 1 220px; font-weight: 500">Nome<input class="campo" value="Felipe" readonly="{{ true }}" style="margin-top: 5px"></label><label style="flex: 1 1 220px; font-weight: 500">E-mail<input class="campo" value="felipe@exemplo.com" readonly="{{ true }}" style="margin-top: 5px"></label></div>
+</section>
+<section class="card" style="padding: 24px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">Segurança</h2><p style="margin: 2px 0 14px; color: var(--suave)">Troque a senha que você usa para entrar.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 14px"><label style="flex: 1 1 100%; font-weight: 500">Senha atual<input class="campo" type="password" autocomplete="off" style="margin-top: 5px"></label><label style="flex: 1 1 220px; font-weight: 500">Nova senha<input class="campo" type="password" autocomplete="off" style="margin-top: 5px"></label><label style="flex: 1 1 220px; font-weight: 500">Repita a nova senha<input class="campo" type="password" autocomplete="off" style="margin-top: 5px"></label></div>
+<button type="button" class="bt" onClick="{{senhaTrocada}}" style="margin-top: 16px">Alterar senha</button>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{pMais}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 6px 14px"><sc-for list="{{mais}}" as="i" hint-placeholder-count="5"><button type="button" onClick="{{i.ir}}" class="linha" style="width: 100%; min-height: 56px; border-width: 0; background: none; text-align: left; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--marca)"><path d="{{i.d}}"></path></svg>{{i.nome}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{pFora}}" hint-placeholder-val="{{ false }}"><div class="card" style="text-align: center; padding: 48px 20px; color: var(--suave)">Esta tela ainda não está no mockup. Ela seguiria o mesmo estilo de Lançamentos.</div></sc-if>
+</main>
+
+<nav class="baixo" aria-label="Menu do celular" style="position: sticky; bottom: 0; align-items: center; justify-content: space-around; padding: 6px 6px 10px; background: var(--sup); border-top: 1px solid var(--borda)">
+<sc-for list="{{barra}}" as="i" hint-placeholder-count="5"><button type="button" onClick="{{i.ir}}" aria-label="{{i.nome}}" aria-current="{{i.cur}}" style="flex: 1; min-width: 0; min-height: 50px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: {{i.cor}}"><span style="display: grid; place-items: center; width: {{i.tam}}; height: {{i.tam}}; border-radius: 15px; background: {{i.fundo}}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.d}}"></path></svg></span>{{i.rotulo}}</button></sc-for>
+</nav>
+</div>
+</div>
+
+<sc-if value="{{novo}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(4,18,22,.6)">
+<form role="dialog" aria-modal="true" aria-label="Novo lançamento" class="card" onSubmit="{{salvar}}" onKeyDown="{{teclaNovo}}" style="width: 100%; max-width: 440px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Novo lançamento</h2>
+<div style="display: flex; gap: 18px"><label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="tipo" value="despesa" defaultChecked="{{ true }}" style="width: 19px; height: 19px; accent-color: #ff6b4a">Despesa</label><label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="radio" name="tipo" value="receita" style="width: 19px; height: 19px; accent-color: #ff6b4a">Receita</label></div>
+<label style="font-weight: 500">Valor<input class="campo" name="valor" inputmode="decimal" placeholder="0,00" required="{{ true }}" autoFocus="{{ true }}" style="margin-top: 5px; font-size: 20px; font-weight: 600"></label>
+<label style="font-weight: 500">Descrição<input class="campo" name="nome" placeholder="Ex.: padaria" required="{{ true }}" style="margin-top: 5px"></label>
+<label style="font-weight: 500">Categoria<select class="campo" name="cat" style="margin-top: 5px"><sc-for list="{{nomesCat}}" as="n" hint-placeholder-count="6"><option value="{{n}}">{{n}}</option></sc-for></select></label>
+<div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px"><button type="button" class="bt sec" onClick="{{fecharNovo}}">Cancelar</button><button type="submit" class="bt">Salvar</button></div>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{aviso}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: fixed; left: 50%; bottom: 88px; z-index: 30; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 18px; border-radius: 14px; background: #1b2428; border: 1px solid #3a4b52; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.3)"><span style="padding: 9px 0">{{aviso}}</span><sc-if value="{{podeDesfazer}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{desfazer}}" style="min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: #ff9d86; font-weight: 700">Desfazer</button></sc-if></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["claro","escuro","sistema"],"default":"claro"},"menu":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"recolhido":{"editor":"boolean","default":false},"pagina":{"editor":null,"default":"painel"},"carregando":{"editor":null,"default":false},"$preview":{"width":1366,"height":1120}}'>
+const D = {
+  painel: 'M4 4h7v8H4zM13 4h7v5h-7zM13 12h7v8h-7zM4 15h7v5H4z', lanc: 'M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4',
+  recor: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', contas: 'M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
+  cartoes: 'M3 6h18v12H3zM3 10h18M7 15h3', cat: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', config: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4M4 12h5M13 12h7M11 10v4',
+  admin: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3.500 2.500 3.500 5.500',
+  mais: 'M5 12h.01M12 12h.01M19 12h.01', soma: 'M12 5v14M5 12h14', casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', cesta: 'M4 9h16l-2 11H6zM8 9l3-5M16 9l-3-5',
+  prato: 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z', carro: 'M4 16v-4l2-6h12l2 6v4zM4 12h16M7 16v3M17 16v3', filme: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+  saude: 'M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.500A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z', dinheiro: 'M3 7h18v10H3zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4', cresce: 'M4 17l5-5 4 3 7-8M15 7h5v5'
+};
+const CAT = {
+  Moradia: ['#2f7285', D.casa, 1650, 284.1], Mercado: ['#3f7d4e', D.cesta, 982.3, 520], Restaurantes: ['#b0533a', D.prato, 300, 346.4],
+  Transporte: ['#4a68b0', D.carro, 418, 180], Lazer: ['#8a55a8', D.filme, 312.4, 240], 'Saúde': ['#b4476a', D.saude, 250, 99.9],
+  Renda: ['#1d7a5a', D.dinheiro], Investimento: ['#256bbd', D.cresce], Fatura: ['#7a4fb5', D.cartoes]
+};
+const VENC = [
+  { id: 'luz', nome: 'Conta de luz', quando: 'Venceu sexta, 18/12', atrasado: true, v: -164.2, ic: 'Moradia', cats: { Moradia: 164.2 }, acao: 'Paguei' },
+  { id: 'net', nome: 'Internet', quando: 'Amanhã, 22/12', v: -119.9, ic: 'Moradia', cats: { Moradia: 119.9 }, acao: 'Paguei' },
+  { id: 'aca', nome: 'Academia', quando: 'Segunda, 28/12', v: -99.9, ic: 'Saúde', cats: { 'Saúde': 99.9 }, acao: 'Paguei' },
+  { id: 'fre', nome: 'Trabalho extra', quando: 'Segunda, 28/12', v: 900, ic: 'Renda', cats: {}, acao: 'Recebi' },
+  { id: 'fat', nome: 'Fatura do cartão', quando: 'Terça, 29/12', v: -1286.4, ic: 'Fatura', cats: { Mercado: 520, Restaurantes: 346.4, Lazer: 240, Transporte: 180 }, acao: 'Pagar' }
+];
+const LANC = [
+  ['Hoje', 'Mercado do bairro', -186.4, 'Mercado'], ['Hoje', 'Corrida de aplicativo', -24.9, 'Transporte'],
+  ['Ontem', 'Almoço de domingo', -118, 'Restaurantes'], ['Ontem', 'Cinema', -64, 'Lazer'],
+  ['Sexta, 18 de dezembro', 'Combustível', -180, 'Transporte'], ['Sexta, 18 de dezembro', 'Farmácia', -72.3, 'Saúde'],
+  ['Terça, 15 de dezembro', 'Aplicação na reserva', -800, 'Investimento'],
+  ['Segunda, 7 de dezembro', 'Salário', 6500, 'Renda'], ['Segunda, 7 de dezembro', 'Aluguel', -1650, 'Moradia']
+].map((l, i) => ({ id: 'l' + i, dia: l[0], nome: l[1], v: l[2], cat: l[3] }));
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pagina: props.pagina || 'painel', tema: null, recolhido: null, oculto: false, pagos: [], extras: [], fora: [], filtro: 'Todos', busca: '', novo: false, aviso: '', volta: null, so: false };
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-color-scheme: dark)');
+    this.aoMudar = () => this.setState({ so: this.mq.matches });
+    this.aoMudar();
+    this.mq.addEventListener('change', this.aoMudar);
+  }
+  componentWillUnmount() { clearTimeout(this.t); if (this.mq) this.mq.removeEventListener('change', this.aoMudar); }
+  avisar(aviso, volta) { clearTimeout(this.t); this.setState({ aviso, volta: volta || null }); this.t = setTimeout(() => this.setState({ aviso: '', volta: null }), 7000); }
+  renderVals() {
+    const s = this.state, p = this.props;
+    const esc = s.tema || p.tema || 'claro';
+    const tema = esc === 'sistema' ? (s.so ? 'escuro' : 'claro') : esc;
+    const rec = s.recolhido ?? (p.recolhido === true || p.recolhido === 'true');
+    const num = (v) => Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const R = (v) => s.oculto ? 'R$ ••••' : (v < -0.004 ? '-' : '') + 'R$ ' + num(v);
+    const S = (v) => s.oculto ? 'R$ ••••' : (v < 0 ? '-' : '+') + 'R$ ' + num(v);
+    const pg = p.carregando ? 'carregando' : s.pagina;
+    const ir = (x) => () => this.setState({ pagina: x });
+    const item = (id, nome, d) => ({ id, nome, d, on: s.pagina === id ? 'on' : '', cur: s.pagina === id ? 'page' : undefined, ir: ir(id) });
+    const I = { painel: item('painel', 'Painel', D.painel), lanc: item('lanc', 'Lançamentos', D.lanc), recor: item('recor', 'Recorrências', D.recor), contas: item('contas', 'Contas', D.contas), cartoes: item('cartoes', 'Cartões', D.cartoes), cat: item('cat', 'Categorias', D.cat), config: item('config', 'Configurações', D.config), admin: item('admin', 'Administração', D.admin) };
+
+    const pagos = VENC.filter((v) => s.pagos.includes(v.id));
+    const abertos = VENC.filter((v) => !s.pagos.includes(v.id));
+    const tirados = LANC.filter((l) => s.fora.includes(l.id));
+    const extras = s.extras.filter((l) => !s.fora.includes(l.id));
+    const soma = (a) => a.reduce((t, x) => t + x.v, 0);
+    const saldo = 4420.5 + soma(pagos) + soma(extras) - soma(tirados);
+    const rec$ = 6800 + soma(pagos.filter((x) => x.v > 0)) + soma(extras.filter((x) => x.v > 0)) - soma(tirados.filter((x) => x.v > 0));
+    const gasto = (x) => x.v < 0 && x.cat !== 'Investimento';
+    const desp = 3912.7 - soma(pagos.filter((x) => x.v < 0)) - soma(extras.filter(gasto)) + soma(tirados.filter(gasto));
+    const inv = 800 + soma(tirados.filter((x) => x.cat === 'Investimento'));
+    const aRec = soma(abertos.filter((x) => x.v > 0));
+    const fat = -soma(abertos.filter((x) => x.id === 'fat'));
+    const aPag = -soma(abertos.filter((x) => x.v < 0 && x.id !== 'fat'));
+
+    const nomesCat = Object.keys(CAT).slice(0, 6);
+    const cs = nomesCat.map((nome) => {
+      const pg$ = pagos.reduce((t, v) => t + (v.cats[nome] || 0), 0);
+      const aj = -soma(extras.filter((x) => gasto(x) && x.cat === nome)) + soma(tirados.filter((x) => gasto(x) && x.cat === nome));
+      return { nome, cor: CAT[nome][0], d: CAT[nome][1], pago: CAT[nome][2] + pg$ + aj, prev: Math.max(0, CAT[nome][3] - pg$) };
+    }).sort((a, b) => b.pago + b.prev - a.pago - a.prev);
+    const mx = cs[0].pago + cs[0].prev;
+    const cats = cs.map((c) => ({ ...c, total: R(c.pago + c.prev), wp: (c.pago / mx * 100) + '%', wv: (c.prev / mx * 100) + '%' }));
+    const pagar = (v) => () => { this.setState({ pagos: [...s.pagos, v.id] }); this.avisar(v.nome + (v.v > 0 ? ': recebimento confirmado' : ': pagamento confirmado'), () => this.setState((a) => ({ pagos: a.pagos.filter((x) => x !== v.id) }))); };
+    const venc = abertos.map((v) => ({ ...v, atrasado: !!v.atrasado, cor: CAT[v.ic][0], d: CAT[v.ic][1], valor: v.v > 0 ? S(v.v) : R(-v.v), tom: v.v > 0 ? 'var(--rec)' : 'var(--texto)', aria: v.acao + ': ' + v.nome, pagar: pagar(v) }));
+
+    const mm = Math.max(rec$, desp, inv, 1);
+    const mes = [['Receitas', rec$, '#00b894'], ['Despesas', desp, '#f47230'], ['Investimentos', inv, 'var(--inv)']].map((m) => ({ nome: m[0], valor: R(m[1]), cor: m[2], w: (m[1] / mm * 100) + '%' }));
+    const pts = (a) => a.map((v, i) => (50 + i * 100) + ',' + (149 - Math.min(v, 8000) / 8000 * 148).toFixed(1)).join(' ');
+    const linhas = [
+      { cor: '#00b894', pts: pts([6100, 6100, 6400, 6100, 6300, 6500, 6500, 7100, 6500, 6500, 7400, rec$]) },
+      { cor: '#f47230', pts: pts([5200, 4700, 4900, 5300, 4600, 4800, 5600, 5000, 4500, 4900, 5400, desp]) },
+      { cor: 'var(--inv)', pts: pts([500, 800, 900, 500, 1000, 1000, 600, 1200, 1300, 1000, 1100, inv]) }
+    ];
+
+    const todos = [...extras, ...pagos.map((v) => ({ id: 'p' + v.id, venc: v.id, dia: 'Hoje', nome: v.nome, v: v.v, cat: v.ic })), ...LANC.filter((l) => !s.fora.includes(l.id))];
+    const passa = (l) => (s.filtro === 'Todos' || (s.filtro === 'Receitas' && l.v > 0) || (s.filtro === 'Despesas' && gasto(l)) || (s.filtro === 'Investimentos' && l.cat === 'Investimento')) && l.nome.toLowerCase().includes(s.busca.trim().toLowerCase());
+    const excluir = (l) => () => {
+      if (l.venc) { this.setState({ pagos: s.pagos.filter((x) => x !== l.venc) }); this.avisar(l.nome + ' excluído', () => this.setState((a) => ({ pagos: [...a.pagos, l.venc] }))); return; }
+      this.setState({ fora: [...s.fora, l.id] }); this.avisar(l.nome + ' excluído', () => this.setState((a) => ({ fora: a.fora.filter((x) => x !== l.id) })));
+    };
+    const vis = todos.filter(passa).map((l) => ({ ...l, cor: CAT[l.cat][0], d: CAT[l.cat][1], valor: l.v > 0 ? S(l.v) : R(l.v), tom: l.v > 0 ? 'var(--rec)' : 'var(--texto)', aria: 'Excluir ' + l.nome, excluir: excluir(l) }));
+    const dias = [...new Set(vis.map((l) => l.dia))].map((dia) => ({ dia, itens: vis.filter((l) => l.dia === dia) }));
+
+    const T = { painel: ['Painel', 'Como está seu dinheiro hoje'], carregando: ['Painel', 'Como está seu dinheiro hoje'], lanc: ['Lançamentos', 'Tudo o que entrou e saiu no mês'], contas: ['Contas', 'Onde está o seu dinheiro hoje'], cartoes: ['Cartões', 'Quanto já tem em cada fatura'], config: ['Configurações', 'Deixe o ContAI do seu jeito'], mais: ['Mais', 'Outras telas do ContAI'], recor: ['Recorrências', 'O que se repete todo mês'], cat: ['Categorias', 'Como seus gastos se dividem'], admin: ['Administração', 'Contas de quem usa o ContAI'] }[pg];
+    const bar = (i, extra) => ({ ...i, rotulo: i.nome, cor: i.cur ? 'var(--marca)' : 'var(--suave)', tam: '26px', fundo: 'transparent', ...extra });
+    const abrirNovo = () => this.setState({ novo: true });
+    return {
+      tema, menuClasse: ((s.menu || p.menu) === 'claro' ? 'claro ' : '') + (rec ? 'rec' : ''), larguraMenu: rec ? '74px' : '244px', menuAberto: !rec,
+      alternarMenu: () => this.setState({ recolhido: !rec }), textoMenu: rec ? 'Expandir menu' : 'Recolher menu', setaMenu: rec ? 'M4 5v14M9 12h11M15 7l5 5-5 5' : 'M20 5v14M15 12H4M9 7l-5 5 5 5',
+      grupos: [{ nome: 'Dia a dia', itens: [I.painel, I.lanc, I.recor] }, { nome: 'Meu dinheiro', itens: [I.contas, I.cartoes] }, { nome: 'Organização', itens: [I.cat] }],
+      rodape: [I.admin, I.config], mais: [I.contas, I.recor, I.cat, I.config, I.admin],
+      barra: [bar(I.painel), bar(I.lanc), bar({ nome: 'Novo lançamento', d: D.soma, ir: abrirNovo }, { rotulo: '', cor: '#2b0f08', tam: '48px', fundo: '#ff6b4a' }), bar(I.cartoes), bar(item('mais', 'Mais', D.mais))],
+      titulo: T[0], subtitulo: T[1], comMes: ['painel', 'lanc', 'carregando', 'recor', 'cat'].includes(pg), outroMes: () => this.avisar('No mockup, só dezembro tem dados'),
+      oculto: s.oculto, alternarOlho: () => this.setState({ oculto: !s.oculto }), textoOlho: s.oculto ? 'Mostrar valores' : 'Ocultar valores',
+      olho: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6' + (s.oculto ? 'M4 4l16 16' : ''),
+      pCarregando: pg === 'carregando', pPainel: pg === 'painel', pLanc: pg === 'lanc', pContas: pg === 'contas', pCartoes: pg === 'cartoes', pConfig: pg === 'config', pMais: pg === 'mais', pFora: ['recor', 'cat', 'admin'].includes(pg),
+      doisBlocos: [1, 2], cincoLinhas: [1, 2, 3, 4, 5],
+      saldo: R(saldo), previsto: R(saldo + aRec - aPag - fat), aReceber: R(aRec), aPagar: R(aPag), faturas: R(fat), investido: R(11800 + inv), investidoMes: R(inv),
+      faturaAberta: fat > 0, faturaTexto: fat > 0 ? 'Fatura fechada, vence terça, 29/12' : 'Fatura paga. Nada em aberto', pagarFatura: pagar(VENC[4]),
+      venc, semVenc: !venc.length, cats, mes, linhas, eixo8: s.oculto ? '••••' : 'R$ 8 mil', eixo4: s.oculto ? '••••' : 'R$ 4 mil', eixo0: s.oculto ? '••••' : 'R$ 0', meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+      dias, semLanc: !dias.length, busca: s.busca, buscar: (e) => this.setState({ busca: e.target.value }),
+      filtros: ['Todos', 'Receitas', 'Despesas', 'Investimentos'].map((nome) => { const on = s.filtro === nome; return { nome, on, ir: () => this.setState({ filtro: nome }), fundo: on ? 'var(--botao)' : 'var(--sup)', cor: on ? '#fff' : 'var(--texto)', borda: on ? 'var(--botao)' : 'var(--borda)' }; }),
+      contas: [['Conta principal', 'Conta corrente', saldo - 1000.5, '#2f7285', D.contas], ['Conta conjunta', 'Conta corrente', 860.5, '#8a55a8', D.contas], ['Dinheiro', 'Na carteira', 140, '#3f7d4e', D.dinheiro], ['Reserva', 'Investimento', 8200 + inv, '#256bbd', D.cresce], ['CDB', 'Investimento', 3600, '#4a68b0', D.cresce]].map((c) => ({ nome: c[0], tipo: c[1], valor: R(c[2]), cor: c[3], d: c[4] })),
+      temas: [['claro', 'Claro', '#f1f5f4', '#fff', '#f1f5f4', '#fff'], ['escuro', 'Escuro', '#0c1518', '#25383e', '#0c1518', '#25383e'], ['sistema', 'Sistema', '#f1f5f4', '#fff', '#0c1518', '#25383e']].map((t) => ({ nome: t[1], a: t[2], a2: t[3], b: t[4], b2: t[5], on: esc === t[0], borda: esc === t[0] ? '#ff6b4a' : 'var(--borda)', ir: () => this.setState({ tema: t[0] }) })),
+      senhaTrocada: () => this.avisar('Senha alterada (exemplo)'), nomesCat, novo: s.novo, abrirNovo, fecharNovo: () => this.setState({ novo: false }), teclaNovo: (e) => { if (e.key === 'Escape') this.setState({ novo: false }); },
+      salvar: (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target), v = parseFloat(String(f.get('valor')).replace(/\./g, '').replace(',', '.'));
+        if (!(v > 0)) { this.avisar('Digite um valor maior que zero'); return; }
+        const r = f.get('tipo') === 'receita', id = 'n' + Date.now();
+        this.setState({ novo: false, extras: [{ id, dia: 'Hoje', nome: String(f.get('nome')), v: r ? v : -v, cat: r ? 'Renda' : String(f.get('cat')) }, ...s.extras] });
+        this.avisar('Lançamento salvo', () => this.setState((a) => ({ extras: a.extras.filter((x) => x.id !== id) })));
+      },
+      aviso: s.aviso, podeDesfazer: !!s.volta, desfazer: () => { clearTimeout(this.t); if (s.volta) s.volta(); this.setState({ aviso: '', volta: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
