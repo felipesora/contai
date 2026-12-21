@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { ESTILO_DIALOGO } from '@/lib/estilos';
 import { Alerta } from './Alerta';
 import { Botao } from './Botao';
 
@@ -40,7 +41,7 @@ export function DialogoConfirmacao({
         evento.preventDefault();
         aoCancelar();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-superficie p-6 text-texto shadow-xl backdrop:bg-veu"
+      className={ESTILO_DIALOGO}
     >
       <h2 id={idTitulo} className="text-xl font-bold">
         {titulo}

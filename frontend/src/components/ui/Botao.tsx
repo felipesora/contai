@@ -4,7 +4,7 @@ type Variante = 'primario' | 'secundario' | 'perigo';
 
 const ESTILOS: Record<Variante, string> = {
   primario: 'bg-botao text-white hover:bg-botao-escuro',
-  secundario: 'border border-borda bg-superficie text-texto hover:bg-fundo',
+  secundario: 'bg-marca-fundo text-marca hover:bg-borda',
   perigo: 'bg-perigo text-white hover:bg-perigo/90',
 };
 
@@ -28,7 +28,7 @@ export function Botao({
     <button
       type={type}
       disabled={disabled || carregando}
-      className={`h-13 w-full rounded-xl text-base font-semibold transition-colors disabled:cursor-wait disabled:opacity-70 ${ESTILOS[variante]} ${className}`}
+      className={`h-11 w-full rounded-campo text-base font-semibold transition-colors disabled:cursor-wait disabled:opacity-70 ${ESTILOS[variante]} ${className}`}
       {...props}
     >
       {carregando && textoCarregando ? textoCarregando : children}

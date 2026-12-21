@@ -230,7 +230,7 @@ describe('ExtratoConta: título e cores', () => {
     expect(within(alimentacao).getByText('Alimentação', { selector: 'p' })).toBeInTheDocument();
     // A categoria já é o título: não se repete na linha de baixo
     expect(alimentacao).not.toHaveTextContent('Despesa · Alimentação');
-    expect(within(alimentacao).getByText(/-R\$\s40,00/)).toHaveClass('text-erro');
+    expect(within(alimentacao).getByText(/-R\$\s40,00/)).not.toHaveClass('text-erro');
     expect(within(freela).getByText(/^\+R\$\s300,00$/)).toHaveClass('text-sucesso');
     const valorTransferencia = within(transferencia).getByText(/-R\$\s30,00/);
     expect(valorTransferencia).not.toHaveClass('text-erro');
@@ -285,7 +285,7 @@ describe('ExtratoConta: saldo inicial', () => {
 
   it('os outros valores negativos do extrato continuam em vermelho', async () => {
     const [feira] = await linhaDoSaldoInicial('-4000.00');
-    expect(within(feira).getByText(/-R\$\s50,00/)).toHaveClass('text-erro');
+    expect(within(feira).getByText(/-R\$\s50,00/)).not.toHaveClass('text-erro');
   });
 });
 
@@ -538,7 +538,7 @@ describe('ExtratoConta: conta arquivada', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Desarquivar' }));
 
-    const aviso = await screen.findByRole('status');
+    const aviso = await within(screen.getByRole('main')).findByRole('status');
     expect(aviso).toHaveTextContent('Conta desarquivada.');
     expect(within(aviso).getByRole('link', { name: 'confira o saldo de hoje' })).toHaveAttribute(
       'href',

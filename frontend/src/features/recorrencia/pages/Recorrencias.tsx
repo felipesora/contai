@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { IconeEditar, IconeEncerrar, IconeExcluir } from '@/components/ui/Icones';
@@ -75,10 +76,7 @@ export function Recorrencias() {
       {recorrencias.isSuccess && recorrencias.data.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Cadastradas</h2>
-          <ul
-            aria-label="Recorrências"
-            className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-          >
+          <Card como="ul" aria-label="Recorrências" className="divide-y divide-borda">
             {recorrencias.data.map((recorrencia) => (
               <LinhaRecorrencia
                 key={recorrencia.id}
@@ -112,7 +110,7 @@ export function Recorrencias() {
                 }
               />
             ))}
-          </ul>
+          </Card>
         </div>
       )}
 

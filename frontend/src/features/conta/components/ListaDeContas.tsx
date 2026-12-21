@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Conta } from '@/api/contas';
+import { Card } from '@/components/ui/Card';
 import { Valor } from '@/components/ui/Valor';
 import { ROTULOS_TIPO_CONTA } from '@/features/conta/lib/regrasConta';
 
@@ -9,9 +10,10 @@ export function ListaDeContas({ contas, rotulo }: { contas: Conta[]; rotulo: str
     <ul aria-label={rotulo} className="space-y-3">
       {contas.map((conta) => (
         <li key={conta.id}>
-          <Link
+          <Card
+            como={Link}
             to={`/contas/${conta.id}`}
-            className="flex items-center justify-between gap-4 rounded-2xl border border-borda bg-superficie p-4 hover:border-marca"
+            className="flex items-center justify-between gap-4 p-4 hover:border-marca"
           >
             <div className="min-w-0">
               <p className="font-semibold">{conta.nome}</p>
@@ -22,7 +24,7 @@ export function ListaDeContas({ contas, rotulo }: { contas: Conta[]; rotulo: str
               </p>
             </div>
             <Valor valor={conta.saldoAtual} className="font-semibold" />
-          </Link>
+          </Card>
         </li>
       ))}
     </ul>

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Card } from '@/components/ui/Card';
 import { FUNDO_DA_SERIE, type Serie } from '@/features/painel/lib/graficos';
 
 /**
@@ -28,10 +29,7 @@ type Props = { id: string; titulo: string; nota: string; acao?: ReactNode; child
 /** Moldura dos gráficos: título e, logo abaixo, de onde vêm os números. */
 export function Grafico({ id, titulo, nota, acao, children }: Props) {
   return (
-    <section
-      aria-labelledby={id}
-      className="min-w-0 space-y-4 rounded-2xl border border-borda bg-superficie p-4"
-    >
+    <Card como="section" aria-labelledby={id} className="min-w-0 space-y-4 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id={id} className="text-lg font-semibold">
@@ -42,6 +40,6 @@ export function Grafico({ id, titulo, nota, acao, children }: Props) {
         {acao}
       </div>
       {children}
-    </section>
+    </Card>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { Valor } from '@/components/ui/Valor';
@@ -31,23 +32,23 @@ export function CardsDeSaldo() {
   const { saldoAtual, totalInvestido } = saldos.data;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Card titulo="Saldo atual" detalhe="Hoje, sem contar investimentos">
+      <CardDeSaldo titulo="Saldo atual" detalhe="Hoje, sem contar investimentos">
         <Valor valor={saldoAtual} />
-      </Card>
+      </CardDeSaldo>
       {/* O de outro mês não serve nem por um instante: espera o do mês novo */}
       {saldos.isPlaceholderData ? (
-        <Card titulo="Saldo previsto" detalhe={`Em ${formatarData(ultimoDiaDoMes(mes))}`}>
+        <CardDeSaldo titulo="Saldo previsto" detalhe={`Em ${formatarData(ultimoDiaDoMes(mes))}`}>
           <span className="text-base font-normal text-texto-suave">Carregando…</span>
-        </Card>
+        </CardDeSaldo>
       ) : (
         <CardPrevisto mes={mes} previsto={saldos.data.previsto} />
       )}
-      <Card
+      <CardDeSaldo
         titulo="Total investido"
         detalhe="Tudo o que está nas contas de investimento hoje, sem rendimentos"
       >
         <Valor valor={totalInvestido} />
-      </Card>
+      </CardDeSaldo>
     </div>
   );
 }
@@ -56,7 +57,7 @@ export function CardsDeSaldo() {
 function CardPrevisto({ mes, previsto }: { mes: Mes; previsto: Saldos['previsto'] }) {
   if (!previsto) return null;
   return (
-    <Card
+    <CardDeSaldo
       titulo="Saldo previsto"
       detalhe={`Em ${formatarData(ultimoDiaDoMes(mes))}`}
       rodape={
@@ -68,7 +69,7 @@ function CardPrevisto({ mes, previsto }: { mes: Mes; previsto: Saldos['previsto'
       }
     >
       <Valor valor={previsto.saldo} />
-    </Card>
+    </CardDeSaldo>
   );
 }
 
@@ -77,7 +78,7 @@ function Parcela({ rotulo, valor }: { rotulo: string; valor: string }) {
     <div className="flex justify-between gap-2">
       <dt className="text-texto-suave">{rotulo}</dt>
       <dd>
-        <Valor valor={valor} />
+        <Valor valor={valor} neutro />
       </dd>
     </div>
   );
@@ -85,16 +86,13 @@ function Parcela({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 type PropsCard = { titulo: string; detalhe: string; children: ReactNode; rodape?: ReactNode };
 
-function Card({ titulo, detalhe, children, rodape }: PropsCard) {
+function CardDeSaldo({ titulo, detalhe, children, rodape }: PropsCard) {
   return (
-    <section
-      aria-label={titulo}
-      className="space-y-1 rounded-2xl border border-borda bg-superficie p-4"
-    >
+    <Card como="section" aria-label={titulo} className="space-y-1 p-4">
       <h2 className="text-sm font-semibold text-texto-suave">{titulo}</h2>
       <p className="text-2xl font-bold">{children}</p>
       <p className="text-sm text-texto-suave">{detalhe}</p>
       {rodape && <div className="border-t border-borda pt-2">{rodape}</div>}
-    </section>
+    </Card>
   );
 }

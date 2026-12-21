@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ITENS_DO_MAIS, type ItemMenu } from '@/components/layout/itensDoMenu';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
+import { Card } from '@/components/ui/Card';
 
 type Props = { itensExtras: ItemMenu[]; sair: ReactNode };
 
@@ -10,10 +11,7 @@ export function Mais({ itensExtras, sair }: Props) {
   return (
     <section className="max-w-lg space-y-6">
       <CabecalhoTela titulo="Mais" subtitulo="Outras telas do ContAI" />
-      <ul
-        aria-label="Outras telas"
-        className="divide-y divide-borda overflow-hidden rounded-2xl border border-borda bg-superficie"
-      >
+      <Card como="ul" aria-label="Outras telas" className="divide-y divide-borda overflow-hidden">
         {[...ITENS_DO_MAIS, ...itensExtras].map(({ para, rotulo, Icone }) => (
           <li key={para}>
             <Link
@@ -27,7 +25,7 @@ export function Mais({ itensExtras, sair }: Props) {
             </Link>
           </li>
         ))}
-      </ul>
+      </Card>
       {sair}
     </section>
   );

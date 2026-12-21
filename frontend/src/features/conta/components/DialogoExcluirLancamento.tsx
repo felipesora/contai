@@ -49,7 +49,7 @@ export function DialogoExcluirLancamento({ titulo, valor, data, exclusao, aoFech
     >
       <p className="font-semibold text-texto">{titulo}</p>
       <p>
-        <Valor valor={valor} /> · {formatarData(data)}
+        <Valor valor={valor} neutro /> · {formatarData(data)}
       </p>
       {exclusao.aviso && <p className="mt-2">{exclusao.aviso}</p>}
     </DialogoConfirmacao>

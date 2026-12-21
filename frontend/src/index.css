@@ -30,6 +30,8 @@
   --color-texto: #1b2428;
   --color-texto-suave: #55626a;
   --color-borda: #dfe6e4;
+  /* O skeleton e o fundo dos botões de ícone sob o mouse. */
+  --color-trilho: #e8eeec;
   /* O que escurece a tela atrás de um diálogo ou do menu aberto. */
   --color-veu: rgb(4 18 22 / 0.6);
 
@@ -48,7 +50,33 @@
   --color-despesas-previsto: #fbc9b1;
   --color-investimentos: #257de0;
 
-  --radius-campo: 0.625rem;
+  /* O aviso que some sozinho é escuro nos dois temas. */
+  --color-aviso: #1b2428;
+  --color-aviso-borda: #3a4b52;
+
+  /* O fundo dos ícones das categorias, igual nos dois temas, sempre com o desenho em branco. */
+  --color-cat-moradia: #2f7285;
+  --color-cat-mercado: #3f7d4e;
+  --color-cat-restaurantes: #b0533a;
+  --color-cat-transporte: #4a68b0;
+  --color-cat-saude: #b4476a;
+  --color-cat-educacao: #8a6212;
+  --color-cat-lazer: #8a55a8;
+  --color-cat-assinaturas: #5b5fc0;
+  --color-cat-compras: #a0457c;
+  --color-cat-impostos: #6b6457;
+  --color-cat-salario: #1d7a5a;
+  --color-cat-rendimentos: #256bbd;
+  --color-cat-presentes: #a34a52;
+  --color-cat-neutra: #5a6b72;
+
+  --radius-campo: 0.6875rem;
+  --radius-card: 1.125rem;
+}
+
+/* Fora do @theme: o Tailwind copia a sombra para dentro da classe, e o tema escuro não conseguiria trocar. */
+:root {
+  --sombra-card: 0 1px 2px rgb(15 60 72 / 0.05), 0 6px 20px rgb(15 60 72 / 0.06);
 }
 
 /* A classe entra no <html> antes da primeira pintura (index.html) e depois é mantida pelo useAplicarTema. */
@@ -64,6 +92,8 @@
   --color-texto: #e8eeee;
   --color-texto-suave: #9fb2b7;
   --color-borda: #25383e;
+  --color-trilho: #20333a;
+  --sombra-card: 0 0 #0000;
 
   --color-erro: #ff9f92;
   --color-erro-fundo: #3b1f1d;

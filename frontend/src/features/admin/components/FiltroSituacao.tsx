@@ -13,7 +13,7 @@ export function FiltroSituacao({ valor, aoMudar }: Props) {
             type="button"
             aria-pressed={ativo}
             onClick={() => aoMudar(filtro.valor)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
+            className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors ${
               ativo
                 ? 'border-botao bg-botao text-white'
                 : 'border-borda bg-superficie text-texto-suave hover:text-texto'

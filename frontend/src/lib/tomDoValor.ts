@@ -1,4 +1,4 @@
-/** A cor de um valor numa lista: verde para o que entra, vermelho para o que é gasto, neutra para o resto. */
+/** A cor de um valor numa lista: verde para o que entra; o gasto e o resto ficam na cor do texto. */
 export type TomDoValor = 'receita' | 'despesa' | 'neutro';
 
 /**

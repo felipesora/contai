@@ -24,7 +24,7 @@ export function CampoSelecao({ rotulo, opcoes, erro, dica, ...select }: Props) {
         id={id}
         aria-invalid={erro ? true : undefined}
         aria-describedby={descricao ? idDescricao : undefined}
-        className="h-12.5 rounded-campo border border-borda bg-superficie px-4 text-base text-texto focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none aria-invalid:border-erro"
+        className="h-11.5 rounded-campo border border-borda bg-superficie px-3.5 text-base text-texto focus:border-marca focus:ring-3 focus:ring-marca/15 focus:outline-none aria-invalid:border-erro"
         {...select}
       >
         {opcoes.map((opcao) => (

@@ -7,8 +7,13 @@ describe('Valor', () => {
     expect(screen.getByText('+R$ 500,00')).toHaveClass('text-sucesso');
   });
 
-  it('com sinal, o negativo continua só com o "-"', () => {
+  it('a despesa continua só com o "-" e na cor do texto', () => {
     render(<Valor valor="-80.00" tom="despesa" comSinal />);
+    expect(screen.getByText('-R$ 80,00')).not.toHaveClass('text-erro');
+  });
+
+  it('sem tom, o negativo é saldo negativo e fica vermelho', () => {
+    render(<Valor valor="-80.00" />);
     expect(screen.getByText('-R$ 80,00')).toHaveClass('text-erro');
   });
 
