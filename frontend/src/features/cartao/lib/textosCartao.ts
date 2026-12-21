@@ -47,11 +47,4 @@ export function previaDaFatura(
   return `Na fatura de ${formatarMes(fatura.mesReferencia)}: fecha em ${formatarData(fatura.fechamento)} (${descreverRegra(fechamento)}) e vence em ${formatarData(fatura.vencimento)} (${descreverRegra(vencimento)}).`;
 }
 
-/** Uma linha por campo, só o que o modo quer dizer; o ajuste de fim de semana vai uma vez, na prévia. */
-export function explicarRegra(tipo: TipoRegra): string {
-  if (tipo === 'DIA_UTIL') return 'Conta só os dias úteis do mês.';
-  if (tipo === 'DIA_FIXO') return 'O mesmo dia todo mês.';
-  return 'O último dia de cada mês.';
-}
-
 export const AJUSTE_DO_CARTAO = fraseDoAjuste('DESPESA', 'DIA_FIXO');

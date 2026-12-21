@@ -377,7 +377,13 @@ function Linha({
           />
         )}
       </div>
-      <Valor valor={item.valor} tom={tomDoTipo(item.tipo)} className="font-semibold" />
+      {/* Na visão geral a transferência não sai nem entra: fica sem sinal */}
+      <Valor
+        valor={item.valor}
+        tom={tomDoTipo(item.tipo)}
+        comSinal={item.tipo !== 'TRANSFERENCIA'}
+        className="font-semibold"
+      />
       {!somenteConsulta && (
         <div className="flex shrink-0">
           {!ehPagamento && (

@@ -12,8 +12,8 @@ import {
   itemSomenteConsulta,
   ordenarExtrato,
   pagamentosDeFatura,
-  lancamentosDeHoje,
   rotuloDoTipo,
+  tipoNaLinhaDeBaixo,
   saldoDisponivel,
   tituloDoItemDoMes,
   tituloDoLancamento,
@@ -157,19 +157,6 @@ describe('explicacaoDoSaldoAtual', () => {
     expect(explicacaoDoSaldoAtual(conta('2000.00'))).toBe(
       `Você informou ${formatarMoeda('2000.00')} em 21/12/2026.`,
     );
-  });
-});
-
-describe('lancamentosDeHoje', () => {
-  it('conta e soma só os de hoje, sem o saldo inicial', () => {
-    const extrato = [
-      lancamentoFalso({ id: 'l-0', tipo: 'SALDO_INICIAL', valor: '100.00', data: '2026-12-21' }),
-      lancamentoFalso({ id: 'l-1', valor: '500.00', data: '2026-12-21' }),
-      lancamentoFalso({ id: 'l-2', tipo: 'DESPESA', valor: '-120.30', data: '2026-12-21' }),
-      lancamentoFalso({ id: 'l-3', valor: '999.00', data: '2026-12-20' }),
-    ];
-    expect(lancamentosDeHoje(extrato, '2026-12-21')).toEqual({ quantidade: 2, total: '379.70' });
-    expect(lancamentosDeHoje(extrato, '2026-12-22')).toEqual({ quantidade: 0, total: '0.00' });
   });
 });
 
@@ -377,5 +364,34 @@ describe('explicacaoDoSaldoInicial', () => {
     expect(explicacaoDoSaldoInicial('-500.00', informado('-300.00'))).toEqual([
       calculado('-300.00'),
     ]);
+  });
+});
+
+describe('tipoNaLinhaDeBaixo', () => {
+  const investimento = { daConta: 'CORRENTE' as const, daOutra: () => 'INVESTIMENTO' as const };
+  const aplicacao = lancamentoFalso({
+    tipo: 'TRANSFERENCIA',
+    descricao: null,
+    categoria: null,
+    valor: '-500.00',
+    outraConta: { id: 'c-9', nome: 'Tesouro' },
+  });
+
+  it('se o título já diz a direção, embaixo fica só o tipo', () => {
+    expect(tituloDoLancamento(aplicacao, investimento)).toBe('Investimento → Tesouro');
+    expect(tipoNaLinhaDeBaixo(aplicacao, investimento)).toBe('Investimento');
+    expect(tipoNaLinhaDeBaixo(aplicacao)).toBe('Transferência');
+  });
+
+  it('com descrição, a direção vai para a linha de baixo', () => {
+    expect(tipoNaLinhaDeBaixo({ ...aplicacao, descricao: 'Reserva' }, investimento)).toBe(
+      'Investimento → Tesouro',
+    );
+  });
+
+  it('receita sem descrição nem categoria não repete "Receita"', () => {
+    const receita = lancamentoFalso({ descricao: null, categoria: null, valor: '10.00' });
+    expect(tipoNaLinhaDeBaixo(receita)).toBeNull();
+    expect(tipoNaLinhaDeBaixo({ ...receita, descricao: 'Freela' })).toBe('Receita');
   });
 });

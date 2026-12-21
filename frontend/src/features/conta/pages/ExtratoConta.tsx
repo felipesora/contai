@@ -27,7 +27,7 @@ import {
   explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
   ordenarExtrato,
-  rotuloDoTipo,
+  tipoNaLinhaDeBaixo,
   tituloDoLancamento,
   type TiposDasContas,
 } from '@/features/conta/lib/regrasConta';
@@ -251,7 +251,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
           {/* No saldo inicial o título já diz o tipo */}
           {[
             formatarData(lancamento.data),
-            !saldoInicial && rotuloDoTipo(lancamento, tipos),
+            !saldoInicial && tipoNaLinhaDeBaixo(lancamento, tipos),
             // Sem descrição, a categoria já é o título
             lancamento.descricao !== null && nomeDaCategoria(lancamento),
           ]
@@ -265,7 +265,13 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
             </p>
           ))}
       </div>
-      <Valor valor={lancamento.valor} tom={tomDoTipo(lancamento.tipo)} className="font-semibold" />
+      {/* Com sinal, menos o saldo inicial; a transferência mostra para que lado o dinheiro foi */}
+      <Valor
+        valor={lancamento.valor}
+        tom={tomDoTipo(lancamento.tipo)}
+        comSinal={!saldoInicial}
+        className="font-semibold"
+      />
       {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
       {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
         <div className="flex shrink-0">

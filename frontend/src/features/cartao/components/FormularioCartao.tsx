@@ -18,7 +18,6 @@ import {
   valoresDoFormulario,
   type FormCartao,
 } from '@/features/cartao/lib/esquemasCartao';
-import { explicarRegra } from '@/features/cartao/lib/textosCartao';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { opcoesDeConta } from '@/lib/opcoesDeConta';
 
@@ -114,7 +113,7 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
         erro={errors.numeroFechamento?.message}
         rotuloDiaFixo="Dia em que fecha"
         rotuloDiaUtil="Dia útil em que fecha"
-        explicacao={explicarRegra(tipoFechamento)}
+        numero={numeroFechamento}
       />
       <CamposRegra
         legenda="Quando vence"
@@ -126,7 +125,7 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
         erro={errors.numeroVencimento?.message}
         rotuloDiaFixo="Dia em que vence"
         rotuloDiaUtil="Dia útil em que vence"
-        explicacao={explicarRegra(tipoVencimento)}
+        numero={numeroVencimento}
       />
       {mudouAsDatas && (
         <p role="note" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">

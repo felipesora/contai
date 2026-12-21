@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import type { Categoria } from '@/api/categorias';
-import { SeletorCategoria } from '@/components/form/SeletorCategoria';
+import { EtiquetaCategoria } from '@/components/form/EtiquetaCategoria';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import type { ItemDaFatura } from '@/features/cartao/api/faturas';
 import { useTrocarCategoriaDaCompra } from '@/features/cartao/hooks/useFaturas';
 import type { EstadoDoEstorno } from '@/features/cartao/lib/esquemasCompra';
 import { tituloDoItem } from '@/features/cartao/lib/textosFatura';
+import { Valor } from '@/components/ui/Valor';
 import { ehNegativo, negar } from '@/lib/dinheiro';
 import { ACAO_DA_LINHA } from '@/lib/estilos';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
@@ -57,9 +58,13 @@ export function LinhaDaFatura({
               .join(' · ')}
           </p>
         </div>
-        <p className={`shrink-0 font-semibold tabular-nums ${ehEstorno ? 'text-sucesso' : ''}`}>
-          {ehEstorno ? `+ ${formatarMoeda(item.valor)}` : formatarMoeda(semSinal(item.valor))}
-        </p>
+        {ehEstorno ? (
+          <Valor valor={item.valor} tom="receita" comSinal className="shrink-0 font-semibold" />
+        ) : (
+          <p className="shrink-0 font-semibold tabular-nums">
+            {formatarMoeda(semSinal(item.valor))}
+          </p>
+        )}
         {!somenteConsulta && !parcelaPaga && (
           <div className="-my-2 -mr-2 flex shrink-0">
             <Link
@@ -83,7 +88,7 @@ export function LinhaDaFatura({
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {categorias && (
-          <SeletorCategoria
+          <EtiquetaCategoria
             titulo={titulo}
             tipo="DESPESA"
             atual={item.categoria}

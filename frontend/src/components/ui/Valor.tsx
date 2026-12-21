@@ -1,4 +1,4 @@
-import { ehNegativo, type ValorApi } from '@/lib/dinheiro';
+import { ehNegativo, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarMoeda } from '@/lib/formatadores';
 import type { TomDoValor } from '@/lib/tomDoValor';
 
@@ -9,6 +9,8 @@ type Props = {
   neutro?: boolean;
   /** Nas listas de lançamentos, a cor vem do tipo (ver tomDoTipo), e não do sinal. */
   tom?: TomDoValor;
+  /** "+" antes do valor positivo, nas listas de lançamentos: o negativo já vem com "-". */
+  comSinal?: boolean;
 };
 
 const COR_DO_TOM: Record<TomDoValor, string> = {
@@ -18,7 +20,10 @@ const COR_DO_TOM: Record<TomDoValor, string> = {
 };
 
 /** Valor em BRL, vermelho quando negativo, a não ser que `tom` ou `neutro` digam outra coisa. */
-export function Valor({ valor, className = '', neutro = false, tom }: Props) {
+export function Valor({ valor, className = '', neutro = false, tom, comSinal = false }: Props) {
   const cor = tom ? COR_DO_TOM[tom] : !neutro && ehNegativo(valor) ? 'text-erro' : '';
-  return <span className={`tabular-nums ${cor} ${className}`}>{formatarMoeda(valor)}</span>;
+  const mais = comSinal && paraCentavos(valor) > 0n ? '+' : '';
+  return (
+    <span className={`tabular-nums ${cor} ${className}`}>{`${mais}${formatarMoeda(valor)}`}</span>
+  );
 }

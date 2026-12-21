@@ -9,7 +9,10 @@ type Props<T extends string> = { legenda: string; opcoes: Opcao<T>[]; erro?: str
   | { registro?: never; valor: T; aoMudar: (valor: T) => void }
 );
 
-/** Rádios lado a lado, com cara de botões de alternância. */
+/**
+ * Rádios lado a lado, com cara de botões de alternância. Cada rótulo fica numa linha só: sem espaço, o botão inteiro
+ * desce para a linha de baixo, em vez de o texto quebrar espremido.
+ */
 export function GrupoOpcoes<T extends string>({
   legenda,
   opcoes,
@@ -31,7 +34,7 @@ export function GrupoOpcoes<T extends string>({
         {opcoes.map((opcao) => (
           <label
             key={opcao.valor}
-            className="relative flex h-11 min-w-24 flex-1 cursor-pointer items-center justify-center rounded-campo border border-borda bg-superficie px-3 text-sm font-semibold has-checked:border-marca has-checked:bg-marca has-checked:text-white has-focus-visible:ring-3 has-focus-visible:ring-marca/30"
+            className="relative flex h-11 min-w-24 flex-1 cursor-pointer whitespace-nowrap items-center justify-center rounded-campo border border-borda bg-superficie px-3 text-sm font-semibold has-checked:border-marca has-checked:bg-marca has-checked:text-white has-focus-visible:ring-3 has-focus-visible:ring-marca/30"
           >
             <input
               type="radio"

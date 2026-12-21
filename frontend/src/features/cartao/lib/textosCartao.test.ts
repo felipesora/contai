@@ -1,4 +1,4 @@
-import { descreverRegra, explicarRegra, previaDaFatura } from './textosCartao';
+import { descreverRegra, previaDaFatura } from './textosCartao';
 
 describe('descreverRegra', () => {
   it('escreve o modo junto do número', () => {
@@ -24,13 +24,5 @@ describe('previaDaFatura', () => {
     ).toBe(
       'Na fatura de janeiro de 2027: fecha em 07/01/2027 (4º dia útil) e vence em 15/01/2027 (10º dia útil).',
     );
-  });
-});
-
-describe('explicarRegra', () => {
-  it('uma frase curta por modo, sem repetir o ajuste de fim de semana', () => {
-    expect(explicarRegra('DIA_UTIL')).toBe('Conta só os dias úteis do mês.');
-    expect(explicarRegra('DIA_FIXO')).toBe('O mesmo dia todo mês.');
-    expect(explicarRegra('ULTIMO_DIA')).toBe('O último dia de cada mês.');
   });
 });

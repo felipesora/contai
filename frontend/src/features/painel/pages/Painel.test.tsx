@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
+import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
 import { ROTAS_CARTOES, ROTAS_PAINEL, ROTAS_RECORRENCIAS } from '@/api/rotas';
 import type { Vencimento } from '@/features/painel/api/painel';
 import {
@@ -169,6 +170,16 @@ describe('Painel', () => {
     expect(await linha('Netflix')).not.toHaveTextContent('Atrasado');
     expect(botoes(await linha('Netflix'))).toEqual(['Confirmar na fatura']);
     expect(botoes(await linha('Fatura Roxinho'))).toEqual(['Pagar fatura']);
+    // Cada botão de confirmar diz o que faz, como na tela Recorrências; receita verde e com "+"
+    expect(within(aluguel).getByRole('button', { name: 'Paguei' })).toHaveAttribute(
+      'title',
+      'Confirma que essa conta foi paga e cria o lançamento.',
+    );
+    expect(within(await linha('Netflix')).getByRole('button')).toHaveAttribute(
+      'title',
+      DICA_CONFIRMAR_NO_CARTAO,
+    );
+    expect(within(await linha('Salário')).getByText('+R$ 4.000,00')).toHaveClass('text-sucesso');
 
     // A fatura que ainda não fechou aparece, mas sem botão
     expect(botoes(await linha('Fatura Inter'))).toEqual([]);

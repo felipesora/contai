@@ -18,7 +18,7 @@ import {
   textoDoBotao,
 } from '@/features/painel/lib/vencimentos';
 import { mensagemErro } from '@/lib/errosApi';
-import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
+import { dicaConfirmar } from '@/lib/confirmarPrevisto';
 import { LINK_PRIMARIO } from '@/lib/estilos';
 import { motivoDaDataMovida } from '@/lib/dataMovida';
 import { formatarData } from '@/lib/formatadores';
@@ -88,6 +88,10 @@ export function ProximosVencimentos() {
 
 function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => void }) {
   const texto = textoDoBotao(vencimento);
+  const dica =
+    vencimento.acao === 'CONFIRMAR'
+      ? dicaConfirmar({ tipo: vencimento.movimento, cartao: vencimento.cartao })
+      : undefined;
   const link = linkDaFatura(vencimento);
   // Recorrência no cartão não se paga: atrasada, só espera a confirmação. A fatura atrasada continua vermelha.
   const noCartao = vencimento.acao === 'CONFIRMAR' && vencimento.cartao !== null;
@@ -128,6 +132,7 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
       <Valor
         valor={vencimento.valor}
         tom={vencimento.tipo === 'FATURA' ? 'despesa' : tomDoTipo(vencimento.movimento)}
+        comSinal
         className="col-start-2 row-start-2 text-right font-semibold md:col-start-auto md:row-start-auto"
       />
       <span className="col-span-2 md:col-span-1 md:text-right">
@@ -135,8 +140,8 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
           <button
             type="button"
             className={`${LINK_PRIMARIO} mt-2 md:mt-0`}
-            title={noCartao ? DICA_CONFIRMAR_NO_CARTAO : undefined}
-            aria-description={noCartao ? DICA_CONFIRMAR_NO_CARTAO : undefined}
+            title={dica}
+            aria-description={dica}
             onClick={aoAgir}
           >
             {texto}
