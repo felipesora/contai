@@ -49,8 +49,11 @@ describe('NovoCartao', () => {
     abrir();
 
     await preencher();
+    // As datas vêm do backend; o modo escolhido vai escrito do lado, para um modo errado aparecer
     expect(
-      await screen.findByText('A fatura atual fecha em 11/01/2027 e vence em 18/01/2027.'),
+      await screen.findByText(
+        'Na fatura de janeiro de 2027: fecha em 11/01/2027 (dia 10) e vence em 18/01/2027 (dia 17).',
+      ),
     ).toBeInTheDocument();
     const quanto = screen.getByLabelText(QUANTO);
     expect(quanto).toHaveValue('0,00');
@@ -126,7 +129,7 @@ describe('NovoCartao', () => {
     expect(fecha.getByRole('radio', { name: /dia útil/ })).toBeChecked();
     expect(screen.getByLabelText('Dia útil em que fecha')).toHaveValue('');
     expect(screen.getByLabelText('Dia útil em que vence')).toHaveValue('');
-    expect(screen.getAllByText(/Conta só os dias úteis, desde o começo do mês/)).toHaveLength(2);
+    expect(screen.getAllByText('Conta só os dias úteis do mês.')).toHaveLength(2);
 
     await userEvent.type(screen.getByLabelText('Dia útil em que fecha'), '3');
     await userEvent.type(screen.getByLabelText('Dia útil em que vence'), '8');

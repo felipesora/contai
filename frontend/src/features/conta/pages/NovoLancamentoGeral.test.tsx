@@ -277,8 +277,41 @@ describe('NovoLancamentoGeral', () => {
       expect(screen.getByText(/precisa de uma conta de investimento/)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Criar conta de investimento' })).toHaveAttribute(
         'href',
-        '/contas/nova',
+        '/contas/nova?tipo=INVESTIMENTO',
       );
+    });
+
+    it('cria a conta de investimento e volta para o investimento, com ela já escolhida', async () => {
+      let contas = [nubank, inter];
+      backendContas({
+        categorias,
+        doMes: { [mes]: [] },
+        extras: {
+          [ROTAS_CONTAS.contas]: porMetodo({
+            GET: () => Response.json(contas),
+            POST: () => {
+              contas = [nubank, inter, cdb];
+              return Response.json(cdb, { status: 201 });
+            },
+          }),
+        },
+      });
+      await abrir();
+      await escolher('Investimento');
+      await userEvent.click(screen.getByRole('link', { name: 'Criar conta de investimento' }));
+
+      expect(await screen.findByLabelText('Tipo')).toHaveValue('INVESTIMENTO');
+      expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
+        'href',
+        '/lancamentos/novo',
+      );
+      await userEvent.type(screen.getByLabelText('Nome da conta'), 'CDB');
+      await userEvent.type(screen.getByLabelText('Produto'), 'CDB');
+      await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+      expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+      expect(await screen.findByRole('radio', { name: 'Investimento' })).toBeChecked();
+      expect(await screen.findByLabelText('Vai para')).toHaveValue('c-3');
     });
 
     it('investimento sem conta comum diz que ela falta', async () => {

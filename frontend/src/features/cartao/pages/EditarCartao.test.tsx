@@ -16,7 +16,7 @@ const salvar = async () =>
   userEvent.click(await screen.findByRole('button', { name: 'Salvar cartão' }));
 
 describe('EditarCartao', () => {
-  it('edita sem pedir valores iniciais, e sem aviso se as datas não mudam', async () => {
+  it('edita sem pedir valores iniciais, e sem aviso se as datas não mudam, mas com a prévia', async () => {
     const { corpos, buscasDeDatas } = backendCartoes({
       ativos: [cartaoFalso({ limite: '5000.00', limiteDisponivel: '4650.00' })],
       escritas: { [EDITAR]: () => Response.json(cartaoFalso()) },
@@ -32,13 +32,15 @@ describe('EditarCartao', () => {
       screen.queryByRole('button', { name: 'Adicionar compra parcelada' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+    // A prévia aparece também na edição: as datas das regras atuais são buscadas uma vez
+    expect(await screen.findByText(/Na fatura de janeiro de 2027: fecha em/)).toBeInTheDocument();
 
     await userEvent.type(nome, ' Ultravioleta');
     await userEvent.clear(screen.getByLabelText('Limite (opcional)'));
     await salvar();
 
     expect(await screen.findByRole('heading', { name: 'Cartões' })).toBeInTheDocument();
-    expect(buscasDeDatas()).toEqual([]);
+    expect(buscasDeDatas()).toHaveLength(1);
     expect(corpos[EDITAR]).toEqual({
       nome: 'Nubank Ultravioleta',
       fechamento: { tipo: 'DIA_FIXO', numero: 10 },
@@ -60,7 +62,9 @@ describe('EditarCartao', () => {
     await userEvent.type(vence, '18');
 
     expect(screen.getByText(AVISO)).toBeInTheDocument();
-    expect(await screen.findByText(/A fatura atual fecha em 11\/01\/2027/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Na fatura de janeiro de 2027: fecha em 11\/01\/2027 \(dia 10\)/),
+    ).toBeInTheDocument();
     expect(screen.queryByLabelText('Quanto já tem nessa fatura?')).not.toBeInTheDocument();
     await salvar();
 

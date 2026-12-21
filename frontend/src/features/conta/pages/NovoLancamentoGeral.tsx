@@ -16,6 +16,7 @@ import { useContas } from '@/hooks/useContas';
 import { useCriarLancamento, useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import {
   contaQueFalta,
+  oQueLancarDoEstado,
   type ContaQueFalta,
   type OQueLancar,
 } from '@/features/conta/lib/regrasConta';
@@ -86,7 +87,11 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
   const { setMes } = useMes();
   const criar = useCriarLancamento();
   const transferir = useCriarTransferencia();
-  const [oQueLancar, setOQueLancar] = useState<OQueLancar>('DESPESA');
+  const estado = useLocation().state;
+  // Quem saiu para criar uma conta volta para o que estava lançando
+  const [oQueLancar, setOQueLancar] = useState<OQueLancar>(
+    () => oQueLancarDoEstado(estado) ?? 'DESPESA',
+  );
   const falta = contaQueFalta(contas, oQueLancar);
 
   // Volta já no mês da data lançada, para o lançamento aparecer na lista
@@ -113,7 +118,11 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
       {falta && falta !== 'nenhuma' ? (
         <Vazio>
           <p>{FALTA[falta].texto}</p>
-          <LinkTexto to="/contas/nova" className="mt-2 inline-block">
+          <LinkTexto
+            to={falta === 'investimento' ? '/contas/nova?tipo=INVESTIMENTO' : '/contas/nova'}
+            state={{ ...estadoDeVolta('novoLancamento'), oQueLancar }}
+            className="mt-2 inline-block"
+          >
             {FALTA[falta].link}
           </LinkTexto>
         </Vazio>

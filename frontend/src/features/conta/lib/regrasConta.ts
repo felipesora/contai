@@ -204,6 +204,20 @@ export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
  */
 export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO' | 'COMPRA_CARTAO';
 
+const O_QUE_LANCAR: OQueLancar[] = [
+  'DESPESA',
+  'RECEITA',
+  'TRANSFERENCIA',
+  'INVESTIMENTO',
+  'COMPRA_CARTAO',
+];
+
+/** O que estava sendo lançado, guardado no `state` ao sair para criar uma conta. Outra coisa qualquer vira undefined. */
+export function oQueLancarDoEstado(estado: unknown): OQueLancar | undefined {
+  if (typeof estado !== 'object' || estado === null || !('oQueLancar' in estado)) return undefined;
+  return O_QUE_LANCAR.find((o) => o === estado.oQueLancar);
+}
+
 export type ModoTransferencia = 'transferencia' | 'investimento';
 
 const ehInvestimento = (conta: Conta) => conta.tipo === 'INVESTIMENTO';
