@@ -72,7 +72,8 @@ public final class ProximosVencimentos {
                 previsto.recorrenciaId(),
                 previsto.mesReferencia(),
                 // A confirmação aceita a ocorrência antes do dia previsto, com o lançamento em data até hoje
-                Acao.CONFIRMAR);
+                Acao.CONFIRMAR,
+                previsto.dataDaRegra());
     }
 
     private static Vencimento daFatura(FaturaAPagar aPagar, Cartao cartao, LocalDate hoje) {
@@ -89,6 +90,7 @@ public final class ProximosVencimentos {
                 null,
                 null,
                 fatura.mesReferencia(),
-                fatura.isAPagar() ? Acao.PAGAR : null);
+                fatura.isAPagar() ? Acao.PAGAR : null,
+                null);
     }
 }

@@ -20,6 +20,7 @@ import {
 import { mensagemErro } from '@/lib/errosApi';
 import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
 import { LINK_PRIMARIO } from '@/lib/estilos';
+import { motivoDaDataMovida } from '@/lib/dataMovida';
 import { formatarData } from '@/lib/formatadores';
 import { tomDoTipo } from '@/lib/tomDoValor';
 
@@ -101,6 +102,11 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
     >
       <span className="col-span-2 flex flex-wrap items-center gap-2 text-sm text-texto-suave md:col-span-1 md:text-texto">
         {formatarData(vencimento.data)}
+        {vencimento.dataDaRegra && (
+          <span className="text-xs text-texto-suave">
+            ({motivoDaDataMovida(vencimento.dataDaRegra)})
+          </span>
+        )}
         {/* O destaque não é só a cor: a palavra vai junto */}
         {vencimento.atrasado &&
           (noCartao ? (
