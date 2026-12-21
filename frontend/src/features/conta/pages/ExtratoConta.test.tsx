@@ -14,6 +14,25 @@ const mes = mesAtual();
 const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', saldoAtual: '4100.00' });
 
 describe('ExtratoConta', () => {
+  it('o card de saldo mostra a conta do saldo informado até o saldo atual', async () => {
+    backendContas({
+      contas: [
+        contaFalsa({
+          saldoInformado: '2000.00',
+          dataReferencia: '2026-12-21',
+          saldoAtual: '350.00',
+        }),
+      ],
+      extratos: { [urlExtrato('c-1', mes)]: [] },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+
+    const explicacao = await screen.findByTestId('explicacao-saldo');
+    expect(explicacao).toHaveTextContent(
+      'R$ 2.000,00 informados em 21/12/2026 − R$ 1.650,00 em lançamentos depois disso = R$ 350,00',
+    );
+  });
+
   it('mostra o saldo atual, o saldo inicial, os lançamentos e as transferências do mês', async () => {
     backendContas({
       contas: [nubank],
