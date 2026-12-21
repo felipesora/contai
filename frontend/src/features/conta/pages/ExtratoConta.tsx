@@ -27,7 +27,9 @@ import {
   explicacaoDoSaldoInicial,
   rotuloDoTipo,
   tituloDoLancamento,
+  type TiposDasContas,
 } from '@/features/conta/lib/regrasConta';
+import { useContas } from '@/hooks/useContas';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -74,6 +76,12 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
   const [aExcluir, setAExcluir] = useState<Lancamento | null>(null);
+  const contas = useContas();
+  // Só as ativas: com a outra conta arquivada, a linha fica como transferência comum
+  const tipos: TiposDasContas = {
+    daConta: conta.tipo,
+    daOutra: (id) => contas.data?.find((c) => c.id === id)?.tipo,
+  };
 
   return (
     <>
@@ -170,6 +178,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
                 conta={conta}
                 mes={mes}
                 lancamento={lancamento}
+                tipos={tipos}
                 comAcoes={!somenteConsulta}
                 aoExcluir={() => setAExcluir(lancamento)}
               />
@@ -189,7 +198,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
       )}
       {aExcluir && (
         <DialogoExcluirLancamento
-          titulo={tituloDoLancamento(aExcluir)}
+          titulo={tituloDoLancamento(aExcluir, tipos)}
           valor={aExcluir.valor}
           data={aExcluir.data}
           exclusao={
@@ -218,12 +227,13 @@ type PropsLinha = {
   conta: Conta;
   mes: Mes;
   lancamento: Lancamento;
+  tipos: TiposDasContas;
   comAcoes: boolean;
   aoExcluir: () => void;
 };
 
-function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLinha) {
-  const titulo = tituloDoLancamento(lancamento);
+function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: PropsLinha) {
+  const titulo = tituloDoLancamento(lancamento, tipos);
   const editarEm =
     lancamento.tipo === 'TRANSFERENCIA'
       ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
@@ -239,7 +249,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoExcluir }: PropsLi
           {/* No saldo inicial o título já diz o tipo */}
           {[
             formatarData(lancamento.data),
-            !saldoInicial && rotuloDoTipo(lancamento),
+            !saldoInicial && rotuloDoTipo(lancamento, tipos),
             nomeDaCategoria(lancamento),
           ]
             .filter(Boolean)

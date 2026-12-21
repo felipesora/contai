@@ -15,18 +15,44 @@ export function saldoDisponivel(contas: Conta[]): ValorApi {
   return somar(contas.filter((c) => c.tipo !== 'INVESTIMENTO').map((c) => c.saldoAtual));
 }
 
+/**
+ * Os tipos da conta do extrato e da outra conta da transferência. A linha do extrato não diz se a transferência é
+ * investimento, então a tela descobre pelo tipo das contas; sem eles, fica "Transferência".
+ */
+export type TiposDasContas = {
+  daConta: TipoConta;
+  daOutra: (contaId: string) => TipoConta | undefined;
+};
+
 /** Título da linha no extrato: a descrição, ou o que o lançamento é quando não tem descrição. */
-export function tituloDoLancamento(lancamento: Lancamento): string {
+export function tituloDoLancamento(lancamento: Lancamento, tipos?: TiposDasContas): string {
   if (lancamento.tipo === 'SALDO_INICIAL') return 'Saldo inicial';
   if (lancamento.descricao) return lancamento.descricao;
-  return rotuloDoTipo(lancamento);
+  return rotuloDoTipo(lancamento, tipos);
+}
+
+/**
+ * Investimento é o dinheiro que vai de conta comum para conta de investimento; resgate é a volta. É a mesma regra do
+ * painel (MesesDoPainelUseCase). Entre duas contas do mesmo grupo, é transferência comum.
+ */
+function naturezaDaTransferencia(
+  lancamento: Lancamento,
+  tipos: TiposDasContas | undefined,
+): 'Investimento' | 'Resgate' | null {
+  const outra = lancamento.outraConta && tipos?.daOutra(lancamento.outraConta.id);
+  if (!tipos || !outra) return null;
+  const estaEmInvestimento = tipos.daConta === 'INVESTIMENTO';
+  if (estaEmInvestimento === (outra === 'INVESTIMENTO')) return null;
+  const entrouNoInvestimento = estaEmInvestimento !== ehNegativo(lancamento.valor);
+  return entrouNoInvestimento ? 'Investimento' : 'Resgate';
 }
 
 /**
  * Selo da linha no extrato. A transferência diz a outra conta: "Transferência para Inter" na conta de
- * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal.
+ * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal. Investimento e
+ * resgate usam o mesmo nome da tela Lançamentos, com a seta no sentido do dinheiro.
  */
-export function rotuloDoTipo(lancamento: Lancamento): string {
+export function rotuloDoTipo(lancamento: Lancamento, tipos?: TiposDasContas): string {
   switch (lancamento.tipo) {
     case 'RECEITA':
       return 'Receita';
@@ -40,6 +66,8 @@ export function rotuloDoTipo(lancamento: Lancamento): string {
       const saiu = ehNegativo(lancamento.valor);
       const outra = lancamento.outraConta?.nome;
       if (!outra) return saiu ? 'Transferência enviada' : 'Transferência recebida';
+      const natureza = naturezaDaTransferencia(lancamento, tipos);
+      if (natureza) return `${natureza} ${saiu ? '→' : '←'} ${outra}`;
       return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
     }
   }

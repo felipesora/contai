@@ -253,8 +253,8 @@ describe('confirmar no cartão', () => {
   const abrir = async () => {
     renderComApp(<App />, { rota: '/recorrencias' });
     const atrasados = await screen.findByRole('list', { name: 'Atrasados' });
-    await userEvent.click(within(atrasados).getByRole('button', { name: 'Caiu na fatura' }));
-    return within(screen.getByRole('dialog', { name: 'Caiu na fatura: Netflix' }));
+    await userEvent.click(within(atrasados).getByRole('button', { name: 'Confirmar na fatura' }));
+    return within(screen.getByRole('dialog', { name: 'Confirmar na fatura: Netflix' }));
   };
 
   it('mostra a fatura, não pergunta do saldo e envia o cartão', async () => {
@@ -270,7 +270,7 @@ describe('confirmar no cartão', () => {
     expect(dialogo.getByLabelText('Cartão')).toHaveValue('k-1');
     await dialogo.findByRole('option', { name: 'Cartão Inter' });
     await userEvent.selectOptions(dialogo.getByLabelText('Cartão'), 'k-2');
-    await userEvent.click(dialogo.getByRole('button', { name: 'Caiu na fatura' }));
+    await userEvent.click(dialogo.getByRole('button', { name: 'Confirmar na fatura' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(corpos[urlConfirmar]).toEqual({
@@ -293,7 +293,7 @@ describe('confirmar no cartão', () => {
     const dialogo = await abrir();
 
     expect(await dialogo.findByText(/que não recebe mais compras/)).toBeInTheDocument();
-    await userEvent.click(dialogo.getByRole('button', { name: 'Caiu na fatura' }));
+    await userEvent.click(dialogo.getByRole('button', { name: 'Confirmar na fatura' }));
     expect(await dialogo.findByRole('alert')).toHaveTextContent(recusa);
   });
 
@@ -303,7 +303,7 @@ describe('confirmar no cartão', () => {
 
     expect(dialogo.getByLabelText('Cartão')).toHaveValue('');
     expect(dialogo.getByText('O cartão Antigo está arquivado. Escolha outro.')).toBeInTheDocument();
-    await userEvent.click(dialogo.getByRole('button', { name: 'Caiu na fatura' }));
+    await userEvent.click(dialogo.getByRole('button', { name: 'Confirmar na fatura' }));
     expect(await dialogo.findByText('Escolha o cartão.')).toBeInTheDocument();
     expect(corpos).toEqual({});
   });
@@ -320,7 +320,7 @@ describe('confirmar no cartão', () => {
     renderComApp(<App />, { rota: '/recorrencias' });
 
     expect(await screen.findByText('Na fatura')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Caiu na fatura' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirmar na fatura' })).not.toBeInTheDocument();
   });
 
   it('o previsto não confirmado sugere hoje', async () => {

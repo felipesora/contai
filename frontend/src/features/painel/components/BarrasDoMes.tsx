@@ -15,7 +15,11 @@ export function BarrasDoMes() {
   const meses = useMesesDoAno(Number(mes.slice(0, 4)));
 
   return (
-    <Grafico id="titulo-barras-do-mes" titulo="O mês" nota="Só o que já aconteceu">
+    <Grafico
+      id="titulo-barras-do-mes"
+      titulo="O mês"
+      nota="Só o que entrou, saiu e foi investido neste mês, até hoje"
+    >
       {meses.isPending ? (
         <Carregando texto="Carregando o mês…" />
       ) : meses.isError ? (

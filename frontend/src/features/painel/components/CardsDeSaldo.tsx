@@ -42,7 +42,10 @@ export function CardsDeSaldo() {
       ) : (
         <CardPrevisto mes={mes} previsto={saldos.data.previsto} />
       )}
-      <Card titulo="Total investido" detalhe="Hoje, sem rendimentos">
+      <Card
+        titulo="Total investido"
+        detalhe="Tudo o que está nas contas de investimento hoje, sem rendimentos"
+      >
         <Valor valor={totalInvestido} />
       </Card>
     </div>

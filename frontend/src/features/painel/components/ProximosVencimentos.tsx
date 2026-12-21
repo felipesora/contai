@@ -18,6 +18,7 @@ import {
   textoDoBotao,
 } from '@/features/painel/lib/vencimentos';
 import { mensagemErro } from '@/lib/errosApi';
+import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
 import { LINK_PRIMARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 
@@ -86,20 +87,30 @@ export function ProximosVencimentos() {
 function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => void }) {
   const texto = textoDoBotao(vencimento);
   const link = linkDaFatura(vencimento);
+  // Recorrência no cartão não se paga: atrasada, só espera a confirmação. A fatura atrasada continua vermelha.
+  const noCartao = vencimento.acao === 'CONFIRMAR' && vencimento.cartao !== null;
+  const destaque = !vencimento.atrasado
+    ? 'border-l-transparent'
+    : noCartao
+      ? 'border-l-alerta bg-alerta-fundo/40'
+      : 'border-l-erro bg-erro-fundo/40';
   return (
     <li
-      className={`grid grid-cols-[1fr_auto] border-l-4 gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[11rem_1fr_10rem_8rem_9rem] md:items-center ${
-        vencimento.atrasado ? 'border-l-erro bg-erro-fundo/40' : 'border-l-transparent'
-      }`}
+      className={`grid grid-cols-[1fr_auto] border-l-4 gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[11rem_1fr_10rem_8rem_9rem] md:items-center ${destaque}`}
     >
       <span className="col-span-2 flex flex-wrap items-center gap-2 text-sm text-texto-suave md:col-span-1 md:text-texto">
         {formatarData(vencimento.data)}
         {/* O destaque não é só a cor: a palavra vai junto */}
-        {vencimento.atrasado && (
-          <span className="rounded-full bg-erro-fundo px-2 py-0.5 text-xs font-semibold text-erro">
-            Atrasado
-          </span>
-        )}
+        {vencimento.atrasado &&
+          (noCartao ? (
+            <span className="rounded-full bg-alerta-fundo px-2 py-0.5 text-xs font-semibold text-alerta">
+              Aguardando confirmação
+            </span>
+          ) : (
+            <span className="rounded-full bg-erro-fundo px-2 py-0.5 text-xs font-semibold text-erro">
+              Atrasado
+            </span>
+          ))}
       </span>
       <span className="col-start-1 row-start-2 min-w-0 font-medium break-words md:col-start-auto md:row-start-auto">
         {link ? <LinkTexto to={link}>{vencimento.nome}</LinkTexto> : vencimento.nome}
@@ -113,7 +124,13 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
       />
       <span className="col-span-2 md:col-span-1 md:text-right">
         {texto && (
-          <button type="button" className={`${LINK_PRIMARIO} mt-2 md:mt-0`} onClick={aoAgir}>
+          <button
+            type="button"
+            className={`${LINK_PRIMARIO} mt-2 md:mt-0`}
+            title={noCartao ? DICA_CONFIRMAR_NO_CARTAO : undefined}
+            aria-description={noCartao ? DICA_CONFIRMAR_NO_CARTAO : undefined}
+            onClick={aoAgir}
+          >
             {texto}
           </button>
         )}

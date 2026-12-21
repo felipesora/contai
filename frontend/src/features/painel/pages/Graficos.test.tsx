@@ -42,7 +42,11 @@ describe('Gráfico do mês', () => {
 
     const t = await tabela('O mês', /Receitas, despesas e investimentos de/);
     expect(linhasDaTabela(t)).toEqual([['R$ 4.100,50'], ['R$ 3.000,00'], ['R$ 250,00']]);
-    expect(within(await grafico('O mês')).getByText('Só o que já aconteceu')).toBeInTheDocument();
+    expect(
+      within(await grafico('O mês')).getByText(
+        'Só o que entrou, saiu e foi investido neste mês, até hoje',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('mês sem nada mostra o estado vazio', async () => {
