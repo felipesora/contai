@@ -127,6 +127,9 @@ const TELAS: { tela: string; rota: string; backend: () => void; pronta: () => Pr
         backendFatura({
           faturas: [
             faturaCompleta({
+              situacao: 'SEM_COBRANCA',
+              creditoAnterior: '130.00',
+              total: '40.00',
               itens: [
                 itemFalso(),
                 itemFalso({
@@ -161,7 +164,9 @@ describe('valores ocultos', () => {
     expect(numeros()).toEqual([]);
     const tela = screen.getByRole('main');
     expect(tela).toHaveTextContent('R$ ••••');
-    expect(tela).not.toHaveTextContent(/Passou do limite|a seu favor|Está negativo/);
+    expect(tela).not.toHaveTextContent(
+      /Passou do limite|a seu favor|Esse valor abate|Está negativo/,
+    );
     expect(tela.querySelectorAll('[data-testid^="saldo"] .text-erro')).toHaveLength(0);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar valores' }));

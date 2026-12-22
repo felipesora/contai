@@ -21,8 +21,10 @@ export const esquemaFaturaResumida = z.object({
   fechamento: esquemaData,
   vencimento: esquemaData,
   situacao: z.enum(SITUACOES_FATURA),
-  /** Negativo é o que a pessoa deve; positivo, crédito. */
+  /** Negativo é o que a pessoa deve; positivo, crédito. Já com o crédito da fatura anterior. */
   total: esquemaValor,
+  /** O mês da fatura paga que quitou esta junto: com ele, ela não muda mais (ADR 0027). Null nas outras. */
+  quitadaNaFatura: esquemaMes.nullable(),
 });
 
 export const esquemaCartao = z.object({
