@@ -3,12 +3,15 @@ import { EscolhaDeTema } from '@/components/form/EscolhaDeTema';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Card } from '@/components/ui/Card';
 import { FormularioTrocarSenha } from '@/features/auth/components/FormularioTrocarSenha';
+import { InstalarApp } from '@/features/auth/components/InstalarApp';
 import { useSessao } from '@/features/auth/hooks/useSessao';
+import { useInstalacao } from '@/hooks/useInstalacao';
 import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ocultarValores } from '@/lib/valoresOcultos';
 
 export function Configuracoes() {
   const { data: usuario } = useSessao();
+  const formaDeInstalar = useInstalacao();
   return (
     <section className="mx-auto max-w-3xl space-y-5">
       <CabecalhoTela titulo="Configurações" />
@@ -17,6 +20,12 @@ export function Configuracoes() {
         <EscolhaDeTema />
         <OcultarValores />
       </Secao>
+
+      {formaDeInstalar !== 'instalado' && (
+        <Secao titulo="Instalar o app" descricao="Abra o ContAI pelo ícone, em tela cheia.">
+          <InstalarApp forma={formaDeInstalar} />
+        </Secao>
+      )}
 
       <Secao titulo="Perfil">
         <dl className="grid gap-4 sm:grid-cols-2">

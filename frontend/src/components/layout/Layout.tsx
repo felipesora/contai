@@ -28,7 +28,7 @@ export function Layout({ itensExtras = [], usuario }: Props) {
   }, [pathname]);
 
   return (
-    <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
+    <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <MenuLateral itensExtras={itensExtras} usuario={usuario} />
       <main ref={main} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-4 pt-5 pb-6 md:px-8 md:pt-6 md:pb-10">
