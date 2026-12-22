@@ -2,6 +2,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Cartao } from '@/api/cartoes';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
+import { LinkTexto } from '@/components/ui/LinkTexto';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
 import { FormularioCompra } from '@/features/cartao/components/FormularioCompra';
 import { useCriarCompra } from '@/features/cartao/hooks/useFaturas';
@@ -46,6 +47,14 @@ function Criar({ cartao }: { cartao: Cartao }) {
         subtitulo={cartao.nome}
         voltarPara={voltarPara}
       />
+      {!estorno && (
+        <p className="text-sm text-texto-suave">
+          Já está pagando essa compra?{' '}
+          <LinkTexto to={`/cartoes/${cartao.id}/compras/em-andamento`}>
+            Cadastre só o que falta.
+          </LinkTexto>
+        </p>
+      )}
       {esperando ? (
         <Carregando texto="Carregando categorias…" />
       ) : (

@@ -144,6 +144,11 @@ const FaturaDoCartao = lazy(() =>
 const NovaCompra = lazy(() =>
   import('@/features/cartao/pages/NovaCompra').then((m) => ({ default: m.NovaCompra })),
 );
+const ParceladaEmAndamento = lazy(() =>
+  import('@/features/cartao/pages/ParceladaEmAndamento').then((m) => ({
+    default: m.ParceladaEmAndamento,
+  })),
+);
 const EditarCompra = lazy(() =>
   import('@/features/cartao/pages/EditarCompra').then((m) => ({ default: m.EditarCompra })),
 );
@@ -233,6 +238,10 @@ function App() {
                 <Route path="cartoes/:cartaoId" element={<FaturaDoCartao />} />
                 <Route path="cartoes/:cartaoId/editar" element={<EditarCartao />} />
                 <Route path="cartoes/:cartaoId/compras/nova" element={<NovaCompra />} />
+                <Route
+                  path="cartoes/:cartaoId/compras/em-andamento"
+                  element={<ParceladaEmAndamento />}
+                />
                 <Route
                   path="cartoes/:cartaoId/compras/:compraId/editar"
                   element={<EditarCompra />}

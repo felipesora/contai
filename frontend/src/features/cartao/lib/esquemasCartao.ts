@@ -19,7 +19,7 @@ import {
 
 const MAXIMO_NOME = 100;
 const MAXIMO_DESCRICAO = 255;
-const MAIOR_FALTAM = 48;
+export const MAIOR_FALTAM = 48;
 
 const limiteOpcional = z
   .string()
@@ -29,7 +29,8 @@ const limiteOpcional = z
     error: 'O limite precisa ser maior que zero. Sem limite, deixe vazio.',
   });
 
-const parcela = z.object({
+/** Uma compra parcelada já em andamento: ao criar o cartão e depois. */
+export const parcela = z.object({
   descricao: z
     .string()
     .trim()
