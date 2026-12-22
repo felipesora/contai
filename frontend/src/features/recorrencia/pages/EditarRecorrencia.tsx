@@ -9,6 +9,7 @@ import type {
 import { ComRecorrencia } from '@/features/recorrencia/components/ComRecorrencia';
 import { FormularioRecorrencia } from '@/features/recorrencia/components/FormularioRecorrencia';
 import { useEditarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
+import { useAviso } from '@/hooks/useAviso';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function EditarRecorrencia() {
@@ -24,6 +25,7 @@ export function EditarRecorrencia() {
 
 function Editar({ recorrencia, contas }: { recorrencia: Recorrencia; contas: Conta[] }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const editar = useEditarRecorrencia(recorrencia.id);
 
   return (
@@ -41,7 +43,10 @@ function Editar({ recorrencia, contas }: { recorrencia: Recorrencia; contas: Con
         textoBotao="Salvar recorrência"
         aoEnviar={(dados, aoErro) =>
           editar.mutate(soOQueMuda(dados), {
-            onSuccess: () => navigate('/recorrencias'),
+            onSuccess: () => {
+              avisar(`Recorrência ${dados.nome} alterada.`);
+              navigate('/recorrencias');
+            },
             onError: aoErro,
           })
         }

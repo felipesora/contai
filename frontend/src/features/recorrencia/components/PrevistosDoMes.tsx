@@ -16,9 +16,11 @@ import {
   dataSugeridaParaConfirmar,
   estaNaLista,
 } from '@/features/recorrencia/lib/previstos';
+import { useAviso } from '@/hooks/useAviso';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { CHAVES } from '@/lib/chavesConsulta';
+import { textoConfirmado } from '@/lib/confirmarPrevisto';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -41,16 +43,19 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
   const { mes } = useMes();
   const previstos = usePrevistos(mes);
   const queryClient = useQueryClient();
+  const avisar = useAviso();
   const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   /**
    * Chamado depois que os previstos já recarregaram. Se a linha saiu da tela (a data foi para outro mês),
-   * diz para onde ela foi, para não parecer que sumiu.
+   * diz para onde ela foi, para não parecer que sumiu. Devolve se disse.
    */
   const mostrarParaOndeFoi = (previsto: Previsto, textoSeSumiu: string) => {
     const atuais = queryClient.getQueryData<Previstos>(CHAVES.previstos(mes));
-    setAviso(estaNaLista(atuais, chaveDoPrevisto(previsto)) ? null : { mes, texto: textoSeSumiu });
+    const sumiu = !estaNaLista(atuais, chaveDoPrevisto(previsto));
+    setAviso(sumiu ? { mes, texto: textoSeSumiu } : null);
+    return sumiu;
   };
 
   if (previstos.isPending) return <SkeletonDeLista texto="Carregando previstos…" linhas={2} />;
@@ -124,10 +129,11 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
           dataSugerida={dataSugeridaParaConfirmar(dialogo.previsto)}
           aoCancelar={fechar}
           aoConcluir={(data) => {
-            mostrarParaOndeFoi(
+            const disse = mostrarParaOndeFoi(
               dialogo.previsto,
               `${dialogo.previsto.nome} foi confirmado em ${formatarData(data)} e aparece em ${formatarMes(mesDaData(data))}.`,
             );
+            if (!disse) avisar(textoConfirmado(dialogo.previsto));
             concluir();
           }}
         />

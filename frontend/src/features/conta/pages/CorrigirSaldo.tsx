@@ -10,6 +10,7 @@ import { ComConta } from '@/features/conta/components/ComConta';
 import { Valor } from '@/components/ui/Valor';
 import { useCorrigirSaldo, useLancamentosDeHoje } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaCorrigirSaldo, type FormCorrigirSaldo } from '@/features/conta/lib/esquemasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
@@ -27,6 +28,7 @@ export function CorrigirSaldo() {
 
 function Formulario({ conta }: { conta: Conta }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const corrigir = useCorrigirSaldo(conta.id);
   // Só para o aviso: carregando ou com erro, o formulário funciona igual, sem ele
   const deHoje = useLancamentosDeHoje(conta.id).data;
@@ -42,7 +44,10 @@ function Formulario({ conta }: { conta: Conta }) {
 
   const enviar = handleSubmit(({ saldoDeHoje }) =>
     corrigir.mutate(lerValorDigitado(saldoDeHoje, { permitirNegativo: true })!, {
-      onSuccess: () => navigate(`/contas/${conta.id}`),
+      onSuccess: () => {
+        avisar('Saldo de hoje corrigido.');
+        navigate(`/contas/${conta.id}`);
+      },
       onError: (erro) => aplicarErrosDoBackend(erro, setError, CAMPOS_DO_BACKEND),
     }),
   );

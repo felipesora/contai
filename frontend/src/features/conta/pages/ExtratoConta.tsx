@@ -139,6 +139,13 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
               <button
                 type="button"
                 className={LINK_SECUNDARIO}
+                onClick={() => setDialogoConta('arquivar')}
+              >
+                Arquivar
+              </button>
+              <button
+                type="button"
+                className={LINK_SECUNDARIO}
                 onClick={() => setDialogoConta('excluir')}
               >
                 Excluir
@@ -349,8 +356,8 @@ type PropsDialogosDaConta = {
 };
 
 /**
- * Excluir só funciona sem lançamentos além do saldo inicial. Com histórico a API responde 422, e o
- * caminho é arquivar.
+ * Excluir só funciona sem lançamentos além do saldo inicial e sem cartão ou recorrência que use a conta. Fora isso a
+ * API responde 422, e o diálogo troca para o de arquivar, com o motivo que veio dela.
  */
 function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDialogosDaConta) {
   const navigate = useNavigate();
@@ -368,7 +375,7 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
     avisar(`Conta ${conta.nome} arquivada.`);
     sair();
   });
-  const [temLancamentos, setTemLancamentos] = useState(false);
+  const [motivoDaRecusa, setMotivoDaRecusa] = useState<string | null>(null);
 
   if (dialogo === 'excluir') {
     return (
@@ -383,7 +390,7 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
             onError: (erro) => {
               if (erro instanceof ApiError && erro.status === 422) {
                 excluir.reset();
-                setTemLancamentos(true);
+                setMotivoDaRecusa(mensagemErro(erro));
                 aoTrocar('arquivar');
               }
             },
@@ -391,8 +398,8 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
         }
         aoCancelar={aoFechar}
       >
-        A conta {conta.nome} será excluída. Só dá para excluir uma conta que ainda não tem
-        lançamentos.
+        A conta {conta.nome} será excluída. Só dá para excluir uma conta sem lançamentos e que não é
+        usada por cartão ou recorrência. Se ela já foi usada, arquive.
       </DialogoConfirmacao>
     );
   }
@@ -407,12 +414,7 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
       aoConfirmar={() => arquivar.mutate(undefined)}
       aoCancelar={aoFechar}
     >
-      {temLancamentos && (
-        <p className="mb-2">
-          A conta {conta.nome} tem lançamentos e por isso não pode ser excluída. Você pode
-          arquivá-la.
-        </p>
-      )}
+      {motivoDaRecusa && <p className="mb-2">{motivoDaRecusa}</p>}
       <p>
         Ao arquivar, a conta sai da lista de contas e do saldo disponível, e os lançamentos dela não
         poderão mais ser alterados. Ela fica em Contas › Contas arquivadas, onde dá para consultar e

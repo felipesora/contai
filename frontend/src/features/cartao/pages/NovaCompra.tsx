@@ -6,6 +6,8 @@ import { ComCartao } from '@/features/cartao/components/ComCartao';
 import { FormularioCompra } from '@/features/cartao/components/FormularioCompra';
 import { useCriarCompra } from '@/features/cartao/hooks/useFaturas';
 import { estornoDoEstado } from '@/features/cartao/lib/esquemasCompra';
+import { avisoDaCompraNova } from '@/features/cartao/lib/textosFatura';
+import { useAviso } from '@/hooks/useAviso';
 import { useCategorias } from '@/hooks/useCategorias';
 import { destinoDeVolta } from '@/lib/voltarPara';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
@@ -21,11 +23,13 @@ export function NovaCompra() {
 
 function Criar({ cartao }: { cartao: Cartao }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const categorias = useCategorias();
-  const criar = useCriarCompra(cartao.id, (compra) =>
+  const criar = useCriarCompra(cartao.id, (compra, dados) => {
+    avisar(avisoDaCompraNova(dados, compra.primeiraFatura));
     // Abre a fatura em que a compra caiu, para ela aparecer na lista
-    navigate(`/cartoes/${cartao.id}?fatura=${compra.primeiraFatura}`),
-  );
+    navigate(`/cartoes/${cartao.id}?fatura=${compra.primeiraFatura}`);
+  });
 
   const estado = useLocation().state;
   const estorno = estornoDoEstado(estado);

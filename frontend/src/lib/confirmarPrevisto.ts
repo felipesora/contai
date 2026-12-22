@@ -14,6 +14,20 @@ export function textoConfirmar({
   return tipo === 'RECEITA' ? 'Recebi' : 'Paguei';
 }
 
+/** O que aconteceu, para o aviso depois de confirmar: a mesma frase em Recorrências e no Painel. */
+export function textoConfirmado({
+  nome,
+  tipo,
+  cartao,
+}: {
+  nome: string;
+  tipo: PrevistoAConfirmar['tipo'];
+  cartao: object | null;
+}): string {
+  if (cartao) return `${nome}: compra confirmada na fatura.`;
+  return `${nome}: ${tipo === 'RECEITA' ? 'recebimento' : 'pagamento'} confirmado.`;
+}
+
 /** O que acontece ao confirmar no cartão, para a pessoa saber antes de clicar. */
 export const DICA_CONFIRMAR_NO_CARTAO =
   'Confirme quando essa cobrança aparecer na fatura do cartão. Ela entra na fatura como uma compra.';

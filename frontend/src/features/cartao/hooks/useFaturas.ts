@@ -39,13 +39,13 @@ export function useFatura(cartaoId: string, mes: Mes) {
  */
 function useEscrita<TDados, TResultado>(
   acao: (dados: TDados) => Promise<TResultado>,
-  antesDeAtualizar?: (resultado: TResultado) => void,
+  antesDeAtualizar?: (resultado: TResultado, dados: TDados) => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: acao,
-    onSuccess: (resultado) => {
-      antesDeAtualizar?.(resultado);
+    onSuccess: (resultado, dados) => {
+      antesDeAtualizar?.(resultado, dados);
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: CHAVES.cartoes }),
         queryClient.invalidateQueries({ queryKey: CHAVES.categorias }),
@@ -56,7 +56,10 @@ function useEscrita<TDados, TResultado>(
   });
 }
 
-export function useCriarCompra(cartaoId: string, aoConcluir: (compra: Compra) => void) {
+export function useCriarCompra(
+  cartaoId: string,
+  aoConcluir: (compra: Compra, dados: DadosNovaCompra) => void,
+) {
   return useEscrita((dados: DadosNovaCompra) => criarCompra(cartaoId, dados), aoConcluir);
 }
 

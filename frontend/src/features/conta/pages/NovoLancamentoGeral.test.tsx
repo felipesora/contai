@@ -94,6 +94,7 @@ describe('NovoLancamentoGeral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+    expect(screen.getAllByText('Despesa salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toEqual({
       contaId: 'c-2',
       tipo: 'DESPESA',
@@ -116,6 +117,7 @@ describe('NovoLancamentoGeral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(screen.getAllByText('Receita salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
       contaId: 'c-2',
       tipo: 'RECEITA',
@@ -199,6 +201,7 @@ describe('NovoLancamentoGeral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
 
     await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(screen.getAllByText('Investimento salvo.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toEqual({
       contaOrigemId: 'c-1',
       contaDestinoId: 'c-3',

@@ -13,6 +13,7 @@ import {
   esquemaNovaCategoria,
   type FormNovaCategoria,
 } from '@/features/categoria/lib/esquemasCategoria';
+import { useAviso } from '@/hooks/useAviso';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
@@ -25,6 +26,7 @@ const OPCOES_TIPO = TIPOS_CATEGORIA.map((tipo) => ({
 
 export function NovaCategoria() {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const criar = useCriarCategoria();
   const {
     register,
@@ -40,7 +42,10 @@ export function NovaCategoria() {
     criar.mutate(
       { nome: form.nome, tipo: form.tipo },
       {
-        onSuccess: () => navigate('/categorias'),
+        onSuccess: () => {
+          avisar(`Categoria ${form.nome} criada.`);
+          navigate('/categorias');
+        },
         onError: (erro) => aplicarErrosDoBackend(erro, setError, CAMPOS_DO_BACKEND),
       },
     ),

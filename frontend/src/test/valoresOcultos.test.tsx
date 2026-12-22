@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_LANCAMENTOS } from '@/api/rotas';
@@ -20,6 +20,7 @@ import {
 } from '@/features/painel/test/backendPainel';
 import { mesAtual } from '@/lib/mes';
 import { ocultarValores } from '@/lib/valoresOcultos';
+import { dadoFixo } from '@/test/dadoFixo';
 import { renderComApp } from '@/test/renderComApp';
 
 const mes = mesAtual();
@@ -181,7 +182,13 @@ describe('valores ocultos', () => {
     backendCartoes({ ativos: [cartaoFalso({ aPagar: [faturaFalsa({ situacao: 'FECHADA' })] })] });
     renderComApp(<App />, { rota: '/cartoes' });
     await userEvent.click(await screen.findByRole('button', { name: 'Pagar fatura' }));
-    expect(screen.getByLabelText('Valor')).toHaveValue('••••');
+    expect(dadoFixo('Valor')).toHaveTextContent('R$ ••••');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('350');
+
+    // "Não" à pergunta do saldo diz quanto o saldo muda: também sem o número
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2020-01-10' } });
+    await userEvent.click(await screen.findByRole('radio', { name: 'Não' }));
+    expect(screen.getByText('O saldo da conta muda em R$ ••••.')).toBeInTheDocument();
   });
 
   it('quem edita continua vendo o que digita', async () => {

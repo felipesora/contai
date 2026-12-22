@@ -326,6 +326,35 @@ describe('PrevistosDoMes', () => {
       ),
     ).toHaveAttribute('role', 'status');
     expect(tituloDoMes()).toHaveFocus();
+    // Já está dito na tela: o aviso que some não repete
+    expect(screen.queryByText('Aluguel: pagamento confirmado.')).not.toBeInTheDocument();
+  });
+
+  it('confirmar um item que continua na tela mostra o mesmo aviso do Painel', async () => {
+    const pendente = previstoFalso({
+      mesReferencia: mes,
+      data: hojeIso(),
+      situacao: 'A_CONFIRMAR',
+    });
+    const { estado } = backendComPrevistos(
+      { atrasados: [], doMes: [pendente] },
+      {
+        extras: {
+          [rota('confirmar', mes)]: () => {
+            estado.previstos = { atrasados: [], doMes: [{ ...pendente, situacao: 'CONFIRMADO' }] };
+            return Response.json({}, { status: 201 });
+          },
+        },
+      },
+    );
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    await userEvent.click(within(await listaDoMes()).getByRole('button', { name: 'Paguei' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Paguei: Aluguel' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Paguei' }));
+
+    expect(await screen.findAllByText('Aluguel: pagamento confirmado.')).toHaveLength(1);
+    expect(screen.queryByText(/foi confirmado em/)).not.toBeInTheDocument();
   });
 
   it('pular recusado mostra o erro na linha', async () => {

@@ -10,6 +10,7 @@ import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { useCriarConta } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaNovaConta, type FormNovaConta } from '@/features/conta/lib/esquemasConta';
 import { ROTULOS_TIPO_CONTA } from '@/features/conta/lib/regrasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { destinoDeVolta } from '@/lib/voltarPara';
@@ -29,6 +30,7 @@ function tipoDaUrl(valor: string | null): TipoConta {
 
 export function NovaConta() {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const [parametros] = useSearchParams();
   const estado = useLocation().state;
   // Quem veio do Novo lançamento volta para ele, com a conta nova já entre as opções
@@ -63,10 +65,14 @@ export function NovaConta() {
         saldoDeHoje: lerValorDigitado(form.saldoDeHoje, { permitirNegativo: true })!,
       },
       {
-        onSuccess: (conta) =>
-          voltarPara
-            ? navigate(voltarPara, { state: { oQueLancar: oQueLancarDoEstado(estado) } })
-            : navigate(`/contas/${conta.id}`),
+        onSuccess: (conta) => {
+          avisar(`Conta ${conta.nome} criada.`);
+          if (voltarPara) {
+            navigate(voltarPara, { state: { oQueLancar: oQueLancarDoEstado(estado) } });
+          } else {
+            navigate(`/contas/${conta.id}`);
+          }
+        },
         onError: (erro) => aplicarErrosDoBackend(erro, setError, CAMPOS_DO_BACKEND),
       },
     ),

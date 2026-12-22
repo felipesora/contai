@@ -1,5 +1,5 @@
 import type { FaturaResumida } from '@/api/cartoes';
-import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
+import type { DadosNovaCompra, Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { dividirEmParcelas, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
@@ -59,4 +59,15 @@ export function textoDasParcelas(valor: ValorApi, parcelas: number): string {
   const { primeira, demais } = dividirEmParcelas(valor, parcelas);
   if (primeira === demais) return `${parcelas} parcelas de ${formatarMoeda(demais)}`;
   return `1 de ${formatarMoeda(primeira)} e ${parcelas - 1} de ${formatarMoeda(demais)}`;
+}
+
+/** A parcelada cai em várias faturas: diz só onde está a primeira parcela. */
+export function avisoDaCompraNova(
+  { tipo, parcelas }: Pick<DadosNovaCompra, 'tipo' | 'parcelas'>,
+  primeiraFatura: Mes,
+): string {
+  const mes = formatarMes(primeiraFatura);
+  if (tipo === 'ESTORNO') return `Estorno salvo na fatura de ${mes}.`;
+  if (parcelas === 1) return `Compra salva na fatura de ${mes}.`;
+  return `Compra salva. A primeira parcela está na fatura de ${mes}.`;
 }

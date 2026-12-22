@@ -230,6 +230,20 @@ export function contasDaTransferencia(contas: Conta[], modo: ModoTransferencia) 
     : { origem: contas, destino: contas };
 }
 
+/** Pela mesma regra de {@link naturezaDaTransferencia}: de conta comum para investimento é investimento. */
+export function avisoDaTransferencia(
+  contas: Conta[],
+  { contaOrigemId, contaDestinoId }: { contaOrigemId: string; contaDestinoId: string },
+): string {
+  const { origem, destino } = contasDaTransferencia(contas, 'investimento');
+  const investiu =
+    origem.some((c) => c.id === contaOrigemId) && destino.some((c) => c.id === contaDestinoId);
+  return investiu ? 'Investimento salvo.' : 'Transferência salva.';
+}
+
+export const avisoDoLancamento = (tipo: 'RECEITA' | 'DESPESA') =>
+  tipo === 'RECEITA' ? 'Receita salva.' : 'Despesa salva.';
+
 export type ContaQueFalta = 'nenhuma' | 'segunda' | 'investimento' | 'comum';
 
 /** Qual conta falta para lançar, entre as ativas; null quando dá para lançar. */

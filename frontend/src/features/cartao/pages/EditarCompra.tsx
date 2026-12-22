@@ -9,6 +9,7 @@ import type { ItemDaFatura } from '@/features/cartao/api/faturas';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
 import { FormularioCompra } from '@/features/cartao/components/FormularioCompra';
 import { useEditarCompra, useFatura } from '@/features/cartao/hooks/useFaturas';
+import { useAviso } from '@/hooks/useAviso';
 import { mensagemErro } from '@/lib/errosApi';
 import { ehMes, type Mes } from '@/lib/mes';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
@@ -58,7 +59,9 @@ function ComCompra({ cartao, compraId }: { cartao: Cartao; compraId: string }) {
 
 function Editar({ cartao, item, mes }: { cartao: Cartao; item: ItemDaFatura; mes: Mes }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const editar = useEditarCompra(item.compraId, (compra) => {
+    avisar(item.tipo === 'ESTORNO' ? 'Estorno alterado.' : 'Compra alterada.');
     // Volta para a fatura de onde veio, se a compra ainda tem parcela nela
     const continua = mes >= compra.primeiraFatura && mes <= compra.ultimaFatura;
     navigate(`/cartoes/${cartao.id}?fatura=${continua ? mes : compra.primeiraFatura}`);

@@ -3,6 +3,7 @@ import type { Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { formatarMoeda } from '@/lib/formatadores';
 import {
+  avisoDaTransferencia,
   contaQueFalta,
   contasDaTransferencia,
   contasDoItem,
@@ -393,5 +394,21 @@ describe('tipoNaLinhaDeBaixo', () => {
     const receita = lancamentoFalso({ descricao: null, categoria: null, valor: '10.00' });
     expect(tipoNaLinhaDeBaixo(receita)).toBeNull();
     expect(tipoNaLinhaDeBaixo({ ...receita, descricao: 'Freela' })).toBe('Receita');
+  });
+});
+
+describe('avisoDaTransferencia', () => {
+  const contas = [
+    contaFalsa({ id: 'comum' }),
+    contaFalsa({ id: 'outra', tipo: 'POUPANCA' }),
+    contaFalsa({ id: 'cdb', tipo: 'INVESTIMENTO', produto: 'CDB' }),
+  ];
+
+  it.each([
+    ['comum', 'cdb', 'Investimento salvo.'],
+    ['comum', 'outra', 'Transferência salva.'],
+    ['cdb', 'comum', 'Transferência salva.'],
+  ])('de %s para %s: %s', (contaOrigemId, contaDestinoId, aviso) => {
+    expect(avisoDaTransferencia(contas, { contaOrigemId, contaDestinoId })).toBe(aviso);
   });
 });

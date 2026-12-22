@@ -54,6 +54,8 @@ describe('NovaTransferencia', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Transferir' }));
 
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    // De conta comum para investimento, como o extrato vai mostrar
+    expect(screen.getAllByText('Investimento salvo.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toEqual({
       contaOrigemId: 'c-1',
       contaDestinoId: 'c-2',

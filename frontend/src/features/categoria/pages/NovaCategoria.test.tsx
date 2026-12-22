@@ -35,6 +35,7 @@ describe('NovaCategoria', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar categoria' }));
 
     expect(await screen.findByRole('list', { name: 'Receitas' })).toHaveTextContent('Freela');
+    expect(screen.getAllByText('Categoria Freela criada.')).toHaveLength(1);
     expect(corpos[ROTAS_CATEGORIAS.categorias]).toEqual({ nome: 'Freela', tipo: 'RECEITA' });
   });
 

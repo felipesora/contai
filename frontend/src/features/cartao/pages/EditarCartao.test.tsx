@@ -40,6 +40,7 @@ describe('EditarCartao', () => {
     await salvar();
 
     expect(await screen.findByRole('heading', { name: 'Cartões' })).toBeInTheDocument();
+    expect(screen.getAllByText('Cartão Nubank Ultravioleta alterado.')).toHaveLength(1);
     expect(buscasDeDatas()).toHaveLength(1);
     expect(corpos[EDITAR]).toEqual({
       nome: 'Nubank Ultravioleta',

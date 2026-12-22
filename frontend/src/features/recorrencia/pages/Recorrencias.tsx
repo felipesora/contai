@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { IconeEditar, IconeEncerrar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Selo } from '@/components/ui/Selo';
 import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import {
@@ -18,6 +19,7 @@ import { useContas } from '@/hooks/useContas';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { mensagemErro } from '@/lib/errosApi';
 import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
+import { formatarMes } from '@/lib/mes';
 
 export function Recorrencias() {
   const recorrencias = useRecorrencias();
@@ -89,6 +91,14 @@ export function Recorrencias() {
             <LinhaRecorrencia
               key={recorrencia.id}
               recorrencia={recorrencia}
+              detalhe={
+                recorrencia.fim &&
+                !recorrencia.encerrada && (
+                  <Selo tom="neutro" className="mt-1">
+                    Termina em {formatarMes(recorrencia.fim)}
+                  </Selo>
+                )
+              }
               acoes={
                 <>
                   <Link

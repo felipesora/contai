@@ -11,6 +11,7 @@ import {
   recorrenciaFalsa,
 } from '@/features/recorrencia/test/backendRecorrencias';
 import { erroJson } from '@/test/backendFalso';
+import { dadoFixo } from '@/test/dadoFixo';
 import { renderComApp } from '@/test/renderComApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -59,8 +60,8 @@ describe('EditarRecorrencia', () => {
       ['Frequência', 'Todo ano, em janeiro'],
       ['Início', 'janeiro de 2027'],
     ]) {
-      expect(screen.getByLabelText(rotulo)).toHaveValue(valor);
-      expect(screen.getByLabelText(rotulo)).toHaveAttribute('readonly');
+      expect(dadoFixo(rotulo)).toHaveTextContent(valor);
+      expect(screen.queryByLabelText(rotulo)).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('radio', { name: 'Receita' })).not.toBeInTheDocument();
 
@@ -69,6 +70,7 @@ describe('EditarRecorrencia', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar recorrência' }));
 
     expect(await screen.findByRole('heading', { name: 'Recorrências' })).toBeInTheDocument();
+    expect(screen.getAllByText('Recorrência IPVA do carro alterada.')).toHaveLength(1);
     expect(corpos[ROTAS_RECORRENCIAS.recorrencia('r-ipva')]).toEqual({
       nome: 'IPVA do carro',
       valor: '-2345.67',

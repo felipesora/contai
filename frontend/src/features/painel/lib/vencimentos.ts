@@ -1,6 +1,6 @@
 import type { PrevistoAConfirmar } from '@/api/previstos';
 import type { Vencimento } from '@/features/painel/api/painel';
-import { textoConfirmar } from '@/lib/confirmarPrevisto';
+import { textoConfirmado, textoConfirmar } from '@/lib/confirmarPrevisto';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual, type Mes } from '@/lib/mes';
 
@@ -15,11 +15,12 @@ export function textoDoBotao(vencimento: Vencimento): string | null {
 
 /** O que aconteceu, para o aviso depois de confirmar ou pagar. */
 export function textoDoAviso(vencimento: Vencimento): string {
-  if (vencimento.tipo === 'RECORRENCIA' && vencimento.cartao) {
-    return `${vencimento.nome}: compra confirmada na fatura.`;
-  }
-  const oQue = vencimento.movimento === 'RECEITA' ? 'recebimento' : 'pagamento';
-  return `${vencimento.nome}: ${oQue} confirmado.`;
+  return textoConfirmado({
+    nome: vencimento.nome,
+    tipo: vencimento.movimento,
+    // A fatura também tem cartão, mas ela é paga, e não confirmada como compra
+    cartao: vencimento.tipo === 'FATURA' ? null : vencimento.cartao,
+  });
 }
 
 /** Na fatura, o cartão; na recorrência, a conta ou o cartão dela. */

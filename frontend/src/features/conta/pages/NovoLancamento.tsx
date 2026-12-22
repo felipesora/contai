@@ -4,6 +4,8 @@ import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
 import { useCriarLancamento } from '@/features/conta/hooks/useContasEscrita';
+import { avisoDoLancamento } from '@/features/conta/lib/regrasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
@@ -19,6 +21,7 @@ export function NovoLancamento() {
 
 function Criar({ conta }: { conta: Conta }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const { setMes } = useMes();
   const criar = useCriarLancamento();
 
@@ -41,6 +44,7 @@ function Criar({ conta }: { conta: Conta }) {
               onSuccess: () => {
                 // Volta para o extrato já no mês do lançamento, para ele aparecer na lista.
                 setMes(mesDaData(valores.data));
+                avisar(avisoDoLancamento(valores.tipo));
                 navigate(`/contas/${conta.id}`);
               },
               onError: aoErro,

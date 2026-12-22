@@ -6,6 +6,7 @@ import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/back
 import { contaFalsa } from '@/features/conta/test/dadosFalsos';
 import { mesAtual } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
+import { dadoFixo } from '@/test/dadoFixo';
 import { renderComApp } from '@/test/renderComApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -29,8 +30,8 @@ describe('EditarConta', () => {
   it('abre preenchida, com o tipo só para leitura e sem campo de saldo', async () => {
     backend();
     expect(await abrir()).toHaveValue('Nubank');
-    expect(screen.getByLabelText('Tipo')).toHaveValue('Conta corrente');
-    expect(screen.getByLabelText('Tipo')).toHaveAttribute('readonly');
+    expect(dadoFixo('Tipo')).toHaveTextContent('Conta corrente');
+    expect(screen.queryByLabelText('Tipo')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Instituição (opcional)')).toHaveValue('Nubank');
     expect(screen.queryByLabelText('Produto')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/saldo/i)).not.toBeInTheDocument();
@@ -45,6 +46,7 @@ describe('EditarConta', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    expect(screen.getAllByText('Conta Nubank PF alterada.')).toHaveLength(1);
     expect(corpos[ROTAS_CONTAS.conta('c-1')]).toEqual({
       nome: 'Nubank PF',
       instituicao: null,
