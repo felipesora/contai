@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-const MINIMO_CARACTERES_SENHA = 10;
+const MINIMO_CARACTERES_SENHA = 8;
 const MAXIMO_BYTES_SENHA = 72;
 
-export const DICA_SENHA = `No mínimo ${MINIMO_CARACTERES_SENHA} caracteres.`;
+export const DICA_SENHA = `No mínimo ${MINIMO_CARACTERES_SENHA} caracteres. Uma frase curta é mais segura e fácil de lembrar.`;
 
+/** As senhas muito comuns são recusadas só pelo backend: uma cópia da lista aqui sairia de sincronia. */
 export const esquemaSenhaNova = z
   .string()
   .refine((s) => [...s].length >= MINIMO_CARACTERES_SENHA, {

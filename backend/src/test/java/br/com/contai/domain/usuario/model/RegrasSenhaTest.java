@@ -6,8 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Mínimo em caracteres (como a pessoa vê) e máximo em bytes UTF-8 (o que o BCrypt lê).
@@ -38,36 +41,38 @@ class RegrasSenhaTest {
 
         @Test
         void vazia() {
-            assertInvalida("", "mínimo 10");
+            assertInvalida("", "mínimo 8");
         }
 
         @Test
-        void noveCaracteresEInvalida() {
-            assertInvalida("a".repeat(9), "mínimo 10");
+        void seteCaracteresEInvalida() {
+            assertInvalida("abc1234", "mínimo 8");
+            assertInvalida("cabeça" + EMOJI, "mínimo 8");
         }
 
         @Test
-        void dezCaracteresEValida() {
-            assertValida("a".repeat(10));
+        void oitoCaracteresEValida() {
+            assertValida("gatoazul");
+            assertValida("cabeças" + EMOJI); // 8 caracteres, 9 chars e 12 bytes
         }
 
         @Test
         void emojiContaComoUmCaractereENaoComoDois() {
-            String cincoEmojis = EMOJI.repeat(5);
-            // Prova de que length() não serve: ele diria 10 e a senha passaria.
-            assertThat(cincoEmojis.length()).isEqualTo(10);
+            String quatroEmojis = "😀🐱🌵🎲";
+            // Prova de que length() não serve: ele diria 8 e a senha passaria.
+            assertThat(quatroEmojis.length()).isEqualTo(8);
 
-            assertInvalida(cincoEmojis, "mínimo 10");
+            assertInvalida(quatroEmojis, "mínimo 8");
         }
 
         @Test
-        void dezEmojisEValida() {
-            assertValida(EMOJI.repeat(10)); // 10 caracteres e 40 bytes
+        void oitoEmojisEValida() {
+            assertValida("😀🐱🌵🎲".repeat(2)); // 8 caracteres e 32 bytes
         }
 
         @Test
         void espacosContamESaoParteDaSenha() {
-            // Com trim() viraria "senha123" (8) e seria recusada: a senha não pode ser cortada.
+            // Com trim() viraria "senha123" e seria recusada por ser comum: a senha não pode ser cortada.
             assertValida(" senha123 ");
         }
     }
@@ -77,7 +82,7 @@ class RegrasSenhaTest {
 
         @Test
         void setentaEDoisBytesEValida() {
-            assertValida("a".repeat(72));
+            assertValida("ab".repeat(36));
         }
 
         @Test
@@ -87,7 +92,7 @@ class RegrasSenhaTest {
 
         @Test
         void trintaESeisCedilhasSao72BytesEValida() {
-            assertValida(CEDILHA.repeat(36));
+            assertValida("çã".repeat(18));
         }
 
         @Test
@@ -106,8 +111,41 @@ class RegrasSenhaTest {
 
         @Test
         void emojisNoLimite() {
-            assertValida(EMOJI.repeat(18)); // 72 bytes
+            assertValida("😀🐱".repeat(9)); // 72 bytes
             assertInvalida(EMOJI.repeat(19), "72 bytes"); // 76 bytes
+        }
+    }
+
+    @Nested
+    class MuitoComum {
+
+        private static final String MENSAGEM = "Essa senha é muito comum e fácil de adivinhar. Escolha outra.";
+
+        @ParameterizedTest
+        @ValueSource(strings = {"12345678", "senha123", "SENHA123", "Senha@123", "FlaMengo", "contai2026"})
+        void recusadaSemDiferenciarMaiusculas(String senha) {
+            assertInvalida(senha, MENSAGEM);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"99999999", "aaaaaaaaaaaa", "çççççççç", "😀😀😀😀😀😀😀😀", "        "})
+        void umCaractereSoRepetidoERecusado(String senha) {
+            assertInvalida(senha, MENSAGEM);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"minha12345678", "gato azul", "gato azul feliz", "gatoazulfeliz"})
+        void aceitaAQueSoContemUmaComumEAsFrases(String senha) {
+            assertValida(senha);
+        }
+
+        /** Fora disso, a senha estaria na lista mas nunca seria comparada. */
+        @Test
+        void todaSenhaDaListaTemOitoCaracteresOuMaisEMinusculas() {
+            assertThat(SenhasComuns.TODAS).hasSizeGreaterThan(300).allSatisfy(senha -> {
+                assertThat(senha).hasSizeGreaterThanOrEqualTo(8).isEqualTo(senha.toLowerCase(Locale.ROOT));
+                assertInvalida(senha, MENSAGEM);
+            });
         }
     }
 }

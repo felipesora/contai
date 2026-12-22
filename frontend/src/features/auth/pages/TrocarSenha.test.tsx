@@ -77,4 +77,19 @@ describe('TrocarSenha', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A senha atual está incorreta.');
   });
+
+  it('avisa quando o backend recusa a senha comum e mantém o que foi digitado', async () => {
+    const mensagem = 'Essa senha é muito comum e fácil de adivinhar. Escolha outra.';
+    backendFalso({
+      [ROTAS_AUTH.me]: () => Response.json(adminComSenhaTemporaria),
+      [ROTAS_AUTH.trocarSenha]: () => erroJson(422, mensagem),
+    });
+    renderComApp(<App />);
+
+    await preencherEEnviar('temporaria-123', 'senha123');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensagem);
+    expect(screen.getByLabelText('Senha temporária')).toHaveValue('temporaria-123');
+    expect(screen.getByLabelText('Nova senha')).toHaveValue('senha123');
+  });
 });
