@@ -7,6 +7,7 @@ import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useCriarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovaRecorrencia() {
   const navigate = useNavigate();
@@ -14,7 +15,7 @@ export function NovaRecorrencia() {
   const criar = useCriarRecorrencia();
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Nova recorrência" voltarPara="/recorrencias" />
 
       {contas.isPending && <Carregando texto="Carregando contas…" />}

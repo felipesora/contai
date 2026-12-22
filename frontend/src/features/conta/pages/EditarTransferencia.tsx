@@ -10,12 +10,13 @@ import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { destinoDeVolta } from '@/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 /** Rota: /contas/:contaId/transferencias/:transferenciaId/editar?mes=AAAA-MM */
 export function EditarTransferencia() {
   const { contaId = '', transferenciaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>
         {(conta, contas) => (
           <ComItemDoExtrato

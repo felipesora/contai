@@ -21,3 +21,6 @@ export const GRADE_DE_CARDS = 'grid items-start gap-4 sm:grid-cols-2 xl:grid-col
 /** Num link de uma linha de texto: 44px de altura para o toque, sem mudar o desenho. */
 export const AREA_DE_TOQUE =
   'inline-block max-w-full relative before:absolute before:inset-x-0 before:-inset-y-3';
+
+/** Telas de formulário ou de uma coluna só: esticadas na largura toda, os campos ficariam longos demais. */
+export const COLUNA_CENTRAL = 'mx-auto max-w-2xl space-y-6';

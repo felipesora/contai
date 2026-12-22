@@ -8,11 +8,12 @@ import { useCriarCompra } from '@/features/cartao/hooks/useFaturas';
 import { estornoDoEstado } from '@/features/cartao/lib/esquemasCompra';
 import { useCategorias } from '@/hooks/useCategorias';
 import { destinoDeVolta } from '@/lib/voltarPara';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovaCompra() {
   const { cartaoId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComCartao cartaoId={cartaoId}>{(cartao) => <Criar cartao={cartao} />}</ComCartao>
     </section>
   );

@@ -12,13 +12,14 @@ import { useCorrigirSaldo, useLancamentosDeHoje } from '@/features/conta/hooks/u
 import { esquemaCorrigirSaldo, type FormCorrigirSaldo } from '@/features/conta/lib/esquemasConta';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['saldoDeHoje'] as const;
 
 export function CorrigirSaldo() {
   const { contaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>{(conta) => <Formulario conta={conta} />}</ComConta>
     </section>
   );

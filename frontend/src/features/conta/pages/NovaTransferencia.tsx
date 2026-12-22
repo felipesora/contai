@@ -8,11 +8,12 @@ import { FormularioTransferencia } from '@/features/conta/components/FormularioT
 import { useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovaTransferencia() {
   const { contaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>
         {(conta, contas) => <Criar conta={conta} contas={contas} />}
       </ComConta>

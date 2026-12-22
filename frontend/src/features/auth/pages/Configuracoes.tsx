@@ -10,7 +10,7 @@ import { ocultarValores } from '@/lib/valoresOcultos';
 export function Configuracoes() {
   const { data: usuario } = useSessao();
   return (
-    <section className="max-w-3xl space-y-5">
+    <section className="mx-auto max-w-3xl space-y-5">
       <CabecalhoTela titulo="Configurações" />
 
       <Secao titulo="Aparência" descricao="Escolha como o ContAI aparece neste aparelho.">

@@ -11,6 +11,7 @@ import { FormularioCompra } from '@/features/cartao/components/FormularioCompra'
 import { useEditarCompra, useFatura } from '@/features/cartao/hooks/useFaturas';
 import { mensagemErro } from '@/lib/errosApi';
 import { ehMes, type Mes } from '@/lib/mes';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 /**
  * Rota: /cartoes/:cartaoId/compras/:compraId/editar?fatura=AAAA-MM. Não existe GET de uma compra só: ela é buscada na
@@ -19,7 +20,7 @@ import { ehMes, type Mes } from '@/lib/mes';
 export function EditarCompra() {
   const { cartaoId = '', compraId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComCartao cartaoId={cartaoId}>
         {(cartao) => <ComCompra cartao={cartao} compraId={compraId} />}
       </ComCartao>

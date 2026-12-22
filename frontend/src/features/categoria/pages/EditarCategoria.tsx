@@ -14,13 +14,14 @@ import {
   type FormRenomearCategoria,
 } from '@/features/categoria/lib/esquemasCategoria';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['nome'] as const;
 
 export function EditarCategoria() {
   const { categoriaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComCategoria categoriaId={categoriaId}>
         {(categoria) => <Formulario categoria={categoria} />}
       </ComCategoria>
