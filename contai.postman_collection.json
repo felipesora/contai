@@ -2673,6 +2673,25 @@
             },
             "description": "A tabela do que é preciso pagar ou receber agora. Não depende do mês escolhido: primeiro os atrasados, sem limite de tempo, do mais antigo para o mais novo; depois o que vence de hoje até daqui a 30 dias (os dois dias inclusive), por data. tipo RECORRENCIA: ocorrências não confirmadas nem puladas, de conta e de cartão, pela data (já ajustada), com acao CONFIRMAR, recorrenciaId e mesReferencia para POST /api/recorrencias/{id}/previstos/{mes}/confirmar. A de cartão vem com conta null e cartao preenchido. tipo FATURA: faturas não pagas com algo a pagar, pelo vencimento; valor é só o das compras, porque as recorrências de cartão pendentes já têm linha própria. conta é a que costuma pagar, e acao é PAGAR se a fatura já fechou, ou null se ainda está aberta. Faturas pagas, sem cobrança, zeradas ou com crédito não entram. Valores com sinal: despesa e fatura negativas."
           }
+        },
+        {
+          "name": "Faturas previstas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/faturas-previstas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "faturas-previstas"
+              ]
+            },
+            "description": "Quanto a fatura atual de cada cartão ativo deve dar até fechar, para a tela de Cartões. mesReferencia é o da faturaAtual de /api/cartoes. totalPrevisto: compras e parcelas, mais as recorrências de cartão ainda não confirmadas que caem nela, mais o crédito que deve vir da anterior. totalDasRecorrencias e quantidadeDeRecorrencias: só as não confirmadas que entraram. Pulada não entra, e confirmada já é compra. Valores com o sinal das compras: negativo é o que a pessoa deve. O cartão com a fatura atual já paga ou quitada não tem item."
+          }
         }
       ]
     },

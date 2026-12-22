@@ -1,9 +1,11 @@
 package br.com.contai.api.painel;
 
+import br.com.contai.api.painel.dto.FaturaPrevistaResponse;
 import br.com.contai.api.painel.dto.GastoDaCategoriaResponse;
 import br.com.contai.api.painel.dto.MesResponse;
 import br.com.contai.api.painel.dto.SaldosResponse;
 import br.com.contai.api.painel.dto.VencimentoResponse;
+import br.com.contai.application.painel.usecase.FaturasPrevistasUseCase;
 import br.com.contai.application.painel.usecase.GastosPorCategoriaUseCase;
 import br.com.contai.application.painel.usecase.MesesDoPainelUseCase;
 import br.com.contai.application.painel.usecase.ProximosVencimentosUseCase;
@@ -31,16 +33,19 @@ public class PainelController {
     private final MesesDoPainelUseCase meses;
     private final GastosPorCategoriaUseCase gastosPorCategoria;
     private final ProximosVencimentosUseCase vencimentos;
+    private final FaturasPrevistasUseCase faturasPrevistas;
 
     public PainelController(
             SaldosDoPainelUseCase saldos,
             MesesDoPainelUseCase meses,
             GastosPorCategoriaUseCase gastosPorCategoria,
-            ProximosVencimentosUseCase vencimentos) {
+            ProximosVencimentosUseCase vencimentos,
+            FaturasPrevistasUseCase faturasPrevistas) {
         this.saldos = saldos;
         this.meses = meses;
         this.gastosPorCategoria = gastosPorCategoria;
         this.vencimentos = vencimentos;
+        this.faturasPrevistas = faturasPrevistas;
     }
 
     /**
@@ -81,5 +86,17 @@ public class PainelController {
     @GetMapping("/vencimentos")
     public List<VencimentoResponse> vencimentos() {
         return vencimentos.executar().stream().map(VencimentoResponse::de).toList();
+    }
+
+    /**
+     * Quanto a fatura atual de cada cartão ativo deve dar até fechar, com as recorrências ainda não confirmadas: {@code
+     * GET /api/painel/faturas-previstas}. Quem mostra é a tela de Cartões. Sem item para o cartão com a fatura atual já
+     * paga ou quitada.
+     */
+    @GetMapping("/faturas-previstas")
+    public List<FaturaPrevistaResponse> faturasPrevistas() {
+        return faturasPrevistas.executar().stream()
+                .map(FaturaPrevistaResponse::de)
+                .toList();
     }
 }

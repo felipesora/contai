@@ -401,6 +401,13 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    public MvcTestResult faturasPrevistas(UsuarioLogado quem) {
+        return mvc.get()
+                .uri("/api/painel/faturas-previstas")
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult mesesDoPainel(UsuarioLogado quem, String ano) {
         return mvc.get()
                 .uri("/api/painel/meses?ano={ano}", ano)

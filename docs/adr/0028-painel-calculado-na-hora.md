@@ -54,6 +54,17 @@ fatura aberta, onde a confirmação a colocaria.
 - Estorno diminui o gasto, e uma categoria pode ficar negativa. Receitas não entram. Sem categoria é uma linha
   própria, e categorias arquivadas entram. O mês vai até 24 meses à frente, como nos cards.
 
+**Fatura prevista até fechar** (`GET /api/painel/faturas-previstas`)
+- Quanto a fatura atual de cada cartão ativo deve dar: o mesmo "compras + recorrências ainda não confirmadas + crédito
+  da anterior" da fatura a pagar, acima. Com o total a favor da pessoa, mostra o crédito, em vez de zero.
+- Quem mostra é a tela de Cartões, mas a rota fica aqui: o cálculo é o do saldo previsto, e o módulo `cartao` não pode
+  depender do `painel`. É só uma previsão do que está cadastrado: compras que ainda vão ser feitas não entram.
+- Recorrência que cairia numa fatura fechada e não paga conta naquela, e não na atual.
+- O limite de data é o último vencimento entre as faturas atuais, já com ajuste, e não um número fixo de dias.
+- O cartão com a fatura atual já paga ou quitada não tem item. Acontece quando a pessoa paga e depois adia o
+  fechamento do cartão.
+- Junto vêm a soma e a quantidade das recorrências que entraram. Com quantidade zero, a tela não mostra a previsão.
+
 **Compromissos pendentes num serviço só.** `CompromissosPendentes` devolve, até uma data, as recorrências de conta
 pendentes e as faturas não pagas com o total previsto. Os blocos que olham o futuro usam o mesmo serviço, que lê
 os pendentes da `CalculadoraDePrevistos` e as faturas de `FaturasDoCartao`, sem uma segunda versão desses cálculos.
@@ -77,5 +88,7 @@ O número de consultas não cresce com contas, cartões ou meses.
   porque o card inclui os atrasados de outros meses. Não é erro.
 - (−) Com um crédito abatido, a soma do previsto de um mês por categoria não é o valor da fatura: o crédito está nos
   itens do mês de onde veio. E o mês do pagamento junta compras de mais de uma fatura.
+- (−) A previsão da fatura atual pode ser diferente do total dela mesmo sem recorrência pendente nela: uma pendente na
+  anterior diminui o crédito que viria. A tela não mostra a previsão nesse caso, que é raro e difícil de explicar.
 - (−) Pagar uma fatura com uma recorrência de cartão pendente dentro dela passa essa recorrência para a fatura
   aberta, e o saldo previsto do mês da fatura paga melhora nesse valor.
