@@ -133,6 +133,7 @@ describe('Cartoes', () => {
 
     expect(await screen.findByText('Você ainda não tem cartões.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Cartão Nubank arquivado.')).toBeInTheDocument();
   });
 
   it('com fatura por pagar, o arquivamento é recusado dentro do diálogo', async () => {
@@ -167,6 +168,11 @@ describe('Cartoes', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
 
     expect(await screen.findByText('Você ainda não tem cartões.')).toBeInTheDocument();
+    // O botão saiu com o cartão: o foco não pode voltar para o começo da página
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Seus cartões' })).toHaveFocus(),
+    );
+    expect(screen.getByText('Cartão Nubank excluído.')).toBeInTheDocument();
   });
 
   it('exclusão recusada oferece arquivar, com o motivo da API', async () => {
@@ -238,6 +244,8 @@ describe('CartoesArquivados', () => {
     await waitFor(() =>
       expect(screen.getByText('Você não tem cartões arquivados.')).toBeInTheDocument(),
     );
+    expect(screen.getByText('Cartão Nubank desarquivado.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lista de arquivados' })).toHaveFocus();
   });
 
   it('erro ao desarquivar aparece na linha', async () => {

@@ -1,5 +1,5 @@
+import { BlocoDeIcone } from '@/components/ui/BlocoDeIcone';
 import { IconeCategoria } from '@/components/ui/IconeCategoria';
-import { IconeDeTraco } from '@/components/ui/Icones';
 import type { TipoLancamento } from '@/features/conta/api/contas';
 
 type SemCategoria = Exclude<TipoLancamento, 'RECEITA' | 'DESPESA'> | 'INVESTIMENTO';
@@ -18,13 +18,5 @@ export function IconeDoLancamento({ tipo, investimento = false, categoria }: Pro
   if (tipo === 'RECEITA' || tipo === 'DESPESA') {
     return <IconeCategoria nome={categoria?.nome ?? null} />;
   }
-  const { d, cor } = ICONES[investimento ? 'INVESTIMENTO' : tipo];
-  return (
-    <span
-      aria-hidden="true"
-      className={`grid size-10 shrink-0 place-items-center rounded-xl text-white ${cor}`}
-    >
-      <IconeDeTraco d={d} />
-    </span>
-  );
+  return <BlocoDeIcone {...ICONES[investimento ? 'INVESTIMENTO' : tipo]} />;
 }

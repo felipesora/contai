@@ -1,13 +1,12 @@
-import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { Cartao } from '@/api/cartoes';
 import { ApiError } from '@/api/client';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Card } from '@/components/ui/Card';
-import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Selo, type TomDoSelo } from '@/components/ui/Selo';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
@@ -18,7 +17,9 @@ import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
 import { rotuloDaSituacao, temParcelaPaga } from '@/features/cartao/lib/textosFatura';
+import { useAviso } from '@/hooks/useAviso';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -102,7 +103,7 @@ function Tela({ cartao }: { cartao: Cartao }) {
         />
       </nav>
 
-      {fatura.isPending && <Carregando texto="Carregando fatura…" />}
+      {fatura.isPending && <SkeletonDeLista texto="Carregando fatura…" />}
       {naoExiste && (
         <Vazio>
           <p>O cartão não tem fatura nesse mês.</p>
@@ -161,6 +162,8 @@ const TOM_DA_SITUACAO: Record<Fatura['situacao'], TomDoSelo> = {
   SEM_COBRANCA: 'neutro',
 };
 
+type Dialogo = { acao: 'pagar' } | { acao: 'ajustar' } | { acao: 'excluir'; item: ItemDaFatura };
+
 function Conteudo({
   cartao,
   fatura,
@@ -172,9 +175,8 @@ function Conteudo({
 }) {
   const categorias = useCategorias();
   const { setMes } = useMes();
-  const [pagando, setPagando] = useState(false);
-  const [ajustando, setAjustando] = useState(false);
-  const [aExcluir, setAExcluir] = useState<ItemDaFatura | null>(null);
+  const avisar = useAviso();
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const paga = fatura.situacao === 'PAGA';
   // O cartão arquivado também não muda: só a categoria
   const travada = paga || cartao.arquivado;
@@ -207,11 +209,19 @@ function Conteudo({
         {!travada && (
           <div className="flex flex-wrap gap-2">
             {aPagar && (
-              <button type="button" className={LINK_PRIMARIO} onClick={() => setPagando(true)}>
+              <button
+                type="button"
+                className={LINK_PRIMARIO}
+                onClick={() => abrir({ acao: 'pagar' })}
+              >
                 Pagar fatura
               </button>
             )}
-            <button type="button" className={LINK_SECUNDARIO} onClick={() => setAjustando(true)}>
+            <button
+              type="button"
+              className={LINK_SECUNDARIO}
+              onClick={() => abrir({ acao: 'ajustar' })}
+            >
               Ajustar datas
             </button>
           </div>
@@ -232,6 +242,9 @@ function Conteudo({
         </p>
       )}
 
+      <h2 ref={tituloDaLista} tabIndex={-1} className="sr-only">
+        Compras da fatura
+      </h2>
       {fatura.itens.length === 0 ? (
         <Vazio>Nenhuma compra nesta fatura.</Vazio>
       ) : (
@@ -245,17 +258,27 @@ function Conteudo({
               categorias={categorias.data}
               somenteConsulta={travada}
               parcelaPaga={parcelaPaga(item)}
-              aoExcluir={() => setAExcluir(item)}
+              aoExcluir={() => abrir({ acao: 'excluir', item })}
             />
           ))}
         </Card>
       )}
 
-      {pagando && (
-        <DialogoPagarFatura cartao={cartao} fatura={fatura} aoFechar={() => setPagando(false)} />
+      {dialogo?.acao === 'pagar' && (
+        <DialogoPagarFatura
+          cartao={cartao}
+          fatura={fatura}
+          aoFechar={fechar}
+          aoConcluir={() => {
+            avisar(`Fatura de ${formatarMes(fatura.mesReferencia)} paga.`);
+            concluir();
+          }}
+        />
       )}
-      {ajustando && <DialogoAjustarDatas fatura={fatura} aoFechar={() => setAjustando(false)} />}
-      {aExcluir && <DialogoExcluirCompra item={aExcluir} aoFechar={() => setAExcluir(null)} />}
+      {dialogo?.acao === 'ajustar' && <DialogoAjustarDatas fatura={fatura} aoFechar={fechar} />}
+      {dialogo?.acao === 'excluir' && (
+        <DialogoExcluirCompra item={dialogo.item} aoFechar={fechar} aoExcluir={concluir} />
+      )}
     </>
   );
 }

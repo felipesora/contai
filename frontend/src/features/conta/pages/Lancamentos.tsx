@@ -21,7 +21,6 @@ import { LinhaDaCompra } from '@/features/conta/components/LinhaDaCompra';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
 import { useContas } from '@/hooks/useContas';
 import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
-import { useExcluirDaLista } from '@/features/conta/hooks/useExcluirDaLista';
 import { useComprasPagas, useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
 import { filtrarCompras, juntarPorData } from '@/features/conta/lib/comprasPagas';
 import {
@@ -49,6 +48,7 @@ import {
 } from '@/features/conta/lib/filtrosLancamentos';
 import { estadoDeVolta, type EstadoDeVolta } from '@/lib/voltarPara';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { CHAVES } from '@/lib/chavesConsulta';
@@ -67,8 +67,13 @@ export function Lancamentos() {
   const contas = useContas();
   const categoriasAtivas = useCategorias();
   const compras = useComprasPagas(mes);
-  const { aExcluir, pedirParaExcluir, fechar, aoExcluir, tituloDaLista } =
-    useExcluirDaLista<LancamentoDoMes>();
+  const {
+    dialogo: aExcluir,
+    abrir: pedirParaExcluir,
+    fechar,
+    concluir,
+    tituloDaLista,
+  } = useDialogoDaLista<LancamentoDoMes>();
 
   // Filtros na URL: depois de editar um lançamento, a pessoa volta para a lista como deixou
   const [parametros, setParametros] = useSearchParams();
@@ -295,7 +300,7 @@ export function Lancamentos() {
                 }
           }
           aoFechar={fechar}
-          aoExcluir={aoExcluir}
+          aoExcluir={concluir}
         />
       )}
     </section>

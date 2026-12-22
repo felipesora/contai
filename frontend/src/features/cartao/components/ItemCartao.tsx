@@ -3,9 +3,10 @@ import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { Card } from '@/components/ui/Card';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { IconeCartao } from '@/features/cartao/components/IconeCartao';
 import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
 import { useValoresOcultos } from '@/hooks/useValoresOcultos';
-import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
+import { ACAO_DA_LINHA, AREA_DE_TOQUE, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, somarMeses } from '@/lib/mes';
 
@@ -20,15 +21,18 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
   const ocultos = useValoresOcultos();
   const { nome, conta, faturaAtual, aPagar, limite, limiteDisponivel } = cartao;
   return (
-    <Card como="li" className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-semibold">
-            <LinkTexto to={`/cartoes/${cartao.id}`}>{nome}</LinkTexto>
-          </h2>
-          <p className="text-sm text-texto-suave">Paga com {conta.nome}</p>
+    <Card como="li" className="min-w-0 space-y-4 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <IconeCartao />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold break-words">
+            <LinkTexto to={`/cartoes/${cartao.id}`} className={AREA_DE_TOQUE}>
+              {nome}
+            </LinkTexto>
+          </h3>
+          <p className="text-sm break-words text-texto-suave">Paga com {conta.nome}</p>
         </div>
-        <div className="flex shrink-0">
+        <div className="-mr-2 flex shrink-0">
           <Link
             to={`/cartoes/${cartao.id}/editar`}
             aria-label={`Editar ${nome}`}
@@ -74,7 +78,7 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
 
       <Link to={`/cartoes/${cartao.id}`} className="block rounded-campo hover:bg-fundo">
         <p className="text-sm text-texto-suave">Fatura atual</p>
-        <p className="text-2xl font-bold tabular-nums">{textoDoTotal(faturaAtual.total)}</p>
+        <p className="text-3xl font-bold tabular-nums">{textoDoTotal(faturaAtual.total)}</p>
         <p className="text-sm text-texto-suave">
           Fecha em {formatarData(faturaAtual.fechamento)} · {textoDoVencimento(faturaAtual)}
         </p>
@@ -99,7 +103,7 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
         {/* A paga some da lista: este link leva a ela pela tela da fatura, que navega entre os meses */}
         <LinkTexto
           to={`/cartoes/${cartao.id}?fatura=${somarMeses(faturaAtual.mesReferencia, -1)}`}
-          className="text-sm"
+          className="inline-flex min-h-11 items-center text-sm"
         >
           Ver faturas anteriores
         </LinkTexto>
@@ -123,7 +127,7 @@ function FaturaAPagar({
     <li className={`space-y-3 rounded-campo p-3 ${cor}`}>
       <Link
         to={`/cartoes/${cartaoId}?fatura=${fatura.mesReferencia}`}
-        className="flex items-center justify-between gap-3"
+        className="flex min-h-11 items-center justify-between gap-3"
       >
         <div className="min-w-0 text-sm">
           <p className="font-semibold">A pagar: fatura de {formatarMes(fatura.mesReferencia)}</p>
