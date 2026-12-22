@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,7 +65,8 @@ public class CriarCompraUseCase {
         YearMonth fatura = escolhida ? faturas.escolher(data, mesFatura, null) : daData;
         Compra compra =
                 Compra.criar(cartao, tipo, valor, parcelas, data, descricao, categoria, fatura, escolhida, hoje, clock);
-        faturas.exigirQueAceita(compra);
+        List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
+        faturas.exigirQueAceita(compra, doCartao);
 
         compraRepository.salvar(compra);
         return CompraDto.de(compra, categoria);

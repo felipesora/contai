@@ -107,7 +107,7 @@ class FaturaTest {
     void pagamentoValeMaisQueAsDatas(LocalDate hoje) {
         List<Compra> compras = List.of(compra("-300.00", 1, DEZEMBRO));
 
-        Fatura fatura = Fatura.calcular(ciclo, DEZEMBRO, compras, true, hoje);
+        Fatura fatura = Fatura.calcular(ciclo, DEZEMBRO, compras, new BigDecimal("0.00"), true, null, hoje);
 
         assertThat(fatura.situacao()).isEqualTo(SituacaoFatura.PAGA);
     }
@@ -115,7 +115,7 @@ class FaturaTest {
     // ---------- auxiliares ----------
 
     private Fatura calcular(YearMonth mes, List<Compra> compras, LocalDate hoje) {
-        return Fatura.calcular(ciclo, mes, compras, false, hoje);
+        return Fatura.calcular(ciclo, mes, compras, new BigDecimal("0.00"), false, null, hoje);
     }
 
     private Compra compra(String valor, int parcelas, YearMonth primeiraFatura) {

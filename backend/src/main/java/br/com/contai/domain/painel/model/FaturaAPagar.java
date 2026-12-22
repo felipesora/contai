@@ -11,10 +11,12 @@ import java.util.UUID;
  * Uma fatura ainda não paga, com as recorrências de cartão não confirmadas que cairiam nela (ADR 0028). Os valores têm
  * o sinal das compras: negativo é o que a pessoa deve.
  *
- * @param fatura a fatura calculada, só com as compras
+ * @param fatura a fatura calculada, com as compras e o crédito que a anterior já tem
  * @param recorrencias as recorrências de cartão pendentes que entram nesta fatura
+ * @param creditoPrevisto o crédito da anterior depois das recorrências que ainda vão entrar nela: nunca maior que o da
+ *     fatura calculada
  */
-public record FaturaAPagar(UUID cartaoId, Fatura fatura, List<Previsto> recorrencias) {
+public record FaturaAPagar(UUID cartaoId, Fatura fatura, List<Previsto> recorrencias, BigDecimal creditoPrevisto) {
 
     public FaturaAPagar {
         recorrencias = List.copyOf(recorrencias);
@@ -25,8 +27,8 @@ public record FaturaAPagar(UUID cartaoId, Fatura fatura, List<Previsto> recorren
         return fatura.datas().vencimento();
     }
 
-    /** Só as compras: o que a tela da fatura mostra e o que o pagamento precisa bater. */
-    public BigDecimal totalDasCompras() {
+    /** Sem as recorrências: o que a tela da fatura mostra e o que o pagamento precisa bater. */
+    public BigDecimal totalDaFatura() {
         return fatura.total();
     }
 
@@ -38,9 +40,9 @@ public record FaturaAPagar(UUID cartaoId, Fatura fatura, List<Previsto> recorren
         return total;
     }
 
-    /** Compras e recorrências que ainda vão entrar. */
+    /** Compras, recorrências que ainda vão entrar e o crédito que deve vir da anterior. */
     public BigDecimal totalPrevisto() {
-        return totalDasCompras().add(totalDasRecorrencias());
+        return fatura.totalDosItens().add(totalDasRecorrencias()).add(creditoPrevisto);
     }
 
     /** O que sai do saldo: zero quando o total é a favor da pessoa, porque o app não recebe dinheiro de fatura. */

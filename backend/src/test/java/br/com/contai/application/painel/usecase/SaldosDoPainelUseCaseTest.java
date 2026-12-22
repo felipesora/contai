@@ -234,13 +234,13 @@ class SaldosDoPainelUseCaseTest {
     }
 
     @Test
-    void faturaComCreditoContaZero() {
+    void faturaComCreditoContaZeroEASeguinteContaAbatida() {
         compra("-100.00", 1, HOJE, JANEIRO);
         compra("150.00", 1, HOJE, JANEIRO);
         compra("-70.00", 1, HOJE, FEVEREIRO);
 
         assertThat(saldos.executar(JANEIRO).previsto().faturas()).isEqualByComparingTo("0.00");
-        assertThat(saldos.executar(FEVEREIRO).previsto().faturas()).isEqualByComparingTo("-70.00");
+        assertThat(saldos.executar(FEVEREIRO).previsto().faturas()).isEqualByComparingTo("-20.00");
     }
 
     // ---------- contas ----------

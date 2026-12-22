@@ -19,6 +19,16 @@ definir o que é gravado de uma fatura e de uma parcela, o que é caro de mudar 
 ele continua sendo uma despesa. Com o tipo `DESPESA`, apareceria como "Sem categoria", e toda soma por categoria
 teria de lembrar de tirá-lo.
 
+**O crédito de uma fatura abate a próxima.** Quando os estornos passam das compras, o que sobra a favor da pessoa
+entra no total da fatura seguinte, e o que ainda sobrar passa adiante, por quantos meses for preciso. É o que o
+banco faz. Sem isso, o crédito sumiria quando a fatura fechasse, e a seguinte cobraria mais do que o banco.
+- O total de uma fatura é a soma dos itens dela mais o crédito da anterior. A situação e o valor do pagamento saem
+  desse total.
+- O crédito é calculado, como a fatura: não é compra nem lançamento, e não tem coluna. O saldo da conta não muda.
+- Uma fatura paga não passa crédito adiante, porque foi paga pelo total.
+- Pagar uma fatura **quita junto** as sem cobrança logo antes dela, até a última paga ou uma que ainda deve. O
+  crédito delas já foi usado, ou se cancelou com as compras.
+
 **Datas**
 - O mês de referência da fatura é o mês do vencimento pela regra. A que vence em 10/01/2027 é a de janeiro, e
   continuaria sendo se a data caísse em outro mês.
@@ -44,6 +54,12 @@ teria de lembrar de tirá-lo.
 pagamento: o banco anula só `lancamento_id` (`ON DELETE SET NULL (lancamento_id)`), e a fatura volta a esperar o
 pagamento, com as datas ajustadas mantidas.
 
+O total dela também não muda por causa de uma anterior:
+- A fatura quitada junto fica fechada do mesmo jeito, para compras e para datas. A que não teve nenhum movimento
+  continua aceitando compras, porque não passou crédito.
+- Uma fatura que ainda deve, antes de uma paga, aceita mudanças, menos a que deixaria nela um crédito: um estorno
+  maior que a dívida, por exemplo.
+
 **Mudar as datas do cartão descarta os ajustes que não servem mais**, os que tirariam os fechamentos de ordem ou
 fechariam depois de vencer. Aqueles meses voltam para a regra.
 
@@ -56,7 +72,8 @@ fechariam depois de vencer. Aqueles meses voltam para a regra.
 ## Consequências
 - (+) O saldo continua sendo só a soma dos lançamentos (0011 e 0022), sem exceção para cartão.
 - (+) Corrigir uma compra corrige a fatura, sem nada para sincronizar e sem tarefa agendada.
-- (−) Mostrar uma fatura exige buscar as compras que têm parcela nela e calcular cada parcela.
+- (−) Mostrar uma fatura exige buscar todas as compras do cartão e calcular desde a primeira fatura, porque o crédito
+  pode vir de qualquer mês anterior.
 - (−) Mudar as regras de data do cartão pode mudar a fatura das compras já lançadas; o caso de uso recalcula.
 - (−) O banco não confere estas regras, que ficam com o domínio e os casos de uso: fatura paga que não muda,
   fechamento e vencimento em dias diferentes, ordem das datas ajustadas, última fatura de acordo com o número de
