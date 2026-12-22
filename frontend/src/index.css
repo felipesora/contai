@@ -15,6 +15,8 @@
   --color-petroleo: #0f4c5c;
   --color-marca-clara: #b9d3d9;
   --color-marca-suave: #9fc2ca;
+  /* O saldo negativo no card petróleo: o vermelho normal não tem contraste nele. */
+  --color-erro-no-petroleo: #ff9f92;
   --color-destaque: #ff6b4a;
   --color-destaque-claro: #ff8466;
   --color-destaque-texto: #2b0f08;
@@ -68,6 +70,7 @@
   --color-cat-salario: #1d7a5a;
   --color-cat-rendimentos: #256bbd;
   --color-cat-presentes: #a34a52;
+  --color-cat-cartao: #7a4fb5;
   --color-cat-neutra: #5a6b72;
 
   /* As miniaturas da escolha de tema mostram os dois temas ao mesmo tempo, então não mudam com ele. */
