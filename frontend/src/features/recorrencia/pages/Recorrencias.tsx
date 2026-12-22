@@ -13,6 +13,7 @@ import {
 } from '@/features/recorrencia/components/DialogosDaRecorrencia';
 import { LinhaRecorrencia } from '@/features/recorrencia/components/LinhaRecorrencia';
 import { PrevistosDoMes } from '@/features/recorrencia/components/PrevistosDoMes';
+import { ResumoMensal } from '@/features/recorrencia/components/ResumoMensal';
 import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useRecorrencias } from '@/features/recorrencia/hooks/useRecorrencias';
 import { useContas } from '@/hooks/useContas';
@@ -55,6 +56,8 @@ export function Recorrencias() {
 
       {/* O uso do dia a dia vem antes do cadastro */}
       <PrevistosDoMes ocultarSeVazio={!recorrencias.isSuccess || vazia} />
+
+      {recorrencias.isSuccess && <ResumoMensal recorrencias={recorrencias.data} />}
 
       {consultaComErro && (
         <ErroAoCarregar

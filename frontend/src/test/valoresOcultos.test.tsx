@@ -18,6 +18,10 @@ import {
   mesesFalsos,
   vencimentoFalso,
 } from '@/features/painel/test/backendPainel';
+import {
+  backendRecorrencias,
+  recorrenciaFalsa,
+} from '@/features/recorrencia/test/backendRecorrencias';
 import { mesAtual } from '@/lib/mes';
 import { ocultarValores } from '@/lib/valoresOcultos';
 import { dadoFixo } from '@/test/dadoFixo';
@@ -143,6 +147,12 @@ const TELAS: { tela: string; rota: string; backend: () => void; pronta: () => Pr
           ],
         }),
       pronta: () => screen.findByText('Troca'),
+    },
+    {
+      tela: 'Recorrências',
+      rota: '/recorrencias',
+      backend: () => backendRecorrencias({ ativas: [recorrenciaFalsa({ inicio: mes })] }),
+      pronta: () => screen.findByRole('region', { name: 'Quanto você gasta por mês' }),
     },
   ];
 
