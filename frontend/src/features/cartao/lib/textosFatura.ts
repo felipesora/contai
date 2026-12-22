@@ -2,7 +2,7 @@ import type { FaturaResumida } from '@/api/cartoes';
 import type { DadosNovaCompra, Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { dividirEmParcelas, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
-import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
+import { formatarMes, nomeDoMesDe, somarMeses, type Mes } from '@/lib/mes';
 import { valoresOcultos } from '@/lib/valoresOcultos';
 
 export function rotuloDaSituacao({ situacao, pagamento }: Pick<Fatura, 'situacao' | 'pagamento'>) {
@@ -88,6 +88,25 @@ export function textoDasParcelas(valor: ValorApi, parcelas: number): string {
   const { primeira, demais } = dividirEmParcelas(valor, parcelas);
   if (primeira === demais) return `${parcelas} parcelas de ${formatarMoeda(demais)}`;
   return `1 de ${formatarMoeda(primeira)} e ${parcelas - 1} de ${formatarMoeda(demais)}`;
+}
+
+/** "nas faturas de fevereiro a maio de 2027"; o ano da primeira só aparece se for outro. */
+function ondeCaem(primeira: Mes, parcelas: number): string {
+  if (parcelas === 1) return `na fatura de ${formatarMes(primeira)}`;
+  const ultima = ultimaFatura({ primeiraFatura: primeira, parcelas });
+  const mesmoAno = primeira.slice(0, 4) === ultima.slice(0, 4);
+  const inicio = mesmoAno ? nomeDoMesDe(primeira) : formatarMes(primeira);
+  return `nas faturas de ${inicio} a ${formatarMes(ultima)}`;
+}
+
+/** O que vai ser criado, antes de salvar. Os valores são positivos. */
+export function resumoDaParcelada(
+  { valorDaParcela, faltam, total }: { valorDaParcela: ValorApi; faltam: number; total: ValorApi },
+  primeira: Mes,
+): string {
+  const caem = ondeCaem(primeira, faltam);
+  if (faltam === 1) return `1 parcela de ${formatarMoeda(valorDaParcela)}, ${caem}.`;
+  return `${faltam} parcelas de ${formatarMoeda(valorDaParcela)}, ${caem}. Total: ${formatarMoeda(total)}.`;
 }
 
 /** A parcelada cai em várias faturas: diz só onde está a primeira parcela. */
