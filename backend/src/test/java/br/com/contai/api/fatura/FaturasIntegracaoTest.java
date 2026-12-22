@@ -121,6 +121,35 @@ class FaturasIntegracaoTest {
     }
 
     @Test
+    void parceladaSaiDaListaAoPagarAUltimaEVoltaSeOPagamentoForExcluido() {
+        // 300,00 em 2x, com a última parcela na fatura fechada; a anterior já foi paga
+        YearMonth anterior = fechada.minusMonths(1);
+        jdbc.update("UPDATE cartao SET primeira_fatura = ? WHERE id = ?", anterior.atDay(1), cartao);
+        jdbc.update(
+                "UPDATE compra SET parcelas = 2, primeira_fatura = ? WHERE cartao_id = ?", anterior.atDay(1), cartao);
+        assertThat(api.pagarFatura(usuario, cartao, anterior, hoje, conta, "-150.00"))
+                .hasStatus(201);
+
+        MvcTestResult antes = api.parceladas(usuario, cartao);
+        assertThat(antes).hasStatusOk();
+        assertThat(ler(antes, "$.totalRestante")).isEqualTo("-150.00");
+        assertThat(ler(antes, "$.compras[0].valorDaCompra")).isEqualTo("-300.00");
+        assertThat(ler(antes, "$.compras[0].valorRestante")).isEqualTo("-150.00");
+        assertThat(ler(antes, "$.compras[0].proximaFatura")).isEqualTo(fechada.toString());
+        assertThat(ler(antes, "$.compras[0].ultimaFatura")).isEqualTo(fechada.toString());
+
+        MvcTestResult pago = api.pagarFatura(usuario, cartao, fechada, hoje, conta, "-150.00");
+        assertThat(pago).hasStatus(201);
+        MvcTestResult quitada = api.parceladas(usuario, cartao);
+        assertThat(ler(quitada, "$.totalRestante")).isEqualTo("0.00");
+        assertThat(quitada).bodyJson().extractingPath("$.compras").asArray().isEmpty();
+
+        assertThat(api.excluirLancamento(usuario, UUID.fromString(ler(pago, "$.id"))))
+                .hasStatus(204);
+        assertThat(ler(api.parceladas(usuario, cartao), "$.totalRestante")).isEqualTo("-150.00");
+    }
+
+    @Test
     void creditoDaFaturaAnteriorAbateOPagamentoESaiDosTotaisPorCategoria() {
         YearMonth anterior = fechada.minusMonths(1);
         UUID estorno = estornoEm(anterior, "100.00");

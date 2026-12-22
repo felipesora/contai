@@ -102,6 +102,7 @@ class IsolamentoCartoesIntegracaoTest {
         naoEncontrado(api.trocarCategoriaDaCompra(a, compraDeB, null));
         naoEncontrado(api.excluirCompra(a, compraDeB));
         naoEncontrado(api.faturaDaCompra(a, cartaoDeB, hoje));
+        naoEncontrado(api.parceladas(a, cartaoDeB));
     }
 
     @Test

@@ -651,6 +651,13 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    public MvcTestResult parceladas(UsuarioLogado quem, UUID cartaoId) {
+        return mvc.get()
+                .uri("/api/cartoes/{id}/parceladas", cartaoId)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult fatura(UsuarioLogado quem, UUID cartaoId, YearMonth mes) {
         return mvc.get()
                 .uri("/api/cartoes/{id}/faturas/{mes}", cartaoId, mes)
