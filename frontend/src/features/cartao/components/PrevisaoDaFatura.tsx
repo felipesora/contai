@@ -21,7 +21,7 @@ export function PrevisaoDaFatura({ cartaoId, mes }: { cartaoId: string; mes: Mes
         </strong>
       </p>
       <p>{textoDasRecorrencias(prevista)}</p>
-      <p>Só conta o que está em Recorrências. Compras novas não entram.</p>
+      <p>Compras já lançadas + recorrências pendentes. Compras novas não entram.</p>
     </div>
   );
 }
