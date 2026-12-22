@@ -27,11 +27,11 @@ function bloquearLocalStorage() {
 }
 
 /** O tema é lido ao carregar o módulo: importar de novo equivale a recarregar a página. */
-async function abrirPagina() {
+async function abrirPagina(caminho = '/') {
   vi.resetModules();
   const { useAplicarTema, useTema } = await import('@/hooks/useTema');
   return renderHook(() => {
-    useAplicarTema();
+    useAplicarTema(caminho);
     return useTema();
   }).result;
 }
@@ -53,6 +53,8 @@ function limparPagina() {
   document.documentElement.removeAttribute('style');
   document.head.innerHTML = '<meta name="theme-color" content="" />';
 }
+
+afterEach(() => window.history.replaceState(null, '', '/'));
 
 beforeEach(() => {
   localStorage.clear();
@@ -257,6 +259,27 @@ describe('script do index.html', () => {
       vi.useRealTimers();
     },
   );
+
+  it.each([
+    { caminho: '/login', esperado: PAGINA_CLARA },
+    { caminho: '/cadastro', esperado: PAGINA_CLARA },
+    { caminho: '/login/', esperado: PAGINA_CLARA },
+    { caminho: '/Login', esperado: PAGINA_CLARA },
+    { caminho: '/', esperado: PAGINA_ESCURA },
+    { caminho: '/trocar-senha', esperado: PAGINA_ESCURA },
+    { caminho: '/aguardando-aprovacao', esperado: PAGINA_ESCURA },
+    { caminho: '/acesso-recusado', esperado: PAGINA_ESCURA },
+  ])('em $caminho, com o escuro escolhido, deixa a página igual ao hook', async (caso) => {
+    localStorage.setItem(CHAVE, 'escuro');
+    window.history.replaceState(null, '', caso.caminho);
+
+    new Function(script)();
+    expect(estadoDaPagina()).toEqual(caso.esperado);
+
+    limparPagina();
+    await abrirPagina(caso.caminho);
+    expect(estadoDaPagina()).toEqual(caso.esperado);
+  });
 
   it('não quebra com o localStorage bloqueado', () => {
     bloquearLocalStorage();

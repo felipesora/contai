@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import type { ItemMenu } from '@/components/layout/itensDoMenu';
 import { AvisoProvider } from '@/components/ui/AvisoProvider';
@@ -193,7 +193,7 @@ function MaisDoApp() {
 }
 
 function App() {
-  useAplicarTema();
+  useAplicarTema(useLocation().pathname);
   // Só para redesenhar as telas quando muda: quem esconde é o formatarMoeda
   useValoresOcultos();
   return (
