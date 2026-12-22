@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { esquemaValor } from '@/api/esquemas';
 import {
   TIPOS_COMPRA,
   type DadosNovaCompra,
@@ -67,8 +68,18 @@ export function parcelasDigitadas(form: Pick<FormCompra, 'tipo' | 'valor' | 'par
   return { valor, parcelas: numero };
 }
 
+const esquemaEstorno = z.object({
+  descricao: z.string().nullable(),
+  categoriaId: z.string().nullable(),
+  /** O total, negativo como na API, e as parcelas. É só uma dica: inválido, não derruba o resto do estorno. */
+  compra: z
+    .object({ valor: esquemaValor, parcelas: z.number().int().positive() })
+    .optional()
+    .catch(undefined),
+});
+
 /** O estorno de uma compra já vem com a descrição e a categoria dela. */
-export type Estorno = { descricao: string | null; categoriaId: string | null };
+export type Estorno = z.infer<typeof esquemaEstorno>;
 
 export function valoresDaCompra(item?: ItemDaFatura, estorno?: Estorno): FormCompra {
   return {
@@ -102,9 +113,7 @@ export function paraApi(form: FormCompra): DadosNovaCompra {
 /** O que a tela da fatura passa pelo `state` do Link em "Registrar estorno". */
 export type EstadoDoEstorno = { estorno: Estorno };
 
-const esquemaEstado = z.object({
-  estorno: z.object({ descricao: z.string().nullable(), categoriaId: z.string().nullable() }),
-});
+const esquemaEstado = z.object({ estorno: esquemaEstorno });
 
 /** `estado` é o `location.state`, que pode ser qualquer coisa. */
 export function estornoDoEstado(estado: unknown): Estorno | undefined {

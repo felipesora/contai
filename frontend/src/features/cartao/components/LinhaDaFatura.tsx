@@ -41,7 +41,11 @@ export function LinhaDaFatura({
   const titulo = tituloDoItem(item);
   const ehEstorno = item.tipo === 'ESTORNO';
   const estado: EstadoDoEstorno = {
-    estorno: { descricao: item.descricao, categoriaId: item.categoria?.id ?? null },
+    estorno: {
+      descricao: item.descricao,
+      categoriaId: item.categoria?.id ?? null,
+      compra: { valor: item.valorDaCompra, parcelas: item.parcelas },
+    },
   };
 
   return (

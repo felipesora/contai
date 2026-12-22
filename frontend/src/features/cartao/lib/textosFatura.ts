@@ -1,6 +1,6 @@
 import type { FaturaResumida } from '@/api/cartoes';
 import type { DadosNovaCompra, Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
-import { dividirEmParcelas, ehNegativo, paraCentavos, type ValorApi } from '@/lib/dinheiro';
+import { dividirEmParcelas, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
 import { valoresOcultos } from '@/lib/valoresOcultos';
@@ -45,6 +45,12 @@ export function temParcelaPaga(
       f.mesReferencia >= item.primeiraFatura &&
       f.mesReferencia <= ultima,
   );
+}
+
+/** Lembra quanto foi a compra ao estornar: a fatura só mostra a parcela. */
+export function dicaDoEstorno({ valor, parcelas }: { valor: ValorApi; parcelas: number }): string {
+  const total = `A compra foi de ${formatarMoeda(ehNegativo(valor) ? negar(valor) : valor)}`;
+  return parcelas === 1 ? `${total}.` : `${total}, em ${parcelas} parcelas.`;
 }
 
 /** Para onde vai ou de onde veio o crédito. Null quando ele não explica nada nesta fatura. */

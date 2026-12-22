@@ -48,20 +48,34 @@ export function ordenarExtrato(extrato: Lancamento[]): Lancamento[] {
   ];
 }
 
+type Natureza = 'Investimento' | 'Resgate';
+
 /**
  * Investimento é o dinheiro que vai de conta comum para conta de investimento; resgate é a volta. É a mesma regra do
- * painel (MesesDoPainelUseCase). Entre duas contas do mesmo grupo, é transferência comum.
+ * painel (MesesDoPainelUseCase). Entre duas contas do mesmo grupo, ou sem saber um dos tipos, é transferência comum.
  */
+function naturezaEntre(
+  origem: TipoConta | undefined,
+  destino: TipoConta | undefined,
+): Natureza | null {
+  if (!origem || !destino) return null;
+  if ((origem === 'INVESTIMENTO') === (destino === 'INVESTIMENTO')) return null;
+  return destino === 'INVESTIMENTO' ? 'Investimento' : 'Resgate';
+}
+
+const tipoDaConta = (contas: Conta[], id: string | undefined) =>
+  contas.find((c) => c.id === id)?.tipo;
+
+/** A natureza da linha do extrato, que só mostra um lado: o sinal diz se a conta é a origem ou o destino. */
 export function naturezaDaTransferencia(
   lancamento: Lancamento,
   tipos: TiposDasContas | undefined,
-): 'Investimento' | 'Resgate' | null {
+): Natureza | null {
   const outra = lancamento.outraConta && tipos?.daOutra(lancamento.outraConta.id);
   if (!tipos || !outra) return null;
-  const estaEmInvestimento = tipos.daConta === 'INVESTIMENTO';
-  if (estaEmInvestimento === (outra === 'INVESTIMENTO')) return null;
-  const entrouNoInvestimento = estaEmInvestimento !== ehNegativo(lancamento.valor);
-  return entrouNoInvestimento ? 'Investimento' : 'Resgate';
+  return ehNegativo(lancamento.valor)
+    ? naturezaEntre(tipos.daConta, outra)
+    : naturezaEntre(outra, tipos.daConta);
 }
 
 /**
@@ -173,8 +187,21 @@ export function pagamentosDeFatura(itens: LancamentoDoMes[]): ValorApi {
   return negar(somar(itens.filter((i) => i.tipo === 'PAGAMENTO_FATURA').map((i) => i.valor)));
 }
 
+/**
+ * A natureza do item na tela Lançamentos. A API só marca o investimento; o resgate sai do tipo das contas, e com uma
+ * delas arquivada, fora de `contas`, continua transferência.
+ */
+export function naturezaDoItemDoMes(item: LancamentoDoMes, contas: Conta[]): Natureza | null {
+  if (item.tipo !== 'TRANSFERENCIA') return null;
+  if (item.investimento) return 'Investimento';
+  return naturezaEntre(
+    tipoDaConta(contas, item.conta.id),
+    tipoDaConta(contas, item.contaDestino?.id),
+  );
+}
+
 /** Título da linha na tela Lançamentos: a descrição, a categoria ou, sem as duas, o que o item é. */
-export function tituloDoItemDoMes(item: LancamentoDoMes): string {
+export function tituloDoItemDoMes(item: LancamentoDoMes, contas: Conta[]): string {
   if (item.descricao) return item.descricao;
   if (item.categoria) return item.categoria.nome;
   switch (item.tipo) {
@@ -185,7 +212,7 @@ export function tituloDoItemDoMes(item: LancamentoDoMes): string {
     case 'PAGAMENTO_FATURA':
       return 'Pagamento de fatura';
     case 'TRANSFERENCIA':
-      return item.investimento ? 'Investimento' : 'Transferência';
+      return naturezaDoItemDoMes(item, contas) ?? 'Transferência';
   }
 }
 
@@ -230,15 +257,15 @@ export function contasDaTransferencia(contas: Conta[], modo: ModoTransferencia) 
     : { origem: contas, destino: contas };
 }
 
-/** Pela mesma regra de {@link naturezaDaTransferencia}: de conta comum para investimento é investimento. */
 export function avisoDaTransferencia(
   contas: Conta[],
   { contaOrigemId, contaDestinoId }: { contaOrigemId: string; contaDestinoId: string },
 ): string {
-  const { origem, destino } = contasDaTransferencia(contas, 'investimento');
-  const investiu =
-    origem.some((c) => c.id === contaOrigemId) && destino.some((c) => c.id === contaDestinoId);
-  return investiu ? 'Investimento salvo.' : 'Transferência salva.';
+  const natureza = naturezaEntre(
+    tipoDaConta(contas, contaOrigemId),
+    tipoDaConta(contas, contaDestinoId),
+  );
+  return natureza ? `${natureza} salvo.` : 'Transferência salva.';
 }
 
 export const avisoDoLancamento = (tipo: 'RECEITA' | 'DESPESA') =>

@@ -196,6 +196,18 @@ describe('valores ocultos', () => {
     expect(screen.getByText('O saldo da conta muda em R$ ••••.')).toBeInTheDocument();
   });
 
+  it('no registrar estorno, a dica não diz o valor da compra', async () => {
+    act(() => ocultarValores(true));
+    backendFatura({ faturas: [faturaCompleta({ itens: [itemFalso({ parcelas: 3 })] })] });
+    renderComApp(<App />, { rota: '/cartoes/k-1?fatura=2027-01' });
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Registrar estorno de Mercado' }),
+    );
+    expect(await screen.findByText('A compra foi de R$ ••••, em 3 parcelas.')).toBeInTheDocument();
+    // O único número é o exemplo do campo vazio
+    expect(numeros()).toEqual(['0,00']);
+  });
+
   it('o aviso de saldo não diz quanto a conta tem', async () => {
     act(() => ocultarValores(true));
     backendContas({ contas: [contaFalsa()] });

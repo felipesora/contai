@@ -17,7 +17,7 @@ import {
   type Estorno,
   type FormCompra,
 } from '@/features/cartao/lib/esquemasCompra';
-import { textoDasParcelas } from '@/features/cartao/lib/textosFatura';
+import { dicaDoEstorno, textoDasParcelas } from '@/features/cartao/lib/textosFatura';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useFaturaDaCompra } from '@/hooks/useFaturaDaCompra';
 import { avisoDeLimite } from '@/lib/avisoDeSaldo';
@@ -127,7 +127,11 @@ export function FormularioCompra({
         rotulo={ehCompra ? 'Valor total da compra' : 'Valor do estorno'}
         inputMode="decimal"
         placeholder="0,00"
-        dica={ehCompra ? 'O valor inteiro, e não o da parcela.' : undefined}
+        dica={
+          ehCompra
+            ? 'O valor inteiro, e não o da parcela.'
+            : estorno?.compra && dicaDoEstorno(estorno.compra)
+        }
         erro={errors.valor?.message}
         {...register('valor')}
       />

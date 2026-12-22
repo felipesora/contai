@@ -84,6 +84,7 @@ describe('NovaCompra', () => {
     await trocar('Em quantas parcelas', '3');
     await userEvent.click(screen.getByRole('radio', { name: 'Estorno' }));
     expect(screen.queryByLabelText('Em quantas parcelas')).not.toBeInTheDocument();
+    expect(screen.queryByText(/A compra foi de/)).not.toBeInTheDocument();
     await trocar('Valor do estorno', '50');
     await salvar();
 
@@ -105,6 +106,8 @@ describe('NovaCompra', () => {
     );
     expect(await screen.findByLabelText('Descrição (opcional)')).toHaveValue('Mercado');
     expect(screen.getByLabelText('Categoria')).toHaveValue('cat-2');
+    expect(screen.getByLabelText('Valor do estorno')).toHaveValue('');
+    expect(screen.getByText(/^A compra foi de R\$\s100,00\.$/)).toBeInTheDocument();
     await trocar('Valor do estorno', '40');
     await salvar();
 
@@ -115,6 +118,24 @@ describe('NovaCompra', () => {
       descricao: 'Mercado',
       categoriaId: 'cat-2',
     });
+  });
+
+  it('"Registrar estorno" de uma parcelada diz o total e as parcelas', async () => {
+    const item = itemFalso({
+      valor: '-966.68',
+      valorDaCompra: '-2900.00',
+      parcela: 1,
+      parcelas: 3,
+    });
+    backendFatura({ faturas: [faturaCompleta({ itens: [item] })] });
+    renderComApp(<App />, { rota: '/cartoes/k-1' });
+
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Registrar estorno de Mercado' }),
+    );
+    expect(
+      await screen.findByText(/^A compra foi de R\$\s2\.900,00, em 3 parcelas\.$/),
+    ).toBeInTheDocument();
   });
 
   it('trocar a data muda a sugerida e desfaz a escolha; escolher outra envia mesFatura', async () => {
