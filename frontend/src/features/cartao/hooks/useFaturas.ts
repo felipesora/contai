@@ -6,6 +6,7 @@ import {
   editarCompra,
   excluirCompra,
   listarFaturas,
+  listarParceladas,
   trocarCategoriaDaCompra,
   type Compra,
   type DadosAjustarDatas,
@@ -27,6 +28,13 @@ export function useFatura(cartaoId: string, mes: Mes) {
   return useQuery({
     queryKey: [...CHAVES.cartoes, cartaoId, 'faturas', mes],
     queryFn: () => buscarFatura(cartaoId, mes),
+  });
+}
+
+export function useParceladas(cartaoId: string) {
+  return useQuery({
+    queryKey: [...CHAVES.cartoes, cartaoId, 'parceladas'],
+    queryFn: () => listarParceladas(cartaoId),
   });
 }
 

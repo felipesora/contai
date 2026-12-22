@@ -32,7 +32,7 @@ import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { ehMes, formatarMes, somarMeses, type Mes } from '@/lib/mes';
-import { destinoDeVolta } from '@/lib/voltarPara';
+import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
 
 /** Rota: /cartoes/:cartaoId?fatura=AAAA-MM. Sem o mês, abre a fatura que recebe as compras de hoje. */
 export function FaturaDoCartao() {
@@ -70,18 +70,27 @@ function Tela({ cartao }: { cartao: Cartao }) {
       <CabecalhoTela
         comValores
         titulo={cartao.nome}
-        voltarPara={destinoDeVolta(estado, '/cartoes')}
+        voltarPara={destinoDeVolta(estado, '/cartoes', cartao.id)}
         acoes={
-          !cartao.arquivado && (
-            <>
+          <>
+            {!cartao.arquivado && (
               <Link to={`/cartoes/${cartao.id}/compras/nova`} className={LINK_PRIMARIO}>
                 Nova compra
               </Link>
+            )}
+            <Link
+              to={`/cartoes/${cartao.id}/parceladas`}
+              state={estadoDeVolta('fatura', `fatura=${mes}`)}
+              className={LINK_SECUNDARIO}
+            >
+              Compras parceladas
+            </Link>
+            {!cartao.arquivado && (
               <Link to={`/cartoes/${cartao.id}/editar`} className={LINK_SECUNDARIO}>
                 Editar cartão
               </Link>
-            </>
-          )
+            )}
+          </>
         }
       />
 

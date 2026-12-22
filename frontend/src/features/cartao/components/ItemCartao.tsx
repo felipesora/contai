@@ -10,6 +10,7 @@ import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ACAO_DA_LINHA, AREA_DE_TOQUE, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, somarMeses } from '@/lib/mes';
+import { estadoDeVolta } from '@/lib/voltarPara';
 
 type Props = {
   cartao: Cartao;
@@ -109,6 +110,14 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
           className="inline-flex min-h-11 items-center text-sm"
         >
           Ver faturas anteriores
+        </LinkTexto>
+        <LinkTexto
+          to={`/cartoes/${cartao.id}/parceladas`}
+          state={estadoDeVolta('cartoes')}
+          aria-label={`Compras parceladas de ${nome}`}
+          className="inline-flex min-h-11 items-center text-sm"
+        >
+          Compras parceladas
         </LinkTexto>
       </div>
     </Card>

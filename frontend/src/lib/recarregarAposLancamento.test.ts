@@ -21,4 +21,14 @@ describe('invalidarDependentesDeLancamentos', () => {
       expect(queryClient.getQueryState(chave)?.isInvalidated).toBe(true);
     }
   });
+
+  it('recarrega as compras parceladas do cartão, ao pagar uma fatura ou excluir o pagamento', async () => {
+    const queryClient = new QueryClient();
+    const chave = [...CHAVES.cartoes, 'k-1', 'parceladas'];
+    queryClient.setQueryData(chave, { totalRestante: '0.00', compras: [] });
+
+    await invalidarDependentesDeLancamentos(queryClient);
+
+    expect(queryClient.getQueryState(chave)?.isInvalidated).toBe(true);
+  });
 });

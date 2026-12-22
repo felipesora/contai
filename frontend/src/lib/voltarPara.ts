@@ -13,6 +13,9 @@ const CHAVES_FILTRO = ['conta', 'tipo', 'categoria', 'busca'] as const;
 const DESTINOS = {
   lancamentos: { caminho: '/lancamentos', parametros: CHAVES_FILTRO },
   novoLancamento: { caminho: '/lancamentos/novo', parametros: [] },
+  cartoes: { caminho: '/cartoes', parametros: [] },
+  fatura: { caminho: '/cartoes/:cartaoId', parametros: ['fatura'] },
+  parceladas: { caminho: '/cartoes/:cartaoId/parceladas', parametros: [] },
 } as const;
 
 export type Origem = keyof typeof DESTINOS;
@@ -24,13 +27,18 @@ export function estadoDeVolta(origem: Origem, parametros?: string): EstadoDeVolt
   return parametros ? { voltarPara: origem, parametros } : { voltarPara: origem };
 }
 
-/** `estado` é o `location.state`, que pode ser qualquer coisa. */
-export function destinoDeVolta(estado: unknown, padrao: string): string {
+/**
+ * `estado` é o `location.state`, que pode ser qualquer coisa. `cartaoId` é o da tela, e não vem do estado; sem ele, as
+ * origens de um cartão caem no padrão.
+ */
+export function destinoDeVolta(estado: unknown, padrao: string, cartaoId?: string): string {
   if (typeof estado !== 'object' || estado === null || !('voltarPara' in estado)) return padrao;
   const origem = estado.voltarPara;
   if (typeof origem !== 'string' || !Object.hasOwn(DESTINOS, origem)) return padrao;
 
   const destino = DESTINOS[origem as Origem];
+  if (destino.caminho.includes(':cartaoId') && !cartaoId) return padrao;
+  const caminho = destino.caminho.replace(':cartaoId', encodeURIComponent(cartaoId ?? ''));
   const recebidos = new URLSearchParams(
     'parametros' in estado && typeof estado.parametros === 'string' ? estado.parametros : '',
   );
@@ -40,5 +48,5 @@ export function destinoDeVolta(estado: unknown, padrao: string): string {
     if (valor !== null) mantidos.set(chave, valor);
   }
   const busca = mantidos.toString();
-  return busca ? `${destino.caminho}?${busca}` : destino.caminho;
+  return busca ? `${caminho}?${busca}` : caminho;
 }
