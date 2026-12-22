@@ -78,6 +78,40 @@ public final class CalculadoraDeCompromissos {
         return new Compromissos(naConta, faturas, recorrenciasNoCartao);
     }
 
+    /**
+     * A fatura que recebe as compras de hoje, de cada cartão, com as recorrências que ainda devem cair nela. É o mesmo
+     * cálculo do {@link #ate}, para o número bater com o saldo previsto. O cartão com a fatura atual já paga ou quitada
+     * fica de fora: não há mais o que prever nela. Acontece quando a pessoa paga a fatura e depois adia o fechamento.
+     *
+     * @param cartoes só aqueles de que se quer a fatura
+     */
+    public static List<FaturaAPagar> nasFaturasAtuais(
+            List<Recorrencia> recorrencias,
+            List<Ocorrencia> ocorrencias,
+            List<Cartao> cartoes,
+            List<Compra> compras,
+            List<FaturaGravada> gravadas,
+            LocalDate hoje) {
+        Map<UUID, List<FaturaGravada>> gravadasPorCartao =
+                gravadas.stream().collect(Collectors.groupingBy(FaturaGravada::cartaoId));
+        Map<UUID, YearMonth> atuais = new HashMap<>();
+        // Uma fatura fecha antes de vencer ou no mesmo dia: o último vencimento alcança as recorrências de todas
+        LocalDate limite = hoje;
+        for (Cartao cartao : cartoes) {
+            FaturasDoCartao faturas =
+                    FaturasDoCartao.de(cartao, gravadasPorCartao.getOrDefault(cartao.getId(), List.of()));
+            YearMonth atual = faturas.atual(hoje);
+            atuais.put(cartao.getId(), atual);
+            LocalDate vencimento = faturas.ciclo().datasDe(atual).vencimento();
+            if (vencimento.isAfter(limite)) {
+                limite = vencimento;
+            }
+        }
+        return ate(recorrencias, ocorrencias, cartoes, compras, gravadas, limite, hoje).faturas().stream()
+                .filter(f -> f.fatura().mesReferencia().equals(atuais.get(f.cartaoId())))
+                .toList();
+    }
+
     private static List<FaturaAPagar> faturasDoCartao(
             UUID cartaoId,
             FaturasDoCartao faturas,
