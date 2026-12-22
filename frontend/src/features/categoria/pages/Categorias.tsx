@@ -20,6 +20,7 @@ import {
 import { montarGrupos, type Grupo, type LinhaDoGrupo } from '@/features/categoria/lib/montarGrupos';
 import { useAviso } from '@/hooks/useAviso';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
@@ -32,7 +33,7 @@ export function Categorias() {
   const { mes } = useMes();
   const ativas = useCategorias();
   const totais = useTotaisDoMes(mes);
-  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
 
   const consultaComErro = ativas.isError ? ativas : totais.isError ? totais : null;
   const carregado = ativas.isSuccess && totais.isSuccess;
@@ -68,6 +69,12 @@ export function Categorias() {
 
       {!consultaComErro && !carregado && <SkeletonDeLista texto="Carregando categorias…" />}
 
+      {/* Também sem categorias: é para onde vai o foco depois de excluir a última */}
+      {carregado && (
+        <h2 ref={tituloDaLista} tabIndex={-1} className="sr-only">
+          Suas categorias
+        </h2>
+      )}
       {semNada && (
         <Vazio>
           <p>Você ainda não tem categorias.</p>
@@ -83,8 +90,8 @@ export function Categorias() {
           <GrupoDeCategorias
             key={grupo.tipo}
             grupo={grupo}
-            aoArquivar={(categoria) => setDialogo({ acao: 'arquivar', categoria })}
-            aoExcluir={(categoria) => setDialogo({ acao: 'excluir', categoria })}
+            aoArquivar={(categoria) => abrir({ acao: 'arquivar', categoria })}
+            aoExcluir={(categoria) => abrir({ acao: 'excluir', categoria })}
           />
         ))}
 
@@ -92,8 +99,9 @@ export function Categorias() {
         <DialogosDaCategoria
           key={dialogo.categoria.id}
           dialogo={dialogo}
-          aoTrocar={setDialogo}
-          aoFechar={() => setDialogo(null)}
+          aoTrocar={abrir}
+          aoFechar={fechar}
+          aoConcluir={concluir}
         />
       )}
     </section>
@@ -182,18 +190,25 @@ type PropsDialogos = {
   dialogo: Dialogo;
   aoTrocar: (dialogo: Dialogo) => void;
   aoFechar: () => void;
+  /** A categoria saiu da lista. */
+  aoConcluir: () => void;
 };
 
 /**
  * Excluir só funciona sem lançamentos. Com lançamentos a API responde 422, e o caminho é arquivar:
  * o diálogo troca para o de arquivar, explicando por quê.
  */
-function DialogosDaCategoria({ dialogo, aoTrocar, aoFechar }: PropsDialogos) {
+function DialogosDaCategoria({ dialogo, aoTrocar, aoFechar, aoConcluir }: PropsDialogos) {
   const { categoria } = dialogo;
   const excluir = useExcluirCategoria();
   const arquivar = useArquivarCategoria();
   const avisar = useAviso();
   const [temLancamentos, setTemLancamentos] = useState(false);
+
+  const concluir = (oQueHouve: string) => {
+    avisar(`Categoria ${categoria.nome} ${oQueHouve}.`);
+    aoConcluir();
+  };
 
   if (dialogo.acao === 'excluir') {
     return (
@@ -205,10 +220,7 @@ function DialogosDaCategoria({ dialogo, aoTrocar, aoFechar }: PropsDialogos) {
         erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
         aoConfirmar={() =>
           excluir.mutate(categoria.id, {
-            onSuccess: () => {
-              aoFechar();
-              avisar(`Categoria ${categoria.nome} excluída.`);
-            },
+            onSuccess: () => concluir('excluída'),
             onError: (erro) => {
               if (erro instanceof ApiError && erro.status === 422) {
                 excluir.reset();
@@ -232,14 +244,7 @@ function DialogosDaCategoria({ dialogo, aoTrocar, aoFechar }: PropsDialogos) {
       textoConfirmar="Arquivar categoria"
       confirmando={arquivar.isPending}
       erro={arquivar.isError ? mensagemErro(arquivar.error) : undefined}
-      aoConfirmar={() =>
-        arquivar.mutate(categoria.id, {
-          onSuccess: () => {
-            aoFechar();
-            avisar(`Categoria ${categoria.nome} arquivada.`);
-          },
-        })
-      }
+      aoConfirmar={() => arquivar.mutate(categoria.id, { onSuccess: () => concluir('arquivada') })}
       aoCancelar={aoFechar}
     >
       {temLancamentos && (

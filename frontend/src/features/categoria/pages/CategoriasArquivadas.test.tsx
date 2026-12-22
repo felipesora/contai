@@ -32,6 +32,8 @@ describe('CategoriasArquivadas', () => {
     await userEvent.click(within(lista).getByRole('button', { name: 'Desarquivar Academia' }));
 
     expect(await screen.findByText('Você não tem categorias arquivadas.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Categoria Academia desarquivada.');
+    expect(screen.getByRole('heading', { name: 'Lista de arquivadas' })).toHaveFocus();
   });
 
   it('mostra o erro da API ao desarquivar', async () => {
@@ -74,6 +76,7 @@ describe('CategoriasArquivadas', () => {
     });
     renderComApp(<App />, { rota: '/categorias/arquivadas' });
 
-    expect(await screen.findByText('Carregando categorias arquivadas…')).toBeInTheDocument();
+    const texto = await screen.findByText('Carregando categorias arquivadas…');
+    expect(texto.parentElement).toHaveAttribute('role', 'status');
   });
 });

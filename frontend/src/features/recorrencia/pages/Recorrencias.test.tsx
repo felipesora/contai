@@ -10,7 +10,7 @@ import {
   porMetodo,
   recorrenciaFalsa,
 } from '@/features/recorrencia/test/backendRecorrencias';
-import { mesAtual, somarMeses } from '@/lib/mes';
+import { formatarMes, mesAtual, somarMeses } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
 
@@ -86,17 +86,14 @@ describe('Recorrencias', () => {
     expect(itens.indexOf('Recorrências')).toBe(itens.indexOf('Lançamentos') + 1);
   });
 
-  it('encerra no último mês escolhido, com o atual já escolhido', async () => {
-    let ativas: Recorrencia[] = [aluguel];
+  it('encerra no último mês escolhido, com o atual já escolhido, e ela fica na lista até lá', async () => {
     const proximo = somarMeses(mesAtual(), 1);
     const { corpos } = backendRecorrencias({
       contas: [nubank],
+      ativas: [aluguel],
       extras: {
-        [ROTAS_RECORRENCIAS.recorrencias]: () => Response.json(ativas),
-        [ROTAS_RECORRENCIAS.encerrar('r-a')]: () => {
-          ativas = [];
-          return Response.json({ ...aluguel, fim: proximo, encerrada: false });
-        },
+        [ROTAS_RECORRENCIAS.encerrar('r-a')]: () =>
+          Response.json({ ...aluguel, fim: proximo, encerrada: false }),
       },
     });
     renderComApp(<App />, { rota: '/recorrencias' });
@@ -111,7 +108,36 @@ describe('Recorrencias', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(corpos[ROTAS_RECORRENCIAS.encerrar('r-a')]).toEqual({ ultimoMes: proximo });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `Recorrência Aluguel vai até ${formatarMes(proximo)}.`,
+    );
+    expect(screen.getByRole('button', { name: 'Encerrar Aluguel' })).toBeInTheDocument();
+  });
+
+  it('encerrada num mês passado, sai da lista, e o foco vai para o título', async () => {
+    const passado = somarMeses(mesAtual(), -1);
+    const antiga = { ...aluguel, inicio: somarMeses(passado, -3) };
+    let ativas: Recorrencia[] = [antiga];
+    backendRecorrencias({
+      contas: [nubank],
+      extras: {
+        [ROTAS_RECORRENCIAS.recorrencias]: () => Response.json(ativas),
+        [ROTAS_RECORRENCIAS.encerrar('r-a')]: () => {
+          ativas = [];
+          return Response.json({ ...antiga, fim: passado, encerrada: true });
+        },
+      },
+    });
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Encerrar Aluguel' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Encerrar recorrência' });
+    await userEvent.selectOptions(within(dialogo).getByLabelText('Último mês'), passado);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Encerrar recorrência' }));
+
+    expect(await screen.findByText('Recorrência Aluguel encerrada.')).toBeInTheDocument();
     expect(await screen.findByText('Você ainda não tem recorrências.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cadastradas' })).toHaveFocus();
   });
 
   it('mostra no diálogo o erro da API ao encerrar', async () => {
@@ -157,6 +183,8 @@ describe('Recorrencias', () => {
     await waitFor(() => expect(screen.queryByText('IPVA')).not.toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chamadas(fetchMock)).toContain(`DELETE ${ROTAS_RECORRENCIAS.recorrencia('r-i')}`);
+    expect(screen.getByRole('status')).toHaveTextContent('Recorrência IPVA excluída.');
+    expect(screen.getByRole('heading', { name: 'Cadastradas' })).toHaveFocus();
   });
 
   it('excluir recusado por ter meses confirmados oferece encerrar', async () => {
@@ -194,7 +222,8 @@ describe('Recorrencias', () => {
     });
     renderComApp(<App />, { rota: '/recorrencias' });
 
-    expect(await screen.findByText('Carregando recorrências…')).toBeInTheDocument();
+    const texto = await screen.findByText('Carregando recorrências…');
+    expect(texto.parentElement).toHaveAttribute('role', 'status');
   });
 
   it('mostra erro com "Tentar de novo" quando a lista não carrega', async () => {

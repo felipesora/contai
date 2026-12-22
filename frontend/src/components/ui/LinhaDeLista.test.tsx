@@ -20,6 +20,15 @@ describe('LinhaDeLista', () => {
     expect(screen.getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
   });
 
+  it('põe o rodapé depois das ações', () => {
+    render(
+      <ul>
+        <LinhaDeLista titulo="Aluguel" valor="-R$ 1.500,00" acoes="Ações" rodape="Paguei" />
+      </ul>,
+    );
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Aluguel-R\$ 1\.500,00AçõesPaguei$/);
+  });
+
   it('só com o título, não deixa caixas vazias', () => {
     render(
       <ul>
