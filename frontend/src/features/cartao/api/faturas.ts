@@ -53,6 +53,29 @@ export const esquemaFatura = z.object({
   itens: z.array(esquemaItem),
 });
 
+const esquemaParcelada = z.object({
+  compraId: z.string(),
+  descricao: z.string().nullable(),
+  data: esquemaData,
+  /** Pode estar arquivada. Null é "Sem categoria". */
+  categoria: esquemaCategoria.nullable(),
+  /** O total, com as parcelas já pagas. Os valores são negativos, como nas compras. */
+  valorDaCompra: esquemaValor,
+  parcelas: z.number().int(),
+  parcelasRestantes: z.number().int().positive(),
+  valorRestante: esquemaValor,
+  /** O mês da primeira parcela que falta pagar. */
+  proximaFatura: esquemaMes,
+  valorDaProximaParcela: esquemaValor,
+  ultimaFatura: esquemaMes,
+});
+
+/** A que termina antes vem primeiro. */
+const esquemaParceladas = z.object({
+  totalRestante: esquemaValor,
+  compras: z.array(esquemaParcelada),
+});
+
 const esquemaCompra = z.object({
   id: z.string(),
   primeiraFatura: esquemaMes,
@@ -62,6 +85,8 @@ const esquemaCompra = z.object({
 export type Fatura = z.infer<typeof esquemaFatura>;
 export type ItemDaFatura = z.infer<typeof esquemaItem>;
 export type TipoCompra = ItemDaFatura['tipo'];
+export type Parcelada = z.infer<typeof esquemaParcelada>;
+export type Parceladas = z.infer<typeof esquemaParceladas>;
 export type Compra = z.infer<typeof esquemaCompra>;
 
 export type DadosEditarCompra = {
@@ -100,6 +125,11 @@ export async function listarFaturas(cartaoId: string) {
 /** Antes da primeira fatura do cartão: 404. */
 export async function buscarFatura(cartaoId: string, mes: Mes) {
   return validarResposta(esquemaFatura, await api<unknown>(ROTAS_CARTOES.fatura(cartaoId, mes)));
+}
+
+/** As compras parceladas que ainda faltam pagar, também de cartão arquivado. */
+export async function listarParceladas(cartaoId: string) {
+  return validarResposta(esquemaParceladas, await api<unknown>(ROTAS_CARTOES.parceladas(cartaoId)));
 }
 
 /** Pode passar compras para a fatura vizinha. Fatura paga ou datas fora de ordem: 422. */

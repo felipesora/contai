@@ -149,6 +149,9 @@ const ParceladaEmAndamento = lazy(() =>
     default: m.ParceladaEmAndamento,
   })),
 );
+const Parceladas = lazy(() =>
+  import('@/features/cartao/pages/Parceladas').then((m) => ({ default: m.Parceladas })),
+);
 const EditarCompra = lazy(() =>
   import('@/features/cartao/pages/EditarCompra').then((m) => ({ default: m.EditarCompra })),
 );
@@ -237,6 +240,7 @@ function App() {
                 <Route path="cartoes/arquivados" element={<CartoesArquivados />} />
                 <Route path="cartoes/:cartaoId" element={<FaturaDoCartao />} />
                 <Route path="cartoes/:cartaoId/editar" element={<EditarCartao />} />
+                <Route path="cartoes/:cartaoId/parceladas" element={<Parceladas />} />
                 <Route path="cartoes/:cartaoId/compras/nova" element={<NovaCompra />} />
                 <Route
                   path="cartoes/:cartaoId/compras/em-andamento"

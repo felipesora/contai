@@ -63,6 +63,7 @@ export const ROTAS_CARTOES = {
   fatura: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}`,
   datasDaFatura: (cartaoId: string, mes: string) =>
     `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/datas`,
+  parceladas: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/parceladas`,
   faturaDaCompra: (cartaoId: string, data: string) =>
     `/api/cartoes/${id(cartaoId)}/fatura-da-compra?${new URLSearchParams({ data })}`,
   pagar: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/pagar`,

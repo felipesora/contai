@@ -1,5 +1,10 @@
 import type { FaturaResumida } from '@/api/cartoes';
-import type { DadosNovaCompra, Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
+import type {
+  DadosNovaCompra,
+  Fatura,
+  ItemDaFatura,
+  Parcelada,
+} from '@/features/cartao/api/faturas';
 import { dividirEmParcelas, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, nomeDoMesDe, somarMeses, type Mes } from '@/lib/mes';
@@ -97,6 +102,19 @@ function ondeCaem(primeira: Mes, parcelas: number): string {
   const mesmoAno = primeira.slice(0, 4) === ultima.slice(0, 4);
   const inicio = mesmoAno ? nomeDoMesDe(primeira) : formatarMes(primeira);
   return `nas faturas de ${inicio} a ${formatarMes(ultima)}`;
+}
+
+/**
+ * "Faltam 3 parcelas · próxima na fatura de janeiro, R$ 200,00". Não diz "1 de 3": a compra cadastrada já em andamento
+ * guarda só o que falta, e o número não bateria com o do banco.
+ */
+export function textoDoQueFalta({
+  parcelasRestantes: faltam,
+  proximaFatura,
+  valorDaProximaParcela,
+}: Pick<Parcelada, 'parcelasRestantes' | 'proximaFatura' | 'valorDaProximaParcela'>): string {
+  const onde = `na fatura de ${nomeDoMesDe(proximaFatura)}, ${formatarMoeda(negar(valorDaProximaParcela))}`;
+  return faltam === 1 ? `Falta 1 parcela · ${onde}` : `Faltam ${faltam} parcelas · próxima ${onde}`;
 }
 
 /** O que vai ser criado, antes de salvar. Os valores são positivos. */
