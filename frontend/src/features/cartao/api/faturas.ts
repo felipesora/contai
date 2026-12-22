@@ -37,7 +37,11 @@ export const esquemaFatura = z.object({
   fechamentoAjustado: z.boolean(),
   vencimento: esquemaData,
   vencimentoAjustado: z.boolean(),
+  /** O que sobrou da fatura anterior, já somado no total. "0.00" se não sobrou nada. */
+  creditoAnterior: esquemaValor,
   total: esquemaValor,
+  /** O mês da fatura paga que quitou esta junto: com ele, ela não muda mais (ADR 0027). Null nas outras. */
+  quitadaNaFatura: esquemaMes.nullable(),
   pagamento: z
     .object({
       lancamentoId: z.string(),

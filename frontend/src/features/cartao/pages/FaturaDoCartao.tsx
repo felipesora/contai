@@ -14,9 +14,14 @@ import { DialogoAjustarDatas } from '@/features/cartao/components/DialogoAjustar
 import { DialogoExcluirCompra } from '@/features/cartao/components/DialogoExcluirCompra';
 import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
+import { LinhaDoCredito } from '@/features/cartao/components/LinhaDoCredito';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
-import { rotuloDaSituacao, temParcelaPaga } from '@/features/cartao/lib/textosFatura';
+import {
+  avisoDoCredito,
+  rotuloDaSituacao,
+  temParcelaPaga,
+} from '@/features/cartao/lib/textosFatura';
 import { useAviso } from '@/hooks/useAviso';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
@@ -179,7 +184,9 @@ function Conteudo({
   const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const paga = fatura.situacao === 'PAGA';
   // O cartão arquivado também não muda: só a categoria
-  const travada = paga || cartao.arquivado;
+  const travada = paga || fatura.quitadaNaFatura !== null || cartao.arquivado;
+  const temCredito = fatura.creditoAnterior !== '0.00';
+  const aviso = avisoDoCredito(fatura);
   const aPagar = fatura.situacao === 'FECHADA' || fatura.situacao === 'ATRASADA';
 
   return (
@@ -192,6 +199,7 @@ function Conteudo({
           <p className="text-3xl font-bold tabular-nums" data-testid="total-da-fatura">
             {textoDoTotal(fatura.total)}
           </p>
+          {aviso && <p className="text-sm font-medium">{aviso}</p>}
           <p className="text-sm text-texto-suave">
             Fechamento: {formatarData(fatura.fechamento)}
             {fatura.fechamentoAjustado && ' (ajustado)'}
@@ -242,13 +250,25 @@ function Conteudo({
         </p>
       )}
 
+      {fatura.quitadaNaFatura && (
+        <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
+          Esta fatura foi quitada junto com a de{' '}
+          <LinkTexto to={`/cartoes/${cartao.id}?fatura=${fatura.quitadaNaFatura}`}>
+            {formatarMes(fatura.quitadaNaFatura)}
+          </LinkTexto>
+          , que já foi paga. Para mudar esta, exclua o pagamento daquela. A categoria pode mudar
+          sempre.
+        </p>
+      )}
+
       <h2 ref={tituloDaLista} tabIndex={-1} className="sr-only">
         Compras da fatura
       </h2>
-      {fatura.itens.length === 0 ? (
-        <Vazio>Nenhuma compra nesta fatura.</Vazio>
-      ) : (
+      {(temCredito || fatura.itens.length > 0) && (
         <Card como="ul" aria-label="Compras da fatura" className="divide-y divide-borda">
+          {temCredito && (
+            <LinhaDoCredito mes={fatura.mesReferencia} credito={fatura.creditoAnterior} />
+          )}
           {fatura.itens.map((item) => (
             <LinhaDaFatura
               key={item.compraId}
@@ -263,6 +283,7 @@ function Conteudo({
           ))}
         </Card>
       )}
+      {fatura.itens.length === 0 && <Vazio>Nenhuma compra nesta fatura.</Vazio>}
 
       {dialogo?.acao === 'pagar' && (
         <DialogoPagarFatura

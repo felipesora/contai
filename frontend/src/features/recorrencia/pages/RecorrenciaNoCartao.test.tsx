@@ -30,6 +30,7 @@ const fatura = {
   vencimento: `${mes}-11`,
   situacao: 'ABERTA' as const,
   total: '0.00',
+  quitadaNaFatura: null,
 };
 const cartao = (id: string, nome: string): Cartao => ({
   id,

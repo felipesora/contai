@@ -21,9 +21,9 @@ type Props = {
   item: ItemDaFatura;
   /** Ativas; sem a lista (carregando ou com erro), a categoria aparece só como texto. */
   categorias: Categoria[] | undefined;
-  /** Fatura paga ou cartão arquivado: só a categoria muda. */
+  /** Fatura paga, quitada junto com uma paga ou cartão arquivado: só a categoria muda. */
   somenteConsulta: boolean;
-  /** Outra parcela da compra está numa fatura paga: a compra não muda mais, mas aceita estorno. */
+  /** Outra parcela da compra está numa fatura paga ou quitada: a compra não muda mais, mas aceita estorno. */
   parcelaPaga: boolean;
   aoExcluir: () => void;
 };
@@ -70,7 +70,9 @@ export function LinhaDaFatura({
             />
           )}
           {!somenteConsulta && parcelaPaga && (
-            <p className="mt-1">Tem parcela em fatura paga: só a categoria pode mudar.</p>
+            <p className="mt-1">
+              Tem parcela em fatura paga ou quitada: só a categoria pode mudar.
+            </p>
           )}
         </>
       }

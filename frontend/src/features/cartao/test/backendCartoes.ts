@@ -29,6 +29,7 @@ export function faturaFalsa(dados: Partial<FaturaResumida> = {}): FaturaResumida
     vencimento: '2027-01-18',
     situacao: 'ABERTA',
     total: '-350.00',
+    quitadaNaFatura: null,
     ...dados,
   };
 }
