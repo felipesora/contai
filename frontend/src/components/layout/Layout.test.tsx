@@ -88,6 +88,18 @@ describe('menu lateral', () => {
   });
 });
 
+describe('rolagem', () => {
+  it('trocar de tela volta ao topo', async () => {
+    abrir('/mais');
+    const main = await screen.findByRole('main');
+    main.scrollTop = 500;
+    await userEvent.click((await menuLateral()).getByRole('link', { name: 'Contas' }));
+    expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBe(main);
+    expect(main.scrollTop).toBe(0);
+  });
+});
+
 describe('navegação do celular', () => {
   it.each<{ papel: Papel; extras: string[] }>([
     { papel: 'USUARIO', extras: [] },

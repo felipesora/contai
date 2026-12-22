@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useNavigate } from 'react-router-dom';
 import App from '@/App';
 import { ROTAS_CARTOES, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
@@ -371,13 +372,69 @@ describe('NovoLancamentoGeral: compra no cartão', () => {
     );
   });
 
-  it('com um cartão só, ele já vem escolhido', async () => {
-    comCartoes([cartaoFalso()]);
-    abrir();
+  const opcao = (nome: string) => screen.getByRole('radio', { name: nome });
 
-    await userEvent.click(await screen.findByRole('radio', { name: 'Compra no cartão' }));
+  /** Espera os cartões chegarem: antes disso, o clique mostra a etapa. */
+  const cartoesChegaram = (fetchMock: ReturnType<typeof comCartoes>['fetchMock']) =>
+    waitFor(async () => {
+      const i = fetchMock.mock.calls.findIndex(([url]) => url === ROTAS_CARTOES.cartoes);
+      expect(i).toBeGreaterThanOrEqual(0);
+      await fetchMock.mock.results[i].value;
+    });
+
+  it('com um cartão só, o clique abre a compra, e "Voltar" mostra outro tipo, sem laço', async () => {
+    const { fetchMock } = comCartoes([cartaoFalso()]);
+    abrir();
+    await screen.findByRole('group', { name: 'O que lançar' });
+    await cartoesChegaram(fetchMock);
+
+    await userEvent.click(opcao('Compra no cartão'));
+    expect(await screen.findByRole('heading', { name: 'Nova compra' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: '← Voltar' }));
+    expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(opcao('Despesa')).toBeChecked();
+    expect(screen.getByLabelText('Valor')).toBeInTheDocument();
+  });
+
+  it('o voltar do navegador também não cai na compra de novo', async () => {
+    function VoltarDoNavegador() {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate(-1)}>voltar do navegador</button>;
+    }
+    const { fetchMock } = comCartoes([cartaoFalso()]);
+    renderComApp(
+      <>
+        <App />
+        <VoltarDoNavegador />
+      </>,
+      { rota: '/lancamentos/novo' },
+    );
+    await screen.findByRole('group', { name: 'O que lançar' });
+    await cartoesChegaram(fetchMock);
+    await userEvent.click(opcao('Compra no cartão'));
+    await screen.findByRole('heading', { name: 'Nova compra' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'voltar do navegador' }));
+    expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(opcao('Despesa')).toBeChecked();
+  });
+
+  it('com um cartão só, passar pelas opções com as setas não troca de tela', async () => {
+    const { fetchMock } = comCartoes([cartaoFalso()]);
+    abrir();
+    await screen.findByRole('group', { name: 'O que lançar' });
+    await cartoesChegaram(fetchMock);
+
+    // Mesmo depois de um clique, a seta conta como teclado
+    await userEvent.click(opcao('Investimento'));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(opcao('Compra no cartão')).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Cartão')).toHaveValue('k-1');
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('heading', { name: 'Nova compra' })).toBeInTheDocument();
   });
 
   it('sem cartão, pede para cadastrar um primeiro', async () => {
