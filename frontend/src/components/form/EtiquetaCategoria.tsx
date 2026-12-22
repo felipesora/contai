@@ -67,7 +67,8 @@ export function EtiquetaCategoria({
         // aria-disabled, e não disabled: o foco volta para a etiqueta logo depois de escolher, enquanto ainda salva
         aria-disabled={trocar.isPending}
         onClick={() => !trocar.isPending && setEditando(true)}
-        className="inline-flex items-center gap-1 rounded-full bg-fundo px-2.5 py-0.5 text-sm text-texto-suave hover:bg-borda hover:text-texto aria-disabled:cursor-wait aria-disabled:opacity-70"
+        // O before leva o toque a 44px sem engordar a etiqueta; sobra mais em cima, onde só há texto
+        className="relative inline-flex items-center gap-1 rounded-full before:absolute before:inset-x-0 before:-top-4 before:-bottom-1 bg-fundo px-2.5 py-0.5 text-sm text-texto-suave hover:bg-borda hover:text-texto aria-disabled:cursor-wait aria-disabled:opacity-70"
       >
         {trocar.isPending ? 'Salvando…' : (atual?.nome ?? 'Sem categoria')}
         <span aria-hidden="true">▾</span>
