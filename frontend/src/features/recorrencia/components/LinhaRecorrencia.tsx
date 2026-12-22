@@ -4,11 +4,12 @@ import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
 import { Valor } from '@/components/ui/Valor';
 import type { Recorrencia } from '@/features/recorrencia/api/recorrencias';
 import { descreverQuando } from '@/features/recorrencia/lib/descricoes';
+import { tomDoTipo } from '@/lib/tomDoValor';
 
 type Props = { recorrencia: Recorrencia; detalhe?: ReactNode; acoes: ReactNode };
 
 export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
-  const { nome, valor, conta, cartao, categoria } = recorrencia;
+  const { nome, tipo, valor, conta, cartao, categoria } = recorrencia;
   return (
     <LinhaDeLista
       icone={<IconeCategoria nome={categoria?.nome ?? null} />}
@@ -29,7 +30,7 @@ export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
           {detalhe}
         </>
       }
-      valor={<Valor valor={valor} neutro />}
+      valor={<Valor valor={valor} tom={tomDoTipo(tipo)} comSinal />}
       acoes={acoes}
     />
   );

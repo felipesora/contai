@@ -16,11 +16,14 @@ type Props = {
 
 const COR_DO_TOM: Record<TomDoValor, string> = {
   receita: 'text-sucesso',
-  despesa: '',
+  despesa: 'text-erro',
   neutro: '',
 };
 
-/** Valor em BRL. Negativo sem `tom` nem `neutro` é saldo negativo, e fica vermelho; gasto comum não é alerta. */
+/**
+ * Valor em BRL. O negativo fica vermelho quando é despesa (`tom`) ou saldo negativo (sem `tom` nem `neutro`). Onde só há
+ * gastos, como na fatura, o vermelho não separaria nada: use `neutro`.
+ */
 export function Valor({ valor, className = '', neutro = false, tom, comSinal = false }: Props) {
   const ocultos = useValoresOcultos();
   if (ocultos) {
@@ -33,7 +36,11 @@ export function Valor({ valor, className = '', neutro = false, tom, comSinal = f
     );
   }
 
-  const cor = tom ? COR_DO_TOM[tom] : !neutro && ehNegativo(valor) ? 'text-erro' : '';
+  // O total de despesas zerado não é gasto. Só aqui, e não com os valores ocultos: lá, a falta da cor contaria que é zero
+  const semGasto = tom === 'despesa' && !ehNegativo(valor);
+  const corDoTom = tom && !semGasto ? COR_DO_TOM[tom] : '';
+  const saldoNegativo = !tom && !neutro && ehNegativo(valor);
+  const cor = saldoNegativo ? 'text-erro' : corDoTom;
   const mais = comSinal && paraCentavos(valor) > 0n ? '+' : '';
   return (
     <span className={`tabular-nums ${cor} ${className}`}>{`${mais}${formatarMoeda(valor)}`}</span>

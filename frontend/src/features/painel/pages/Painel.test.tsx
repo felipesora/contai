@@ -196,7 +196,9 @@ describe('Painel', () => {
     expect(aluguel).toHaveTextContent('10/01/2026');
     expect(aluguel).toHaveTextContent('Atrasado');
     expect(aluguel).toHaveTextContent('Nubank');
-    expect(aluguel).toHaveTextContent('-R$ 1.500,00');
+    // O vermelho é só do atraso, e não da despesa
+    expect(within(aluguel).getByText('-R$ 1.500,00')).not.toHaveClass('text-erro');
+    expect(within(aluguel).getByText('Atrasado')).toHaveClass('text-erro');
     expect(botoes(aluguel)).toEqual(['Paguei']);
 
     expect(await linha('Salário')).not.toHaveTextContent('Atrasado');
@@ -207,6 +209,9 @@ describe('Painel', () => {
     expect(await linha('Netflix')).not.toHaveTextContent('Atrasado');
     expect(botoes(await linha('Netflix'))).toEqual(['Confirmar na fatura']);
     expect(botoes(await linha('Fatura Roxinho'))).toEqual(['Pagar fatura']);
+    expect(within(await linha('Fatura Roxinho')).getByText('-R$ 350,00')).not.toHaveClass(
+      'text-erro',
+    );
     // Cada botão de confirmar diz o que faz, como na tela Recorrências; receita verde e com "+"
     expect(within(aluguel).getByRole('button', { name: 'Paguei' })).toHaveAttribute(
       'title',
