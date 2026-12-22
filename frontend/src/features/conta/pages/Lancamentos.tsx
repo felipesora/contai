@@ -158,7 +158,12 @@ export function Lancamentos() {
         titulo="Lançamentos"
         subtitulo={<span className="first-letter:uppercase">{formatarMes(mes)}</span>}
         acoes={
-          <Link to="/lancamentos/novo" state={estadoVolta} className={LINK_PRIMARIO}>
+          // No celular, quem faz isso é o "+" da barra de baixo
+          <Link
+            to="/lancamentos/novo"
+            state={estadoVolta}
+            className={`${LINK_PRIMARIO} max-md:hidden`}
+          >
             Novo lançamento
           </Link>
         }

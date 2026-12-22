@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, matchPath, NavLink, useLocation } from 'react-router-dom';
 import { IconeAdicionar, IconeMais } from '@/components/ui/Icones';
+import { estadoDeVolta } from '@/lib/voltarPara';
 import {
   CARTOES,
   ITENS_DO_MAIS,
@@ -16,6 +17,9 @@ type Props = { rotasDoMais: string[] };
 
 /** Navegação do celular (abaixo de md). A folga embaixo é a área do gesto de início do iPhone. */
 export function BarraInferior({ rotasDoMais }: Props) {
+  const { pathname, search } = useLocation();
+  // No celular, é o único "Novo lançamento" da tela Lançamentos: volta para ela com os filtros ligados
+  const estado = pathname === LANCAMENTOS.para ? estadoDeVolta('lancamentos', search) : undefined;
   return (
     <nav
       aria-label="Menu do celular"
@@ -26,6 +30,7 @@ export function BarraInferior({ rotasDoMais }: Props) {
       <div className="flex min-w-0 flex-auto justify-center">
         <Link
           to={NOVO_LANCAMENTO}
+          state={estado}
           aria-label="Novo lançamento"
           className="grid size-12 place-items-center rounded-2xl bg-destaque text-destaque-texto hover:bg-destaque-claro"
         >

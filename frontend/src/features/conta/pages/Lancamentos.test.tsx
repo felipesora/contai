@@ -505,6 +505,63 @@ describe('Lancamentos com filtros', () => {
     expect(await titulos()).toEqual(['Salário']);
   });
 
+  it('mudar o filtro ou o mês não rola a página', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await lista();
+    const main = screen.getByRole('main');
+    main.scrollTop = 300;
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Despesa' }));
+    expect(await titulos()).toEqual(['Feira da Saúde', 'Padaria']);
+    expect(main.scrollTop).toBe(300);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(main.scrollTop).toBe(300);
+  });
+
+  // O jsdom não aplica o CSS que esconde o painel: aqui valem o estado do botão e a classe
+  it('no celular, o botão "Filtros" começa fechado e conta os filtros escondidos, sem a busca', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?busca=a&tipo=DESPESA&conta=c-1' });
+    await lista();
+    const botao = screen.getByRole('button', { name: 'Filtros (2)' });
+    const paineis = botao
+      .getAttribute('aria-controls')!
+      .split(' ')
+      .map((id) => document.getElementById(id)!);
+    expect(paineis).toHaveLength(2);
+    expect(paineis[0]).toContainElement(screen.getByRole('radio', { name: 'Despesa' }));
+    expect(paineis[1]).toContainElement(screen.getByLabelText('Conta'));
+    expect(paineis[1]).toContainElement(screen.getByLabelText('Categoria'));
+
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+    paineis.forEach((painel) => expect(painel).toHaveClass('max-md:hidden'));
+    await userEvent.click(botao);
+    expect(botao).toHaveAttribute('aria-expanded', 'true');
+    paineis.forEach((painel) => expect(painel).not.toHaveClass('max-md:hidden'));
+    await userEvent.click(botao);
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+
+    // Com o painel fechado, ainda dá para limpar
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeInTheDocument();
+    expect(await titulos()).toHaveLength(4);
+  });
+
+  it('o "+" do celular volta para Lançamentos com os filtros', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?tipo=DESPESA&categoria=sem' });
+    await lista();
+    const barra = within(screen.getByRole('navigation', { name: 'Menu do celular' }));
+    await userEvent.click(barra.getByRole('link', { name: 'Novo lançamento' }));
+
+    expect(await screen.findByRole('link', { name: '← Voltar' })).toHaveAttribute(
+      'href',
+      '/lancamentos?tipo=DESPESA&categoria=sem',
+    );
+  });
+
   it('editar um lançamento e salvar volta para a lista com os filtros', async () => {
     backend();
     renderComApp(<App />, { rota: '/lancamentos?categoria=sem&tipo=DESPESA' });

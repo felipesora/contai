@@ -1,5 +1,5 @@
-import { Suspense, type ReactNode } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Carregando } from '@/components/ui/Carregando';
 import { BarraInferior } from './BarraInferior';
 import type { ItemMenu } from './itensDoMenu';
@@ -18,10 +18,18 @@ type Props = {
  *   segunda barra de rolagem na página.
  */
 export function Layout({ itensExtras = [], usuario }: Props) {
+  // Quem rola é o main, e não a janela: sem isto, a tela nova abriria na altura em que a anterior estava. Só o
+  // pathname conta: filtro e mês ficam na query string, e mudar um deles não pode fazer a página pular.
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+  }, [pathname]);
+
   return (
     <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <MenuLateral itensExtras={itensExtras} usuario={usuario} />
-      <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <main ref={main} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-4 pt-5 pb-6 md:px-8 md:pt-6 md:pb-10">
           <Suspense fallback={<Carregando />}>
             <Outlet />
