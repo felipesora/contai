@@ -67,6 +67,8 @@ describe('esquemaNovaTransferencia', () => {
       valor: '10',
       data: '2026-12-15',
       descricao: '',
+      jaSaiuDaOrigem: 'nao',
+      jaEntrouNoDestino: 'nao',
     });
     expect(erros(resultado)).toEqual(['contaDestinoId']);
   });
@@ -97,6 +99,8 @@ describe('data do lançamento e da transferência', () => {
       valor: '10',
       data,
       descricao: '',
+      jaSaiuDaOrigem: 'nao',
+      jaEntrouNoDestino: 'nao',
     });
 
   it.each([

@@ -170,6 +170,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
         UUID transferenciaDeB = api.transferencia(b, origem, destino, "40.00", hoje);
 
         naoEncontrado(api.editarTransferencia(a, transferenciaDeB, "1.00", hoje));
+        naoEncontrado(api.editarTransferencia(a, transferenciaDeB, "1.00", hoje, true, true));
         naoEncontrado(api.excluirTransferencia(a, transferenciaDeB));
 
         assertThat(api.saldoAtual(b, origem)).isEqualTo("60.00");
@@ -182,6 +183,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
         UUID contaDeB = api.conta(b, "0.00");
 
         naoEncontrado(api.criarTransferencia(a, contaDeA, contaDeB, "50.00", hoje));
+        naoEncontrado(api.criarTransferencia(a, contaDeA, contaDeB, "50.00", hoje, true, true));
 
         assertThat(api.saldoAtual(a, contaDeA)).isEqualTo("100.00");
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("0.00");
@@ -193,6 +195,7 @@ class IsolamentoContasELancamentosIntegracaoTest {
         UUID contaDeB = api.conta(b, "100.00");
 
         naoEncontrado(api.criarTransferencia(a, contaDeB, contaDeA, "50.00", hoje));
+        naoEncontrado(api.criarTransferencia(a, contaDeB, contaDeA, "50.00", hoje, true, true));
 
         assertThat(api.saldoAtual(a, contaDeA)).isEqualTo("0.00");
         assertThat(api.saldoAtual(b, contaDeB)).isEqualTo("100.00");

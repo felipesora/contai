@@ -76,7 +76,7 @@ class CorrigirSaldoDeHojeUseCaseTest {
     void transferenciaDeHojeSoMudaALinhaDaContaCorrigida() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "500.00");
-        criarTransferencia.executar(nubank, inter, new BigDecimal("100.00"), HOJE, null);
+        criarTransferencia.executar(nubank, inter, new BigDecimal("100.00"), HOJE, null, false, false);
         assertThat(cenario.saldo(nubank)).isEqualByComparingTo("900.00");
         assertThat(cenario.saldo(inter)).isEqualByComparingTo("600.00");
 

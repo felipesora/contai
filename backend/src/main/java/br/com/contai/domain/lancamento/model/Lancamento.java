@@ -132,9 +132,18 @@ public class Lancamento {
             LocalDate data,
             String descricao,
             UUID transferenciaId,
+            boolean incluidoNoSaldoInicial,
             Clock clock) {
         return novo(
-                userId, contaId, TipoLancamento.TRANSFERENCIA, valor, data, descricao, transferenciaId, false, clock);
+                userId,
+                contaId,
+                TipoLancamento.TRANSFERENCIA,
+                valor,
+                data,
+                descricao,
+                transferenciaId,
+                incluidoNoSaldoInicial,
+                clock);
     }
 
     public static Lancamento reconstituir(
@@ -234,8 +243,8 @@ public class Lancamento {
         this.categoriaId = validarCategoria(categoria, tipo, categoriaId);
     }
 
-    /** Usado só pela Transferencia, que edita as duas linhas juntas. */
-    void editarLinhaDeTransferencia(BigDecimal valor, LocalDate data, String descricao) {
+    /** Usado só pela Transferencia, que edita as duas linhas juntas. {@code novaInclusao} nula mantém a gravada. */
+    void editarLinhaDeTransferencia(BigDecimal valor, LocalDate data, String descricao, Boolean novaInclusao) {
         if (tipo != TipoLancamento.TRANSFERENCIA) {
             throw new IllegalStateException("Só uma linha de transferência é editada por aqui.");
         }
@@ -245,6 +254,9 @@ public class Lancamento {
         this.valor = novoValor;
         this.data = novaData;
         this.descricao = novaDescricao;
+        if (novaInclusao != null) {
+            this.incluidoNoSaldoInicial = novaInclusao;
+        }
     }
 
     /**

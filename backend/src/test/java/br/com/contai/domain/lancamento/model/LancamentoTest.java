@@ -199,7 +199,7 @@ class LancamentoTest {
         @Test
         void marcaSoALinhaDeTransferenciaDaConta() {
             Transferencia t = Transferencia.criar(
-                    userId, contaId, UUID.randomUUID(), BigDecimal.TEN, DIA_14, null, DIA_14, clock);
+                    userId, contaId, UUID.randomUUID(), BigDecimal.TEN, DIA_14, null, false, false, DIA_14, clock);
 
             t.saida().marcarComoIncluidoNoSaldoInicial();
 
@@ -383,7 +383,16 @@ class LancamentoTest {
         @Test
         void saldoInicialETransferenciaNuncaTemCategoria() {
             Transferencia transferencia = Transferencia.criar(
-                    userId, contaId, UUID.randomUUID(), new BigDecimal("10.00"), DIA_14, null, DIA_14, clock);
+                    userId,
+                    contaId,
+                    UUID.randomUUID(),
+                    new BigDecimal("10.00"),
+                    DIA_14,
+                    null,
+                    false,
+                    false,
+                    DIA_14,
+                    clock);
 
             assertThat(saldoInicial("100.00").getCategoriaId()).isNull();
             assertThat(transferencia.saida().getCategoriaId()).isNull();
@@ -415,7 +424,16 @@ class LancamentoTest {
 
         private Lancamento linhaDeTransferencia() {
             return Transferencia.criar(
-                            userId, contaId, UUID.randomUUID(), new BigDecimal("30.00"), DIA_14, null, DIA_14, clock)
+                            userId,
+                            contaId,
+                            UUID.randomUUID(),
+                            new BigDecimal("30.00"),
+                            DIA_14,
+                            null,
+                            false,
+                            false,
+                            DIA_14,
+                            clock)
                     .saida();
         }
 

@@ -198,6 +198,10 @@ describe('NovoLancamentoGeral', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Nubank');
     await userEvent.type(screen.getByLabelText('Valor'), '100');
+    // Só a Nubank tem o saldo informado hoje
+    const pergunta = screen.getByRole('group', { name: /já tinha saído do saldo de Nubank/ });
+    expect(screen.queryByRole('group', { name: /já tinha entrado/ })).not.toBeInTheDocument();
+    await userEvent.click(within(pergunta).getByRole('radio', { name: 'Sim' }));
     await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
 
     await screen.findByRole('heading', { name: 'Lançamentos' });
@@ -208,6 +212,7 @@ describe('NovoLancamentoGeral', () => {
       valor: '100.00',
       data: hoje,
       descricao: null,
+      incluidoNoSaldoDaOrigem: true,
     });
   });
 

@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
+import type { Lancamento } from '@/features/conta/api/contas';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
 import { erroJson } from '@/test/backendFalso';
@@ -16,7 +17,11 @@ const mes = mesAtual();
 const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: '2020-01-01' });
 const inter = contaFalsa({ id: 'c-2', nome: 'Inter', dataReferencia: '2020-01-01' });
 
-const linha = (valor: string, outra = { id: 'c-2', nome: 'Inter' }) =>
+const linha = (
+  valor: string,
+  outra = { id: 'c-2', nome: 'Inter' },
+  dados: Partial<Lancamento> = {},
+) =>
   lancamentoFalso({
     id: 'l-5',
     tipo: 'TRANSFERENCIA',
@@ -25,21 +30,28 @@ const linha = (valor: string, outra = { id: 'c-2', nome: 'Inter' }) =>
     descricao: 'Reserva',
     transferenciaId: 't-1',
     outraConta: outra,
+    ...dados,
   });
+
+/** A linha da mesma transferência no extrato da Inter. */
+const linhaDaInter = (valor: string, dados: Partial<Lancamento> = {}) =>
+  linha(valor, { id: 'c-1', nome: 'Nubank' }, { id: 'l-6', contaId: 'c-2', ...dados });
 
 function backend({
   contas = [nubank, inter],
   linhas = [linha('-300.00')],
+  daInter = [linhaDaInter('300.00')],
   put = () =>
     Response.json({ transferenciaId: 't-1', saida: linha('-300.00'), entrada: linha('300.00') }),
 }: {
   contas?: ReturnType<typeof contaFalsa>[];
-  linhas?: ReturnType<typeof lancamentoFalso>[];
+  linhas?: Lancamento[];
+  daInter?: Lancamento[];
   put?: () => Response;
 } = {}) {
   return backendContas({
     contas,
-    extratos: { [urlExtrato('c-1', mes)]: linhas },
+    extratos: { [urlExtrato('c-1', mes)]: linhas, [urlExtrato('c-2', mes)]: daInter },
     extras: { [ROTAS_LANCAMENTOS.transferencia('t-1')]: porMetodo({ PUT: put }) },
   });
 }
@@ -60,7 +72,7 @@ describe('EditarTransferencia', () => {
   });
 
   it('na conta que recebeu, inverte as pontas', async () => {
-    backend({ linhas: [linha('300.00')] });
+    backend({ linhas: [linha('300.00')], daInter: [linhaDaInter('-300.00')] });
     await abrir();
     expect(contaDe('Sai de')).toHaveTextContent('Inter');
     expect(contaDe('Vai para')).toHaveTextContent('Nubank');
@@ -108,7 +120,10 @@ describe('EditarTransferencia aberta pela tela Lançamentos', () => {
   async function abrirPelaTelaLancamentos() {
     backendContas({
       contas: [nubank, inter],
-      extratos: { [urlExtrato('c-1', mes)]: [linha('-300.00')] },
+      extratos: {
+        [urlExtrato('c-1', mes)]: [linha('-300.00')],
+        [urlExtrato('c-2', mes)]: [linhaDaInter('300.00')],
+      },
       doMes: {
         [mes]: [
           itemDoMesFalso({
@@ -162,7 +177,8 @@ describe('EditarTransferencia: aviso de saldo', () => {
     ['destino', '300.00', [nubank, { ...inter, saldoAtual: '50.00' }], 'Inter'],
   ])('aberta pela conta de %s, desconta o valor antigo da origem', async (...caso) => {
     const [, valorDaLinha, contas, origem] = caso;
-    backend({ contas, linhas: [linha(valorDaLinha)] });
+    const daInter = [linhaDaInter(valorDaLinha === '300.00' ? '-300.00' : '300.00')];
+    backend({ contas, linhas: [linha(valorDaLinha)], daInter });
     const valor = await abrir();
     await trocarValor(valor, '350');
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
@@ -172,10 +188,100 @@ describe('EditarTransferencia: aviso de saldo', () => {
     );
   });
 
-  it('pelo destino, sem saber se a saída já estava no saldo da origem, não avisa', async () => {
+  it('pelo destino, usa a resposta gravada na origem', async () => {
     const contas = [nubank, { ...inter, saldoAtual: '50.00', dataReferencia: hoje }];
-    backend({ contas, linhas: [linha('300.00')] });
+    backend({
+      contas,
+      linhas: [linha('300.00')],
+      daInter: [linhaDaInter('-300.00', { incluidoNoSaldoInicial: true })],
+    });
     await trocarValor(await abrir(), '9000');
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+    expect(screen.getByRole('note')).toHaveTextContent(/a conta Inter fica com -R\$\s8\.950,00/);
+  });
+});
+
+describe('EditarTransferencia: "já estava no saldo?"', () => {
+  const contas = [
+    { ...nubank, dataReferencia: hoje },
+    { ...inter, dataReferencia: hoje },
+  ];
+  const resposta = (pergunta: RegExp, rotulo: string) =>
+    within(screen.getByRole('group', { name: pergunta })).getByRole('radio', { name: rotulo });
+  const salvar = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('heading', { name: 'Nubank' });
+  };
+  const url = ROTAS_LANCAMENTOS.transferencia('t-1');
+
+  it.each([
+    ['origem', '-300.00', '300.00', /saído do saldo de Nubank/, /entrado no saldo de Inter/],
+    ['destino', '300.00', '-300.00', /entrado no saldo de Nubank/, /saído do saldo de Inter/],
+  ])('aberta pela conta de %s, mostra a gravada de cada conta', async (...caso) => {
+    const [, naNubank, naInter, daNubank, daInter] = caso;
+    const { corpos } = backend({
+      contas,
+      linhas: [linha(naNubank)],
+      daInter: [linhaDaInter(naInter, { incluidoNoSaldoInicial: true })],
+    });
+    await abrir();
+    expect(resposta(daNubank, 'Não')).toBeChecked();
+    expect(resposta(daInter, 'Sim')).toBeChecked();
+
+    // Sem mudança, nenhuma resposta vai: a API mantém as gravadas
+    await salvar();
+    expect(corpos[url]).toEqual({ valor: '300.00', data: hoje, descricao: 'Reserva' });
+  });
+
+  it('envia só a resposta que mudou', async () => {
+    const { corpos } = backend({ contas });
+    await abrir();
+    await userEvent.click(resposta(/entrado no saldo de Inter/, 'Sim'));
+    await salvar();
+    expect(corpos[url]).toEqual({
+      valor: '300.00',
+      data: hoje,
+      descricao: 'Reserva',
+      incluidoNoSaldoDoDestino: true,
+    });
+  });
+
+  it('voltar para a data gravada traz de volta a resposta gravada', async () => {
+    backend({ contas, linhas: [linha('-300.00', undefined, { incluidoNoSaldoInicial: true })] });
+    await abrir();
+    const mudarData = (data: string) =>
+      fireEvent.change(screen.getByLabelText('Data'), { target: { value: data } });
+    mudarData('2020-01-05');
+    expect(screen.queryByRole('group', { name: /já tinha/ })).not.toBeInTheDocument();
+    mudarData(hoje);
+    expect(resposta(/saído do saldo de Nubank/, 'Sim')).toBeChecked();
+  });
+
+  it('trazer a data para o dia do saldo envia a resposta que está na tela', async () => {
+    const antes = { data: `${mes}-01`, incluidoNoSaldoInicial: true };
+    const referencia = '2020-01-10';
+    const { corpos } = backend({
+      contas: [{ ...nubank, dataReferencia: referencia }, inter],
+      linhas: [linha('-300.00', undefined, antes)],
+      daInter: [linhaDaInter('300.00', { data: antes.data })],
+    });
+    await abrir();
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: referencia } });
+    expect(resposta(/saído do saldo de Nubank/, 'Não')).toBeChecked();
+    await salvar();
+    expect(corpos[url]).toMatchObject({ data: referencia, incluidoNoSaldoDaOrigem: false });
+  });
+
+  it('falha ao buscar a linha da outra conta mostra erro, e não uma resposta inventada', async () => {
+    backendContas({
+      contas,
+      extratos: { [urlExtrato('c-1', mes)]: [linha('-300.00')] },
+      extras: { [urlExtrato('c-2', mes)]: () => erroJson(500, 'Erro') },
+    });
+    renderComApp(<App />, { rota: `/contas/c-1/transferencias/t-1/editar?mes=${mes}` });
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
   });
 });

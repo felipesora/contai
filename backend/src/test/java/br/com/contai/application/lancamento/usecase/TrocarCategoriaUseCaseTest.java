@@ -204,7 +204,7 @@ class TrocarCategoriaUseCaseTest {
         UUID inter = cenario.conta("Inter", "0.00");
         UUID mercado = cenario.categoria("Mercado", TipoCategoria.DESPESA);
         UUID saida = criarTransferencia
-                .executar(nubank, inter, new BigDecimal("30.00"), HOJE, null)
+                .executar(nubank, inter, new BigDecimal("30.00"), HOJE, null, false, false)
                 .saida()
                 .id();
 

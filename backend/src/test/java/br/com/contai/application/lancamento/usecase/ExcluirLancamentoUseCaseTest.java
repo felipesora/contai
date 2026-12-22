@@ -80,7 +80,7 @@ class ExcluirLancamentoUseCaseTest {
                         cenario.recalculador,
                         cenario.calendario,
                         cenario.clock)
-                .executar(nubank, inter, BigDecimal.TEN, HOJE, null)
+                .executar(nubank, inter, BigDecimal.TEN, HOJE, null, false, false)
                 .saida()
                 .id();
 

@@ -81,7 +81,7 @@ class TotaisDoMesUseCaseTest {
                         cenario.recalculador,
                         cenario.calendario,
                         cenario.clock)
-                .executar(nubank, inter, new BigDecimal("200.00"), HOJE, null);
+                .executar(nubank, inter, new BigDecimal("200.00"), HOJE, null, false, false);
 
         assertThat(totais.executar(YearMonth.from(HOJE)))
                 .extracting(TotaisDoMesUseCaseTest::nome, t -> t.total().toPlainString())

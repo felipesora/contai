@@ -87,6 +87,9 @@ export const esquemaNovaTransferencia = z
     valor: valorPositivo,
     data: dataAteHoje,
     descricao,
+    // Rádios "sim"/"não", um por conta: cada um só vale no dia da data de referência dela
+    jaSaiuDaOrigem: z.enum(['sim', 'nao']),
+    jaEntrouNoDestino: z.enum(['sim', 'nao']),
   })
   .refine((dados) => dados.contaOrigemId !== dados.contaDestinoId, {
     error: 'Escolha uma conta de destino diferente da origem.',
