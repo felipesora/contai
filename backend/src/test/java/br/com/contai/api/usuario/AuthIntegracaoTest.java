@@ -12,6 +12,7 @@ import br.com.contai.api.support.SessoesDeTeste;
 import br.com.contai.api.support.SessoesDeTeste.Sessao;
 import br.com.contai.api.support.SessoesDeTeste.UsuarioLogado;
 import br.com.contai.application.usuario.port.CodificadorSenha;
+import br.com.contai.domain.usuario.model.Usuario;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
@@ -119,12 +120,12 @@ class AuthIntegracaoTest {
      * 72 é em bytes, coisa que o @Size da validação de entrada não consegue expressar.
      */
     @Test
-    void senhaComMenosDe10CaracteresERecusada() {
-        assertThat(sessoes.cadastro(emailUnico(), "123456789"))
+    void senhaComMenosDe8CaracteresERecusada() {
+        assertThat(sessoes.cadastro(emailUnico(), "abc1234"))
                 .hasStatus(422)
                 .bodyJson()
                 .extractingPath("$.mensagem")
-                .isEqualTo("A senha precisa ter no mínimo 10 caracteres.");
+                .isEqualTo("A senha precisa ter no mínimo 8 caracteres.");
     }
 
     @Test
@@ -139,10 +140,40 @@ class AuthIntegracaoTest {
 
     @Test
     void senhaComExatamente72BytesEAceita() {
-        assertThat(sessoes.cadastro(emailUnico(), "á".repeat(36))).hasStatus(201);
+        assertThat(sessoes.cadastro(emailUnico(), "áé".repeat(18))).hasStatus(201);
+    }
+
+    @Test
+    void senhaMuitoComumERecusadaNoCadastroENaTroca() {
+        String mensagem = "Essa senha é muito comum e fácil de adivinhar. Escolha outra.";
+
+        assertThat(sessoes.cadastro(emailUnico(), "SENHA123"))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo(mensagem);
+
+        UsuarioLogado usuario = sessoes.usuarioPendente();
+        assertThat(sessoes.trocarSenha(usuario.sessao().access(), SENHA, "99999999"))
+                .hasStatus(422)
+                .bodyJson()
+                .extractingPath("$.mensagem")
+                .isEqualTo(mensagem);
+        assertThat(sessoes.login(usuario.email(), SENHA)).hasStatusOk();
     }
 
     // ---------- login ----------
+
+    /* Contas criadas antes da lista de senhas comuns: a regra só vale para senha nova (ADR 0029). */
+    @Test
+    void quemJaTinhaUmaSenhaHojeRecusadaContinuaEntrando() {
+        String email = emailUnico();
+        String senhaAntiga = "1234567890";
+        assertThat(sessoes.cadastro(emailUnico(), senhaAntiga)).hasStatus(422);
+        usuarioRepository.salvar(Usuario.cadastrar("Ana", email, codificadorSenha.codificar(senhaAntiga), clock));
+
+        assertThat(sessoes.login(email, senhaAntiga)).hasStatusOk();
+    }
 
     @Test
     void senhaErradaEEmailInexistenteRespondemExatamenteIgual() throws Exception {

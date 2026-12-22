@@ -86,6 +86,18 @@ describe('Configurações: segurança', () => {
     expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('avisa quando o backend recusa a senha comum e mantém o que foi digitado', async () => {
+    const mensagem = 'Essa senha é muito comum e fácil de adivinhar. Escolha outra.';
+    backend(() => erroJson(422, mensagem));
+    await abrir();
+
+    await preencherEEnviar('senha-antiga-123', 'senha123');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensagem);
+    expect(screen.getByLabelText('Senha atual')).toHaveValue('senha-antiga-123');
+    expect(screen.getByLabelText('Nova senha')).toHaveValue('senha123');
+  });
+
   it('mostra o erro de muitas tentativas', async () => {
     backend(() => erroJson(422, 'Muitas tentativas erradas. Tente novamente em alguns minutos.'));
     await abrir();

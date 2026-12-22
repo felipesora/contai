@@ -16,6 +16,8 @@ const pendente: Usuario = {
   criadoEm: '2026-12-01T00:00:00Z',
 };
 
+const SENHA_COMUM = 'Essa senha é muito comum e fácil de adivinhar. Escolha outra.';
+
 const semSessao = () => new Response(null, { status: 401 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -58,7 +60,7 @@ describe('Cadastro', () => {
     await preencherEEnviar('curta');
 
     expect(
-      await screen.findByText('A senha precisa ter no mínimo 10 caracteres.'),
+      await screen.findByText('A senha precisa ter no mínimo 8 caracteres.'),
     ).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => url === ROTAS_AUTH.cadastro)).toBe(false);
   });
@@ -100,6 +102,32 @@ describe('Cadastro', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Já existe uma conta com este e-mail.',
     );
+  });
+
+  it('explica a regra da senha antes de a pessoa errar', async () => {
+    backendFalso({ [ROTAS_AUTH.me]: semSessao });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    expect(
+      await screen.findByText(
+        'No mínimo 8 caracteres. Uma frase curta é mais segura e fácil de lembrar.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('avisa quando o backend recusa a senha comum e mantém o que foi digitado', async () => {
+    backendFalso({
+      [ROTAS_AUTH.me]: semSessao,
+      [ROTAS_AUTH.cadastro]: () => erroJson(422, SENHA_COMUM),
+    });
+    renderComApp(<App />, { rota: '/cadastro' });
+
+    await preencherEEnviar('senha123');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(SENHA_COMUM);
+    expect(screen.getByLabelText('Nome completo')).toHaveValue('Ana');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('ana@exemplo.com');
+    expect(screen.getByLabelText('Senha')).toHaveValue('senha123');
   });
 
   it('mostra embaixo do campo o erro de validação do backend', async () => {
