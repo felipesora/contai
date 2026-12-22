@@ -47,7 +47,7 @@ public class ArquivarCartaoUseCase {
     private void exigirNadaPorPagar(Cartao cartao) {
         List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
         for (Fatura fatura : compras.faturas(cartao).calcular(doCartao, calendario.hoje())) {
-            if (fatura.isPendente() && fatura.total().signum() < 0) {
+            if (fatura.isDevida()) {
                 throw new RegraDeNegocioException(
                         "O cartão tem faturas por pagar, contando as parcelas futuras. Pague-as antes de arquivar.");
             }

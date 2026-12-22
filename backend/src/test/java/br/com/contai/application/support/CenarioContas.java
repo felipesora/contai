@@ -72,7 +72,7 @@ public class CenarioContas {
     public final CartoesDoUsuario cartoesDoUsuario = new CartoesDoUsuario(cartoes, usuarioLogado);
     public final DestinosDoUsuario destinosDoUsuario = new DestinosDoUsuario(contasDoUsuario, cartoesDoUsuario);
     public final ComprasDoUsuario comprasDoUsuario = new ComprasDoUsuario(compras, faturas, usuarioLogado);
-    public final ComprasPagas comprasPagas = new ComprasPagas(lancamentos, faturas, compras);
+    public final ComprasPagas comprasPagas = new ComprasPagas(lancamentos, faturas, compras, cartoes);
 
     public void entrarComo(UUID usuario) {
         logado = usuario;

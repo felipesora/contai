@@ -49,13 +49,14 @@ public class AjustarDatasDaFaturaUseCase {
     public FaturaDto executar(UUID cartaoId, YearMonth mes, LocalDate fechamento, LocalDate vencimento) {
         Cartao cartao = cartoes.buscarAtivoTravando(cartaoId);
         AjusteDeDatas ajuste = new AjusteDeDatas(fechamento, vencimento);
-        FaturasDoCartao faturas = compras.faturasCom(cartao, mes).comAjuste(mes, ajuste);
+        FaturasDoCartao atuais = compras.faturasCom(cartao, mes);
+        List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
+        FaturasDoCartao faturas = atuais.comAjuste(mes, ajuste, doCartao);
 
         FaturaGravada gravada = faturaRepository
                 .buscar(cartao.getId(), mes, cartao.getUserId())
                 .orElseGet(() -> FaturaGravada.nova(cartao, mes, clock));
         faturaRepository.salvar(gravada.comAjuste(ajuste));
-        List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
         faturas.recalcular(doCartao).forEach(compraRepository::salvar);
         return montador.montar(cartao, faturas, mes);
     }

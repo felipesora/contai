@@ -43,7 +43,7 @@ public class FaturaDaCompraUseCase {
         Compra.exigirDataAteHoje(data, hoje);
         FaturasDoCartao faturas = compras.faturas(cartao);
         List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
-        List<ResumoDaFaturaDto> opcoes = faturas.opcoes(data).stream()
+        List<ResumoDaFaturaDto> opcoes = faturas.opcoes(data, doCartao).stream()
                 .map(mes -> resumo(faturas, mes, doCartao, hoje))
                 .toList();
         YearMonth sugerida = faturas.ciclo().faturaDe(data);

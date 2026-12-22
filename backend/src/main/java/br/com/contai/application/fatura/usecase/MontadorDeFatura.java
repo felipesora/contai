@@ -78,7 +78,9 @@ public class MontadorDeFatura {
                 ajuste.fechamento() != null,
                 fatura.datas().vencimento(),
                 ajuste.vencimento() != null,
+                fatura.creditoAnterior(),
                 fatura.total(),
+                fatura.quitadaNa(),
                 pagamento(cartao, mes),
                 itens);
     }

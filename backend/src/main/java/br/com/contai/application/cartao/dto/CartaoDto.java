@@ -64,10 +64,11 @@ public record CartaoDto(
         }
         BigDecimal disponivel = cartao.getLimite();
         for (Fatura fatura : faturas) {
-            if (fatura.isPendente()) {
+            if (fatura.isDevida()) {
                 disponivel = disponivel.add(fatura.total()); // o que a pessoa deve é negativo
             }
         }
-        return disponivel;
+        // O crédito de cada fatura já está no total da seguinte: por aqui, só falta o que sobrou na última
+        return disponivel.add(faturas.getLast().creditoParaAProxima());
     }
 }

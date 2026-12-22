@@ -9,7 +9,11 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
-/** Os itens vêm do mais novo para o mais antigo. {@code pagamento} é nulo se a fatura não foi paga. */
+/**
+ * Os itens vêm do mais novo para o mais antigo. {@code creditoAnterior} é o que sobrou da fatura anterior, nunca
+ * negativo, e já está no {@code total}. {@code quitadaNaFatura} é o mês da fatura paga que quitou esta junto: com ele, a
+ * fatura não muda mais. {@code pagamento} é nulo se a fatura não foi paga.
+ */
 public record FaturaResponse(
         UUID cartaoId,
         YearMonth mesReferencia,
@@ -18,7 +22,9 @@ public record FaturaResponse(
         boolean fechamentoAjustado,
         LocalDate vencimento,
         boolean vencimentoAjustado,
+        String creditoAnterior,
         String total,
+        YearMonth quitadaNaFatura,
         Pagamento pagamento,
         List<Item> itens) {
 
@@ -87,7 +93,9 @@ public record FaturaResponse(
                 fatura.fechamentoAjustado(),
                 fatura.vencimento(),
                 fatura.vencimentoAjustado(),
+                ValorMonetario.escrever(fatura.creditoAnterior()),
                 ValorMonetario.escrever(fatura.total()),
+                fatura.quitadaNaFatura(),
                 Pagamento.de(fatura.pagamento()),
                 fatura.itens().stream().map(Item::de).toList());
     }

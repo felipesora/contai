@@ -33,18 +33,24 @@ fatura aberta, onde a confirmação a colocaria.
 - Entra tudo que ainda não foi confirmado nem pago, com data de qualquer dia até o último dia do mês. Os atrasados
   entram, porque o dinheiro ainda vai sair. Previsto pulado não entra.
 - Recorrência em conta de investimento ou arquivada não entra: essa conta não está no saldo atual.
-- Fatura a pagar = compras da fatura + recorrências de cartão ainda não confirmadas que cairiam nela. Conta pelo
-  vencimento, já com ajuste: entram as fechadas, as atrasadas, a aberta e as futuras, com as parcelas. Com total a
-  favor da pessoa, conta zero, porque o app não recebe dinheiro de fatura.
+- Fatura a pagar = compras da fatura + recorrências de cartão ainda não confirmadas que cairiam nela + crédito da
+  anterior (0027). Conta pelo vencimento, já com ajuste: entram as fechadas, as atrasadas, a aberta e as futuras, com
+  as parcelas. Com total a favor da pessoa, conta zero, porque o app não recebe dinheiro de fatura, e a seguinte conta
+  já abatida.
+- As recorrências ainda não confirmadas diminuem o crédito que passa adiante. Os próximos vencimentos mostram o total
+  da fatura sem elas, que é o que o pagamento precisa bater.
 
 **Gastos por categoria** (`GET /api/painel/gastos-por-categoria`)
 - Pago: as despesas de `GET /api/categorias/totais` no mês. As compras do cartão entram no mês em que a fatura foi
   paga, cada uma na categoria dela, e o pagamento da fatura não entra. A soma do pago é igual às despesas do mês em
   `GET /api/painel/meses`.
+- Pagar uma fatura também leva para o pago os itens das que ela quitou junto (0027), no mês do pagamento. Com o crédito
+  abatido, o pagamento é menor que as compras daquela fatura, e só com os itens das outras a soma fecha.
 - Previsto: recorrências de despesa em conta, pela data; compras, parcelas e recorrências de cartão das faturas não
   pagas, pelo mês do vencimento. Um atrasado fica no mês em que venceu, e não passa para os meses seguintes.
 - Uma compra é prevista até a fatura ser paga, e depois é paga: nunca as duas. Se a fatura for paga num mês depois
-  do vencimento, a compra sai do previsto de um mês e entra no pago do outro.
+  do vencimento, a compra sai do previsto de um mês e entra no pago do outro. Os itens de uma fatura sem cobrança
+  ficam no previsto do mês em que ela venceu, até serem quitados.
 - Estorno diminui o gasto, e uma categoria pode ficar negativa. Receitas não entram. Sem categoria é uma linha
   própria, e categorias arquivadas entram. O mês vai até 24 meses à frente, como nos cards.
 
@@ -69,5 +75,7 @@ O número de consultas não cresce com contas, cartões ou meses.
 - (−) Cada abertura do painel lê todas as recorrências, ocorrências e compras da pessoa e calcula na memória.
 - (−) No mês atual, a soma do previsto dos gastos por categoria pode ser menor que a do card de saldo previsto,
   porque o card inclui os atrasados de outros meses. Não é erro.
+- (−) Com um crédito abatido, a soma do previsto de um mês por categoria não é o valor da fatura: o crédito está nos
+  itens do mês de onde veio. E o mês do pagamento junta compras de mais de uma fatura.
 - (−) Pagar uma fatura com uma recorrência de cartão pendente dentro dela passa essa recorrência para a fatura
   aberta, e o saldo previsto do mês da fatura paga melhora nesse valor.
