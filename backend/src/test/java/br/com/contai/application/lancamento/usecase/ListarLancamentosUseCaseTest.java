@@ -80,7 +80,7 @@ class ListarLancamentosUseCaseTest {
     void transferenciaVemComAOutraContaNasDuasPontas() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "0.00");
-        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
+        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva", false, false);
         criar.executar(nubank, TipoLancamento.DESPESA, new BigDecimal("-10.00"), HOJE, "Mercado", null, false);
 
         List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
@@ -98,7 +98,7 @@ class ListarLancamentosUseCaseTest {
     void outraContaArquivadaAindaApareceComONome() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID reserva = cenario.conta("Reserva antiga", "0.00");
-        criarTransferencia.executar(nubank, reserva, new BigDecimal("300.00"), HOJE, null);
+        criarTransferencia.executar(nubank, reserva, new BigDecimal("300.00"), HOJE, null, false, false);
         new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(reserva);
 
         List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
@@ -112,7 +112,7 @@ class ListarLancamentosUseCaseTest {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "0.00");
         UUID transferenciaId = criarTransferencia
-                .executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
+                .executar(nubank, inter, new BigDecimal("300.00"), HOJE, null, false, false)
                 .transferenciaId();
         cenario.entrarComo(cenario.bia);
         UUID contaDaBia = cenario.conta("Conta da Bia", "0.00");

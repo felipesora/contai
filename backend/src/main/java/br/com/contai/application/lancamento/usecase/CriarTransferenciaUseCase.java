@@ -39,11 +39,26 @@ public class CriarTransferenciaUseCase {
     }
 
     public TransferenciaDto executar(
-            UUID contaOrigemId, UUID contaDestinoId, BigDecimal valor, LocalDate data, String descricao) {
+            UUID contaOrigemId,
+            UUID contaDestinoId,
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            boolean incluidoNoSaldoDaOrigem,
+            boolean incluidoNoSaldoDoDestino) {
         Conta origem = contas.buscarAtiva(contaOrigemId);
         Conta destino = contas.buscarAtiva(contaDestinoId);
         Transferencia transferencia = Transferencia.criar(
-                origem.getUserId(), origem.getId(), destino.getId(), valor, data, descricao, calendario.hoje(), clock);
+                origem.getUserId(),
+                origem.getId(),
+                destino.getId(),
+                valor,
+                data,
+                descricao,
+                incluidoNoSaldoDaOrigem,
+                incluidoNoSaldoDoDestino,
+                calendario.hoje(),
+                clock);
 
         lancamentoRepository.salvar(transferencia.saida());
         lancamentoRepository.salvar(transferencia.entrada());

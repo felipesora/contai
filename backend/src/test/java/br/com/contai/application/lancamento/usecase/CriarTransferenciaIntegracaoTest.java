@@ -142,7 +142,7 @@ class CriarTransferenciaIntegracaoTest {
 
     @Test
     void semFalhaGravaAsDuasLinhas() {
-        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), hoje, "Reserva");
+        criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), hoje, "Reserva", false, false);
 
         assertThat(linhasDeTransferencia()).isEqualTo(2);
         assertThat(saldos())
@@ -154,7 +154,8 @@ class CriarTransferenciaIntegracaoTest {
     void falhaAoGravarASegundaLinhaDesfazAPrimeira() {
         falha.ligada = true;
 
-        assertThatThrownBy(() -> criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), hoje, "Reserva"))
+        assertThatThrownBy(() -> criarTransferencia.executar(
+                        nubank, inter, new BigDecimal("300.00"), hoje, "Reserva", false, false))
                 .hasMessage(FalhaNaSegundaLinha.MENSAGEM);
 
         assertThat(falha.linhasGravadasAntesDaFalha).isEqualTo(1);

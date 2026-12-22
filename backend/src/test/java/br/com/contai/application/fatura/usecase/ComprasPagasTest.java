@@ -128,7 +128,7 @@ class ComprasPagasTest {
                         cenario.recalculador,
                         cenario.calendario,
                         cenario.clock)
-                .executar(conta, reserva, new BigDecimal("500.00"), HOJE, null);
+                .executar(conta, reserva, new BigDecimal("500.00"), HOJE, null, false, false);
         pagar(cartao, NOVEMBRO, "-78.24");
         pagar(inter, DEZEMBRO, "-100.01");
 

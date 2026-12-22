@@ -50,7 +50,8 @@ class LancamentosDoMesUseCaseTest {
     void transferenciaViraUmItemComOrigemDestinoEValorPositivo() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "0.00");
-        TransferenciaDto t = criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
+        TransferenciaDto t =
+                criarTransferencia.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva", false, false);
 
         List<LancamentoDoMesDto> itens = doMes.executar(DEZEMBRO);
 
@@ -115,7 +116,7 @@ class LancamentosDoMesUseCaseTest {
         UUID antiga = cenario.conta("Conta antiga", "500.00");
         UUID pets = cenario.categoria("Pets", TipoCategoria.DESPESA);
         despesa(antiga, "-25.00", HOJE, "Ração", pets);
-        criarTransferencia.executar(nubank, antiga, new BigDecimal("100.00"), HOJE, null);
+        criarTransferencia.executar(nubank, antiga, new BigDecimal("100.00"), HOJE, null, false, false);
         new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(antiga);
         new ArquivarCategoriaUseCase(cenario.categoriasDoUsuario, cenario.categorias).executar(pets);
 
@@ -136,7 +137,7 @@ class LancamentosDoMesUseCaseTest {
         despesa(nubank, "-10.00", LocalDate.of(2026, 12, 3), "Dia 3", null);
         despesa(nubank, "-20.00", HOJE, "Hoje, primeiro", null);
         receita(inter, "30.00", LocalDate.of(2026, 12, 8), "Dia 8");
-        criarTransferencia.executar(nubank, inter, new BigDecimal("40.00"), HOJE, "Hoje, segundo");
+        criarTransferencia.executar(nubank, inter, new BigDecimal("40.00"), HOJE, "Hoje, segundo", false, false);
         despesa(inter, "-50.00", HOJE, "Hoje, terceiro", null);
 
         List<LancamentoDoMesDto> itens = doMes.executar(DEZEMBRO);
@@ -168,7 +169,7 @@ class LancamentosDoMesUseCaseTest {
         UUID contaDaBia = cenario.conta("Conta da Bia", "100.00");
         UUID outraDaBia = cenario.conta("Outra da Bia", "0.00");
         despesa(contaDaBia, "-10.00", HOJE, "Da Bia", cenario.categoria("Pets", TipoCategoria.DESPESA));
-        criarTransferencia.executar(contaDaBia, outraDaBia, new BigDecimal("5.00"), HOJE, null);
+        criarTransferencia.executar(contaDaBia, outraDaBia, new BigDecimal("5.00"), HOJE, null, false, false);
         cenario.entrarComo(cenario.ana);
         UUID daAna = cenario.conta("Da Ana", "100.00");
         despesa(daAna, "-1.00", HOJE, "Da Ana", null);
@@ -184,7 +185,7 @@ class LancamentosDoMesUseCaseTest {
     void aplicacaoDeContaComumEmInvestimentoEInvestimento() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID tesouro = cenario.contaDeInvestimento("Tesouro", "0.00");
-        criarTransferencia.executar(nubank, tesouro, new BigDecimal("500.00"), HOJE, null);
+        criarTransferencia.executar(nubank, tesouro, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
@@ -196,7 +197,7 @@ class LancamentosDoMesUseCaseTest {
     void resgateNaoEInvestimento() {
         UUID nubank = cenario.conta("Nubank", "0.00");
         UUID tesouro = cenario.contaDeInvestimento("Tesouro", "1000.00");
-        criarTransferencia.executar(tesouro, nubank, new BigDecimal("500.00"), HOJE, null);
+        criarTransferencia.executar(tesouro, nubank, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
@@ -208,7 +209,7 @@ class LancamentosDoMesUseCaseTest {
     void entreDuasContasDeInvestimentoNaoEInvestimento() {
         UUID tesouro = cenario.contaDeInvestimento("Tesouro", "1000.00");
         UUID cdb = cenario.contaDeInvestimento("CDB", "0.00");
-        criarTransferencia.executar(tesouro, cdb, new BigDecimal("500.00"), HOJE, null);
+        criarTransferencia.executar(tesouro, cdb, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
@@ -220,7 +221,7 @@ class LancamentosDoMesUseCaseTest {
     void entreDuasContasComunsNaoEInvestimento() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "0.00");
-        criarTransferencia.executar(nubank, inter, new BigDecimal("500.00"), HOJE, null);
+        criarTransferencia.executar(nubank, inter, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()

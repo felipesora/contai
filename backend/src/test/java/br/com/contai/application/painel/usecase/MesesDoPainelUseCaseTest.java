@@ -49,7 +49,7 @@ class MesesDoPainelUseCaseTest {
 
     private void transferir(UUID origem, UUID destino, String valor, LocalDate data) {
         Transferencia t = Transferencia.criar(
-                cenario.ana, origem, destino, new BigDecimal(valor), data, "Teste", HOJE, cenario.clock);
+                cenario.ana, origem, destino, new BigDecimal(valor), data, "Teste", false, false, HOJE, cenario.clock);
         cenario.lancamentos.salvar(t.saida());
         cenario.lancamentos.salvar(t.entrada());
     }

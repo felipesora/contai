@@ -12,6 +12,8 @@ import { destinoDeVolta } from '@/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
+const NAO_ENCONTRADA = 'Transferência não encontrada. Ela pode ter sido excluída.';
+
 /** Rota: /contas/:contaId/transferencias/:transferenciaId/editar?mes=AAAA-MM */
 export function EditarTransferencia() {
   const { contaId = '', transferenciaId = '' } = useParams();
@@ -22,9 +24,9 @@ export function EditarTransferencia() {
           <ComItemDoExtrato
             conta={conta}
             encontrar={(l) => l.tipo === 'TRANSFERENCIA' && l.transferenciaId === transferenciaId}
-            naoEncontrado="Transferência não encontrada. Ela pode ter sido excluída."
+            naoEncontrado={NAO_ENCONTRADA}
           >
-            {(linha) => <Editar conta={conta} contas={contas} linha={linha} />}
+            {(linha) => <ComOutraLinha conta={conta} contas={contas} linha={linha} />}
           </ComItemDoExtrato>
         )}
       </ComConta>
@@ -32,7 +34,29 @@ export function EditarTransferencia() {
   );
 }
 
-function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha: Lancamento }) {
+type PropsEditar = { conta: Conta; contas: Conta[]; linha: Lancamento; outraLinha?: Lancamento };
+
+/**
+ * A resposta de "já estava no saldo?" é de cada conta, e o extrato só traz a linha da conta dele: a outra vem do extrato
+ * da outra conta. Arquivada, ela fica de fora, porque a API recusa a edição.
+ */
+function ComOutraLinha({ conta, contas, linha }: PropsEditar) {
+  const outraConta = contas.find((c) => c.id === linha.outraConta?.id);
+  if (!outraConta) return <Editar conta={conta} contas={contas} linha={linha} />;
+  return (
+    <ComItemDoExtrato
+      conta={outraConta}
+      encontrar={(l) => l.transferenciaId === linha.transferenciaId}
+      naoEncontrado={NAO_ENCONTRADA}
+    >
+      {(outraLinha) => (
+        <Editar conta={conta} contas={contas} linha={linha} outraLinha={outraLinha} />
+      )}
+    </ComItemDoExtrato>
+  );
+}
+
+function Editar({ conta, contas, linha, outraLinha }: PropsEditar) {
   const navigate = useNavigate();
   // Quem abriu a edição pela tela Lançamentos volta para ela; sem isso, volta para o extrato
   const voltarPara = destinoDeVolta(useLocation().state, `/contas/${conta.id}`);
@@ -51,13 +75,17 @@ function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha
         conta={conta}
         contas={contas}
         linha={linha}
+        outraLinha={outraLinha}
         enviando={editar.isPending}
         erro={editar.error}
         textoBotao="Salvar alterações"
         textoEnviando="Salvando…"
-        aoEnviar={({ valor, data, descricao }, aoErro) =>
+        aoEnviar={(
+          { valor, data, descricao, incluidoNoSaldoDaOrigem, incluidoNoSaldoDoDestino },
+          aoErro,
+        ) =>
           editar.mutate(
-            { valor, data, descricao },
+            { valor, data, descricao, incluidoNoSaldoDaOrigem, incluidoNoSaldoDoDestino },
             {
               onSuccess: () => {
                 setMes(mesDaData(data));

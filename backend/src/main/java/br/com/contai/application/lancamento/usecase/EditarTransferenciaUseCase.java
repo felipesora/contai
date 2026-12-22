@@ -36,11 +36,19 @@ public class EditarTransferenciaUseCase {
         this.calendario = calendario;
     }
 
-    public TransferenciaDto executar(UUID transferenciaId, BigDecimal valor, LocalDate data, String descricao) {
+    /** {@code incluidoNoSaldoDaOrigem} ou {@code incluidoNoSaldoDoDestino} nulo mantém o que está gravado. */
+    public TransferenciaDto executar(
+            UUID transferenciaId,
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            Boolean incluidoNoSaldoDaOrigem,
+            Boolean incluidoNoSaldoDoDestino) {
         Transferencia transferencia = lancamentos.buscarTransferencia(transferenciaId);
         Conta origem = contas.buscarAtiva(transferencia.saida().getContaId());
         Conta destino = contas.buscarAtiva(transferencia.entrada().getContaId());
-        transferencia.editar(valor, data, descricao, calendario.hoje());
+        transferencia.editar(
+                valor, data, descricao, incluidoNoSaldoDaOrigem, incluidoNoSaldoDoDestino, calendario.hoje());
 
         lancamentoRepository.salvar(transferencia.saida());
         lancamentoRepository.salvar(transferencia.entrada());

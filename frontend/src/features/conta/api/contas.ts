@@ -76,6 +76,9 @@ export type DadosNovaTransferencia = {
   valor: ValorApi;
   data: string;
   descricao: string | null;
+  /** Só no dia do saldo informado da conta. Ausente: ao criar, vale não; ao editar, a API mantém a resposta gravada. */
+  incluidoNoSaldoDaOrigem?: boolean;
+  incluidoNoSaldoDoDestino?: boolean;
 };
 
 export type DadosEditarConta = {
