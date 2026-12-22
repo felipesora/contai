@@ -385,3 +385,26 @@ describe('NovoLancamentoGeral: compra no cartão', () => {
     ).toHaveAttribute('href', '/cartoes/novo');
   });
 });
+
+describe('NovoLancamentoGeral: aviso de saldo', () => {
+  it('investimento maior que o saldo avisa, e ainda dá para investir', async () => {
+    backend([{ ...inter, saldoAtual: '1500.00' }, cdb]);
+    await abrir();
+    await escolher('Investimento');
+    await userEvent.type(screen.getByLabelText('Valor'), '2000');
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /A conta Inter tem R\$\s1\.500,00\. Depois disso, ela fica com -R\$\s500,00\./,
+    );
+    expect(screen.getByRole('button', { name: 'Investir' })).toBeEnabled();
+  });
+
+  it('despesa: só avisa depois de escolher a conta', async () => {
+    backend();
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Valor'), '5000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    expect(screen.getByRole('note')).toHaveTextContent(/A conta Inter tem/);
+  });
+});

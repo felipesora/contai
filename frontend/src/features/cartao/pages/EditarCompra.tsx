@@ -75,7 +75,7 @@ function Editar({ cartao, item, mes }: { cartao: Cartao; item: ItemDaFatura; mes
         voltarPara={`/cartoes/${cartao.id}?fatura=${mes}`}
       />
       <FormularioCompra
-        cartaoId={cartao.id}
+        cartao={cartao}
         item={item}
         enviando={editar.isPending}
         erro={editar.error}

@@ -50,7 +50,7 @@ function Criar({ cartao }: { cartao: Cartao }) {
         <Carregando texto="Carregando categorias…" />
       ) : (
         <FormularioCompra
-          cartaoId={cartao.id}
+          cartao={cartao}
           estorno={
             estorno && { ...estorno, categoriaId: categoriaAtiva ? estorno.categoriaId : null }
           }

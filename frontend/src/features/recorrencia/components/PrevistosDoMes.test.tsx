@@ -508,3 +508,21 @@ describe('PrevistosDoMes', () => {
     expect(within(erro).getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
   });
 });
+
+describe('PrevistosDoMes: aviso de saldo', () => {
+  it('"Paguei" avisa quando o valor passa do saldo, e acompanha o que é digitado', async () => {
+    backendComPrevistos(
+      { atrasados: [atrasado], doMes: [] },
+      { contas: [{ ...nubank, saldoAtual: '1000.00' }] },
+    );
+    renderComApp(<App />, { rota: '/recorrencias' });
+    const dialogo = within(await abrirConfirmar());
+
+    expect(await dialogo.findByRole('note')).toHaveTextContent(
+      /A conta Nubank tem R\$\s1\.000,00\. Depois disso, ela fica com -R\$\s500,00\./,
+    );
+    await userEvent.clear(dialogo.getByLabelText('Valor'));
+    await userEvent.type(dialogo.getByLabelText('Valor'), '900');
+    expect(dialogo.queryByRole('note')).not.toBeInTheDocument();
+  });
+});

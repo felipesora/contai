@@ -16,11 +16,20 @@ export const valorPositivo = z
 
 export const DATA_FUTURA = 'A data não pode ser depois de hoje.';
 
+/** Em despesa e receita, quem põe data futura costuma querer uma conta que se repete: o erro diz aonde ir. */
+export const DATA_FUTURA_DO_LANCAMENTO =
+  'Aqui só entra o que já aconteceu. Se é uma conta que se repete, cadastre em Recorrências.';
+
+const dataSemFuturo = (mensagem: string) =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Informe a data.' })
+    .refine((iso) => iso <= hojeIso(), { error: mensagem });
+
 /**
  * Todo lançamento já aconteceu (ADR 0022): o previsto vem das recorrências. O backend recusa do mesmo jeito;
  * aqui o erro aparece antes de enviar. "Hoje" é lido na hora de validar, para valer depois da meia-noite.
  */
-export const dataAteHoje = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Informe a data.' })
-  .refine((iso) => iso <= hojeIso(), { error: DATA_FUTURA });
+export const dataAteHoje = dataSemFuturo(DATA_FUTURA);
+
+export const dataDoLancamento = dataSemFuturo(DATA_FUTURA_DO_LANCAMENTO);

@@ -16,7 +16,11 @@ afterEach(() => vi.restoreAllMocks());
 const MES = '2020-06';
 const PAGAR = `POST ${ROTAS_CARTOES.pagar('k-1', MES)}`;
 // Fechou em 10/06/2020; a conta teve o saldo informado em 15/06/2020
-const inter = contaFalsa({ dataReferencia: '2020-06-15', saldoInformado: '1000.00' });
+const inter = contaFalsa({
+  dataReferencia: '2020-06-15',
+  saldoInformado: '1000.00',
+  saldoAtual: '1000.00',
+});
 const itau = contaFalsa({ id: 'c-2', nome: 'Itaú', dataReferencia: '2020-01-01' });
 const cdb = contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' });
 
@@ -256,5 +260,39 @@ describe('fatura vista de outros lugares', () => {
     }
     expect(screen.queryByRole('button', { name: 'Ajustar datas' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir Mercado' })).not.toBeInTheDocument();
+  });
+});
+
+describe('pagar a fatura: aviso de saldo', () => {
+  const semSaldo = { ...inter, saldoAtual: '100.00' };
+
+  it('fatura maior que o saldo avisa, segue a conta escolhida e não impede de pagar', async () => {
+    const { corpos } = backend({ contas: [semSaldo, { ...itau, saldoAtual: '350.00' }] });
+    const dialogo = await abrirDialogo();
+    expect(dialogo.getByRole('note')).toHaveTextContent(
+      /A conta Inter tem R\$\s100,00\. Depois disso, ela fica com -R\$\s250,00\./,
+    );
+
+    await userEvent.selectOptions(dialogo.getByLabelText('Conta'), 'c-2');
+    expect(dialogo.queryByRole('note')).not.toBeInTheDocument();
+    await userEvent.selectOptions(dialogo.getByLabelText('Conta'), 'c-1');
+    await confirmar(dialogo);
+    await waitFor(() => expect(corpos[PAGAR]).toMatchObject({ contaId: 'c-1' }));
+  });
+
+  it('não avisa se o pagamento já tinha saído do saldo', async () => {
+    backend({ contas: [semSaldo, itau] });
+    const dialogo = await abrirDialogo();
+    mudarData(dialogo, '2020-06-12');
+    await userEvent.click(dialogo.getByRole('radio', { name: 'Sim' }));
+    expect(dialogo.getByRole('note')).toHaveTextContent('O saldo da conta não muda.');
+  });
+
+  it('no dia do saldo informado, segue a resposta', async () => {
+    backend({ contas: [{ ...semSaldo, dataReferencia: hojeIso() }, itau] });
+    const dialogo = await abrirDialogo();
+    expect(dialogo.getByRole('note')).toBeInTheDocument();
+    await userEvent.click(dialogo.getByRole('radio', { name: 'Sim' }));
+    expect(dialogo.queryByRole('note')).not.toBeInTheDocument();
   });
 });

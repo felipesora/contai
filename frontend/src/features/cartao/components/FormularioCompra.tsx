@@ -5,7 +5,9 @@ import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
+import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { Alerta } from '@/components/ui/Alerta';
+import type { Cartao } from '@/api/cartoes';
 import type { DadosNovaCompra, ItemDaFatura } from '@/features/cartao/api/faturas';
 import {
   esquemaCompraForm,
@@ -18,8 +20,10 @@ import {
 import { textoDasParcelas } from '@/features/cartao/lib/textosFatura';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useFaturaDaCompra } from '@/hooks/useFaturaDaCompra';
+import { avisoDeLimite } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
 import { recebeCompras, textoDoDestino, textoQueNaoRecebe, venceEm } from '@/lib/destinoDaCompra';
+import { lerValorDigitado, negar } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { dataAteHoje } from '@/lib/esquemasDeCampo';
 import { formatarMes, type Mes } from '@/lib/mes';
@@ -33,7 +37,7 @@ const OPCOES_TIPO = [
 ];
 
 type Props = {
-  cartaoId: string;
+  cartao: Pick<Cartao, 'id' | 'limiteDisponivel'>;
   /** Na edição, a compra como está na fatura; o tipo não muda. */
   item?: ItemDaFatura;
   /** Na criação, pelo "Registrar estorno" de uma compra. */
@@ -46,7 +50,7 @@ type Props = {
 
 /** Compra ou estorno: o mesmo formulário cria e edita. */
 export function FormularioCompra({
-  cartaoId,
+  cartao,
   item,
   estorno,
   enviando,
@@ -74,7 +78,7 @@ export function FormularioCompra({
     name: ['tipo', 'valor', 'parcelas', 'data', 'mesFatura'],
   });
 
-  const destino = useFaturaDaCompra(cartaoId, dataAteHoje.safeParse(data).success ? data : null);
+  const destino = useFaturaDaCompra(cartao.id, dataAteHoje.safeParse(data).success ? data : null);
   const sugerida = destino.data?.sugerida;
   const opcoes = destino.data?.opcoes ?? [];
   // Já paga ou antes da primeira do cartão: pela data, a compra não é aceita
@@ -83,6 +87,14 @@ export function FormularioCompra({
   const categorias = useCategorias();
   const divisao = parcelasDigitadas({ tipo, valor, parcelas });
   const ehCompra = tipo === 'COMPRA';
+  // Ao salvar, o limite recarrega já com esta compra: o aviso contaria o valor duas vezes
+  const avisoLimite = ehCompra
+    ? avisoDeLimite(
+        cartao.limiteDisponivel,
+        lerValorDigitado(valor),
+        item && negar(item.valorDaCompra),
+      )
+    : null;
 
   /** A fatura escolhida vale para a data em que foi escolhida. */
   const aoTrocarData = (nova: string) => {
@@ -130,6 +142,7 @@ export function FormularioCompra({
           {...register('parcelas')}
         />
       )}
+      {avisoLimite && !enviando && <AvisoReferencia>{avisoLimite}</AvisoReferencia>}
       <Campo
         rotulo="Data"
         type="date"
