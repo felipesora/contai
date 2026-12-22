@@ -1,11 +1,10 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Card } from '@/components/ui/Card';
-import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { IconeEditar, IconeEncerrar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import {
   DialogosDaRecorrencia,
@@ -16,13 +15,14 @@ import { PrevistosDoMes } from '@/features/recorrencia/components/PrevistosDoMes
 import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useRecorrencias } from '@/features/recorrencia/hooks/useRecorrencias';
 import { useContas } from '@/hooks/useContas';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { mensagemErro } from '@/lib/errosApi';
 import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 
 export function Recorrencias() {
   const recorrencias = useRecorrencias();
   const contas = useContas();
-  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
 
   // As contas só decidem qual vazio mostrar: com recorrências, o erro delas não atrapalha a lista
   const vazia = recorrencias.isSuccess && recorrencias.data.length === 0;
@@ -61,8 +61,18 @@ export function Recorrencias() {
         />
       )}
 
-      {carregando && <Carregando texto="Carregando recorrências…" />}
+      {carregando && <SkeletonDeLista texto="Carregando recorrências…" />}
 
+      {/* Também sem recorrências: é para onde vai o foco depois de excluir a última */}
+      {recorrencias.isSuccess && (
+        <h2
+          ref={tituloDaLista}
+          tabIndex={-1}
+          className={vazia ? 'sr-only' : 'mb-3 text-lg font-semibold'}
+        >
+          Cadastradas
+        </h2>
+      )}
       {vazia && contas.isSuccess && contas.data.length === 0 && <SemConta />}
       {vazia && contas.isSuccess && contas.data.length > 0 && (
         <Vazio>
@@ -74,52 +84,50 @@ export function Recorrencias() {
       )}
 
       {recorrencias.isSuccess && recorrencias.data.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">Cadastradas</h2>
-          <Card como="ul" aria-label="Recorrências" className="divide-y divide-borda">
-            {recorrencias.data.map((recorrencia) => (
-              <LinhaRecorrencia
-                key={recorrencia.id}
-                recorrencia={recorrencia}
-                acoes={
-                  <>
-                    <Link
-                      to={`/recorrencias/${recorrencia.id}/editar`}
-                      aria-label={`Editar ${recorrencia.nome}`}
-                      className={ACAO_DA_LINHA}
-                    >
-                      <IconeEditar />
-                    </Link>
-                    <button
-                      type="button"
-                      aria-label={`Encerrar ${recorrencia.nome}`}
-                      className={ACAO_DA_LINHA}
-                      onClick={() => setDialogo({ acao: 'encerrar', recorrencia })}
-                    >
-                      <IconeEncerrar />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Excluir ${recorrencia.nome}`}
-                      className={`${ACAO_DA_LINHA} hover:text-erro`}
-                      onClick={() => setDialogo({ acao: 'excluir', recorrencia })}
-                    >
-                      <IconeExcluir />
-                    </button>
-                  </>
-                }
-              />
-            ))}
-          </Card>
-        </div>
+        <Card como="ul" aria-label="Recorrências" className="divide-y divide-borda">
+          {recorrencias.data.map((recorrencia) => (
+            <LinhaRecorrencia
+              key={recorrencia.id}
+              recorrencia={recorrencia}
+              acoes={
+                <>
+                  <Link
+                    to={`/recorrencias/${recorrencia.id}/editar`}
+                    aria-label={`Editar ${recorrencia.nome}`}
+                    className={ACAO_DA_LINHA}
+                  >
+                    <IconeEditar />
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`Encerrar ${recorrencia.nome}`}
+                    className={ACAO_DA_LINHA}
+                    onClick={() => abrir({ acao: 'encerrar', recorrencia })}
+                  >
+                    <IconeEncerrar />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Excluir ${recorrencia.nome}`}
+                    className={`${ACAO_DA_LINHA} hover:text-erro`}
+                    onClick={() => abrir({ acao: 'excluir', recorrencia })}
+                  >
+                    <IconeExcluir />
+                  </button>
+                </>
+              }
+            />
+          ))}
+        </Card>
       )}
 
       {dialogo && (
         <DialogosDaRecorrencia
           key={dialogo.recorrencia.id}
           dialogo={dialogo}
-          aoTrocar={setDialogo}
-          aoFechar={() => setDialogo(null)}
+          aoTrocar={abrir}
+          aoFechar={fechar}
+          aoConcluir={concluir}
         />
       )}
     </section>

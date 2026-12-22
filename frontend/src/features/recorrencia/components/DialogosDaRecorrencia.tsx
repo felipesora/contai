@@ -8,8 +8,9 @@ import {
   useExcluirRecorrencia,
 } from '@/features/recorrencia/hooks/useRecorrencias';
 import { opcoesDeUltimoMes, ultimoMesSugerido } from '@/features/recorrencia/lib/opcoes';
+import { useAviso } from '@/hooks/useAviso';
 import { mensagemErro } from '@/lib/errosApi';
-import { mesAtual, type Mes } from '@/lib/mes';
+import { formatarMes, mesAtual, type Mes } from '@/lib/mes';
 
 export type Dialogo = { acao: 'excluir' | 'encerrar'; recorrencia: Recorrencia };
 
@@ -17,6 +18,8 @@ type Props = {
   dialogo: Dialogo;
   aoTrocar: (dialogo: Dialogo) => void;
   aoFechar: () => void;
+  /** A recorrência saiu da lista. */
+  aoConcluir: () => void;
 };
 
 /**
@@ -24,8 +27,9 @@ type Props = {
  * lista das ativas, o diálogo troca para o de encerrar, explicando por quê. A encerrada não tem para onde
  * ir, e o diálogo só mostra a mensagem da API.
  */
-export function DialogosDaRecorrencia({ dialogo, aoTrocar, aoFechar }: Props) {
+export function DialogosDaRecorrencia({ dialogo, aoTrocar, aoFechar, aoConcluir }: Props) {
   const { recorrencia } = dialogo;
+  const avisar = useAviso();
   const excluir = useExcluirRecorrencia();
   const [temConfirmados, setTemConfirmados] = useState(false);
 
@@ -35,6 +39,7 @@ export function DialogosDaRecorrencia({ dialogo, aoTrocar, aoFechar }: Props) {
         recorrencia={recorrencia}
         temConfirmados={temConfirmados}
         aoFechar={aoFechar}
+        aoConcluir={aoConcluir}
       />
     );
   }
@@ -48,7 +53,10 @@ export function DialogosDaRecorrencia({ dialogo, aoTrocar, aoFechar }: Props) {
       erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
       aoConfirmar={() =>
         excluir.mutate(recorrencia.id, {
-          onSuccess: aoFechar,
+          onSuccess: () => {
+            avisar(`Recorrência ${recorrencia.nome} excluída.`);
+            aoConcluir();
+          },
           onError: (erro) => {
             if (!recorrencia.encerrada && erro instanceof ApiError && erro.status === 422) {
               excluir.reset();
@@ -70,14 +78,28 @@ function DialogoEncerrar({
   recorrencia,
   temConfirmados,
   aoFechar,
+  aoConcluir,
 }: {
   recorrencia: Recorrencia;
   temConfirmados: boolean;
   aoFechar: () => void;
+  aoConcluir: () => void;
 }) {
+  const avisar = useAviso();
   const encerrar = useEncerrarRecorrencia();
   const agora = mesAtual();
   const [ultimoMes, setUltimoMes] = useState<Mes>(ultimoMesSugerido(recorrencia.inicio, agora));
+
+  /** Com o último mês neste ou num futuro, ela continua entre as ativas até ele passar. */
+  const aoEncerrar = () => {
+    if (ultimoMes < agora) {
+      avisar(`Recorrência ${recorrencia.nome} encerrada.`);
+      aoConcluir();
+    } else {
+      avisar(`Recorrência ${recorrencia.nome} vai até ${formatarMes(ultimoMes)}.`);
+      aoFechar();
+    }
+  };
 
   return (
     <DialogoConfirmacao
@@ -86,7 +108,7 @@ function DialogoEncerrar({
       confirmando={encerrar.isPending}
       erro={encerrar.isError ? mensagemErro(encerrar.error) : undefined}
       aoConfirmar={() =>
-        encerrar.mutate({ id: recorrencia.id, ultimoMes }, { onSuccess: aoFechar })
+        encerrar.mutate({ id: recorrencia.id, ultimoMes }, { onSuccess: aoEncerrar })
       }
       aoCancelar={aoFechar}
     >

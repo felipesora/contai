@@ -55,6 +55,9 @@ function backendComPrevistos(
 const lista = (nome: string) => screen.findByRole('list', { name: nome });
 const listaDoMes = () => lista(`Previstos de ${formatarMes(mes)}`);
 
+/** Para onde vai o foco quando o botão usado sai da tela. */
+const tituloDoMes = () => screen.getByRole('heading', { name: `Previstos de ${formatarMes(mes)}` });
+
 async function abrirConfirmar(textoBotao = 'Paguei') {
   const atrasados = await lista('Atrasados');
   await userEvent.click(within(atrasados).getByRole('button', { name: textoBotao }));
@@ -322,6 +325,21 @@ describe('PrevistosDoMes', () => {
         `Aluguel foi confirmado em 10/${mesPassado.slice(5)}/${mesPassado.slice(0, 4)} e aparece em ${formatarMes(mesPassado)}.`,
       ),
     ).toHaveAttribute('role', 'status');
+    expect(tituloDoMes()).toHaveFocus();
+  });
+
+  it('pular recusado mostra o erro na linha', async () => {
+    const pendente = previstoFalso({ mesReferencia: mes, data: `${mes}-10` });
+    backendComPrevistos(
+      { atrasados: [], doMes: [pendente] },
+      { extras: { [rota('pular', mes)]: () => erroJson(422, 'Este mês já foi confirmado.') } },
+    );
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    const itens = within(await listaDoMes());
+    await userEvent.click(itens.getByRole('button', { name: 'Pular' }));
+    expect(await itens.findByRole('alert')).toHaveTextContent('Este mês já foi confirmado.');
+    expect(itens.getByRole('button', { name: 'Pular' })).toBeEnabled();
   });
 
   it('pula e desfaz o pulo', async () => {
@@ -344,8 +362,11 @@ describe('PrevistosDoMes', () => {
     renderComApp(<App />, { rota: '/recorrencias' });
 
     await userEvent.click(within(await listaDoMes()).getByRole('button', { name: 'Pular' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    const botaoDesfazer = await screen.findByRole('button', { name: 'Desfazer' });
+    await waitFor(() => expect(tituloDoMes()).toHaveFocus());
+    await userEvent.click(botaoDesfazer);
     expect(await screen.findByRole('button', { name: 'Pular' })).toBeInTheDocument();
+    await waitFor(() => expect(tituloDoMes()).toHaveFocus());
 
     const chamadas = fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${String(url)}`);
     expect(chamadas).toContain(`POST ${rota('pular', mes)}`);

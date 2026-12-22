@@ -4,8 +4,8 @@ import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
 import { DialogoConfirmarNoCartao } from '@/components/dialogos/DialogoConfirmarNoCartao';
 import { Alerta } from '@/components/ui/Alerta';
 import { Card } from '@/components/ui/Card';
-import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import { DialogoAjustarData } from '@/features/recorrencia/components/DialogoAjustarData';
@@ -16,6 +16,7 @@ import {
   dataSugeridaParaConfirmar,
   estaNaLista,
 } from '@/features/recorrencia/lib/previstos';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { CHAVES } from '@/lib/chavesConsulta';
 import { mesDaData } from '@/lib/datas';
@@ -40,20 +41,19 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
   const { mes } = useMes();
   const previstos = usePrevistos(mes);
   const queryClient = useQueryClient();
-  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   /**
    * Chamado depois que os previstos já recarregaram. Se a linha saiu da tela (a data foi para outro mês),
    * diz para onde ela foi, para não parecer que sumiu.
    */
-  const concluir = (previsto: Previsto, textoSeSumiu: string) => {
-    setDialogo(null);
+  const mostrarParaOndeFoi = (previsto: Previsto, textoSeSumiu: string) => {
     const atuais = queryClient.getQueryData<Previstos>(CHAVES.previstos(mes));
     setAviso(estaNaLista(atuais, chaveDoPrevisto(previsto)) ? null : { mes, texto: textoSeSumiu });
   };
 
-  if (previstos.isPending) return <Carregando texto="Carregando previstos…" />;
+  if (previstos.isPending) return <SkeletonDeLista texto="Carregando previstos…" linhas={2} />;
   if (previstos.isError) {
     return (
       <ErroAoCarregar
@@ -77,8 +77,9 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
       <LinhaPrevisto
         key={chaveDoPrevisto(previsto)}
         previsto={previsto}
-        aoConfirmar={(p) => setDialogo({ acao: 'confirmar', previsto: p })}
-        aoAjustarData={(p) => setDialogo({ acao: 'ajustar', previsto: p })}
+        aoConfirmar={(p) => abrir({ acao: 'confirmar', previsto: p })}
+        aoAjustarData={(p) => abrir({ acao: 'ajustar', previsto: p })}
+        aoTrocarBotoes={() => tituloDaLista.current?.focus()}
       />
     ));
 
@@ -96,7 +97,11 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
       )}
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold first-letter:uppercase">
+        <h2
+          ref={tituloDaLista}
+          tabIndex={-1}
+          className="text-lg font-semibold first-letter:uppercase"
+        >
           Previstos de {formatarMes(mes)}
         </h2>
         {doMes.length === 0 ? (
@@ -117,28 +122,31 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
           key={chaveDoPrevisto(dialogo.previsto)}
           previsto={dialogo.previsto}
           dataSugerida={dataSugeridaParaConfirmar(dialogo.previsto)}
-          aoCancelar={() => setDialogo(null)}
-          aoConcluir={(data) =>
-            concluir(
+          aoCancelar={fechar}
+          aoConcluir={(data) => {
+            mostrarParaOndeFoi(
               dialogo.previsto,
               `${dialogo.previsto.nome} foi confirmado em ${formatarData(data)} e aparece em ${formatarMes(mesDaData(data))}.`,
-            )
-          }
+            );
+            concluir();
+          }}
         />
       )}
       {dialogo?.acao === 'ajustar' && (
         <DialogoAjustarData
           key={chaveDoPrevisto(dialogo.previsto)}
           previsto={dialogo.previsto}
-          aoCancelar={() => setDialogo(null)}
-          aoConcluir={(data) =>
-            concluir(
+          aoCancelar={fechar}
+          aoConcluir={(data) => {
+            mostrarParaOndeFoi(
               dialogo.previsto,
               data
                 ? `${dialogo.previsto.nome} agora cai em ${formatarData(data)}, em ${formatarMes(mesDaData(data))}.`
                 : `${dialogo.previsto.nome} voltou para a data da regra, que cai em outro mês.`,
-            )
-          }
+            );
+            // A data nova pode levar a linha para fora da tela ou de "Atrasados" para o mês
+            concluir();
+          }}
         />
       )}
     </div>
