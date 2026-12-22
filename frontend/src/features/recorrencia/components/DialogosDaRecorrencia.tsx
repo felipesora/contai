@@ -90,9 +90,11 @@ function DialogoEncerrar({
   const agora = mesAtual();
   const [ultimoMes, setUltimoMes] = useState<Mes>(ultimoMesSugerido(recorrencia.inicio, agora));
 
-  /** Com o último mês neste ou num futuro, ela continua entre as ativas até ele passar. */
+  // Com o último mês neste ou num futuro, ela continua entre as ativas até ele passar
+  const jaPassou = ultimoMes < agora;
+
   const aoEncerrar = () => {
-    if (ultimoMes < agora) {
+    if (jaPassou) {
       avisar(`Recorrência ${recorrencia.nome} encerrada.`);
       aoConcluir();
     } else {
@@ -120,11 +122,15 @@ function DialogoEncerrar({
       )}
       <p className="mb-4">
         Depois do último mês, ela para de gerar previstos. Os lançamentos já confirmados continuam.
-        Ela fica em Recorrências › Recorrências encerradas.
       </p>
       <CampoSelecao
         rotulo="Último mês"
         opcoes={opcoesDeUltimoMes(recorrencia.inicio, agora)}
+        dica={
+          jaPassou
+            ? 'Ela fica em Recorrências › Recorrências encerradas.'
+            : `Ela continua em Cadastradas até o fim de ${formatarMes(ultimoMes)}. Depois, vai para Recorrências encerradas.`
+        }
         value={ultimoMes}
         onChange={(evento) => setUltimoMes(evento.target.value as Mes)}
       />

@@ -66,6 +66,37 @@ describe('Recorrencias', () => {
     );
   });
 
+  it('com o fim marcado, mostra até quando vai; sem fim, não mostra nada', async () => {
+    const fim = somarMeses(mesAtual(), 2);
+    backendRecorrencias({ contas: [nubank], ativas: [{ ...aluguel, fim }, ipva] });
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    await screen.findByRole('list', { name: 'Recorrências' });
+    expect(linha('Aluguel')).toHaveTextContent(`Termina em ${formatarMes(fim)}`);
+    expect(linha('IPVA')).not.toHaveTextContent('Termina em');
+  });
+
+  it('o diálogo de encerrar diz para onde ela vai de acordo com o mês escolhido', async () => {
+    const passado = somarMeses(mesAtual(), -1);
+    const futuro = somarMeses(mesAtual(), 3);
+    backendRecorrencias({ contas: [nubank], ativas: [{ ...aluguel, inicio: passado }] });
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Encerrar Aluguel' }));
+    const ultimoMes = screen.getByLabelText('Último mês');
+    const continua = (mes: typeof futuro) =>
+      `Ela continua em Cadastradas até o fim de ${formatarMes(mes)}. Depois, vai para Recorrências encerradas.`;
+    expect(ultimoMes).toHaveAccessibleDescription(continua(mesAtual()));
+
+    await userEvent.selectOptions(ultimoMes, futuro);
+    expect(ultimoMes).toHaveAccessibleDescription(continua(futuro));
+
+    await userEvent.selectOptions(ultimoMes, passado);
+    expect(ultimoMes).toHaveAccessibleDescription(
+      'Ela fica em Recorrências › Recorrências encerradas.',
+    );
+  });
+
   it('avisa quando a conta foi arquivada', async () => {
     backendRecorrencias({ contas: [nubank], ativas: [aluguel, salario] });
     renderComApp(<App />, { rota: '/recorrencias' });

@@ -5,6 +5,7 @@ import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { CamposRegra } from '@/components/form/CamposRegra';
+import { DadoFixo } from '@/components/form/DadoFixo';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
 import { LinkTexto } from '@/components/ui/LinkTexto';
@@ -156,7 +157,7 @@ export function FormularioRecorrencia({
       {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
 
       {editando ? (
-        <Campo rotulo="Tipo" value={ROTULOS_TIPO[recorrencia.tipo]} readOnly />
+        <DadoFixo rotulo="Tipo">{ROTULOS_TIPO[recorrencia.tipo]}</DadoFixo>
       ) : (
         <GrupoOpcoes
           legenda="Tipo"
@@ -234,15 +235,11 @@ export function FormularioRecorrencia({
       />
 
       {editando ? (
-        <Campo
-          rotulo="Frequência"
-          value={
-            recorrencia.frequencia === 'ANUAL' && recorrencia.mesDoAno
-              ? `Todo ano, em ${nomeDoMes(recorrencia.mesDoAno)}`
-              : 'Todo mês'
-          }
-          readOnly
-        />
+        <DadoFixo rotulo="Frequência">
+          {recorrencia.frequencia === 'ANUAL' && recorrencia.mesDoAno
+            ? `Todo ano, em ${nomeDoMes(recorrencia.mesDoAno)}`
+            : 'Todo mês'}
+        </DadoFixo>
       ) : (
         <>
           <GrupoOpcoes
@@ -274,12 +271,12 @@ export function FormularioRecorrencia({
       />
 
       {editando ? (
-        <Campo
+        <DadoFixo
           rotulo="Início"
-          value={formatarMes(recorrencia.inicio)}
-          readOnly
           dica="Tipo, frequência e início não mudam. Para trocar, encerre esta recorrência e crie outra."
-        />
+        >
+          {formatarMes(recorrencia.inicio)}
+        </DadoFixo>
       ) : (
         <>
           <CampoSelecao

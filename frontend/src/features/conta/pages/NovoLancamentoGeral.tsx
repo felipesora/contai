@@ -15,6 +15,8 @@ import { opcoesDeCartao } from '@/lib/opcoesDeCartao';
 import { useContas } from '@/hooks/useContas';
 import { useCriarLancamento, useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import {
+  avisoDaTransferencia,
+  avisoDoLancamento,
   contaQueFalta,
   oQueLancarDoEstado,
   type ContaQueFalta,
@@ -22,6 +24,7 @@ import {
 } from '@/features/conta/lib/regrasConta';
 import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
 import { COLUNA_CENTRAL, LINK_PRIMARIO } from '@/lib/estilos';
+import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -84,6 +87,7 @@ export function NovoLancamentoGeral() {
 
 function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const { setMes } = useMes();
   const criar = useCriarLancamento();
   const transferir = useCriarTransferencia();
@@ -95,8 +99,9 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
   const falta = contaQueFalta(contas, oQueLancar);
 
   // Volta já no mês da data lançada, para o lançamento aparecer na lista
-  const concluir = (data: string) => {
+  const concluir = (data: string, aviso: string) => {
     setMes(mesDaData(data));
+    avisar(aviso);
     navigate(voltarPara);
   };
 
@@ -140,7 +145,10 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
           aoEnviar={(valores, aoErro, contaId) =>
             criar.mutate(
               { contaId, ...valores },
-              { onSuccess: () => concluir(valores.data), onError: aoErro },
+              {
+                onSuccess: () => concluir(valores.data, avisoDoLancamento(valores.tipo)),
+                onError: aoErro,
+              },
             )
           }
         />
@@ -155,7 +163,7 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
           textoEnviando={oQueLancar === 'INVESTIMENTO' ? 'Investindo…' : 'Transferindo…'}
           aoEnviar={(valores, aoErro) =>
             transferir.mutate(valores, {
-              onSuccess: () => concluir(valores.data),
+              onSuccess: () => concluir(valores.data, avisoDaTransferencia(contas, valores)),
               onError: aoErro,
             })
           }

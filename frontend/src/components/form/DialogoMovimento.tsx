@@ -4,13 +4,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Conta } from '@/api/contas';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
+import { DadoFixo } from '@/components/form/DadoFixo';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
+import { Valor } from '@/components/ui/Valor';
 import { useContas } from '@/hooks/useContas';
-import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { hojeIso } from '@/lib/datas';
-import { lerValorDigitado, negar, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
+import {
+  ehNegativo,
+  lerValorDigitado,
+  negar,
+  valorParaDigitar,
+  type ValorApi,
+} from '@/lib/dinheiro';
 import {
   efeitoNoSaldo,
   esquemaMovimento,
@@ -79,7 +86,6 @@ export function DialogoMovimento({
   aoConfirmar,
   aoCancelar,
 }: Props) {
-  const ocultos = useValoresOcultos();
   const consulta = useContas();
   const contas = consulta.data?.filter(contaServe);
   const contaArquivada = conta?.arquivada ?? false;
@@ -180,7 +186,9 @@ export function DialogoMovimento({
       <form noValidate className="flex flex-col gap-4 text-texto" onSubmit={enviar}>
         <div className="space-y-2 text-sm text-texto-suave">{children}</div>
         {valorFixo ? (
-          <Campo rotulo="Valor" value={ocultos ? '••••' : valorParaDigitar(valor)} readOnly />
+          <DadoFixo rotulo="Valor">
+            <Valor valor={ehNegativo(valor) ? negar(valor) : valor} />
+          </DadoFixo>
         ) : (
           <Campo
             rotulo="Valor"

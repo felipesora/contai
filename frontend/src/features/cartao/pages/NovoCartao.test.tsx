@@ -64,6 +64,7 @@ describe('NovoCartao', () => {
     await salvar();
 
     await naLista();
+    expect(screen.getAllByText('Cartão Nubank cadastrado.')).toHaveLength(1);
     expect(corpos[CRIAR]).toEqual({
       ...BASE,
       limite: '5000.00',

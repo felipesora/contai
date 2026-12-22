@@ -48,6 +48,7 @@ describe('NovaCompra', () => {
     await salvar();
 
     await naFatura();
+    expect(screen.getAllByText('Compra salva na fatura de janeiro de 2027.')).toHaveLength(1);
     expect(corpos[CRIAR]).toEqual({
       tipo: 'COMPRA',
       valor: '-1234.56',
@@ -69,6 +70,9 @@ describe('NovaCompra', () => {
     await salvar();
 
     await naFatura();
+    expect(
+      screen.getAllByText('Compra salva. A primeira parcela está na fatura de janeiro de 2027.'),
+    ).toHaveLength(1);
     expect(corpos[CRIAR]).toMatchObject({ valor: '-100.00', parcelas: 3 });
   });
 
@@ -83,6 +87,7 @@ describe('NovaCompra', () => {
     await salvar();
 
     await naFatura();
+    expect(screen.getAllByText('Estorno salvo na fatura de janeiro de 2027.')).toHaveLength(1);
     expect(corpos[CRIAR]).toMatchObject({ tipo: 'ESTORNO', valor: '50.00', parcelas: 1 });
   });
 
@@ -204,6 +209,7 @@ describe('EditarCompra', () => {
     await salvar('Salvar alterações');
 
     await naFatura();
+    expect(screen.getAllByText('Compra alterada.')).toHaveLength(1);
     expect(corpos[EDITAR]).toEqual({
       valor: '-300.00',
       parcelas: 3,
@@ -247,6 +253,21 @@ describe('EditarCompra', () => {
 
     await naFatura();
     expect(corpos[EDITAR]).not.toHaveProperty('mesFatura');
+  });
+
+  it('editar um estorno avisa que o estorno foi alterado', async () => {
+    const item = itemFalso({ tipo: 'ESTORNO', valor: '50.00', valorDaCompra: '50.00' });
+    backendFatura({
+      faturas: [faturaCompleta({ itens: [item] })],
+      escritas: { [EDITAR]: () => compraSalva() },
+    });
+    abrirEdicao();
+
+    await trocar('Descrição (opcional)', 'Devolução');
+    await salvar('Salvar alterações');
+
+    await naFatura();
+    expect(screen.getAllByText('Estorno alterado.')).toHaveLength(1);
   });
 
   it('compra que não está na fatura da URL', async () => {

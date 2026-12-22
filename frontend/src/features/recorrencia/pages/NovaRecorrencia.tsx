@@ -5,12 +5,14 @@ import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { FormularioRecorrencia } from '@/features/recorrencia/components/FormularioRecorrencia';
 import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useCriarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
+import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovaRecorrencia() {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const contas = useContas();
   const criar = useCriarRecorrencia();
 
@@ -36,7 +38,10 @@ export function NovaRecorrencia() {
             textoBotao="Criar recorrência"
             aoEnviar={(dados, aoErro) =>
               criar.mutate(dados, {
-                onSuccess: () => navigate('/recorrencias'),
+                onSuccess: () => {
+                  avisar(`Recorrência ${dados.nome} criada.`);
+                  navigate('/recorrencias');
+                },
                 onError: aoErro,
               })
             }

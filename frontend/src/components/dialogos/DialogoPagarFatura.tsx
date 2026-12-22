@@ -52,7 +52,10 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoConcluir = aoFe
         Fatura de {formatarMes(fatura.mesReferencia)}, com vencimento em{' '}
         {formatarData(fatura.vencimento)}.
       </p>
-      <p>Se o total não bate com o do banco, corrija as compras antes de pagar.</p>
+      <p>
+        O valor é o total da fatura e não muda aqui. Se não bate com o do banco, corrija as compras
+        antes de pagar.
+      </p>
     </DialogoMovimento>
   );
 }

@@ -50,6 +50,7 @@ describe('NovoLancamento', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    expect(screen.getAllByText('Despesa salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toEqual({
       contaId: 'c-1',
       tipo: 'DESPESA',
@@ -70,6 +71,7 @@ describe('NovoLancamento', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     await screen.findByRole('heading', { name: 'Nubank' });
+    expect(screen.getAllByText('Receita salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
       tipo: 'RECEITA',
       valor: '4000.00',

@@ -440,11 +440,51 @@ describe('ExtratoConta: editar e excluir', () => {
     expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
   });
 
+  it('arquiva direto pelo cabeçalho, sem passar por "Excluir"', async () => {
+    const arquivar = vi.fn();
+    const { tirarConta } = backend({
+      [ROTAS_CONTAS.arquivar('c-1')]: porMetodo({
+        POST: () => {
+          arquivar();
+          tirarConta();
+          return Response.json({ ...nubank, arquivada: true });
+        },
+      }),
+    });
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Arquivar' }));
+
+    const dialogo = screen.getByRole('dialog', { name: 'Arquivar conta' });
+    expect(dialogo).not.toHaveTextContent('não pode ser excluída');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Arquivar conta' }));
+
+    expect(await screen.findByText('Conta Nubank arquivada.')).toBeInTheDocument();
+    expect(arquivar).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    'A conta é usada por uma recorrência e não pode ser excluída: arquive a conta.',
+    'A conta é usada por um cartão e não pode ser excluída: arquive a conta.',
+  ])('exclusão recusada mostra o motivo da API: %s', async (motivo) => {
+    backend({ [ROTAS_CONTAS.conta('c-1')]: porMetodo({ DELETE: () => erroJson(422, motivo) }) });
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir conta' })).toHaveTextContent(
+      'não é usada por cartão ou recorrência. Se ela já foi usada, arquive.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
+
+    const dialogo = await screen.findByRole('dialog', { name: 'Arquivar conta' });
+    expect(dialogo).toHaveTextContent(motivo);
+    expect(dialogo).not.toHaveTextContent('tem lançamentos');
+  });
+
   it('conta com lançamentos não é excluída: oferece arquivar, com o aviso', async () => {
     const arquivar = vi.fn();
     const { tirarConta } = backend({
       [ROTAS_CONTAS.conta('c-1')]: porMetodo({
-        DELETE: () => erroJson(422, 'A conta tem lançamentos.'),
+        DELETE: () =>
+          erroJson(422, 'A conta tem lançamentos e não pode ser excluída: arquive a conta.'),
       }),
       [ROTAS_CONTAS.arquivar('c-1')]: porMetodo({
         POST: () => {
@@ -460,7 +500,7 @@ describe('ExtratoConta: editar e excluir', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
 
     const dialogo = await screen.findByRole('dialog', { name: 'Arquivar conta' });
-    expect(dialogo).toHaveTextContent('tem lançamentos e por isso não pode ser excluída');
+    expect(dialogo).toHaveTextContent('A conta tem lançamentos e não pode ser excluída');
     expect(dialogo).toHaveTextContent('sai da lista de contas e do saldo disponível');
     expect(dialogo).toHaveTextContent('não poderão mais ser alterados');
     expect(dialogo).toHaveTextContent('Ela fica em Contas › Contas arquivadas');

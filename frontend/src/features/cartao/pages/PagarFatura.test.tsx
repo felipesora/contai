@@ -8,6 +8,7 @@ import { cartaoFalso, contaFalsa, faturaFalsa } from '@/features/cartao/test/bac
 import { backendFatura, faturaCompleta, itemFalso } from '@/features/cartao/test/backendFatura';
 import { hojeIso } from '@/lib/datas';
 import { erroJson } from '@/test/backendFalso';
+import { dadoFixo } from '@/test/dadoFixo';
 import { renderComApp } from '@/test/renderComApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -75,8 +76,13 @@ describe('pagar a fatura', () => {
     const { corpos } = backend();
     const dialogo = await abrirDialogo();
 
-    expect(dialogo.getByLabelText('Valor')).toHaveValue('350,00');
-    expect(dialogo.getByLabelText('Valor')).toHaveAttribute('readonly');
+    expect(dadoFixo('Valor')).toHaveTextContent('R$ 350,00');
+    expect(dialogo.queryByLabelText('Valor')).not.toBeInTheDocument();
+    expect(dialogo.getByText(/é o total da fatura e não muda aqui/)).toBeInTheDocument();
+    // O navegador foca o primeiro elemento focável ao abrir o diálogo: precisa ser um que dá para usar
+    expect(document.querySelector('dialog :is(input, select, button, a)')).toBe(
+      dialogo.getByLabelText('Conta'),
+    );
     expect(dialogo.getByLabelText('Conta')).toHaveValue('c-1');
     expect(dialogo.getByLabelText('Data')).toHaveValue(hojeIso());
     expect(dialogo.getByLabelText('Data')).toHaveAttribute('min', '2020-06-10');
@@ -170,7 +176,7 @@ describe('pagar a fatura', () => {
 
     await confirmar(dialogo);
     expect(await dialogo.findByText(recusa)).toBeInTheDocument();
-    await waitFor(() => expect(dialogo.getByLabelText('Valor')).toHaveValue('400,00'));
+    await waitFor(() => expect(dadoFixo('Valor')).toHaveTextContent('R$ 400,00'));
 
     await confirmar(dialogo);
     await waitFor(() => expect(corpos[PAGAR]).toMatchObject({ total: '-400.00' }));
