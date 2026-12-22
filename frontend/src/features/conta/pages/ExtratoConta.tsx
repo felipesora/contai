@@ -15,7 +15,6 @@ import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
 import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
-import { useExcluirDaLista } from '@/features/conta/hooks/useExcluirDaLista';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { SkeletonDeLista } from '@/components/ui/Skeleton';
@@ -38,7 +37,9 @@ import {
   tituloDoLancamento,
   type TiposDasContas,
 } from '@/features/conta/lib/regrasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -82,8 +83,13 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
-  const { aExcluir, pedirParaExcluir, fechar, aoExcluir, tituloDaLista } =
-    useExcluirDaLista<Lancamento>();
+  const {
+    dialogo: aExcluir,
+    abrir: pedirParaExcluir,
+    fechar,
+    concluir,
+    tituloDaLista,
+  } = useDialogoDaLista<Lancamento>();
   const contas = useContas();
   // Só as ativas: com a outra conta arquivada, a linha fica como transferência comum
   const tipos: TiposDasContas = {
@@ -239,7 +245,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
                 }
           }
           aoFechar={fechar}
-          aoExcluir={aoExcluir}
+          aoExcluir={concluir}
         />
       )}
     </>
@@ -348,13 +354,20 @@ type PropsDialogosDaConta = {
  */
 function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDialogosDaConta) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   // Roda antes de a lista recarregar sem a conta (ver useEscrita)
   const sair = () => {
     aoSair();
     navigate('/contas', { replace: true });
   };
-  const excluir = useExcluirConta(conta.id, sair);
-  const arquivar = useArquivarConta(conta.id, sair);
+  const excluir = useExcluirConta(conta.id, () => {
+    avisar(`Conta ${conta.nome} excluída.`);
+    sair();
+  });
+  const arquivar = useArquivarConta(conta.id, () => {
+    avisar(`Conta ${conta.nome} arquivada.`);
+    sair();
+  });
   const [temLancamentos, setTemLancamentos] = useState(false);
 
   if (dialogo === 'excluir') {

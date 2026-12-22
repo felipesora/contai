@@ -32,8 +32,8 @@ export function CabecalhoTela({
         </LinkTexto>
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold">{titulo}</h1>
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-2xl font-bold break-words">{titulo}</h1>
           {subtitulo && <p className="text-texto-suave">{subtitulo}</p>}
         </div>
         {(comMes || comValores || acoes) && (

@@ -210,6 +210,8 @@ describe('pagar a fatura', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(corpos[PAGAR]).toMatchObject({ total: '-350.00', contaId: 'c-1' });
     expect(screen.queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
+    expect(screen.getByText(/^Fatura de .* paga\.$/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Seus cartões' })).toHaveFocus();
   });
 });
 

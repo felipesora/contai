@@ -436,6 +436,7 @@ describe('ExtratoConta: editar e excluir', () => {
 
     expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
     expect(metodos).toEqual(['DELETE']);
+    expect(screen.getByText('Conta Nubank excluída.')).toBeInTheDocument();
     expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
   });
 
@@ -468,6 +469,7 @@ describe('ExtratoConta: editar e excluir', () => {
 
     expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
     expect(arquivar).toHaveBeenCalledOnce();
+    expect(screen.getByText('Conta Nubank arquivada.')).toBeInTheDocument();
     expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
   });
 });

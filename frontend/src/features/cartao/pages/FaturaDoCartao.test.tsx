@@ -177,7 +177,9 @@ describe('FaturaDoCartao', () => {
     await userEvent.click(dialogo.getByRole('button', { name: 'Excluir' }));
 
     expect(await screen.findByText('Nenhuma compra nesta fatura.')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('Compra excluída.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Compras da fatura' })).toHaveFocus();
   });
 
   it('ajustar o vencimento não transforma o fechamento da regra em ajuste', async () => {
@@ -195,6 +197,7 @@ describe('FaturaDoCartao', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(corpos[DATAS]).toEqual({ fechamento: null, vencimento: '2027-01-20' });
+    expect(screen.getByText('Datas da fatura alteradas.')).toBeInTheDocument();
   });
 
   it('volta para a data da regra, e o erro da API fica dentro do diálogo', async () => {

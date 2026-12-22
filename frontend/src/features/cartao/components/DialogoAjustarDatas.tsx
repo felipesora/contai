@@ -5,6 +5,7 @@ import { Campo } from '@/components/form/Campo';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import type { DadosAjustarDatas, Fatura } from '@/features/cartao/api/faturas';
 import { useAjustarDatas } from '@/features/cartao/hooks/useFaturas';
+import { useAviso } from '@/hooks/useAviso';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarMes } from '@/lib/mes';
 
@@ -15,6 +16,7 @@ type Props = { fatura: Fatura; aoFechar: () => void };
 
 /** Muda as datas só desta fatura; as outras seguem a regra do cartão. A ordem das datas quem confere é a API. */
 export function DialogoAjustarDatas({ fatura, aoFechar }: Props) {
+  const avisar = useAviso();
   const ajustar = useAjustarDatas(fatura.cartaoId, fatura.mesReferencia);
   const {
     register,
@@ -25,7 +27,13 @@ export function DialogoAjustarDatas({ fatura, aoFechar }: Props) {
     defaultValues: { fechamento: fatura.fechamento, vencimento: fatura.vencimento },
   });
 
-  const salvar = (dados: DadosAjustarDatas) => ajustar.mutate(dados, { onSuccess: aoFechar });
+  const salvar = (dados: DadosAjustarDatas) =>
+    ajustar.mutate(dados, {
+      onSuccess: () => {
+        avisar('Datas da fatura alteradas.');
+        aoFechar();
+      },
+    });
 
   const enviar = handleSubmit((form) =>
     salvar({
