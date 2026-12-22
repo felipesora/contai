@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Valor } from '@/components/ui/Valor';
 import type { Saldos } from '@/features/painel/api/painel';
+import { AreaCarregando, EsqueletoDosSaldos } from '@/features/painel/components/Esqueletos';
 import { useSaldos } from '@/features/painel/hooks/usePainel';
-import { ultimoDiaDoMes } from '@/features/painel/lib/vencimentos';
+import { gradeDosSaldos } from '@/features/painel/lib/grades';
+import { temPrevisto, ultimoDiaDoMes } from '@/features/painel/lib/vencimentos';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -19,7 +21,13 @@ export function CardsDeSaldo() {
   const { mes } = useMes();
   const saldos = useSaldos(mes);
 
-  if (saldos.isPending) return <Carregando texto="Carregando saldos…" />;
+  if (saldos.isPending) {
+    return (
+      <AreaCarregando texto="Carregando saldos…">
+        <EsqueletoDosSaldos comPrevisto={temPrevisto(mes)} />
+      </AreaCarregando>
+    );
+  }
   if (saldos.isError) {
     return (
       <ErroAoCarregar
@@ -30,16 +38,23 @@ export function CardsDeSaldo() {
   }
 
   const { saldoAtual, totalInvestido } = saldos.data;
+  // Enquanto o mês novo não chega, o previsto na mão é o de outro mês: vale o que se espera do mês novo
+  const comPrevisto = saldos.isPlaceholderData ? temPrevisto(mes) : saldos.data.previsto !== null;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <CardDeSaldo titulo="Saldo atual" detalhe="Hoje, sem contar investimentos">
-        <Valor valor={saldoAtual} />
-      </CardDeSaldo>
+    <div className={gradeDosSaldos(comPrevisto)}>
+      <CardSaldoAtual
+        saldo={saldoAtual}
+        className={comPrevisto ? 'sm:col-span-2 xl:col-span-1' : ''}
+      />
       {/* O de outro mês não serve nem por um instante: espera o do mês novo */}
       {saldos.isPlaceholderData ? (
-        <CardDeSaldo titulo="Saldo previsto" detalhe={`Em ${formatarData(ultimoDiaDoMes(mes))}`}>
-          <span className="text-base font-normal text-texto-suave">Carregando…</span>
-        </CardDeSaldo>
+        comPrevisto && (
+          <CardDeSaldo titulo="Saldo previsto" detalhe={`Em ${formatarData(ultimoDiaDoMes(mes))}`}>
+            <AreaCarregando texto="Carregando saldo previsto…">
+              <Skeleton className="my-1 h-7 w-32" />
+            </AreaCarregando>
+          </CardDeSaldo>
+        )
       ) : (
         <CardPrevisto mes={mes} previsto={saldos.data.previsto} />
       )}
@@ -50,6 +65,27 @@ export function CardsDeSaldo() {
         <Valor valor={totalInvestido} />
       </CardDeSaldo>
     </div>
+  );
+}
+
+/**
+ * O card em destaque, petróleo nos dois temas. Nele o vermelho do saldo negativo é mais claro: o dos outros cards some
+ * no fundo. A troca é na variável, e não na classe, para o `Valor` seguir decidindo quando usar o vermelho.
+ */
+function CardSaldoAtual({ saldo, className }: { saldo: string; className: string }) {
+  return (
+    <section
+      aria-label="Saldo atual"
+      className={`flex flex-col justify-between gap-4 rounded-card bg-petroleo p-5 text-white shadow-(--sombra-card) [--color-erro:var(--color-erro-no-petroleo)] sm:p-6 ${className}`}
+    >
+      <div>
+        <h2 className="text-sm font-medium text-marca-clara">Saldo atual</h2>
+        <p className="text-4xl leading-tight font-bold tracking-tight break-words">
+          <Valor valor={saldo} />
+        </p>
+      </div>
+      <p className="text-sm text-marca-clara">Hoje, sem contar investimentos</p>
+    </section>
   );
 }
 
@@ -77,7 +113,7 @@ function Parcela({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div className="flex justify-between gap-2">
       <dt className="text-texto-suave">{rotulo}</dt>
-      <dd>
+      <dd className="shrink-0 whitespace-nowrap">
         <Valor valor={valor} neutro />
       </dd>
     </div>
@@ -88,11 +124,11 @@ type PropsCard = { titulo: string; detalhe: string; children: ReactNode; rodape?
 
 function CardDeSaldo({ titulo, detalhe, children, rodape }: PropsCard) {
   return (
-    <Card como="section" aria-label={titulo} className="space-y-1 p-4">
-      <h2 className="text-sm font-semibold text-texto-suave">{titulo}</h2>
-      <p className="text-2xl font-bold">{children}</p>
+    <Card como="section" aria-label={titulo} className="min-w-0 space-y-1 p-5">
+      <h2 className="text-sm font-medium text-texto-suave">{titulo}</h2>
+      <div className="text-2xl font-bold tracking-tight break-words">{children}</div>
       <p className="text-sm text-texto-suave">{detalhe}</p>
-      {rodape && <div className="border-t border-borda pt-2">{rodape}</div>}
+      {rodape && <div className="mt-2 border-t border-borda pt-2">{rodape}</div>}
     </Card>
   );
 }

@@ -1,6 +1,5 @@
 import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { DialogoMovimento } from '@/components/form/DialogoMovimento';
-import { useAviso } from '@/hooks/useAviso';
 import { usePagarFatura } from '@/hooks/usePagarFatura';
 import { hojeIso } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -16,13 +15,12 @@ type Props = {
     fechamento?: string;
   };
   aoFechar: () => void;
-  /** Depois de pagar, no lugar do `aoFechar`: serve para levar o foco, porque o botão de pagar some. */
-  aoPagar?: () => void;
+  /** Só depois de pagar, no lugar do `aoFechar`: para quem mostra um aviso de sucesso. */
+  aoConcluir?: () => void;
 };
 
 /** Tira o total da fatura da conta. Para pagar outro valor, o caminho é corrigir as compras (ADR 0027). */
-export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoPagar = aoFechar }: Props) {
-  const avisar = useAviso();
+export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoConcluir = aoFechar }: Props) {
   const pagar = usePagarFatura(cartao.id, fatura.mesReferencia);
   return (
     <DialogoMovimento
@@ -46,15 +44,7 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoPagar = aoFecha
       erro={pagar.isError ? mensagemErro(pagar.error) : undefined}
       // O total que a pessoa está vendo vai junto: se ele mudou, a API recusa
       aoConfirmar={({ valor, ...dados }) =>
-        pagar.mutate(
-          { ...dados, total: valor },
-          {
-            onSuccess: () => {
-              avisar(`Fatura de ${formatarMes(fatura.mesReferencia)} paga.`);
-              aoPagar();
-            },
-          },
-        )
+        pagar.mutate({ ...dados, total: valor }, { onSuccess: () => aoConcluir() })
       }
       aoCancelar={aoFechar}
     >

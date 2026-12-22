@@ -17,6 +17,7 @@ import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
 import { rotuloDaSituacao, temParcelaPaga } from '@/features/cartao/lib/textosFatura';
+import { useAviso } from '@/hooks/useAviso';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
@@ -174,6 +175,7 @@ function Conteudo({
 }) {
   const categorias = useCategorias();
   const { setMes } = useMes();
+  const avisar = useAviso();
   const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const paga = fatura.situacao === 'PAGA';
   // O cartão arquivado também não muda: só a categoria
@@ -263,7 +265,15 @@ function Conteudo({
       )}
 
       {dialogo?.acao === 'pagar' && (
-        <DialogoPagarFatura cartao={cartao} fatura={fatura} aoFechar={fechar} aoPagar={concluir} />
+        <DialogoPagarFatura
+          cartao={cartao}
+          fatura={fatura}
+          aoFechar={fechar}
+          aoConcluir={() => {
+            avisar(`Fatura de ${formatarMes(fatura.mesReferencia)} paga.`);
+            concluir();
+          }}
+        />
       )}
       {dialogo?.acao === 'ajustar' && <DialogoAjustarDatas fatura={fatura} aoFechar={fechar} />}
       {dialogo?.acao === 'excluir' && (

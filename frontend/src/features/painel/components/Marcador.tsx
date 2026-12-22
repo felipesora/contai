@@ -1,5 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Card } from '@/components/ui/Card';
+import type { CSSProperties } from 'react';
 import { FUNDO_DA_SERIE, type Serie } from '@/features/painel/lib/graficos';
 
 /**
@@ -21,25 +20,5 @@ export function Marcador({ serie, className = '', style }: PropsMarcador) {
       style={style}
       className={`inline-block size-2.5 shrink-0 ring-2 ring-superficie ${FUNDO_DA_SERIE[serie]} ${FORMA_DA_SERIE[serie]} ${className}`}
     />
-  );
-}
-
-type Props = { id: string; titulo: string; nota: string; acao?: ReactNode; children: ReactNode };
-
-/** Moldura dos gráficos: título e, logo abaixo, de onde vêm os números. */
-export function Grafico({ id, titulo, nota, acao, children }: Props) {
-  return (
-    <Card como="section" aria-labelledby={id} className="min-w-0 space-y-4 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 id={id} className="text-lg font-semibold">
-            {titulo}
-          </h2>
-          <p className="text-sm text-texto-suave">{nota}</p>
-        </div>
-        {acao}
-      </div>
-      {children}
-    </Card>
   );
 }

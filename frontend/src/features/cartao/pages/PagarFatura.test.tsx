@@ -86,6 +86,7 @@ describe('pagar a fatura', () => {
 
     expect(await screen.findByText('Paga em 20/06/2020')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Fatura de junho de 2020 paga.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
     expect(corpos[PAGAR]).toEqual({
       total: '-350.00',

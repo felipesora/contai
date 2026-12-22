@@ -10,17 +10,20 @@ import { DialogosDoCartao, type Dialogo } from '@/features/cartao/components/Dia
 import { ItemCartao } from '@/features/cartao/components/ItemCartao';
 import { SemConta } from '@/features/cartao/components/SemConta';
 import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
+import { useAviso } from '@/hooks/useAviso';
 import { useCartoes } from '@/hooks/useCartoes';
 import { useContas } from '@/hooks/useContas';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
+import { formatarMes } from '@/lib/mes';
 
 type Pagamento = { acao: 'pagar'; cartao: Cartao; fatura: FaturaResumida };
 
 export function Cartoes() {
   const cartoes = useCartoes();
   const contas = useContas();
+  const avisar = useAviso();
   const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<
     Dialogo | Pagamento
   >();
@@ -94,7 +97,10 @@ export function Cartoes() {
           // Se o pagamento é recusado, a lista recarrega, e o diálogo mostra o total novo
           fatura={faturaDeAgora(cartoes.data, dialogo)}
           aoFechar={fechar}
-          aoPagar={concluir}
+          aoConcluir={() => {
+            avisar(`Fatura de ${formatarMes(dialogo.fatura.mesReferencia)} paga.`);
+            concluir();
+          }}
         />
       )}
       {dialogo && dialogo.acao !== 'pagar' && (
