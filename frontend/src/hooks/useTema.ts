@@ -7,7 +7,7 @@ import {
   temaVisivel as lerTemaVisivel,
 } from '@/lib/tema';
 
-/** `tema` é a escolha (claro, escuro ou sistema); `temaVisivel` é o que está na tela (claro ou escuro). */
+/** `tema` é a escolha (claro, escuro, sistema ou horário); `temaVisivel` é o que está na tela (claro ou escuro). */
 export function useTema() {
   const tema = useSyncExternalStore(assinarTema, temaEscolhido);
   const temaVisivel = useSyncExternalStore(assinarTema, lerTemaVisivel);

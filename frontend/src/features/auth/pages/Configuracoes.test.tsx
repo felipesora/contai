@@ -147,6 +147,22 @@ describe('Configurações: aparência e perfil', () => {
     expect(localStorage.getItem('contai.tema')).toBe('escuro');
   });
 
+  it('tem as quatro opções de tema, e as setas do teclado passam por todas', async () => {
+    backend();
+    await abrir();
+    const grupo = screen.getByRole('group', { name: 'Tema' });
+    expect(grupo).toHaveAccessibleDescription(/claro das 6h às 18h/);
+    const opcoes = within(grupo).getAllByRole('radio');
+    const nomes = ['Claro', 'Escuro', 'Sistema', 'Horário'];
+    opcoes.forEach((opcao, i) => expect(opcao).toHaveAccessibleName(nomes[i]));
+
+    act(() => opcoes[2].focus());
+    for (const i of [3, 0, 1, 2]) {
+      await userEvent.keyboard('{ArrowRight}');
+      expect(opcoes[i]).toBeChecked();
+    }
+  });
+
   it('mostra nome e e-mail só para ler', async () => {
     backend();
     await abrir();
