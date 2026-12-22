@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { IconeCartao } from '@/features/cartao/components/IconeCartao';
+import { PrevisaoDaFatura } from '@/features/cartao/components/PrevisaoDaFatura';
 import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
 import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ACAO_DA_LINHA, AREA_DE_TOQUE, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
@@ -83,6 +84,8 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
           Fecha em {formatarData(faturaAtual.fechamento)} · {textoDoVencimento(faturaAtual)}
         </p>
       </Link>
+
+      <PrevisaoDaFatura cartaoId={cartao.id} mes={faturaAtual.mesReferencia} />
 
       {limite !== null && limiteDisponivel !== null && (
         <p

@@ -15,6 +15,7 @@ import { DialogoExcluirCompra } from '@/features/cartao/components/DialogoExclui
 import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
 import { LinhaDoCredito } from '@/features/cartao/components/LinhaDoCredito';
+import { PrevisaoDaFatura } from '@/features/cartao/components/PrevisaoDaFatura';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
 import {
@@ -200,6 +201,9 @@ function Conteudo({
             {textoDoTotal(fatura.total)}
           </p>
           {aviso && <p className="text-sm font-medium">{aviso}</p>}
+          {!cartao.arquivado && (
+            <PrevisaoDaFatura cartaoId={cartao.id} mes={fatura.mesReferencia} />
+          )}
           <p className="text-sm text-texto-suave">
             Fechamento: {formatarData(fatura.fechamento)}
             {fatura.fechamentoAjustado && ' (ajustado)'}
