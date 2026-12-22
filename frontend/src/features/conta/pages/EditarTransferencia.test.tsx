@@ -74,6 +74,7 @@ describe('EditarTransferencia', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    expect(screen.getByText('Transferência alterada.')).toBeInTheDocument();
     expect(corpos[ROTAS_LANCAMENTOS.transferencia('t-1')]).toEqual({
       valor: '450.00',
       data: hoje,

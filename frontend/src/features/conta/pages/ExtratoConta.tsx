@@ -6,14 +6,19 @@ import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Conta } from '@/api/contas';
 import type { Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
+import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
+import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
+import { useExcluirDaLista } from '@/features/conta/hooks/useExcluirDaLista';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Valor } from '@/components/ui/Valor';
 import {
   useArquivarConta,
@@ -27,6 +32,7 @@ import {
   AVISO_EXCLUIR_PAGAMENTO,
   explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
+  naturezaDaTransferencia,
   ordenarExtrato,
   tipoNaLinhaDeBaixo,
   tituloDoLancamento,
@@ -76,13 +82,30 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
-  const [aExcluir, setAExcluir] = useState<Lancamento | null>(null);
+  const { aExcluir, pedirParaExcluir, fechar, aoExcluir, tituloDaLista } =
+    useExcluirDaLista<Lancamento>();
   const contas = useContas();
   // Só as ativas: com a outra conta arquivada, a linha fica como transferência comum
   const tipos: TiposDasContas = {
     daConta: conta.tipo,
     daOutra: (id) => contas.data?.find((c) => c.id === id)?.tipo,
   };
+
+  // O saldo inicial fica no fim e fora dos dias: ele pode ser mais novo que o lançamento logo acima
+  const linhas = ordenarExtrato(extrato.data ?? []);
+  const lancamentos = linhas.filter((l) => l.tipo !== 'SALDO_INICIAL');
+  const saldoInicial = linhas.filter((l) => l.tipo === 'SALDO_INICIAL');
+  const linha = (lancamento: Lancamento) => (
+    <LinhaDoExtrato
+      key={lancamento.id}
+      conta={conta}
+      mes={mes}
+      lancamento={lancamento}
+      tipos={tipos}
+      comAcoes={!somenteConsulta}
+      aoExcluir={() => pedirParaExcluir(lancamento)}
+    />
+  );
 
   return (
     <>
@@ -151,11 +174,15 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
       </Card>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold first-letter:uppercase">
+        <h2
+          ref={tituloDaLista}
+          tabIndex={-1}
+          className="text-lg font-semibold first-letter:uppercase"
+        >
           Extrato de {formatarMes(mes)}
         </h2>
 
-        {extrato.isPending && <Carregando texto="Carregando extrato…" />}
+        {extrato.isPending && <SkeletonDeLista texto="Carregando extrato…" />}
 
         {extrato.isError && (
           <ErroAoCarregar
@@ -169,19 +196,16 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         )}
 
         {extrato.isSuccess && extrato.data.length > 0 && (
-          <Card como="ul" aria-label="Lançamentos do mês" className="divide-y divide-borda">
-            {ordenarExtrato(extrato.data).map((lancamento) => (
-              <LinhaDoExtrato
-                key={lancamento.id}
-                conta={conta}
-                mes={mes}
-                lancamento={lancamento}
-                tipos={tipos}
-                comAcoes={!somenteConsulta}
-                aoExcluir={() => setAExcluir(lancamento)}
-              />
-            ))}
-          </Card>
+          <div role="group" aria-label="Lançamentos do mês" className="space-y-5">
+            <ListaPorDia itens={lancamentos} dataDe={(lancamento) => lancamento.data}>
+              {linha}
+            </ListaPorDia>
+            {saldoInicial.length > 0 && (
+              <Card como="ul" aria-label="Saldo inicial">
+                {saldoInicial.map(linha)}
+              </Card>
+            )}
+          </div>
         )}
       </div>
 
@@ -214,7 +238,8 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
                   aviso: aExcluir.tipo === 'PAGAMENTO_FATURA' ? AVISO_EXCLUIR_PAGAMENTO : undefined,
                 }
           }
-          aoFechar={() => setAExcluir(null)}
+          aoFechar={fechar}
+          aoExcluir={aoExcluir}
         />
       )}
     </>
@@ -240,54 +265,66 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
   const saldoInicial = lancamento.tipo === 'SALDO_INICIAL';
 
   return (
-    <li className="flex items-center justify-between gap-3 p-4">
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{titulo}</p>
-        <p className="text-sm text-texto-suave">
-          {/* No saldo inicial o título já diz o tipo */}
-          {[
-            formatarData(lancamento.data),
-            !saldoInicial && tipoNaLinhaDeBaixo(lancamento, tipos),
+    <LinhaDeLista
+      icone={
+        <IconeDoLancamento
+          tipo={lancamento.tipo}
+          investimento={
+            lancamento.tipo === 'TRANSFERENCIA' &&
+            naturezaDaTransferencia(lancamento, tipos) !== null
+          }
+          categoria={lancamento.categoria}
+        />
+      }
+      titulo={titulo}
+      detalhe={
+        saldoInicial ? (
+          // Fica fora dos dias, então a data vem na linha. O título já diz o tipo
+          <>
+            <p>{formatarData(lancamento.data)}</p>
+            {explicacaoDoSaldoInicial(lancamento.valor, conta).map((texto) => (
+              <p key={texto} className="mt-1">
+                {texto}
+              </p>
+            ))}
+          </>
+        ) : (
+          [
+            tipoNaLinhaDeBaixo(lancamento, tipos),
             // Sem descrição, a categoria já é o título
             lancamento.descricao !== null && nomeDaCategoria(lancamento),
           ]
             .filter(Boolean)
-            .join(' · ')}
-        </p>
-        {saldoInicial &&
-          explicacaoDoSaldoInicial(lancamento.valor, conta).map((texto) => (
-            <p key={texto} className="mt-1 text-sm text-texto-suave">
-              {texto}
-            </p>
-          ))}
-      </div>
-      {/* Com sinal, menos o saldo inicial; a transferência mostra para que lado o dinheiro foi */}
-      <Valor
-        valor={lancamento.valor}
-        tom={tomDoTipo(lancamento.tipo)}
-        comSinal={!saldoInicial}
-        className="font-semibold"
-      />
-      {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
-      {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
-        <div className="flex shrink-0">
-          {/* O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo */}
-          {lancamento.tipo !== 'PAGAMENTO_FATURA' && (
-            <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
-              <IconeEditar />
-            </Link>
-          )}
-          <button
-            type="button"
-            aria-label={`Excluir ${titulo}`}
-            className={`${ACAO_DA_LINHA} hover:text-erro`}
-            onClick={aoExcluir}
-          >
-            <IconeExcluir />
-          </button>
-        </div>
-      )}
-    </li>
+            .join(' · ')
+        )
+      }
+      valor={
+        // Com sinal, menos o saldo inicial; a transferência mostra para que lado o dinheiro foi
+        <Valor valor={lancamento.valor} tom={tomDoTipo(lancamento.tipo)} comSinal={!saldoInicial} />
+      }
+      // O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular.
+      acoes={
+        comAcoes &&
+        !saldoInicial && (
+          <>
+            {/* O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo */}
+            {lancamento.tipo !== 'PAGAMENTO_FATURA' && (
+              <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
+                <IconeEditar />
+              </Link>
+            )}
+            <button
+              type="button"
+              aria-label={`Excluir ${titulo}`}
+              className={`${ACAO_DA_LINHA} hover:text-erro`}
+              onClick={aoExcluir}
+            >
+              <IconeExcluir />
+            </button>
+          </>
+        )
+      }
+    />
   );
 }
 

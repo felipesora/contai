@@ -52,7 +52,7 @@ export function ordenarExtrato(extrato: Lancamento[]): Lancamento[] {
  * Investimento é o dinheiro que vai de conta comum para conta de investimento; resgate é a volta. É a mesma regra do
  * painel (MesesDoPainelUseCase). Entre duas contas do mesmo grupo, é transferência comum.
  */
-function naturezaDaTransferencia(
+export function naturezaDaTransferencia(
   lancamento: Lancamento,
   tipos: TiposDasContas | undefined,
 ): 'Investimento' | 'Resgate' | null {

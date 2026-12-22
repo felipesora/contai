@@ -1,5 +1,6 @@
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
+import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import type { Filtros, Opcao, TipoFiltro } from '@/features/conta/lib/filtrosLancamentos';
 
 const TODAS = '';
@@ -21,35 +22,44 @@ type Props = {
 
 export function FiltrosLancamentos({ filtros, opcoesConta, opcoesCategoria, aoMudar }: Props) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <CampoSelecao
-        rotulo="Conta"
-        value={filtros.conta ?? TODAS}
-        onChange={(e) => aoMudar({ conta: e.target.value || null })}
-        opcoes={[{ valor: TODAS, rotulo: 'Todas' }, ...opcoesConta]}
-      />
-      <CampoSelecao
-        rotulo="Tipo"
-        value={filtros.tipo ?? TODAS}
-        onChange={(e) => aoMudar({ tipo: (e.target.value || null) as TipoFiltro | null })}
-        opcoes={OPCOES_TIPO}
-      />
-      {/* Transferência e investimento não têm categoria: sem opções, o campo fica em "Todas" */}
-      <CampoSelecao
-        rotulo="Categoria"
-        value={filtros.categoria ?? TODAS}
-        onChange={(e) => aoMudar({ categoria: e.target.value || null })}
-        opcoes={[{ valor: TODAS, rotulo: 'Todas' }, ...opcoesCategoria]}
-        disabled={opcoesCategoria.length === 0}
-      />
-      <Campo
-        rotulo="Buscar na descrição"
-        type="search"
-        placeholder="Ex.: feira"
-        autoComplete="off"
-        value={filtros.busca}
-        onChange={(e) => aoMudar({ busca: e.target.value })}
-      />
+    <div className="space-y-4">
+      <div className="flex flex-col gap-4 xl:flex-row">
+        <div className="min-w-0 flex-1">
+          <Campo
+            rotulo="Buscar na descrição"
+            type="search"
+            placeholder="Ex.: feira"
+            autoComplete="off"
+            value={filtros.busca}
+            onChange={(e) => aoMudar({ busca: e.target.value })}
+          />
+        </div>
+        {/* Largura para "Transferência" caber com folga: os botões dividem o espaço por igual */}
+        <div className="xl:w-150">
+          <GrupoOpcoes
+            legenda="Tipo"
+            opcoes={OPCOES_TIPO}
+            valor={filtros.tipo ?? TODAS}
+            aoMudar={(tipo) => aoMudar({ tipo: tipo || null })}
+          />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CampoSelecao
+          rotulo="Conta"
+          value={filtros.conta ?? TODAS}
+          onChange={(e) => aoMudar({ conta: e.target.value || null })}
+          opcoes={[{ valor: TODAS, rotulo: 'Todas' }, ...opcoesConta]}
+        />
+        {/* Transferência e investimento não têm categoria: sem opções, o campo fica em "Todas" */}
+        <CampoSelecao
+          rotulo="Categoria"
+          value={filtros.categoria ?? TODAS}
+          onChange={(e) => aoMudar({ categoria: e.target.value || null })}
+          opcoes={[{ valor: TODAS, rotulo: 'Todas' }, ...opcoesCategoria]}
+          disabled={opcoesCategoria.length === 0}
+        />
+      </div>
     </div>
   );
 }

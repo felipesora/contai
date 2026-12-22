@@ -6,6 +6,7 @@ import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
 import { useEditarTransferencia } from '@/features/conta/hooks/useContasEscrita';
+import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { destinoDeVolta } from '@/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
@@ -35,6 +36,7 @@ function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha
   // Quem abriu a edição pela tela Lançamentos volta para ela; sem isso, volta para o extrato
   const voltarPara = destinoDeVolta(useLocation().state, `/contas/${conta.id}`);
   const { setMes } = useMes();
+  const avisar = useAviso();
   const editar = useEditarTransferencia(linha.transferenciaId!);
 
   return (
@@ -58,6 +60,7 @@ function Editar({ conta, contas, linha }: { conta: Conta; contas: Conta[]; linha
             {
               onSuccess: () => {
                 setMes(mesDaData(data));
+                avisar('Transferência alterada.');
                 navigate(voltarPara);
               },
               onError: aoErro,
