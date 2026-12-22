@@ -6,11 +6,12 @@ import { FormularioLancamento } from '@/features/conta/components/FormularioLanc
 import { useCriarLancamento } from '@/features/conta/hooks/useContasEscrita';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovoLancamento() {
   const { contaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>{(conta) => <Criar conta={conta} />}</ComConta>
     </section>
   );

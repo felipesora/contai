@@ -9,11 +9,12 @@ import type {
 import { ComRecorrencia } from '@/features/recorrencia/components/ComRecorrencia';
 import { FormularioRecorrencia } from '@/features/recorrencia/components/FormularioRecorrencia';
 import { useEditarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function EditarRecorrencia() {
   const { recorrenciaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComRecorrencia recorrenciaId={recorrenciaId}>
         {(recorrencia, contas) => <Editar recorrencia={recorrencia} contas={contas} />}
       </ComRecorrencia>

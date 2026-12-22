@@ -11,11 +11,12 @@ import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { paraEditar } from '@/features/cartao/lib/esquemasCartao';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function EditarCartao() {
   const { cartaoId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComCartao cartaoId={cartaoId}>{(cartao) => <ComContas cartao={cartao} />}</ComCartao>
     </section>
   );

@@ -21,7 +21,7 @@ import {
   type OQueLancar,
 } from '@/features/conta/lib/regrasConta';
 import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
-import { LINK_PRIMARIO } from '@/lib/estilos';
+import { COLUNA_CENTRAL, LINK_PRIMARIO } from '@/lib/estilos';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -57,7 +57,7 @@ export function NovoLancamentoGeral() {
   const contas = useContas();
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Novo lançamento" voltarPara={voltarPara} />
 
       {contas.isPending && <Carregando texto="Carregando contas…" />}

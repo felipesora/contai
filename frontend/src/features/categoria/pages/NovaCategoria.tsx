@@ -14,6 +14,7 @@ import {
   type FormNovaCategoria,
 } from '@/features/categoria/lib/esquemasCategoria';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['nome', 'tipo'] as const;
 
@@ -50,7 +51,7 @@ export function NovaCategoria() {
     criar.isError && errosDeCampo(criar.error, CAMPOS_DO_BACKEND).length === 0;
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Nova categoria" voltarPara="/categorias" />
 
       <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>

@@ -9,6 +9,7 @@ import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { paraCriar } from '@/features/cartao/lib/esquemasCartao';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovoCartao() {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ export function NovoCartao() {
   const quePagam = contasQuePagam(contas.data ?? []);
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Novo cartão" voltarPara="/cartoes" />
 
       {contas.isPending && <Carregando texto="Carregando contas…" />}

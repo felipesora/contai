@@ -11,6 +11,7 @@ import { useEditarConta } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaEditarConta, type FormEditarConta } from '@/features/conta/lib/esquemasConta';
 import { ROTULOS_TIPO_CONTA } from '@/features/conta/lib/regrasConta';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['nome', 'instituicao', 'produto'] as const;
 
@@ -19,7 +20,7 @@ const opcional = (texto: string) => (texto.trim() ? texto.trim() : null);
 export function EditarConta() {
   const { contaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>{(conta) => <Formulario conta={conta} />}</ComConta>
     </section>
   );
