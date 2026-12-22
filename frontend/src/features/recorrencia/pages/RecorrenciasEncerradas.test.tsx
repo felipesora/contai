@@ -29,7 +29,7 @@ describe('RecorrenciasEncerradas', () => {
 
     const lista = await screen.findByRole('list', { name: 'Recorrências encerradas' });
     expect(lista).toHaveTextContent('Academia');
-    expect(lista).toHaveTextContent('-R$ 99,90');
+    expect(within(lista).getByText('-R$ 99,90')).toHaveClass('text-erro');
     expect(lista).toHaveTextContent('Último mês: março de 2027');
     expect(lista).not.toHaveTextContent('Escolha outra');
     expect(within(lista).getAllByRole('button')).toHaveLength(1);

@@ -92,7 +92,7 @@ describe('FaturaDoCartao', () => {
     expect(estorno).toHaveTextContent('15/12/2026 · Estorno');
     expect(compra).toHaveTextContent('Mercado');
     expect(compra).toHaveTextContent('2 de 3');
-    expect(compra).toHaveTextContent(/R\$\s100,00/);
+    expect(within(compra).getByText(/^R\$\s100,00$/)).not.toHaveClass('text-erro');
     expect(
       within(estorno).queryByRole('link', { name: /Registrar estorno/ }),
     ).not.toBeInTheDocument();

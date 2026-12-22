@@ -28,7 +28,6 @@ import { dicaConfirmar } from '@/lib/confirmarPrevisto';
 import { LINK_SECUNDARIO } from '@/lib/estilos';
 import { motivoDaDataMovida } from '@/lib/dataMovida';
 import { formatarData } from '@/lib/formatadores';
-import { tomDoTipo } from '@/lib/tomDoValor';
 
 /**
  * O que vence até daqui a 30 dias, com os atrasados no topo, na ordem da API. Sempre de hoje: não segue o mês do topo.
@@ -105,7 +104,8 @@ function Linha({ vencimento, aoAgir }: { vencimento: Vencimento; aoAgir: () => v
       valor={
         <Valor
           valor={vencimento.valor}
-          tom={vencimento.tipo === 'FATURA' ? 'despesa' : tomDoTipo(vencimento.movimento)}
+          // Aqui o vermelho é só do atraso: na despesa, ele esconderia o que está atrasado
+          tom={vencimento.movimento === 'RECEITA' ? 'receita' : 'neutro'}
           comSinal
         />
       }
