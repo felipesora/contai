@@ -3,6 +3,7 @@ import {
   aplicarTema,
   assinarTema,
   escolherTema,
+  telaSempreClara,
   temaEscolhido,
   temaVisivel as lerTemaVisivel,
 } from '@/lib/tema';
@@ -14,8 +15,9 @@ export function useTema() {
   return { tema, temaVisivel, escolherTema };
 }
 
-/** Mantém a página no tema atual. Usado uma vez, no App. */
-export function useAplicarTema() {
+/** Mantém a página no tema atual, menos nas telas sempre claras. Usado uma vez, no App. */
+export function useAplicarTema(caminho: string) {
   const { temaVisivel } = useTema();
-  useLayoutEffect(() => aplicarTema(temaVisivel), [temaVisivel]);
+  const tema = telaSempreClara(caminho) ? 'claro' : temaVisivel;
+  useLayoutEffect(() => aplicarTema(tema), [tema]);
 }

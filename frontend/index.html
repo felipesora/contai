@@ -22,7 +22,9 @@
         } catch (erro) {}
         var hora = new Date().getHours();
         var escuro;
-        if (tema === 'claro' || tema === 'escuro') escuro = tema === 'escuro';
+        // Login e cadastro ficam sempre claros
+        if (/^\/(login|cadastro)\/*$/i.test(location.pathname)) escuro = false;
+        else if (tema === 'claro' || tema === 'escuro') escuro = tema === 'escuro';
         else if (tema === 'horario') escuro = hora < 6 || hora >= 18;
         // Sem escolha salva, ou com uma que não existe, segue o sistema
         else escuro = matchMedia('(prefers-color-scheme: dark)').matches;

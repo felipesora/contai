@@ -14,6 +14,13 @@ const INICIO_DA_NOITE = 18;
 
 const COR_DA_BARRA: Record<TemaVisivel, string> = { claro: '#0f4c5c', escuro: '#0c1518' };
 
+// Login e cadastro ficam sempre claros. O script do index.html repete esta regra
+const TELAS_SEMPRE_CLARAS = /^\/(login|cadastro)\/*$/i;
+
+export function telaSempreClara(caminho: string): boolean {
+  return TELAS_SEMPRE_CLARAS.test(caminho);
+}
+
 const ouvintes = new Set<() => void>();
 let escolhido = lerDoNavegador();
 let trocaAgendada: ReturnType<typeof setTimeout> | undefined;
