@@ -107,6 +107,27 @@ describe('Lancamentos', () => {
     expect(investimento).toHaveTextContent('Nubank → Tesouro');
   });
 
+  it('a volta do investimento é resgate na linha, no ícone e no diálogo de excluir', async () => {
+    backendContas({
+      contas: [contaFalsa(), contaFalsa({ id: tesouro.id, nome: 'Tesouro', tipo: 'INVESTIMENTO' })],
+      doMes: {
+        [mes]: [{ ...aporte, investimento: false, conta: tesouro, contaDestino: aporte.conta }],
+      },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    const linha = within(await lista()).getByRole('listitem');
+    expect(within(linha).getByText('Resgate')).toBeInTheDocument();
+    expect(linha).toHaveTextContent('Tesouro → Nubank');
+    // O mesmo ícone do extrato
+    expect(linha.querySelector('.bg-cat-rendimentos')).toBeInTheDocument();
+
+    await userEvent.click(within(linha).getByRole('button', { name: 'Excluir Resgate' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir transferência' })).toHaveTextContent(
+      'Resgate',
+    );
+  });
+
   it('agrupa por dia, do mais novo para o mais antigo, sem repetir a data na linha', async () => {
     // No relógio falso, só a data: os timers de verdade continuam
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T12:00:00-03:00') });

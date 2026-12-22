@@ -19,6 +19,7 @@ import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExc
 import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
 import { LinhaDaCompra } from '@/features/conta/components/LinhaDaCompra';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
+import type { Conta } from '@/api/contas';
 import { useContas } from '@/hooks/useContas';
 import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
 import { useComprasPagas, useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
@@ -29,6 +30,7 @@ import {
   idDoCampoDeCategoria,
   itemSomenteConsulta,
   pagamentosDeFatura,
+  naturezaDoItemDoMes,
   tituloDoItemDoMes,
   totaisDoMes,
 } from '@/features/conta/lib/regrasConta';
@@ -268,6 +270,7 @@ export function Lancamentos() {
                         <Linha
                           key={item.id}
                           item={item}
+                          contas={contas.data ?? []}
                           estadoVolta={estadoVolta}
                           categorias={categoriasAtivas.data}
                           aoEscolherCategoria={() => marcarClassificando(item.id)}
@@ -286,7 +289,7 @@ export function Lancamentos() {
 
       {aExcluir && (
         <DialogoExcluirLancamento
-          titulo={tituloDoItemDoMes(aExcluir)}
+          titulo={tituloDoItemDoMes(aExcluir, contas.data ?? [])}
           valor={aExcluir.valor}
           data={aExcluir.data}
           exclusao={
@@ -350,6 +353,8 @@ function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraP
 
 type PropsLinha = {
   item: LancamentoDoMes;
+  /** Ativas: o tipo delas diz se a transferência é resgate. */
+  contas: Conta[];
   estadoVolta: EstadoDeVolta;
   /** Ativas; sem a lista (carregando ou com erro), a categoria aparece só como texto. */
   categorias: Categoria[] | undefined;
@@ -360,13 +365,14 @@ type PropsLinha = {
 
 function Linha({
   item,
+  contas,
   estadoVolta,
   categorias,
   aoEscolherCategoria,
   aoTerminarCategoria,
   aoExcluir,
 }: PropsLinha) {
-  const titulo = tituloDoItemDoMes(item);
+  const titulo = tituloDoItemDoMes(item, contas);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
   // O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo
   const ehPagamento = item.tipo === 'PAGAMENTO_FATURA';
@@ -387,7 +393,7 @@ function Linha({
       icone={
         <IconeDoLancamento
           tipo={item.tipo}
-          investimento={item.investimento}
+          investimento={naturezaDoItemDoMes(item, contas) !== null}
           categoria={item.categoria}
         />
       }
