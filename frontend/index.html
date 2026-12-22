@@ -20,10 +20,12 @@
         try {
           tema = localStorage.getItem('contai.tema');
         } catch (erro) {}
+        var hora = new Date().getHours();
+        var escuro;
+        if (tema === 'claro' || tema === 'escuro') escuro = tema === 'escuro';
+        else if (tema === 'horario') escuro = hora < 6 || hora >= 18;
         // Sem escolha salva, ou com uma que não existe, segue o sistema
-        var escuro =
-          tema === 'escuro' ||
-          (tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        else escuro = matchMedia('(prefers-color-scheme: dark)').matches;
         var raiz = document.documentElement;
         raiz.classList.toggle('escuro', escuro);
         raiz.style.colorScheme = escuro ? 'dark' : 'light';
