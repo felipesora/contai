@@ -10,13 +10,16 @@ import br.com.contai.domain.recorrencia.model.CalculadoraDePrevistos;
 import br.com.contai.domain.recorrencia.model.Ocorrencia;
 import br.com.contai.domain.recorrencia.model.Previsto;
 import br.com.contai.domain.recorrencia.model.Recorrencia;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -83,36 +86,45 @@ public final class CalculadoraDeCompromissos {
             LocalDate limite,
             LocalDate hoje) {
         Map<YearMonth, List<Previsto>> recorrenciasPorFatura = new HashMap<>();
+        Set<YearMonth> naoMudam = new HashSet<>(faturas.pagas());
+        naoMudam.addAll(faturas.quitadas(compras).keySet());
         for (Previsto recorrencia : recorrencias) {
-            YearMonth mes = faturaDaRecorrencia(faturas, recorrencia.data(), hoje);
+            YearMonth mes = faturaDaRecorrencia(faturas, naoMudam, recorrencia.data(), hoje);
             recorrenciasPorFatura.computeIfAbsent(mes, m -> new ArrayList<>()).add(recorrencia);
         }
 
         // Um ajuste pode levar o vencimento para o mês seguinte ao de referência, nunca para mais longe
         YearMonth ultima = YearMonth.from(limite).plusMonths(1);
         List<FaturaAPagar> aPagar = new ArrayList<>();
-        for (YearMonth mes = faturas.primeira(); !mes.isAfter(ultima); mes = mes.plusMonths(1)) {
-            Fatura fatura = faturas.calcular(mes, compras, hoje);
-            if (fatura.situacao() == SituacaoFatura.PAGA
-                    || fatura.datas().vencimento().isAfter(limite)) {
+        BigDecimal credito = BigDecimal.ZERO.setScale(2);
+        for (Fatura fatura : faturas.calcularAte(ultima, compras, hoje)) {
+            if (fatura.situacao() == SituacaoFatura.PAGA) {
+                credito = BigDecimal.ZERO.setScale(2);
                 continue;
             }
-            aPagar.add(new FaturaAPagar(cartaoId, fatura, recorrenciasPorFatura.getOrDefault(mes, List.of())));
+            List<Previsto> nela = recorrenciasPorFatura.getOrDefault(fatura.mesReferencia(), List.of());
+            FaturaAPagar prevista = new FaturaAPagar(cartaoId, fatura, nela, credito);
+            credito = Fatura.creditoDe(prevista.totalPrevisto());
+            // A quitada junto com uma paga já entrou no pago, com as compras dela
+            if (fatura.quitadaNa() == null && !prevista.vencimento().isAfter(limite)) {
+                aPagar.add(prevista);
+            }
         }
         return aPagar;
     }
 
     /**
-     * A fatura da data, como na confirmação. Se ela já foi paga, ou é anterior à primeira do cartão, a confirmação não
-     * caberia nela: conta na fatura atual, ou na próxima não paga.
+     * A fatura da data, como na confirmação. Se ela não muda mais, ou é anterior à primeira do cartão, a confirmação não
+     * caberia nela: conta na fatura atual, ou na próxima que aceita.
      */
-    private static YearMonth faturaDaRecorrencia(FaturasDoCartao faturas, LocalDate data, LocalDate hoje) {
+    private static YearMonth faturaDaRecorrencia(
+            FaturasDoCartao faturas, Set<YearMonth> naoMudam, LocalDate data, LocalDate hoje) {
         YearMonth mes = faturas.ciclo().faturaDe(data);
-        if (!mes.isBefore(faturas.primeira()) && !faturas.pagas().contains(mes)) {
+        if (!mes.isBefore(faturas.primeira()) && !naoMudam.contains(mes)) {
             return mes;
         }
         mes = faturas.atual(hoje);
-        while (faturas.pagas().contains(mes)) {
+        while (naoMudam.contains(mes)) {
             mes = mes.plusMonths(1);
         }
         return mes;

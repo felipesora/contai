@@ -1,5 +1,5 @@
-import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { SkeletonDeCards } from '@/components/ui/SkeletonDeCards';
 import { Vazio } from '@/components/ui/Vazio';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ListaDeContas } from '@/features/conta/components/ListaDeContas';
@@ -12,12 +12,13 @@ export function ContasArquivadas() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comValores
         titulo="Contas arquivadas"
         subtitulo="Ficam fora do saldo disponível e só para consulta. Abra uma para desarquivar."
         voltarPara="/contas"
       />
 
-      {contas.isPending && <Carregando texto="Carregando contas arquivadas…" />}
+      {contas.isPending && <SkeletonDeCards texto="Carregando contas arquivadas…" />}
 
       {contas.isError && (
         <ErroAoCarregar

@@ -155,6 +155,74 @@ describe('FaturaDoCartao', () => {
     expect(screen.getByRole('link', { name: 'Registrar estorno de Mercado' })).toBeInTheDocument();
   });
 
+  it('o crédito da anterior aparece numa linha sem ações, e o total diz para onde vai a sobra', async () => {
+    const coberta = {
+      situacao: 'SEM_COBRANCA',
+      creditoAnterior: '130.00',
+      total: '30.00',
+      itens: [itemFalso()],
+    } as const;
+    backendFatura({ faturas: [faturaCompleta({ ...coberta, itens: [...coberta.itens] })] });
+    abrir();
+
+    const [credito, compra] = within(await itens()).getAllByRole('listitem');
+    expect(credito).toHaveTextContent('Crédito da fatura de dezembro de 2026');
+    expect(credito).toHaveTextContent(/\+R\$\s130,00/);
+    expect(within(credito).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(credito).queryByRole('button')).not.toBeInTheDocument();
+    expect(compra).toHaveTextContent('Mercado');
+    expect(screen.getByTestId('total-da-fatura')).toHaveTextContent(/R\$\s30,00 a seu favor/);
+    expect(
+      screen.getByText(
+        'O crédito da fatura anterior cobriu esta. Esse valor abate a próxima fatura.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
+  });
+
+  it('sem compras, o crédito aparece mesmo assim', async () => {
+    backendFatura({ faturas: [faturaCompleta({ creditoAnterior: '30.00', total: '30.00' })] });
+    abrir();
+
+    expect(within(await itens()).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('Nenhuma compra nesta fatura.')).toBeInTheDocument();
+  });
+
+  it('sem crédito, não tem linha nem aviso', async () => {
+    backendFatura({ faturas: [faturaCompleta({ itens: [itemFalso()] })] });
+    abrir();
+
+    expect(within(await itens()).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByText(/crédito|abate/i)).not.toBeInTheDocument();
+  });
+
+  it('quitada junto com uma paga: só a categoria muda, e a tela leva à paga', async () => {
+    const quitada = faturaCompleta({
+      mesReferencia: '2026-11',
+      situacao: 'SEM_COBRANCA',
+      total: '20.00',
+      quitadaNaFatura: '2026-12',
+      itens: [itemFalso({ primeiraFatura: '2026-11' })],
+    });
+    backendFatura({ faturas: [quitada, dezembro] });
+    abrir('?fatura=2026-11');
+
+    const nota = await screen.findByRole('note');
+    expect(nota).toHaveTextContent(
+      'Esta fatura foi quitada junto com a de dezembro de 2026, que já foi paga.',
+    );
+    expect(screen.queryByRole('link', { name: 'Editar Mercado' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Excluir Mercado' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Registrar estorno/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ajustar datas' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Categoria de Mercado: Sem categoria. Trocar' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(within(nota).getByRole('link', { name: 'dezembro de 2026' }));
+    await titulo('dezembro de 2026');
+  });
+
   it('excluir uma parcelada avisa quantas parcelas saem e de quais faturas', async () => {
     const item = itemFalso({ parcela: 1, parcelas: 3, valorDaCompra: '-300.00' });
     const fatura = faturaCompleta({ itens: [item] });
@@ -177,7 +245,9 @@ describe('FaturaDoCartao', () => {
     await userEvent.click(dialogo.getByRole('button', { name: 'Excluir' }));
 
     expect(await screen.findByText('Nenhuma compra nesta fatura.')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('Compra excluída.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Compras da fatura' })).toHaveFocus();
   });
 
   it('ajustar o vencimento não transforma o fechamento da regra em ajuste', async () => {
@@ -195,6 +265,7 @@ describe('FaturaDoCartao', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(corpos[DATAS]).toEqual({ fechamento: null, vencimento: '2027-01-20' });
+    expect(screen.getByText('Datas da fatura alteradas.')).toBeInTheDocument();
   });
 
   it('volta para a data da regra, e o erro da API fica dentro do diálogo', async () => {

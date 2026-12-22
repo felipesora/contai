@@ -14,6 +14,7 @@ import br.com.contai.domain.cartao.model.CicloDoCartao;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.shared.model.RegraDeData;
 import br.com.contai.domain.usuario.repository.UsuarioRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -117,6 +118,61 @@ class FaturasIntegracaoTest {
         var reaberta = assertThat(api.fatura(usuario, cartao, fechada)).bodyJson();
         reaberta.extractingPath("$.pagamento").isNull();
         assertThat(pagar()).hasStatus(201);
+    }
+
+    @Test
+    void creditoDaFaturaAnteriorAbateOPagamentoESaiDosTotaisPorCategoria() {
+        YearMonth anterior = fechada.minusMonths(1);
+        UUID estorno = estornoEm(anterior, "100.00");
+
+        MvcTestResult abatida = api.fatura(usuario, cartao, fechada);
+        assertThat(ler(abatida, "$.creditoAnterior")).isEqualTo("100.00");
+        assertThat(ler(abatida, "$.total")).isEqualTo("-200.00");
+        regraDeNegocio(pagar(), "O total da fatura mudou");
+        MvcTestResult pago = api.pagarFatura(usuario, cartao, fechada, hoje, conta, "-200.00");
+        assertThat(pago).hasStatus(201);
+
+        assertThat(api.saldoAtual(usuario, conta)).isEqualTo("800.00");
+        assertThat(ler(api.fatura(usuario, cartao, anterior), "$.quitadaNaFatura"))
+                .isEqualTo(fechada.toString());
+        assertThat(ler(api.listarFaturas(usuario, cartao), "$[0].quitadaNaFatura"))
+                .isEqualTo(fechada.toString());
+        assertThat(ler(api.totaisDoMes(usuario, YearMonth.from(hoje)), "$[0].total"))
+                .isEqualTo("-200.00");
+        regraDeNegocio(api.excluirCompra(usuario, estorno), "já foi usado");
+
+        assertThat(api.excluirLancamento(usuario, UUID.fromString(ler(pago, "$.id"))))
+                .hasStatus(204);
+        assertThat(ler(api.fatura(usuario, cartao, fechada), "$.total")).isEqualTo("-200.00");
+        assertThat(api.excluirCompra(usuario, estorno)).hasStatus(204);
+    }
+
+    @Test
+    void faturaCobertaPeloCreditoNaoTemOQuePagar() {
+        estornoEm(fechada.minusMonths(1), "400.00");
+
+        MvcTestResult coberta = api.fatura(usuario, cartao, fechada);
+        assertThat(ler(coberta, "$.situacao")).isEqualTo("SEM_COBRANCA");
+        assertThat(ler(coberta, "$.total")).isEqualTo("100.00");
+        var corpo = assertThat(coberta).bodyJson();
+        corpo.extractingPath("$.quitadaNaFatura").isNull();
+        regraDeNegocio(api.pagarFatura(usuario, cartao, fechada, hoje, conta, "100.00"), "não tem nada a pagar");
+    }
+
+    @Test
+    void mesMuitoDistanteRespondeSemPercorrerTodosOsMeses() {
+        assertThat(api.fatura(usuario, cartao, YearMonth.of(9999, 12))).hasStatusOk();
+    }
+
+    /** Direto no banco: a API não deixa lançar antes da primeira fatura, que passa a ser a do mês. */
+    private UUID estornoEm(YearMonth mes, String valor) {
+        UUID id = api.compra(usuario, cartao, 1, hoje);
+        LocalDate dia = mes.atDay(1);
+        jdbc.update("UPDATE cartao SET primeira_fatura = ? WHERE id = ?", dia, cartao);
+        String mudar = "UPDATE compra SET tipo = 'ESTORNO', valor = ?, primeira_fatura = ?, ultima_fatura = ?,"
+                + " fatura_escolhida = true WHERE id = ?";
+        jdbc.update(mudar, new BigDecimal(valor), dia, dia, id);
+        return id;
     }
 
     @Test

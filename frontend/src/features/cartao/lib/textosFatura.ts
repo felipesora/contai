@@ -1,8 +1,9 @@
 import type { FaturaResumida } from '@/api/cartoes';
-import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
-import { dividirEmParcelas, type ValorApi } from '@/lib/dinheiro';
+import type { DadosNovaCompra, Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
+import { dividirEmParcelas, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, somarMeses, type Mes } from '@/lib/mes';
+import { valoresOcultos } from '@/lib/valoresOcultos';
 
 export function rotuloDaSituacao({ situacao, pagamento }: Pick<Fatura, 'situacao' | 'pagamento'>) {
   switch (situacao) {
@@ -32,16 +33,44 @@ export function ultimaFatura({
   return somarMeses(primeiraFatura, parcelas - 1);
 }
 
-/** Com uma parcela em fatura paga, a compra inteira não muda mais: o backend recusa. */
+/** Com uma parcela em fatura paga, ou quitada junto com uma paga, a compra inteira não muda mais: o backend recusa. */
 export function temParcelaPaga(
   item: Pick<ItemDaFatura, 'primeiraFatura' | 'parcelas'>,
-  faturas: Pick<FaturaResumida, 'mesReferencia' | 'situacao'>[],
+  faturas: Pick<FaturaResumida, 'mesReferencia' | 'situacao' | 'quitadaNaFatura'>[],
 ): boolean {
   const ultima = ultimaFatura(item);
   return faturas.some(
     (f) =>
-      f.situacao === 'PAGA' && f.mesReferencia >= item.primeiraFatura && f.mesReferencia <= ultima,
+      (f.situacao === 'PAGA' || f.quitadaNaFatura !== null) &&
+      f.mesReferencia >= item.primeiraFatura &&
+      f.mesReferencia <= ultima,
   );
+}
+
+/** Lembra quanto foi a compra ao estornar: a fatura só mostra a parcela. */
+export function dicaDoEstorno({ valor, parcelas }: { valor: ValorApi; parcelas: number }): string {
+  const total = `A compra foi de ${formatarMoeda(ehNegativo(valor) ? negar(valor) : valor)}`;
+  return parcelas === 1 ? `${total}.` : `${total}, em ${parcelas} parcelas.`;
+}
+
+/** Para onde vai ou de onde veio o crédito. Null quando ele não explica nada nesta fatura. */
+export function avisoDoCredito({
+  situacao,
+  total,
+  creditoAnterior,
+  quitadaNaFatura,
+}: Pick<Fatura, 'situacao' | 'total' | 'creditoAnterior' | 'quitadaNaFatura'>): string | null {
+  const frases: string[] = [];
+  const aFavor = !ehNegativo(total) && total !== '0.00';
+  // Com crédito e total menor que ele, havia compras a cobrar, e o crédito pagou todas
+  const coberta =
+    situacao === 'SEM_COBRANCA' && paraCentavos(total) < paraCentavos(creditoAnterior);
+  if (coberta) frases.push('O crédito da fatura anterior cobriu esta.');
+  // Dizer que sobrou é dizer que o total está a favor, o que some com os valores ocultos (ver textoDoTotal)
+  if (aFavor && quitadaNaFatura === null && !valoresOcultos()) {
+    frases.push('Esse valor abate a próxima fatura.');
+  }
+  return frases.length > 0 ? frases.join(' ') : null;
 }
 
 /** Null à vista. */
@@ -59,4 +88,15 @@ export function textoDasParcelas(valor: ValorApi, parcelas: number): string {
   const { primeira, demais } = dividirEmParcelas(valor, parcelas);
   if (primeira === demais) return `${parcelas} parcelas de ${formatarMoeda(demais)}`;
   return `1 de ${formatarMoeda(primeira)} e ${parcelas - 1} de ${formatarMoeda(demais)}`;
+}
+
+/** A parcelada cai em várias faturas: diz só onde está a primeira parcela. */
+export function avisoDaCompraNova(
+  { tipo, parcelas }: Pick<DadosNovaCompra, 'tipo' | 'parcelas'>,
+  primeiraFatura: Mes,
+): string {
+  const mes = formatarMes(primeiraFatura);
+  if (tipo === 'ESTORNO') return `Estorno salvo na fatura de ${mes}.`;
+  if (parcelas === 1) return `Compra salva na fatura de ${mes}.`;
+  return `Compra salva. A primeira parcela está na fatura de ${mes}.`;
 }

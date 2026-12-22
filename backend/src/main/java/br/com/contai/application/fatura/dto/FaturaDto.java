@@ -11,6 +11,9 @@ import java.util.UUID;
 /**
  * Uma fatura com os itens, do mais novo para o mais antigo.
  *
+ * @param creditoAnterior o que sobrou da fatura anterior, nunca negativo
+ * @param total os itens mais o crédito da anterior
+ * @param quitadaNaFatura o mês da fatura paga que quitou esta junto; nulo nas outras
  * @param pagamento nulo se não foi paga
  */
 public record FaturaDto(
@@ -21,7 +24,9 @@ public record FaturaDto(
         boolean fechamentoAjustado,
         LocalDate vencimento,
         boolean vencimentoAjustado,
+        BigDecimal creditoAnterior,
         BigDecimal total,
+        YearMonth quitadaNaFatura,
         Pagamento pagamento,
         List<Item> itens) {
 

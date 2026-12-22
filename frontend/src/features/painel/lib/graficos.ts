@@ -91,6 +91,8 @@ export type BarraDaCategoria = {
   /** Id da categoria, ou {@link SEM_CATEGORIA}. */
   chave: string;
   nome: string;
+  /** O nome como vem da API, para o ícone. Null no "Sem categoria". */
+  categoria: string | null;
   pago: ValorApi;
   previsto: ValorApi;
   total: ValorApi;
@@ -118,6 +120,7 @@ export function barrasDasCategorias(gastos: GastoDaCategoria[]): BarraDaCategori
     return {
       chave: categoria?.id ?? SEM_CATEGORIA,
       nome: categoria?.nome ?? 'Sem categoria',
+      categoria: categoria?.nome ?? null,
       pago,
       previsto,
       total,

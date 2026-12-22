@@ -18,7 +18,7 @@ import java.util.stream.Stream;
  * O que a pessoa precisa pagar ou receber agora (ADR 0028): os atrasados, sem limite de tempo, e o que vence de hoje
  * até daqui a {@value #DIAS} dias, os dois dias inclusive. Não depende do mês escolhido na tela.
  *
- * <p>A recorrência de cartão aparece em linha própria, pela data dela, e o valor da fatura é só o das compras: é o que
+ * <p>A recorrência de cartão aparece em linha própria, pela data dela, e o valor da fatura não a inclui: é o que
  * o pagamento precisa bater. No saldo previsto é diferente, porque lá ela não tem linha e entra no total da fatura.
  */
 public final class ProximosVencimentos {
@@ -84,7 +84,7 @@ public final class ProximosVencimentos {
                 aPagar.vencimento().isBefore(hoje),
                 "Fatura " + cartao.getNome(),
                 TipoMovimento.DESPESA,
-                aPagar.totalDasCompras(),
+                aPagar.totalDaFatura(),
                 cartao.getContaId(),
                 cartao.getId(),
                 null,

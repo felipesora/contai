@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { IconeCategoria } from '@/components/ui/IconeCategoria';
+import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
 import { Valor } from '@/components/ui/Valor';
 import type { Recorrencia } from '@/features/recorrencia/api/recorrencias';
 import { descreverQuando } from '@/features/recorrencia/lib/descricoes';
@@ -8,29 +10,27 @@ type Props = { recorrencia: Recorrencia; detalhe?: ReactNode; acoes: ReactNode }
 export function LinhaRecorrencia({ recorrencia, detalhe, acoes }: Props) {
   const { nome, valor, conta, cartao, categoria } = recorrencia;
   return (
-    <li className="flex items-center gap-3 p-4">
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="font-medium">{nome}</p>
-          <Valor valor={valor} className="shrink-0 font-semibold" />
-        </div>
-        <p className="text-sm text-texto-suave">
-          <span className="first-letter:uppercase inline-block">
-            {descreverQuando(recorrencia)}
-          </span>
-          {' · '}
-          {(conta ?? cartao)?.nome} · {categoria?.nome ?? 'Sem categoria'}
-        </p>
-        {/* A encerrada não se edita: não há o que escolher */}
-        {conta?.arquivada && !recorrencia.encerrada && (
-          <p className="text-sm font-medium text-alerta">Conta arquivada. Escolha outra.</p>
-        )}
-        {cartao?.arquivado && !recorrencia.encerrada && (
-          <p className="text-sm font-medium text-alerta">Cartão arquivado. Escolha outro.</p>
-        )}
-        {detalhe}
-      </div>
-      <div className="flex shrink-0">{acoes}</div>
-    </li>
+    <LinhaDeLista
+      icone={<IconeCategoria nome={categoria?.nome ?? null} />}
+      titulo={nome}
+      detalhe={
+        <>
+          <p className="first-letter:uppercase">
+            {descreverQuando(recorrencia)} · {(conta ?? cartao)?.nome} ·{' '}
+            {categoria?.nome ?? 'Sem categoria'}
+          </p>
+          {/* A encerrada não se edita: não há o que escolher */}
+          {conta?.arquivada && !recorrencia.encerrada && (
+            <p className="font-medium text-alerta">Conta arquivada. Escolha outra.</p>
+          )}
+          {cartao?.arquivado && !recorrencia.encerrada && (
+            <p className="font-medium text-alerta">Cartão arquivado. Escolha outro.</p>
+          )}
+          {detalhe}
+        </>
+      }
+      valor={<Valor valor={valor} neutro />}
+      acoes={acoes}
+    />
   );
 }

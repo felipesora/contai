@@ -3,11 +3,12 @@ package br.com.contai.application.cartao.usecase;
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.repository.CompraRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Exclui a compra com todas as parcelas, se nenhuma está em fatura paga. */
+/** Exclui a compra com todas as parcelas, se nenhuma está em fatura que não muda mais. */
 @Service
 @Transactional
 public class ExcluirCompraUseCase {
@@ -25,7 +26,8 @@ public class ExcluirCompraUseCase {
     public void executar(UUID compraId) {
         Cartao cartao = cartoes.buscarAtivoTravando(compras.cartaoDe(compraId));
         Compra compra = compras.buscar(compraId);
-        compras.faturas(cartao).exigirNenhumaPaga(compra);
+        List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
+        compras.faturas(cartao).exigirQuePodeExcluir(compra, doCartao);
         compraRepository.excluir(compra);
     }
 }

@@ -56,6 +56,7 @@ describe('NovaRecorrencia', () => {
     await salvar();
 
     expect(await screen.findByRole('heading', { name: 'Recorrências' })).toBeInTheDocument();
+    expect(screen.getAllByText('Recorrência Aluguel criada.')).toHaveLength(1);
     expect(corpos[ROTAS_RECORRENCIAS.recorrencias]).toEqual({
       nome: 'Aluguel',
       tipo: 'DESPESA',

@@ -55,6 +55,9 @@ function backendComPrevistos(
 const lista = (nome: string) => screen.findByRole('list', { name: nome });
 const listaDoMes = () => lista(`Previstos de ${formatarMes(mes)}`);
 
+/** Para onde vai o foco quando o botão usado sai da tela. */
+const tituloDoMes = () => screen.getByRole('heading', { name: `Previstos de ${formatarMes(mes)}` });
+
 async function abrirConfirmar(textoBotao = 'Paguei') {
   const atrasados = await lista('Atrasados');
   await userEvent.click(within(atrasados).getByRole('button', { name: textoBotao }));
@@ -322,6 +325,50 @@ describe('PrevistosDoMes', () => {
         `Aluguel foi confirmado em 10/${mesPassado.slice(5)}/${mesPassado.slice(0, 4)} e aparece em ${formatarMes(mesPassado)}.`,
       ),
     ).toHaveAttribute('role', 'status');
+    expect(tituloDoMes()).toHaveFocus();
+    // Já está dito na tela: o aviso que some não repete
+    expect(screen.queryByText('Aluguel: pagamento confirmado.')).not.toBeInTheDocument();
+  });
+
+  it('confirmar um item que continua na tela mostra o mesmo aviso do Painel', async () => {
+    const pendente = previstoFalso({
+      mesReferencia: mes,
+      data: hojeIso(),
+      situacao: 'A_CONFIRMAR',
+    });
+    const { estado } = backendComPrevistos(
+      { atrasados: [], doMes: [pendente] },
+      {
+        extras: {
+          [rota('confirmar', mes)]: () => {
+            estado.previstos = { atrasados: [], doMes: [{ ...pendente, situacao: 'CONFIRMADO' }] };
+            return Response.json({}, { status: 201 });
+          },
+        },
+      },
+    );
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    await userEvent.click(within(await listaDoMes()).getByRole('button', { name: 'Paguei' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Paguei: Aluguel' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Paguei' }));
+
+    expect(await screen.findAllByText('Aluguel: pagamento confirmado.')).toHaveLength(1);
+    expect(screen.queryByText(/foi confirmado em/)).not.toBeInTheDocument();
+  });
+
+  it('pular recusado mostra o erro na linha', async () => {
+    const pendente = previstoFalso({ mesReferencia: mes, data: `${mes}-10` });
+    backendComPrevistos(
+      { atrasados: [], doMes: [pendente] },
+      { extras: { [rota('pular', mes)]: () => erroJson(422, 'Este mês já foi confirmado.') } },
+    );
+    renderComApp(<App />, { rota: '/recorrencias' });
+
+    const itens = within(await listaDoMes());
+    await userEvent.click(itens.getByRole('button', { name: 'Pular' }));
+    expect(await itens.findByRole('alert')).toHaveTextContent('Este mês já foi confirmado.');
+    expect(itens.getByRole('button', { name: 'Pular' })).toBeEnabled();
   });
 
   it('pula e desfaz o pulo', async () => {
@@ -344,8 +391,11 @@ describe('PrevistosDoMes', () => {
     renderComApp(<App />, { rota: '/recorrencias' });
 
     await userEvent.click(within(await listaDoMes()).getByRole('button', { name: 'Pular' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    const botaoDesfazer = await screen.findByRole('button', { name: 'Desfazer' });
+    await waitFor(() => expect(tituloDoMes()).toHaveFocus());
+    await userEvent.click(botaoDesfazer);
     expect(await screen.findByRole('button', { name: 'Pular' })).toBeInTheDocument();
+    await waitFor(() => expect(tituloDoMes()).toHaveFocus());
 
     const chamadas = fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${String(url)}`);
     expect(chamadas).toContain(`POST ${rota('pular', mes)}`);
@@ -456,5 +506,23 @@ describe('PrevistosDoMes', () => {
     const erro = await screen.findByRole('alert');
     expect(erro).toHaveTextContent('Não foi possível carregar os previstos');
     expect(within(erro).getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+});
+
+describe('PrevistosDoMes: aviso de saldo', () => {
+  it('"Paguei" avisa quando o valor passa do saldo, e acompanha o que é digitado', async () => {
+    backendComPrevistos(
+      { atrasados: [atrasado], doMes: [] },
+      { contas: [{ ...nubank, saldoAtual: '1000.00' }] },
+    );
+    renderComApp(<App />, { rota: '/recorrencias' });
+    const dialogo = within(await abrirConfirmar());
+
+    expect(await dialogo.findByRole('note')).toHaveTextContent(
+      /A conta Nubank tem R\$\s1\.000,00\. Depois disso, ela fica com -R\$\s500,00\./,
+    );
+    await userEvent.clear(dialogo.getByLabelText('Valor'));
+    await userEvent.type(dialogo.getByLabelText('Valor'), '900');
+    expect(dialogo.queryByRole('note')).not.toBeInTheDocument();
   });
 });

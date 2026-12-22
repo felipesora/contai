@@ -9,6 +9,7 @@ import {
   porMetodo,
 } from '@/features/categoria/test/backendCategorias';
 import { erroJson } from '@/test/backendFalso';
+import { dadoFixo } from '@/test/dadoFixo';
 import { renderComApp } from '@/test/renderComApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -34,14 +35,15 @@ describe('EditarCategoria', () => {
     const nome = await screen.findByLabelText('Nome da categoria');
     expect(nome).toHaveValue('Mercado');
     expect(screen.getByText(/aparece também nos lançamentos antigos/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Tipo')).toHaveValue('Despesa');
-    expect(screen.getByLabelText('Tipo')).toHaveAttribute('readonly');
+    expect(dadoFixo('Tipo')).toHaveTextContent('Despesa');
+    expect(screen.queryByLabelText('Tipo')).not.toBeInTheDocument();
 
     await userEvent.clear(nome);
     await userEvent.type(nome, 'Supermercado');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar nome' }));
 
     expect(await screen.findByRole('list', { name: 'Despesas' })).toHaveTextContent('Supermercado');
+    expect(screen.getAllByText('Categoria Supermercado alterada.')).toHaveLength(1);
     expect(corpos[ROTAS_CATEGORIAS.categoria('cat-m')]).toEqual({ nome: 'Supermercado' });
   });
 

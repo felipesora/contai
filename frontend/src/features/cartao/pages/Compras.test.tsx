@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_CARTOES } from '@/api/rotas';
+import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
 import {
   backendFatura,
   compraSalva,
@@ -48,6 +49,7 @@ describe('NovaCompra', () => {
     await salvar();
 
     await naFatura();
+    expect(screen.getAllByText('Compra salva na fatura de janeiro de 2027.')).toHaveLength(1);
     expect(corpos[CRIAR]).toEqual({
       tipo: 'COMPRA',
       valor: '-1234.56',
@@ -69,6 +71,9 @@ describe('NovaCompra', () => {
     await salvar();
 
     await naFatura();
+    expect(
+      screen.getAllByText('Compra salva. A primeira parcela está na fatura de janeiro de 2027.'),
+    ).toHaveLength(1);
     expect(corpos[CRIAR]).toMatchObject({ valor: '-100.00', parcelas: 3 });
   });
 
@@ -79,10 +84,12 @@ describe('NovaCompra', () => {
     await trocar('Em quantas parcelas', '3');
     await userEvent.click(screen.getByRole('radio', { name: 'Estorno' }));
     expect(screen.queryByLabelText('Em quantas parcelas')).not.toBeInTheDocument();
+    expect(screen.queryByText(/A compra foi de/)).not.toBeInTheDocument();
     await trocar('Valor do estorno', '50');
     await salvar();
 
     await naFatura();
+    expect(screen.getAllByText('Estorno salvo na fatura de janeiro de 2027.')).toHaveLength(1);
     expect(corpos[CRIAR]).toMatchObject({ tipo: 'ESTORNO', valor: '50.00', parcelas: 1 });
   });
 
@@ -99,6 +106,8 @@ describe('NovaCompra', () => {
     );
     expect(await screen.findByLabelText('Descrição (opcional)')).toHaveValue('Mercado');
     expect(screen.getByLabelText('Categoria')).toHaveValue('cat-2');
+    expect(screen.getByLabelText('Valor do estorno')).toHaveValue('');
+    expect(screen.getByText(/^A compra foi de R\$\s100,00\.$/)).toBeInTheDocument();
     await trocar('Valor do estorno', '40');
     await salvar();
 
@@ -109,6 +118,24 @@ describe('NovaCompra', () => {
       descricao: 'Mercado',
       categoriaId: 'cat-2',
     });
+  });
+
+  it('"Registrar estorno" de uma parcelada diz o total e as parcelas', async () => {
+    const item = itemFalso({
+      valor: '-966.68',
+      valorDaCompra: '-2900.00',
+      parcela: 1,
+      parcelas: 3,
+    });
+    backendFatura({ faturas: [faturaCompleta({ itens: [item] })] });
+    renderComApp(<App />, { rota: '/cartoes/k-1' });
+
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Registrar estorno de Mercado' }),
+    );
+    expect(
+      await screen.findByText(/^A compra foi de R\$\s2\.900,00, em 3 parcelas\.$/),
+    ).toBeInTheDocument();
   });
 
   it('trocar a data muda a sugerida e desfaz a escolha; escolher outra envia mesFatura', async () => {
@@ -204,6 +231,7 @@ describe('EditarCompra', () => {
     await salvar('Salvar alterações');
 
     await naFatura();
+    expect(screen.getAllByText('Compra alterada.')).toHaveLength(1);
     expect(corpos[EDITAR]).toEqual({
       valor: '-300.00',
       parcelas: 3,
@@ -249,10 +277,69 @@ describe('EditarCompra', () => {
     expect(corpos[EDITAR]).not.toHaveProperty('mesFatura');
   });
 
+  it('editar um estorno avisa que o estorno foi alterado', async () => {
+    const item = itemFalso({ tipo: 'ESTORNO', valor: '50.00', valorDaCompra: '50.00' });
+    backendFatura({
+      faturas: [faturaCompleta({ itens: [item] })],
+      escritas: { [EDITAR]: () => compraSalva() },
+    });
+    abrirEdicao();
+
+    await trocar('Descrição (opcional)', 'Devolução');
+    await salvar('Salvar alterações');
+
+    await naFatura();
+    expect(screen.getAllByText('Estorno alterado.')).toHaveLength(1);
+  });
+
   it('compra que não está na fatura da URL', async () => {
     backendFatura();
     abrirEdicao();
 
     await waitFor(() => expect(screen.getByText(/Compra não encontrada/)).toBeInTheDocument());
+  });
+});
+
+describe('compra: aviso de limite', () => {
+  const cartao = cartaoFalso({ limite: '1000.00', limiteDisponivel: '600.00' });
+
+  it('compara o valor total, e não a parcela, e não impede de salvar', async () => {
+    const { corpos } = backendFatura({ cartao, escritas: { [CRIAR]: () => compraSalva() } });
+    abrirNova();
+    await trocar('Valor total da compra', '1000');
+    await trocar('Em quantas parcelas', '10');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /Essa compra passa do limite disponível em R\$\s400,00\./,
+    );
+    await salvar();
+    await naFatura();
+    expect(corpos[CRIAR]).toMatchObject({ valor: '-1000.00' });
+  });
+
+  it('não avisa em estorno', async () => {
+    backendFatura({ cartao });
+    abrirNova();
+    await trocar('Valor total da compra', '1000');
+    await userEvent.click(screen.getByRole('radio', { name: 'Estorno' }));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('cartão sem limite', async () => {
+    backendFatura();
+    abrirNova();
+    await trocar('Valor total da compra', '1000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('na edição, desconta o valor antigo', async () => {
+    const item = itemFalso({ valorDaCompra: '-400.00' });
+    backendFatura({ cartao, faturas: [faturaCompleta({ itens: [item] })] });
+    abrirEdicao();
+    await trocar('Valor total da compra', '1000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await trocar('Valor total da compra', '1050');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /Com essa mudança, a compra passa do limite disponível em R\$\s50,00\./,
+    );
   });
 });

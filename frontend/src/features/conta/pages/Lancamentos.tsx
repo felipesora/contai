@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
-import { Carregando } from '@/components/ui/Carregando';
+import { Card } from '@/components/ui/Card';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
+import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Selo } from '@/components/ui/Selo';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Categoria } from '@/api/categorias';
@@ -13,9 +16,12 @@ import type { CompraPaga } from '@/features/conta/api/comprasPagas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { CategoriaDaLinha } from '@/features/conta/components/CategoriaDaLinha';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
+import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
 import { LinhaDaCompra } from '@/features/conta/components/LinhaDaCompra';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
+import type { Conta } from '@/api/contas';
 import { useContas } from '@/hooks/useContas';
+import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
 import { useComprasPagas, useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
 import { filtrarCompras, juntarPorData } from '@/features/conta/lib/comprasPagas';
 import {
@@ -24,6 +30,7 @@ import {
   idDoCampoDeCategoria,
   itemSomenteConsulta,
   pagamentosDeFatura,
+  naturezaDoItemDoMes,
   tituloDoItemDoMes,
   totaisDoMes,
 } from '@/features/conta/lib/regrasConta';
@@ -43,19 +50,16 @@ import {
 } from '@/features/conta/lib/filtrosLancamentos';
 import { estadoDeVolta, type EstadoDeVolta } from '@/lib/voltarPara';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { CHAVES } from '@/lib/chavesConsulta';
 import { mensagemErro } from '@/lib/errosApi';
-import { LINK_PRIMARIO } from '@/lib/estilos';
-import { formatarData } from '@/lib/formatadores';
+import { ACAO_DA_LINHA, LINK_PRIMARIO } from '@/lib/estilos';
 import { ehMes, formatarMes } from '@/lib/mes';
 
 const BOTAO_TEXTO =
   'font-semibold text-marca underline decoration-marca/30 underline-offset-4 hover:text-texto hover:decoration-current';
-
-const ACAO_DA_LINHA =
-  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
 
 /** Receitas, despesas e transferências do mês de todas as contas, do mais novo para o mais antigo. */
 export function Lancamentos() {
@@ -65,7 +69,13 @@ export function Lancamentos() {
   const contas = useContas();
   const categoriasAtivas = useCategorias();
   const compras = useComprasPagas(mes);
-  const [aExcluir, setAExcluir] = useState<LancamentoDoMes | null>(null);
+  const {
+    dialogo: aExcluir,
+    abrir: pedirParaExcluir,
+    fechar,
+    concluir,
+    tituloDaLista,
+  } = useDialogoDaLista<LancamentoDoMes>();
 
   // Filtros na URL: depois de editar um lançamento, a pessoa volta para a lista como deixou
   const [parametros, setParametros] = useSearchParams();
@@ -107,7 +117,6 @@ export function Lancamentos() {
 
   // Com o filtro "Sem categoria", a linha classificada some da lista. O foco não pode ir para o nada:
   // vai para o campo da próxima linha que tem campo ou, se não houver, para o título da lista.
-  const tituloDaLista = useRef<HTMLHeadingElement>(null);
   const classificando = useRef<{ id: string; seguintes: string[] } | null>(null);
   const idsVisiveis = visiveis.map((item) => item.id).join();
   useEffect(() => {
@@ -118,7 +127,7 @@ export function Lancamentos() {
       .map((id) => document.getElementById(idDoCampoDeCategoria(id)))
       .find((campo) => campo !== null);
     (proximo ?? tituloDaLista.current)?.focus();
-  }, [idsVisiveis]);
+  }, [idsVisiveis, tituloDaLista]);
 
   function marcarClassificando(id: string) {
     const ids = visiveis.map((item) => item.id);
@@ -137,19 +146,32 @@ export function Lancamentos() {
     }
   }
 
+  // Também com a lista vazia: é para onde vai o foco depois de excluir o último lançamento
+  const titulo = (
+    <h2 id="titulo-da-lista" ref={tituloDaLista} tabIndex={-1} className="sr-only">
+      Lançamentos do mês
+    </h2>
+  );
+
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comMes
         titulo="Lançamentos"
         subtitulo={<span className="first-letter:uppercase">{formatarMes(mes)}</span>}
         acoes={
-          <Link to="/lancamentos/novo" state={estadoVolta} className={LINK_PRIMARIO}>
+          // No celular, quem faz isso é o "+" da barra de baixo
+          <Link
+            to="/lancamentos/novo"
+            state={estadoVolta}
+            className={`${LINK_PRIMARIO} max-md:hidden`}
+          >
             Novo lançamento
           </Link>
         }
       />
 
-      {lancamentos.isPending && <Carregando texto="Carregando lançamentos…" />}
+      {lancamentos.isPending && <SkeletonDeLista texto="Carregando lançamentos…" />}
 
       {lancamentos.isError && (
         <ErroAoCarregar
@@ -159,18 +181,21 @@ export function Lancamentos() {
       )}
 
       {lancamentos.isSuccess && lancamentos.data.length === 0 && (
-        <Vazio>
-          {contas.isSuccess && contas.data.length === 0 ? (
-            <>
-              <p>Você ainda não tem contas. Crie uma para começar a lançar.</p>
-              <LinkTexto to="/contas/nova" className="mt-2 inline-block">
-                Criar a primeira conta
-              </LinkTexto>
-            </>
-          ) : (
-            <p>Nenhum lançamento em {formatarMes(mes)}.</p>
-          )}
-        </Vazio>
+        <>
+          {titulo}
+          <Vazio>
+            {contas.isSuccess && contas.data.length === 0 ? (
+              <>
+                <p>Você ainda não tem contas. Crie uma para começar a lançar.</p>
+                <LinkTexto to="/contas/nova" className="mt-2 inline-block">
+                  Criar a primeira conta
+                </LinkTexto>
+              </>
+            ) : (
+              <p>Nenhum lançamento em {formatarMes(mes)}.</p>
+            )}
+          </Vazio>
+        </>
       )}
 
       {lancamentos.isSuccess && lancamentos.data.length > 0 && (
@@ -206,15 +231,13 @@ export function Lancamentos() {
           )}
           {precisaDasCompras && compras.isPending ? (
             // Sem as compras, os totais ainda estariam errados
-            <Carregando texto="Carregando as compras do cartão…" />
+            <SkeletonDeLista texto="Carregando as compras do cartão…" />
           ) : (
             <>
               {/* Os totais seguem os filtros: filtrando por Mercado, mostram só o gasto com Mercado */}
               <Totais itens={visiveis} compras={comprasVisiveis} />
 
-              <h2 id="titulo-da-lista" ref={tituloDaLista} tabIndex={-1} className="sr-only">
-                Lançamentos do mês
-              </h2>
+              {titulo}
               {linhas.length === 0 ? (
                 <Vazio>
                   <p>Nenhum lançamento com esses filtros.</p>
@@ -223,36 +246,41 @@ export function Lancamentos() {
                   </button>
                 </Vazio>
               ) : (
-                <ul
-                  aria-labelledby="titulo-da-lista"
-                  className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-                >
-                  {linhas.map((linha) => {
-                    if (linha.tipo === 'compra') {
-                      const { compra } = linha;
+                <div role="group" aria-labelledby="titulo-da-lista" className="space-y-5">
+                  <ListaPorDia
+                    itens={linhas}
+                    dataDe={(linha) =>
+                      linha.tipo === 'compra' ? linha.compra.data : linha.item.data
+                    }
+                  >
+                    {(linha) => {
+                      if (linha.tipo === 'compra') {
+                        const { compra } = linha;
+                        return (
+                          <LinhaDaCompra
+                            // A mesma compra pode ter duas parcelas pagas no mês
+                            key={`${compra.compraId}-${compra.mesFatura}`}
+                            compra={compra}
+                            estadoVolta={estadoVolta}
+                          />
+                        );
+                      }
+                      const { item } = linha;
                       return (
-                        <LinhaDaCompra
-                          // A mesma compra pode ter duas parcelas pagas no mês
-                          key={`${compra.compraId}-${compra.mesFatura}`}
-                          compra={compra}
+                        <Linha
+                          key={item.id}
+                          item={item}
+                          contas={contas.data ?? []}
                           estadoVolta={estadoVolta}
+                          categorias={categoriasAtivas.data}
+                          aoEscolherCategoria={() => marcarClassificando(item.id)}
+                          aoTerminarCategoria={() => terminouDeClassificar(item.id)}
+                          aoExcluir={() => pedirParaExcluir(item)}
                         />
                       );
-                    }
-                    const { item } = linha;
-                    return (
-                      <Linha
-                        key={item.id}
-                        item={item}
-                        estadoVolta={estadoVolta}
-                        categorias={categoriasAtivas.data}
-                        aoEscolherCategoria={() => marcarClassificando(item.id)}
-                        aoTerminarCategoria={() => terminouDeClassificar(item.id)}
-                        aoExcluir={() => setAExcluir(item)}
-                      />
-                    );
-                  })}
-                </ul>
+                    }}
+                  </ListaPorDia>
+                </div>
               )}
             </>
           )}
@@ -261,7 +289,7 @@ export function Lancamentos() {
 
       {aExcluir && (
         <DialogoExcluirLancamento
-          titulo={tituloDoItemDoMes(aExcluir)}
+          titulo={tituloDoItemDoMes(aExcluir, contas.data ?? [])}
           valor={aExcluir.valor}
           data={aExcluir.data}
           exclusao={
@@ -279,48 +307,54 @@ export function Lancamentos() {
                   aviso: aExcluir.tipo === 'PAGAMENTO_FATURA' ? AVISO_EXCLUIR_PAGAMENTO : undefined,
                 }
           }
-          aoFechar={() => setAExcluir(null)}
+          aoFechar={fechar}
+          aoExcluir={concluir}
         />
       )}
     </section>
   );
 }
 
+/** No celular, nome e valor na mesma linha; do tablet para cima, um embaixo do outro. */
+const LINHA_DO_TOTAL = 'flex flex-wrap items-baseline justify-between gap-x-3 sm:block';
+
 /** Transferência e investimento não entram: não são ganho nem gasto (ver totaisDoMes). */
 function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraPaga[] }) {
   const { receitas, despesas, diferenca } = totaisDoMes(itens, compras);
   const pagamentos = pagamentosDeFatura(itens);
   return (
-    <dl className="grid gap-4 rounded-2xl border border-borda bg-superficie p-5 sm:grid-cols-3">
-      <div>
+    <Card como="dl" className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-3">
+      <div className={LINHA_DO_TOTAL}>
         <dt className="text-sm text-texto-suave">Receitas</dt>
-        <dd className="text-xl font-bold" data-testid="total-receitas">
+        <dd className="text-lg font-bold" data-testid="total-receitas">
           <Valor valor={receitas} />
         </dd>
       </div>
-      <div>
+      <div className={LINHA_DO_TOTAL}>
         <dt className="text-sm text-texto-suave">Despesas</dt>
-        <dd className="text-xl font-bold" data-testid="total-despesas">
-          <Valor valor={despesas} />
+        <dd className="text-lg font-bold" data-testid="total-despesas">
+          <Valor valor={despesas} tom="despesa" />
         </dd>
         {paraCentavos(pagamentos) > 0n && (
-          <dd className="text-sm text-texto-suave">
+          <dd className="w-full text-sm text-texto-suave">
             Inclui <Valor valor={pagamentos} /> de pagamento de fatura
           </dd>
         )}
       </div>
-      <div>
+      <div className={LINHA_DO_TOTAL}>
         <dt className="text-sm text-texto-suave">Diferença</dt>
-        <dd className="text-xl font-bold" data-testid="total-diferenca">
+        <dd className="text-lg font-bold" data-testid="total-diferenca">
           <Valor valor={diferenca} />
         </dd>
       </div>
-    </dl>
+    </Card>
   );
 }
 
 type PropsLinha = {
   item: LancamentoDoMes;
+  /** Ativas: o tipo delas diz se a transferência é resgate. */
+  contas: Conta[];
   estadoVolta: EstadoDeVolta;
   /** Ativas; sem a lista (carregando ou com erro), a categoria aparece só como texto. */
   categorias: Categoria[] | undefined;
@@ -331,13 +365,14 @@ type PropsLinha = {
 
 function Linha({
   item,
+  contas,
   estadoVolta,
   categorias,
   aoEscolherCategoria,
   aoTerminarCategoria,
   aoExcluir,
 }: PropsLinha) {
-  const titulo = tituloDoItemDoMes(item);
+  const titulo = tituloDoItemDoMes(item, contas);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
   // O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo
   const ehPagamento = item.tipo === 'PAGAMENTO_FATURA';
@@ -354,58 +389,66 @@ function Linha({
     semCategoria || trocaCategoria ? null : (item.categoria?.nome ?? 'Sem categoria');
 
   return (
-    <li className="flex items-center justify-between gap-3 p-4">
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 font-medium">
-          <span>{titulo}</span>
-          {somenteConsulta && (
-            <span className="rounded-full bg-fundo px-2.5 py-0.5 text-xs font-semibold text-texto-suave">
-              Arquivada
-            </span>
+    <LinhaDeLista
+      icone={
+        <IconeDoLancamento
+          tipo={item.tipo}
+          investimento={naturezaDoItemDoMes(item, contas) !== null}
+          categoria={item.categoria}
+        />
+      }
+      titulo={
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 break-words">{titulo}</span>
+          {somenteConsulta && <Selo tom="neutro">Arquivada</Selo>}
+        </p>
+      }
+      detalhe={
+        <>
+          <p>{[contasDoItem(item), categoria].filter(Boolean).join(' · ')}</p>
+          {trocaCategoria && (
+            <CategoriaDaLinha
+              item={item}
+              titulo={titulo}
+              categorias={categorias}
+              aoEscolher={aoEscolherCategoria}
+              aoTerminar={aoTerminarCategoria}
+            />
           )}
-        </p>
-        <p className="text-sm text-texto-suave">
-          {[formatarData(item.data), contasDoItem(item), categoria].filter(Boolean).join(' · ')}
-        </p>
-        {trocaCategoria && (
-          <CategoriaDaLinha
-            item={item}
-            titulo={titulo}
-            categorias={categorias}
-            aoEscolher={aoEscolherCategoria}
-            aoTerminar={aoTerminarCategoria}
-          />
-        )}
-      </div>
-      {/* Na visão geral a transferência não sai nem entra: fica sem sinal */}
-      <Valor
-        valor={item.valor}
-        tom={tomDoTipo(item.tipo)}
-        comSinal={item.tipo !== 'TRANSFERENCIA'}
-        className="font-semibold"
-      />
-      {!somenteConsulta && (
-        <div className="flex shrink-0">
-          {!ehPagamento && (
-            <Link
-              to={editarEm}
-              state={estadoVolta}
-              aria-label={`Editar ${titulo}`}
-              className={ACAO_DA_LINHA}
+        </>
+      }
+      valor={
+        // Na visão geral a transferência não sai nem entra: fica sem sinal
+        <Valor
+          valor={item.valor}
+          tom={tomDoTipo(item.tipo)}
+          comSinal={item.tipo !== 'TRANSFERENCIA'}
+        />
+      }
+      acoes={
+        !somenteConsulta && (
+          <>
+            {!ehPagamento && (
+              <Link
+                to={editarEm}
+                state={estadoVolta}
+                aria-label={`Editar ${titulo}`}
+                className={ACAO_DA_LINHA}
+              >
+                <IconeEditar />
+              </Link>
+            )}
+            <button
+              type="button"
+              aria-label={`Excluir ${titulo}`}
+              className={`${ACAO_DA_LINHA} hover:text-erro`}
+              onClick={aoExcluir}
             >
-              <IconeEditar />
-            </Link>
-          )}
-          <button
-            type="button"
-            aria-label={`Excluir ${titulo}`}
-            className={`${ACAO_DA_LINHA} hover:text-erro`}
-            onClick={aoExcluir}
-          >
-            <IconeExcluir />
-          </button>
-        </div>
-      )}
-    </li>
+              <IconeExcluir />
+            </button>
+          </>
+        )
+      }
+    />
   );
 }

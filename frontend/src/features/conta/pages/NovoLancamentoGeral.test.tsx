@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useNavigate } from 'react-router-dom';
 import App from '@/App';
 import { ROTAS_CARTOES, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
@@ -73,7 +74,8 @@ describe('NovoLancamentoGeral', () => {
     backend();
     renderComApp(<App />, { rota: '/lancamentos?tipo=DESPESA' });
 
-    await userEvent.click(await screen.findByRole('link', { name: 'Novo lançamento' }));
+    const tela = within(await screen.findByRole('main'));
+    await userEvent.click(await tela.findByRole('link', { name: 'Novo lançamento' }));
     expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
       'href',
@@ -93,6 +95,7 @@ describe('NovoLancamentoGeral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+    expect(screen.getAllByText('Despesa salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toEqual({
       contaId: 'c-2',
       tipo: 'DESPESA',
@@ -115,6 +118,7 @@ describe('NovoLancamentoGeral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(screen.getAllByText('Receita salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
       contaId: 'c-2',
       tipo: 'RECEITA',
@@ -195,15 +199,21 @@ describe('NovoLancamentoGeral', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Nubank');
     await userEvent.type(screen.getByLabelText('Valor'), '100');
+    // Só a Nubank tem o saldo informado hoje
+    const pergunta = screen.getByRole('group', { name: /já tinha saído do saldo de Nubank/ });
+    expect(screen.queryByRole('group', { name: /já tinha entrado/ })).not.toBeInTheDocument();
+    await userEvent.click(within(pergunta).getByRole('radio', { name: 'Sim' }));
     await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
 
     await screen.findByRole('heading', { name: 'Lançamentos' });
+    expect(screen.getAllByText('Investimento salvo.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toEqual({
       contaOrigemId: 'c-1',
       contaDestinoId: 'c-3',
       valor: '100.00',
       data: hoje,
       descricao: null,
+      incluidoNoSaldoDaOrigem: true,
     });
   });
 
@@ -362,13 +372,69 @@ describe('NovoLancamentoGeral: compra no cartão', () => {
     );
   });
 
-  it('com um cartão só, ele já vem escolhido', async () => {
-    comCartoes([cartaoFalso()]);
-    abrir();
+  const opcao = (nome: string) => screen.getByRole('radio', { name: nome });
 
-    await userEvent.click(await screen.findByRole('radio', { name: 'Compra no cartão' }));
+  /** Espera os cartões chegarem: antes disso, o clique mostra a etapa. */
+  const cartoesChegaram = (fetchMock: ReturnType<typeof comCartoes>['fetchMock']) =>
+    waitFor(async () => {
+      const i = fetchMock.mock.calls.findIndex(([url]) => url === ROTAS_CARTOES.cartoes);
+      expect(i).toBeGreaterThanOrEqual(0);
+      await fetchMock.mock.results[i].value;
+    });
+
+  it('com um cartão só, o clique abre a compra, e "Voltar" mostra outro tipo, sem laço', async () => {
+    const { fetchMock } = comCartoes([cartaoFalso()]);
+    abrir();
+    await screen.findByRole('group', { name: 'O que lançar' });
+    await cartoesChegaram(fetchMock);
+
+    await userEvent.click(opcao('Compra no cartão'));
+    expect(await screen.findByRole('heading', { name: 'Nova compra' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: '← Voltar' }));
+    expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(opcao('Despesa')).toBeChecked();
+    expect(screen.getByLabelText('Valor')).toBeInTheDocument();
+  });
+
+  it('o voltar do navegador também não cai na compra de novo', async () => {
+    function VoltarDoNavegador() {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate(-1)}>voltar do navegador</button>;
+    }
+    const { fetchMock } = comCartoes([cartaoFalso()]);
+    renderComApp(
+      <>
+        <App />
+        <VoltarDoNavegador />
+      </>,
+      { rota: '/lancamentos/novo' },
+    );
+    await screen.findByRole('group', { name: 'O que lançar' });
+    await cartoesChegaram(fetchMock);
+    await userEvent.click(opcao('Compra no cartão'));
+    await screen.findByRole('heading', { name: 'Nova compra' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'voltar do navegador' }));
+    expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(opcao('Despesa')).toBeChecked();
+  });
+
+  it('com um cartão só, passar pelas opções com as setas não troca de tela', async () => {
+    const { fetchMock } = comCartoes([cartaoFalso()]);
+    abrir();
+    await screen.findByRole('group', { name: 'O que lançar' });
+    await cartoesChegaram(fetchMock);
+
+    // Mesmo depois de um clique, a seta conta como teclado
+    await userEvent.click(opcao('Investimento'));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(opcao('Compra no cartão')).toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Cartão')).toHaveValue('k-1');
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('heading', { name: 'Nova compra' })).toBeInTheDocument();
   });
 
   it('sem cartão, pede para cadastrar um primeiro', async () => {
@@ -379,5 +445,28 @@ describe('NovoLancamentoGeral: compra no cartão', () => {
     expect(
       await screen.findByRole('link', { name: 'Cadastre um cartão primeiro' }),
     ).toHaveAttribute('href', '/cartoes/novo');
+  });
+});
+
+describe('NovoLancamentoGeral: aviso de saldo', () => {
+  it('investimento maior que o saldo avisa, e ainda dá para investir', async () => {
+    backend([{ ...inter, saldoAtual: '1500.00' }, cdb]);
+    await abrir();
+    await escolher('Investimento');
+    await userEvent.type(screen.getByLabelText('Valor'), '2000');
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /A conta Inter tem R\$\s1\.500,00\. Depois disso, ela fica com -R\$\s500,00\./,
+    );
+    expect(screen.getByRole('button', { name: 'Investir' })).toBeEnabled();
+  });
+
+  it('despesa: só avisa depois de escolher a conta', async () => {
+    backend();
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Valor'), '5000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
+    expect(screen.getByRole('note')).toHaveTextContent(/A conta Inter tem/);
   });
 });

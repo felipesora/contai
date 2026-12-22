@@ -57,6 +57,8 @@ describe('RecorrenciasEncerradas', () => {
 
     expect(await screen.findByText('Você não tem recorrências encerradas.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('status')).toHaveTextContent('Recorrência Academia excluída.');
+    expect(screen.getByRole('heading', { name: 'Lista de encerradas' })).toHaveFocus();
   });
 
   it('exclusão recusada mostra a mensagem da API, sem oferecer encerrar', async () => {

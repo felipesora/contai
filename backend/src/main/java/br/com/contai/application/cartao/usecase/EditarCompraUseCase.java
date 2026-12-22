@@ -11,6 +11,7 @@ import br.com.contai.domain.fatura.model.FaturasDoCartao;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,9 +63,10 @@ public class EditarCompraUseCase {
         YearMonth fatura = escolhida ? faturas.escolher(data, mesFatura, atual) : daData;
 
         // Antes e depois: 3 parcelas que viram 10 podem alcançar uma fatura que já foi paga
-        faturas.exigirNenhumaPaga(compra);
+        List<Compra> doCartao = compraRepository.listarPorCartao(cartao.getId(), cartao.getUserId());
+        faturas.exigirQuePodeMudar(compra, doCartao);
         compra.editar(valor, parcelas, data, descricao, categoria, fatura, escolhida, hoje);
-        faturas.exigirQueAceita(compra);
+        faturas.exigirQueAceita(compra, doCartao);
 
         compraRepository.salvar(compra);
         return CompraDto.de(compra, categoria);

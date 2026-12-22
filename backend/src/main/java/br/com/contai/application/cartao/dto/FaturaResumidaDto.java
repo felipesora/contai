@@ -6,13 +6,18 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
-/** Uma fatura sem os itens, para as listas. */
+/**
+ * Uma fatura sem os itens, para as listas.
+ *
+ * @param quitadaNaFatura o mês da fatura paga que quitou esta junto; nulo nas outras
+ */
 public record FaturaResumidaDto(
         YearMonth mesReferencia,
         LocalDate fechamento,
         LocalDate vencimento,
         SituacaoFatura situacao,
-        BigDecimal total) {
+        BigDecimal total,
+        YearMonth quitadaNaFatura) {
 
     public static FaturaResumidaDto de(Fatura fatura) {
         return new FaturaResumidaDto(
@@ -20,6 +25,7 @@ public record FaturaResumidaDto(
                 fatura.datas().fechamento(),
                 fatura.datas().vencimento(),
                 fatura.situacao(),
-                fatura.total());
+                fatura.total(),
+                fatura.quitadaNa());
     }
 }

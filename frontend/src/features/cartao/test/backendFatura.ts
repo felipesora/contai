@@ -34,7 +34,9 @@ export function faturaCompleta(dados: Partial<Fatura> = {}): Fatura {
     fechamentoAjustado: false,
     vencimento: '2027-01-18',
     vencimentoAjustado: false,
+    creditoAnterior: '0.00',
     total: '-100.00',
+    quitadaNaFatura: null,
     pagamento: null,
     itens: [],
     ...dados,
@@ -70,7 +72,9 @@ export function backendFatura({
       ]),
     [ROTAS_CARTOES.faturas('k-1')]: () =>
       Response.json(
-        faturas.map(({ mesReferencia, situacao }) => faturaFalsa({ mesReferencia, situacao })),
+        faturas.map(({ mesReferencia, situacao, quitadaNaFatura }) =>
+          faturaFalsa({ mesReferencia, situacao, quitadaNaFatura }),
+        ),
       ),
   };
   for (const fatura of faturas) {

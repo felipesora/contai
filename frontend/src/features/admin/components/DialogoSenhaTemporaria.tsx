@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Alerta } from '@/components/ui/Alerta';
 import { Botao } from '@/components/ui/Botao';
+import { ESTILO_DIALOGO } from '@/lib/estilos';
 
 type Props = {
   nome: string;
@@ -40,7 +41,7 @@ export function DialogoSenhaTemporaria({ nome, senha, aoFechar }: Props) {
       ref={ref}
       aria-labelledby={idTitulo}
       onCancel={(evento) => evento.preventDefault()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-superficie p-6 text-texto shadow-xl backdrop:bg-texto/50"
+      className={ESTILO_DIALOGO}
     >
       <h2 id={idTitulo} className="text-xl font-bold">
         Senha temporária de {nome}

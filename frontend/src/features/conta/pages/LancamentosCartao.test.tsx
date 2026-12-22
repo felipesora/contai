@@ -77,9 +77,9 @@ function backend(dados: Parameters<typeof backendContas>[0] = {}) {
 
 const abrir = (busca = '') => renderComApp(<App />, { rota: `/lancamentos${busca}` });
 const linhas = async () =>
-  within(await screen.findByRole('list', { name: 'Lançamentos do mês' })).getAllByRole('listitem');
+  within(await screen.findByRole('group', { name: 'Lançamentos do mês' })).getAllByRole('listitem');
 const titulos = async () =>
-  (await linhas()).map((linha) => linha.querySelector('p span')?.textContent);
+  (await linhas()).map((linha) => linha.querySelector('p span, a')?.textContent);
 const despesas = () => screen.getByTestId('total-despesas');
 
 describe('pagamento de fatura em Lançamentos', () => {
@@ -99,7 +99,7 @@ describe('pagamento de fatura em Lançamentos', () => {
       'Inclui R$ 130,00 de pagamento de fatura',
     );
 
-    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Despesa');
+    await userEvent.click(screen.getByRole('radio', { name: 'Despesa' }));
     expect(await titulos()).toContain('Pagamento da fatura Roxo');
   });
 
@@ -145,7 +145,7 @@ describe('pagamento de fatura em Lançamentos', () => {
     });
     renderComApp(<App />, { rota: '/contas/c-1' });
 
-    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const lista = await screen.findByRole('group', { name: 'Lançamentos do mês' });
     expect(lista).toHaveTextContent('Pagamento da fatura Roxo');
     expect(lista).not.toHaveTextContent('Sem categoria');
     expect(within(lista).queryByRole('link')).not.toBeInTheDocument();
@@ -161,7 +161,9 @@ describe('compras do cartão no filtro por categoria', () => {
 
     expect(await titulos()).toEqual(['Feira', 'Atacado', 'Estorno']);
     const [, parcela, estorno] = await linhas();
-    expect(parcela).toHaveTextContent('20/01/2020 · Roxo, fatura de janeiro · 2 de 3');
+    // A data da compra é o título do dia
+    expect(parcela.closest('ul')).toHaveAccessibleName('Segunda, 20 de janeiro de 2020');
+    expect(parcela).toHaveTextContent('Roxo, fatura de janeiro · 2 de 3');
     expect(parcela).toHaveTextContent('-R$ 100,00');
     expect(estorno).toHaveTextContent('R$ 30,00');
     expect(within(parcela).queryByRole('button')).not.toBeInTheDocument();

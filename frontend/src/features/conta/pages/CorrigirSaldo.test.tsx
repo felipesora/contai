@@ -1,8 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_CONTAS } from '@/api/rotas';
-import { backendContas } from '@/features/conta/test/backendContas';
+import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa } from '@/features/conta/test/dadosFalsos';
+import { mesAtual } from '@/lib/mes';
 import { renderComApp } from '@/test/renderComApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -31,6 +33,26 @@ describe('CorrigirSaldo', () => {
     renderComApp(<App />, { rota: '/contas/c-1/saldo-hoje' });
 
     expect(await screen.findByRole('note')).toHaveTextContent('(1 lançamento, total R$ 500,00)');
+  });
+
+  it('salva, volta para o extrato e avisa', async () => {
+    backendContas({
+      contas: [contaFalsa()],
+      extratos: { [urlExtrato('c-1', mesAtual())]: [] },
+      extras: {
+        [ROTAS_CONTAS.saldoHoje('c-1')]: porMetodo({
+          GET: () => Response.json({ quantidade: 0, total: '0.00' }),
+          PUT: () => Response.json(contaFalsa()),
+        }),
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1/saldo-hoje' });
+
+    await userEvent.type(await screen.findByLabelText('Quanto tem nessa conta hoje?'), '2000');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo de hoje' }));
+
+    expect(await screen.findByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+    expect(screen.getAllByText('Saldo de hoje corrigido.')).toHaveLength(1);
   });
 
   it('sem lançamentos a incluir, não mostra o aviso', async () => {

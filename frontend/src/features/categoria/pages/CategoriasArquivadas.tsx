@@ -1,19 +1,26 @@
+import { useRef } from 'react';
 import type { Categoria } from '@/api/categorias';
 import { Alerta } from '@/components/ui/Alerta';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
-import { Carregando } from '@/components/ui/Carregando';
+import { Card } from '@/components/ui/Card';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { IconeCategoria } from '@/components/ui/IconeCategoria';
+import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import {
   useCategoriasArquivadas,
   useDesarquivarCategoria,
 } from '@/features/categoria/hooks/useCategoriasEscrita';
 import { ROTULOS_TIPO_CATEGORIA } from '@/features/categoria/lib/esquemasCategoria';
+import { useAviso } from '@/hooks/useAviso';
 import { mensagemErro } from '@/lib/errosApi';
 import { LINK_SECUNDARIO } from '@/lib/estilos';
 
 export function CategoriasArquivadas() {
   const categorias = useCategoriasArquivadas();
+  // Desarquivar tira a linha da tela, com o botão que tinha o foco
+  const tituloDaLista = useRef<HTMLHeadingElement>(null);
 
   return (
     <section className="space-y-6">
@@ -23,7 +30,7 @@ export function CategoriasArquivadas() {
         voltarPara="/categorias"
       />
 
-      {categorias.isPending && <Carregando texto="Carregando categorias arquivadas…" />}
+      {categorias.isPending && <SkeletonDeLista texto="Carregando categorias arquivadas…" />}
 
       {categorias.isError && (
         <ErroAoCarregar
@@ -32,44 +39,64 @@ export function CategoriasArquivadas() {
         />
       )}
 
+      {categorias.isSuccess && (
+        <h2 ref={tituloDaLista} tabIndex={-1} className="sr-only">
+          Lista de arquivadas
+        </h2>
+      )}
       {categorias.isSuccess && categorias.data.length === 0 && (
         <Vazio>Você não tem categorias arquivadas.</Vazio>
       )}
 
       {categorias.isSuccess && categorias.data.length > 0 && (
-        <ul
-          aria-label="Categorias arquivadas"
-          className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-        >
+        <Card como="ul" aria-label="Categorias arquivadas" className="divide-y divide-borda">
           {categorias.data.map((categoria) => (
-            <LinhaArquivada key={categoria.id} categoria={categoria} />
+            <LinhaArquivada
+              key={categoria.id}
+              categoria={categoria}
+              aoDesarquivar={() => tituloDaLista.current?.focus()}
+            />
           ))}
-        </ul>
+        </Card>
       )}
     </section>
   );
 }
 
-function LinhaArquivada({ categoria }: { categoria: Categoria }) {
+type PropsLinha = { categoria: Categoria; aoDesarquivar: () => void };
+
+function LinhaArquivada({ categoria, aoDesarquivar }: PropsLinha) {
+  // Cada linha com a sua: só ela fica desativada enquanto desarquiva
   const desarquivar = useDesarquivarCategoria();
+  const avisar = useAviso();
+
+  // mutateAsync, e não o onSuccess do mutate: a lista recarrega antes, e o React Query não o chama com a linha já fora
+  const aoClicar = () =>
+    desarquivar.mutateAsync(categoria.id).then(
+      () => {
+        avisar(`Categoria ${categoria.nome} desarquivada.`);
+        aoDesarquivar();
+      },
+      () => {}, // O erro aparece na linha
+    );
+
   return (
-    <li className="space-y-2 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-medium">{categoria.nome}</p>
-          <p className="text-sm text-texto-suave">{ROTULOS_TIPO_CATEGORIA[categoria.tipo]}</p>
-        </div>
+    <LinhaDeLista
+      icone={<IconeCategoria nome={categoria.nome} />}
+      titulo={categoria.nome}
+      detalhe={ROTULOS_TIPO_CATEGORIA[categoria.tipo]}
+      acoes={
         <button
           type="button"
           aria-label={`Desarquivar ${categoria.nome}`}
-          className={`${LINK_SECUNDARIO} shrink-0`}
+          className={`${LINK_SECUNDARIO} mr-2`}
           disabled={desarquivar.isPending}
-          onClick={() => desarquivar.mutate(categoria.id)}
+          onClick={aoClicar}
         >
           {desarquivar.isPending ? 'Desarquivando…' : 'Desarquivar'}
         </button>
-      </div>
-      {desarquivar.isError && <Alerta tipo="erro">{mensagemErro(desarquivar.error)}</Alerta>}
-    </li>
+      }
+      rodape={desarquivar.isError && <Alerta tipo="erro">{mensagemErro(desarquivar.error)}</Alerta>}
+    />
   );
 }

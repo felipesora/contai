@@ -1,11 +1,12 @@
-import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import type { Cartao } from '@/api/cartoes';
 import { ApiError } from '@/api/client';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
-import { Carregando } from '@/components/ui/Carregando';
+import { Card } from '@/components/ui/Card';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Selo, type TomDoSelo } from '@/components/ui/Selo';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Fatura, ItemDaFatura } from '@/features/cartao/api/faturas';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
@@ -13,10 +14,17 @@ import { DialogoAjustarDatas } from '@/features/cartao/components/DialogoAjustar
 import { DialogoExcluirCompra } from '@/features/cartao/components/DialogoExcluirCompra';
 import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
+import { LinhaDoCredito } from '@/features/cartao/components/LinhaDoCredito';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
-import { rotuloDaSituacao, temParcelaPaga } from '@/features/cartao/lib/textosFatura';
+import {
+  avisoDoCredito,
+  rotuloDaSituacao,
+  temParcelaPaga,
+} from '@/features/cartao/lib/textosFatura';
+import { useAviso } from '@/hooks/useAviso';
 import { useCategorias } from '@/hooks/useCategorias';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -59,6 +67,7 @@ function Tela({ cartao }: { cartao: Cartao }) {
   return (
     <>
       <CabecalhoTela
+        comValores
         titulo={cartao.nome}
         voltarPara={destinoDeVolta(estado, '/cartoes')}
         acoes={
@@ -99,7 +108,7 @@ function Tela({ cartao }: { cartao: Cartao }) {
         />
       </nav>
 
-      {fatura.isPending && <Carregando texto="Carregando fatura…" />}
+      {fatura.isPending && <SkeletonDeLista texto="Carregando fatura…" />}
       {naoExiste && (
         <Vazio>
           <p>O cartão não tem fatura nesse mês.</p>
@@ -149,14 +158,16 @@ function Seta({
   );
 }
 
-const COR_DA_SITUACAO: Record<Fatura['situacao'], string> = {
-  FUTURA: 'bg-fundo text-texto-suave',
-  ABERTA: 'bg-marca/10 text-marca',
-  FECHADA: 'bg-alerta-fundo text-alerta',
-  ATRASADA: 'bg-erro-fundo text-erro',
-  PAGA: 'bg-sucesso-fundo text-sucesso',
-  SEM_COBRANCA: 'bg-fundo text-texto-suave',
+const TOM_DA_SITUACAO: Record<Fatura['situacao'], TomDoSelo> = {
+  FUTURA: 'neutro',
+  ABERTA: 'marca',
+  FECHADA: 'alerta',
+  ATRASADA: 'erro',
+  PAGA: 'sucesso',
+  SEM_COBRANCA: 'neutro',
 };
+
+type Dialogo = { acao: 'pagar' } | { acao: 'ajustar' } | { acao: 'excluir'; item: ItemDaFatura };
 
 function Conteudo({
   cartao,
@@ -169,26 +180,26 @@ function Conteudo({
 }) {
   const categorias = useCategorias();
   const { setMes } = useMes();
-  const [pagando, setPagando] = useState(false);
-  const [ajustando, setAjustando] = useState(false);
-  const [aExcluir, setAExcluir] = useState<ItemDaFatura | null>(null);
+  const avisar = useAviso();
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const paga = fatura.situacao === 'PAGA';
   // O cartão arquivado também não muda: só a categoria
-  const travada = paga || cartao.arquivado;
+  const travada = paga || fatura.quitadaNaFatura !== null || cartao.arquivado;
+  const temCredito = fatura.creditoAnterior !== '0.00';
+  const aviso = avisoDoCredito(fatura);
   const aPagar = fatura.situacao === 'FECHADA' || fatura.situacao === 'ATRASADA';
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-borda bg-superficie p-5">
+      <Card className="flex flex-wrap items-end justify-between gap-4 p-5">
         <div className="space-y-2">
-          <p
-            className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${COR_DA_SITUACAO[fatura.situacao]}`}
-          >
-            {rotuloDaSituacao(fatura)}
+          <p>
+            <Selo tom={TOM_DA_SITUACAO[fatura.situacao]}>{rotuloDaSituacao(fatura)}</Selo>
           </p>
           <p className="text-3xl font-bold tabular-nums" data-testid="total-da-fatura">
             {textoDoTotal(fatura.total)}
           </p>
+          {aviso && <p className="text-sm font-medium">{aviso}</p>}
           <p className="text-sm text-texto-suave">
             Fechamento: {formatarData(fatura.fechamento)}
             {fatura.fechamentoAjustado && ' (ajustado)'}
@@ -206,16 +217,24 @@ function Conteudo({
         {!travada && (
           <div className="flex flex-wrap gap-2">
             {aPagar && (
-              <button type="button" className={LINK_PRIMARIO} onClick={() => setPagando(true)}>
+              <button
+                type="button"
+                className={LINK_PRIMARIO}
+                onClick={() => abrir({ acao: 'pagar' })}
+              >
                 Pagar fatura
               </button>
             )}
-            <button type="button" className={LINK_SECUNDARIO} onClick={() => setAjustando(true)}>
+            <button
+              type="button"
+              className={LINK_SECUNDARIO}
+              onClick={() => abrir({ acao: 'ajustar' })}
+            >
               Ajustar datas
             </button>
           </div>
         )}
-      </div>
+      </Card>
 
       {paga && fatura.pagamento && (
         <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
@@ -231,13 +250,25 @@ function Conteudo({
         </p>
       )}
 
-      {fatura.itens.length === 0 ? (
-        <Vazio>Nenhuma compra nesta fatura.</Vazio>
-      ) : (
-        <ul
-          aria-label="Compras da fatura"
-          className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-        >
+      {fatura.quitadaNaFatura && (
+        <p role="note" className="rounded-campo bg-fundo p-3 text-sm text-texto-suave">
+          Esta fatura foi quitada junto com a de{' '}
+          <LinkTexto to={`/cartoes/${cartao.id}?fatura=${fatura.quitadaNaFatura}`}>
+            {formatarMes(fatura.quitadaNaFatura)}
+          </LinkTexto>
+          , que já foi paga. Para mudar esta, exclua o pagamento daquela. A categoria pode mudar
+          sempre.
+        </p>
+      )}
+
+      <h2 ref={tituloDaLista} tabIndex={-1} className="sr-only">
+        Compras da fatura
+      </h2>
+      {(temCredito || fatura.itens.length > 0) && (
+        <Card como="ul" aria-label="Compras da fatura" className="divide-y divide-borda">
+          {temCredito && (
+            <LinhaDoCredito mes={fatura.mesReferencia} credito={fatura.creditoAnterior} />
+          )}
           {fatura.itens.map((item) => (
             <LinhaDaFatura
               key={item.compraId}
@@ -247,17 +278,28 @@ function Conteudo({
               categorias={categorias.data}
               somenteConsulta={travada}
               parcelaPaga={parcelaPaga(item)}
-              aoExcluir={() => setAExcluir(item)}
+              aoExcluir={() => abrir({ acao: 'excluir', item })}
             />
           ))}
-        </ul>
+        </Card>
       )}
+      {fatura.itens.length === 0 && <Vazio>Nenhuma compra nesta fatura.</Vazio>}
 
-      {pagando && (
-        <DialogoPagarFatura cartao={cartao} fatura={fatura} aoFechar={() => setPagando(false)} />
+      {dialogo?.acao === 'pagar' && (
+        <DialogoPagarFatura
+          cartao={cartao}
+          fatura={fatura}
+          aoFechar={fechar}
+          aoConcluir={() => {
+            avisar(`Fatura de ${formatarMes(fatura.mesReferencia)} paga.`);
+            concluir();
+          }}
+        />
       )}
-      {ajustando && <DialogoAjustarDatas fatura={fatura} aoFechar={() => setAjustando(false)} />}
-      {aExcluir && <DialogoExcluirCompra item={aExcluir} aoFechar={() => setAExcluir(null)} />}
+      {dialogo?.acao === 'ajustar' && <DialogoAjustarDatas fatura={fatura} aoFechar={fechar} />}
+      {dialogo?.acao === 'excluir' && (
+        <DialogoExcluirCompra item={dialogo.item} aoFechar={fechar} aoExcluir={concluir} />
+      )}
     </>
   );
 }

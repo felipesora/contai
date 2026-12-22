@@ -60,9 +60,12 @@ describe('ExtratoConta', () => {
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
     expect(screen.getByTestId('saldo-atual')).toHaveTextContent('R$ 4.100,00');
 
-    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const lista = await screen.findByRole('group', { name: 'Lançamentos do mês' });
     const linhas = within(lista).getAllByRole('listitem');
     expect(linhas).toHaveLength(4);
+    // Fora dos dias, com a data na linha
+    const inicial = within(lista).getByRole('list', { name: 'Saldo inicial' });
+    expect(inicial).toHaveTextContent('05/12/2026');
     // Como no app do banco: o mais novo no topo, e o saldo inicial, ponto de partida, no fim
     expect(linhas[0]).toHaveTextContent('Transferência enviada');
     expect(linhas[1]).toHaveTextContent('Despesa');
@@ -97,11 +100,11 @@ describe('ExtratoConta', () => {
     });
     renderComApp(<App />, { rota: '/contas/c-1' });
 
-    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const lista = await screen.findByRole('group', { name: 'Lançamentos do mês' });
     const [recebida, enviada] = within(lista).getAllByRole('listitem');
     // O título já diz a direção: embaixo fica só o tipo, sem repetir
     expect(within(enviada).getAllByText(/Transferência para Inter/)).toHaveLength(1);
-    expect(within(enviada).getByText(/^\d{2}\/\d{2}\/\d{4} · Transferência$/)).toBeInTheDocument();
+    expect(within(enviada).getByText(/^Transferência$/)).toBeInTheDocument();
     expect(within(recebida).getByText('Reembolso')).toBeInTheDocument();
     expect(recebida).toHaveTextContent('Transferência de Poupança antiga');
     // Neutras, com o sinal do lado em que o dinheiro foi
@@ -186,14 +189,14 @@ describe('ExtratoConta: categoria', () => {
     });
     renderComApp(<App />, { rota: '/contas/c-1' });
 
-    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const lista = await screen.findByRole('group', { name: 'Lançamentos do mês' });
     const [transferencia, freela, feira, saldoInicial] = within(lista).getAllByRole('listitem');
-    expect(feira).toHaveTextContent('05/12/2026 · Despesa · Mercado');
-    expect(freela).toHaveTextContent('06/12/2026 · Receita · Sem categoria');
+    expect(feira).toHaveTextContent('Despesa · Mercado');
+    expect(freela).toHaveTextContent('Receita · Sem categoria');
     expect(saldoInicial).toHaveTextContent('01/12/2026');
     expect(saldoInicial).not.toHaveTextContent('· Saldo inicial');
     expect(saldoInicial).not.toHaveTextContent('categoria');
-    expect(transferencia).toHaveTextContent('07/12/2026 · Transferência para Inter');
+    expect(transferencia).toHaveTextContent('Transferência para Inter');
     expect(transferencia).not.toHaveTextContent('Sem categoria');
   });
 });
@@ -225,12 +228,12 @@ describe('ExtratoConta: título e cores', () => {
     });
     renderComApp(<App />, { rota: '/contas/c-1' });
 
-    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const lista = await screen.findByRole('group', { name: 'Lançamentos do mês' });
     const [transferencia, freela, alimentacao] = within(lista).getAllByRole('listitem');
-    expect(within(alimentacao).getByText('Alimentação', { selector: 'p' })).toBeInTheDocument();
+    expect(within(alimentacao).getByText('Alimentação', { selector: 'div' })).toBeInTheDocument();
     // A categoria já é o título: não se repete na linha de baixo
     expect(alimentacao).not.toHaveTextContent('Despesa · Alimentação');
-    expect(within(alimentacao).getByText(/-R\$\s40,00/)).toHaveClass('text-erro');
+    expect(within(alimentacao).getByText(/-R\$\s40,00/)).not.toHaveClass('text-erro');
     expect(within(freela).getByText(/^\+R\$\s300,00$/)).toHaveClass('text-sucesso');
     const valorTransferencia = within(transferencia).getByText(/-R\$\s30,00/);
     expect(valorTransferencia).not.toHaveClass('text-erro');
@@ -254,7 +257,7 @@ describe('ExtratoConta: saldo inicial', () => {
       },
     });
     renderComApp(<App />, { rota: '/contas/c-1' });
-    const lista = await screen.findByRole('list', { name: 'Lançamentos do mês' });
+    const lista = await screen.findByRole('group', { name: 'Lançamentos do mês' });
     return within(lista).getAllByRole('listitem');
   }
 
@@ -285,7 +288,7 @@ describe('ExtratoConta: saldo inicial', () => {
 
   it('os outros valores negativos do extrato continuam em vermelho', async () => {
     const [feira] = await linhaDoSaldoInicial('-4000.00');
-    expect(within(feira).getByText(/-R\$\s50,00/)).toHaveClass('text-erro');
+    expect(within(feira).getByText(/-R\$\s50,00/)).not.toHaveClass('text-erro');
   });
 });
 
@@ -342,7 +345,7 @@ describe('ExtratoConta: editar e excluir', () => {
 
   const abrir = async () => {
     renderComApp(<App />, { rota: '/contas/c-1' });
-    return screen.findByRole('list', { name: 'Lançamentos do mês' });
+    return screen.findByRole('group', { name: 'Lançamentos do mês' });
   };
 
   it('cada linha tem editar e excluir, menos o saldo inicial', async () => {
@@ -376,6 +379,8 @@ describe('ExtratoConta: editar e excluir', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir' }));
 
     await waitFor(() => expect(dialogo).not.toBeInTheDocument());
+    expect(screen.getByText('Lançamento excluído.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Extrato de / })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledWith(
       ROTAS_LANCAMENTOS.lancamento('l-1'),
       expect.objectContaining({ method: 'DELETE' }),
@@ -431,14 +436,55 @@ describe('ExtratoConta: editar e excluir', () => {
 
     expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
     expect(metodos).toEqual(['DELETE']);
+    expect(screen.getByText('Conta Nubank excluída.')).toBeInTheDocument();
     expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
+  });
+
+  it('arquiva direto pelo cabeçalho, sem passar por "Excluir"', async () => {
+    const arquivar = vi.fn();
+    const { tirarConta } = backend({
+      [ROTAS_CONTAS.arquivar('c-1')]: porMetodo({
+        POST: () => {
+          arquivar();
+          tirarConta();
+          return Response.json({ ...nubank, arquivada: true });
+        },
+      }),
+    });
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Arquivar' }));
+
+    const dialogo = screen.getByRole('dialog', { name: 'Arquivar conta' });
+    expect(dialogo).not.toHaveTextContent('não pode ser excluída');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Arquivar conta' }));
+
+    expect(await screen.findByText('Conta Nubank arquivada.')).toBeInTheDocument();
+    expect(arquivar).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    'A conta é usada por uma recorrência e não pode ser excluída: arquive a conta.',
+    'A conta é usada por um cartão e não pode ser excluída: arquive a conta.',
+  ])('exclusão recusada mostra o motivo da API: %s', async (motivo) => {
+    backend({ [ROTAS_CONTAS.conta('c-1')]: porMetodo({ DELETE: () => erroJson(422, motivo) }) });
+    await abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir conta' })).toHaveTextContent(
+      'não é usada por cartão ou recorrência. Se ela já foi usada, arquive.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
+
+    const dialogo = await screen.findByRole('dialog', { name: 'Arquivar conta' });
+    expect(dialogo).toHaveTextContent(motivo);
+    expect(dialogo).not.toHaveTextContent('tem lançamentos');
   });
 
   it('conta com lançamentos não é excluída: oferece arquivar, com o aviso', async () => {
     const arquivar = vi.fn();
     const { tirarConta } = backend({
       [ROTAS_CONTAS.conta('c-1')]: porMetodo({
-        DELETE: () => erroJson(422, 'A conta tem lançamentos.'),
+        DELETE: () =>
+          erroJson(422, 'A conta tem lançamentos e não pode ser excluída: arquive a conta.'),
       }),
       [ROTAS_CONTAS.arquivar('c-1')]: porMetodo({
         POST: () => {
@@ -454,7 +500,7 @@ describe('ExtratoConta: editar e excluir', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
 
     const dialogo = await screen.findByRole('dialog', { name: 'Arquivar conta' });
-    expect(dialogo).toHaveTextContent('tem lançamentos e por isso não pode ser excluída');
+    expect(dialogo).toHaveTextContent('A conta tem lançamentos e não pode ser excluída');
     expect(dialogo).toHaveTextContent('sai da lista de contas e do saldo disponível');
     expect(dialogo).toHaveTextContent('não poderão mais ser alterados');
     expect(dialogo).toHaveTextContent('Ela fica em Contas › Contas arquivadas');
@@ -463,6 +509,7 @@ describe('ExtratoConta: editar e excluir', () => {
 
     expect(await screen.findByRole('heading', { name: 'Contas' })).toBeInTheDocument();
     expect(arquivar).toHaveBeenCalledOnce();
+    expect(screen.getByText('Conta Nubank arquivada.')).toBeInTheDocument();
     expect(tela.viuAlgumaVez(/Conta não encontrada/)).toBe(false);
   });
 });
@@ -505,7 +552,7 @@ describe('ExtratoConta: conta arquivada', () => {
 
   const abrir = async () => {
     renderComApp(<App />, { rota: '/contas/c-9' });
-    return screen.findByRole('list', { name: 'Lançamentos do mês' });
+    return screen.findByRole('group', { name: 'Lançamentos do mês' });
   };
 
   it('abre o extrato só para consulta, sem nenhuma ação de mudar', async () => {
@@ -518,8 +565,10 @@ describe('ExtratoConta: conta arquivada', () => {
     expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
     expect(within(lista).queryByRole('link')).not.toBeInTheDocument();
     expect(within(lista).queryByRole('button')).not.toBeInTheDocument();
+    // O menu tem um "Novo lançamento" geral; aqui importa o da conta
+    const naTela = within(screen.getByRole('main'));
     for (const acao of ['Novo lançamento', 'Transferir', 'Editar', 'Corrigir saldo de hoje']) {
-      expect(screen.queryByRole('link', { name: acao })).not.toBeInTheDocument();
+      expect(naTela.queryByRole('link', { name: acao })).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
   });
@@ -536,13 +585,15 @@ describe('ExtratoConta: conta arquivada', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Desarquivar' }));
 
-    const aviso = await screen.findByRole('status');
+    const aviso = await within(screen.getByRole('main')).findByRole('status');
     expect(aviso).toHaveTextContent('Conta desarquivada.');
     expect(within(aviso).getByRole('link', { name: 'confira o saldo de hoje' })).toHaveAttribute(
       'href',
       '/contas/c-9/saldo-hoje',
     );
-    expect(await screen.findByRole('link', { name: 'Novo lançamento' })).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Novo lançamento' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       ROTAS_CONTAS.desarquivar('c-9'),

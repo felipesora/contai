@@ -9,13 +9,15 @@ import { FormularioCartao } from '@/features/cartao/components/FormularioCartao'
 import { useEditarCartao } from '@/features/cartao/hooks/useCartoesEscrita';
 import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { paraEditar } from '@/features/cartao/lib/esquemasCartao';
+import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function EditarCartao() {
   const { cartaoId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComCartao cartaoId={cartaoId}>{(cartao) => <ComContas cartao={cartao} />}</ComCartao>
     </section>
   );
@@ -37,6 +39,7 @@ function ComContas({ cartao }: { cartao: Cartao }) {
 
 function Editar({ cartao, contas }: { cartao: Cartao; contas: Conta[] }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const editar = useEditarCartao(cartao.id);
 
   return (
@@ -50,7 +53,10 @@ function Editar({ cartao, contas }: { cartao: Cartao; contas: Conta[] }) {
         textoBotao="Salvar cartão"
         aoEnviar={(form, _faturas, aoErro) =>
           editar.mutate(paraEditar(form), {
-            onSuccess: () => navigate('/cartoes'),
+            onSuccess: () => {
+              avisar(`Cartão ${form.nome} alterado.`);
+              navigate('/cartoes');
+            },
             onError: aoErro,
           })
         }

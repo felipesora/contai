@@ -140,6 +140,49 @@ class ContasELancamentosIntegracaoTest {
         assertThat(api.saldoAtual(usuario, reserva)).isEqualTo("0.00");
     }
 
+    /** Transferiu de manhã, cadastrou as contas à tarde com o saldo do banco e só depois lançou a transferência. */
+    @Test
+    void transferenciaQueJaEstavaNosSaldosNaoMudaNenhumDosDois() {
+        UUID origem = api.conta(usuario, "800.00");
+        UUID destino = api.conta(usuario, "200.00");
+
+        MvcTestResult criada = api.criarTransferencia(usuario, origem, destino, "200.00", hoje, true, true);
+        assertThat(criada).hasStatus(201);
+        assertThat(criada)
+                .bodyJson()
+                .extractingPath("$.saida.incluidoNoSaldoInicial")
+                .isEqualTo(true);
+        assertThat(criada)
+                .bodyJson()
+                .extractingPath("$.entrada.incluidoNoSaldoInicial")
+                .isEqualTo(true);
+        UUID transferencia = UUID.fromString(ler(criada, "$.transferenciaId"));
+        assertThat(api.saldoAtual(usuario, origem)).isEqualTo("800.00");
+        assertThat(api.saldoAtual(usuario, destino)).isEqualTo("200.00");
+
+        // Sem os campos, a edição mantém as respostas
+        assertThat(api.editarTransferencia(usuario, transferencia, "150.00", hoje))
+                .hasStatusOk();
+        assertThat(api.saldoAtual(usuario, origem)).isEqualTo("800.00");
+        assertThat(api.saldoAtual(usuario, destino)).isEqualTo("200.00");
+
+        assertThat(api.editarTransferencia(usuario, transferencia, "150.00", hoje, true, false))
+                .hasStatusOk();
+        assertThat(api.saldoAtual(usuario, origem)).isEqualTo("800.00");
+        assertThat(api.saldoAtual(usuario, destino)).isEqualTo("350.00");
+    }
+
+    @Test
+    void transferenciaSemOsCamposDeInclusaoContaComoNaoIncluida() {
+        UUID origem = api.conta(usuario, "800.00");
+        UUID destino = api.conta(usuario, "200.00");
+
+        api.transferencia(usuario, origem, destino, "200.00", hoje);
+
+        assertThat(api.saldoAtual(usuario, origem)).isEqualTo("600.00");
+        assertThat(api.saldoAtual(usuario, destino)).isEqualTo("400.00");
+    }
+
     @Test
     void extratoMostraAOutraContaDaTransferenciaMesmoArquivada() {
         UUID corrente = UUID.fromString(ler(api.criarConta(usuario, "Corrente", "1000.00"), "$.id"));

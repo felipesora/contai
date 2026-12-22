@@ -4,7 +4,7 @@ import App from '@/App';
 import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
-import { DATA_FUTURA } from '@/lib/esquemasDeCampo';
+import { DATA_FUTURA_DO_LANCAMENTO } from '@/lib/esquemasDeCampo';
 import { AVISO_LANCAMENTO_ANTERIOR, perguntaMesmoDia } from '@/lib/referenciaDaConta';
 import { hojeIso, mesDaData } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
@@ -50,6 +50,7 @@ describe('NovoLancamento', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
+    expect(screen.getAllByText('Despesa salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toEqual({
       contaId: 'c-1',
       tipo: 'DESPESA',
@@ -70,6 +71,7 @@ describe('NovoLancamento', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
     await screen.findByRole('heading', { name: 'Nubank' });
+    expect(screen.getAllByText('Receita salva.')).toHaveLength(1);
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({
       tipo: 'RECEITA',
       valor: '4000.00',
@@ -130,7 +132,11 @@ describe('NovoLancamento', () => {
     mudarData('2999-01-01');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
 
-    expect(await screen.findByText(DATA_FUTURA)).toBeInTheDocument();
+    expect(await screen.findByText(DATA_FUTURA_DO_LANCAMENTO)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cadastrar recorrência' })).toHaveAttribute(
+      'href',
+      '/recorrencias/nova',
+    );
     expect(screen.getByLabelText('Data')).toHaveAttribute('aria-invalid', 'true');
     expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toBeUndefined();
   });
@@ -271,5 +277,49 @@ describe('NovoLancamento: categoria', () => {
       valor: '-15.00',
       categoriaId: null,
     });
+  });
+});
+
+describe('NovoLancamento: aviso de saldo', () => {
+  const AVISO = /A conta Nubank tem R\$\s4\.100,00\. Depois disso, ela fica com -R\$\s900,00\./;
+
+  it('despesa maior que o saldo avisa, e ainda dá para salvar', async () => {
+    const { corpos } = backend();
+    await userEvent.type(await abrir(), '5000');
+    expect(screen.getByRole('note')).toHaveTextContent(AVISO);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+    await screen.findByRole('heading', { name: 'Nubank' });
+    expect(corpos[ROTAS_LANCAMENTOS.lancamentos]).toMatchObject({ valor: '-5000.00' });
+  });
+
+  it('some enquanto salva: o saldo recarrega já com o lançamento, e ele contaria duas vezes', async () => {
+    backend({
+      [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({ POST: () => new Promise<Response>(() => {}) }),
+    });
+    await userEvent.type(await abrir(), '5000');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar lançamento' }));
+
+    expect(await screen.findByRole('button', { name: 'Salvando…' })).toBeDisabled();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('some em receita e quando o valor já estava no saldo', async () => {
+    backend();
+    await userEvent.type(await abrir(), '5000');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Sim' }));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+    expect(screen.getByRole('note')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Receita'));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('com data anterior ao saldo informado, só diz que o saldo não muda', async () => {
+    backend();
+    await userEvent.type(await abrir(), '5000');
+    mudarData('2020-01-05');
+    expect(screen.getByRole('note')).toHaveTextContent(AVISO_LANCAMENTO_ANTERIOR);
   });
 });

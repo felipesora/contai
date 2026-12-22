@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_AUTH } from '@/api/rotas';
+import { escolherTema } from '@/lib/tema';
+import { ocultarValores } from '@/lib/valoresOcultos';
 import { backendFalso, erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
 import { usuarioFalso } from '@/test/usuarios';
@@ -25,22 +27,21 @@ async function preencherEEnviar(atual: string, nova: string, confirmacao = nova)
 }
 
 const abrir = () => {
-  renderComApp(<App />, { rota: '/alterar-senha' });
-  return screen.findByRole('heading', { name: 'Alterar senha' });
+  renderComApp(<App />, { rota: '/configuracoes' });
+  return screen.findByRole('heading', { name: 'Segurança' });
 };
 
-describe('AlterarSenha', () => {
+describe('Configurações: segurança', () => {
   it('o menu do usuário leva para a tela, que avisa sobre os outros aparelhos', async () => {
     backend();
     renderComApp(<App />);
 
-    // Saiu do menu lateral: fica no menu do nome, junto de "Sair"
-    const menu = await screen.findByRole('navigation', { name: 'Menu principal' });
-    expect(within(menu).queryByRole('link', { name: 'Alterar senha' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^Menu de / }));
-    await userEvent.click(screen.getByRole('link', { name: 'Alterar senha' }));
+    const menu = await screen.findByRole('button', { name: /^Menu de / });
+    await userEvent.click(menu);
+    const doMenu = within(menu.parentElement!);
+    await userEvent.click(doMenu.getByRole('link', { name: 'Configurações' }));
 
-    expect(await screen.findByRole('heading', { name: 'Alterar senha' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Segurança' })).toBeInTheDocument();
     expect(screen.getByText(/outros aparelhos conectados precisarão entrar de novo/)).toBeVisible();
     expect(screen.getByLabelText('Senha atual')).toHaveAttribute(
       'placeholder',
@@ -54,8 +55,10 @@ describe('AlterarSenha', () => {
 
     await preencherEEnviar('senha-antiga-123', 'minha-senha-nova');
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Senha alterada.');
-    expect(screen.getByRole('heading', { name: 'Alterar senha' })).toBeInTheDocument();
+    expect(await within(screen.getByRole('main')).findByRole('status')).toHaveTextContent(
+      'Senha alterada.',
+    );
+    expect(screen.getByRole('heading', { name: 'Configurações' })).toBeInTheDocument();
     expect(screen.getByLabelText('Senha atual')).toHaveValue('');
     const corpo = fetchMock.mock.calls.find(([url]) => url === ROTAS_AUTH.trocarSenha)?.[1]?.body;
     expect(JSON.parse(String(corpo))).toEqual({
@@ -80,7 +83,7 @@ describe('AlterarSenha', () => {
     await preencherEEnviar('errada-1234', 'minha-senha-nova');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A senha atual está incorreta.');
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('mostra o erro de muitas tentativas', async () => {
@@ -101,5 +104,54 @@ describe('AlterarSenha', () => {
     expect(await screen.findByRole('heading', { name: 'Crie uma senha nova' })).toBeInTheDocument();
     expect(screen.getByLabelText('Senha temporária')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Menu principal' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Configurações: aparência e perfil', () => {
+  afterEach(() => {
+    act(() => {
+      escolherTema('sistema');
+      ocultarValores(false);
+    });
+    localStorage.clear();
+  });
+
+  it('o endereço antigo de alterar senha traz para cá', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/alterar-senha' });
+    expect(await screen.findByRole('heading', { name: 'Configurações' })).toBeInTheDocument();
+  });
+
+  it('começa em Sistema; escolher o escuro vale na hora e fica salvo', async () => {
+    backend();
+    await abrir();
+    const grupo = within(screen.getByRole('group', { name: 'Tema' }));
+    expect(grupo.getByRole('radio', { name: 'Sistema' })).toBeChecked();
+
+    await userEvent.click(grupo.getByRole('radio', { name: 'Escuro' }));
+
+    expect(grupo.getByRole('radio', { name: 'Escuro' })).toBeChecked();
+    expect(document.documentElement).toHaveClass('escuro');
+    expect(localStorage.getItem('contai.tema')).toBe('escuro');
+  });
+
+  it('mostra nome e e-mail só para ler', async () => {
+    backend();
+    await abrir();
+    const perfil = within(screen.getByRole('region', { name: 'Perfil' }));
+    expect(perfil.getByText(ana.nome)).toBeInTheDocument();
+    expect(perfil.getByText(ana.email)).toBeInTheDocument();
+    expect(perfil.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('a opção de ocultar valores liga pelo teclado e fica salva', async () => {
+    backend();
+    await abrir();
+    const opcao = screen.getByRole('checkbox', { name: 'Ocultar valores' });
+    expect(opcao).toHaveAccessibleDescription(/perto de outras pessoas/);
+    opcao.focus();
+    await userEvent.keyboard(' ');
+    expect(opcao).toBeChecked();
+    expect(localStorage.getItem('contai.valores-ocultos')).toBe('sim');
   });
 });

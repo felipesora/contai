@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinkTexto } from '@/components/ui/LinkTexto';
+import { SkeletonDeCards } from '@/components/ui/SkeletonDeCards';
 import { Vazio } from '@/components/ui/Vazio';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ListaDeContas } from '@/features/conta/components/ListaDeContas';
@@ -17,6 +17,7 @@ export function Contas() {
   return (
     <section className="space-y-6">
       <CabecalhoTela
+        comValores
         titulo="Contas"
         subtitulo="Onde está o seu dinheiro hoje."
         acoes={
@@ -31,7 +32,7 @@ export function Contas() {
         }
       />
 
-      {contas.isPending && <Carregando texto="Carregando contas…" />}
+      {contas.isPending && <SkeletonDeCards texto="Carregando contas…" />}
 
       {contas.isError && (
         <ErroAoCarregar
@@ -51,7 +52,7 @@ export function Contas() {
 
       {contas.isSuccess && contas.data.length > 0 && (
         <>
-          <div className="rounded-2xl bg-marca p-5 text-white">
+          <div className="rounded-card bg-petroleo p-5 text-white">
             <p className="text-sm text-white/80">Saldo disponível</p>
             <p className="text-3xl font-bold tabular-nums" data-testid="saldo-disponivel">
               <Valor valor={saldoDisponivel(contas.data)} className="text-white" />

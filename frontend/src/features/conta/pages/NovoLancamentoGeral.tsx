@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Botao } from '@/components/ui/Botao';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
@@ -15,13 +16,16 @@ import { opcoesDeCartao } from '@/lib/opcoesDeCartao';
 import { useContas } from '@/hooks/useContas';
 import { useCriarLancamento, useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
 import {
+  avisoDaTransferencia,
+  avisoDoLancamento,
   contaQueFalta,
   oQueLancarDoEstado,
   type ContaQueFalta,
   type OQueLancar,
 } from '@/features/conta/lib/regrasConta';
 import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
-import { LINK_PRIMARIO } from '@/lib/estilos';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
+import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
@@ -57,7 +61,7 @@ export function NovoLancamentoGeral() {
   const contas = useContas();
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Novo lançamento" voltarPara={voltarPara} />
 
       {contas.isPending && <Carregando texto="Carregando contas…" />}
@@ -84,6 +88,7 @@ export function NovoLancamentoGeral() {
 
 function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const { setMes } = useMes();
   const criar = useCriarLancamento();
   const transferir = useCriarTransferencia();
@@ -94,20 +99,34 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
   );
   const falta = contaQueFalta(contas, oQueLancar);
 
+  // Com um cartão só, a etapa de escolher o cartão não pergunta nada: o clique vai direto para a compra. Pelo teclado
+  // não: as setas já marcam a opção de quem só está passando por ela. Quem navega é o clique, e não a opção marcada,
+  // para o "Voltar" não cair na compra de novo. Se os cartões ainda não chegaram, aparece a etapa.
+  const cartoes = useCartoes();
+  const comPonteiro = useRef(false);
+  function escolher(opcao: OQueLancar) {
+    if (opcao === 'COMPRA_CARTAO' && comPonteiro.current && cartoes.data?.length === 1) {
+      navigate(rotaNovaCompra(cartoes.data[0].id), { state: estadoDeVolta('novoLancamento') });
+      return;
+    }
+    setOQueLancar(opcao);
+  }
+
   // Volta já no mês da data lançada, para o lançamento aparecer na lista
-  const concluir = (data: string) => {
+  const concluir = (data: string, aviso: string) => {
     setMes(mesDaData(data));
+    avisar(aviso);
     navigate(voltarPara);
   };
 
   return (
     <>
-      <GrupoOpcoes
-        legenda="O que lançar"
-        opcoes={OPCOES}
-        valor={oQueLancar}
-        aoMudar={setOQueLancar}
-      />
+      <div
+        onPointerDownCapture={() => (comPonteiro.current = true)}
+        onKeyDownCapture={() => (comPonteiro.current = false)}
+      >
+        <GrupoOpcoes legenda="O que lançar" opcoes={OPCOES} valor={oQueLancar} aoMudar={escolher} />
+      </div>
       {oQueLancar === 'INVESTIMENTO' && (
         <p className="text-sm text-texto-suave">
           O dinheiro sai de uma conta comum e entra numa conta de investimento. Diminui o saldo
@@ -140,7 +159,10 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
           aoEnviar={(valores, aoErro, contaId) =>
             criar.mutate(
               { contaId, ...valores },
-              { onSuccess: () => concluir(valores.data), onError: aoErro },
+              {
+                onSuccess: () => concluir(valores.data, avisoDoLancamento(valores.tipo)),
+                onError: aoErro,
+              },
             )
           }
         />
@@ -155,7 +177,7 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
           textoEnviando={oQueLancar === 'INVESTIMENTO' ? 'Investindo…' : 'Transferindo…'}
           aoEnviar={(valores, aoErro) =>
             transferir.mutate(valores, {
-              onSuccess: () => concluir(valores.data),
+              onSuccess: () => concluir(valores.data, avisoDaTransferencia(contas, valores)),
               onError: aoErro,
             })
           }
@@ -164,6 +186,8 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
     </>
   );
 }
+
+const rotaNovaCompra = (cartaoId: string) => `/cartoes/${cartaoId}/compras/nova`;
 
 /**
  * A compra se lança na tela Nova compra do cartão: aqui só se escolhe o cartão. O formulário de compra é da feature
@@ -202,7 +226,7 @@ function CompraNoCartao() {
       onSubmit={(e) => {
         e.preventDefault();
         if (cartaoId) {
-          navigate(`/cartoes/${cartaoId}/compras/nova`, { state: estadoDeVolta('novoLancamento') });
+          navigate(rotaNovaCompra(cartaoId), { state: estadoDeVolta('novoLancamento') });
         }
       }}
     >
@@ -213,9 +237,9 @@ function CompraNoCartao() {
         value={cartaoId}
         onChange={(e) => setEscolhido(e.target.value)}
       />
-      <button type="submit" className={LINK_PRIMARIO} disabled={!cartaoId}>
+      <Botao type="submit" disabled={!cartaoId}>
         Continuar
-      </button>
+      </Botao>
     </form>
   );
 }

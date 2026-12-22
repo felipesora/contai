@@ -55,6 +55,8 @@ describe('Categorias', () => {
     const receitas = screen.getByRole('list', { name: 'Receitas' });
 
     expect(linha(despesas, 'Mercado')).toHaveTextContent('-R$ 350,00');
+    // Gasto comum não é alerta: nem na linha, nem no total do grupo
+    expect(despesas.parentElement!.querySelector('.text-erro')).toBeNull();
     expect(linha(despesas, 'Lazer')).toHaveTextContent('R$ 0,00');
     expect(linha(receitas, 'Salário')).toHaveTextContent('R$ 4.000,00');
 
@@ -133,16 +135,19 @@ describe('Categorias', () => {
     await waitFor(() => expect(screen.queryByText('Mercado')).not.toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Lazer')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Categoria Mercado arquivada.');
+    // O botão que abriu o diálogo saiu da tela
+    expect(screen.getByRole('heading', { name: 'Suas categorias' })).toHaveFocus();
   });
 
-  it('exclui a categoria sem lançamentos', async () => {
-    let ativas: Categoria[] = [mercado, lazer];
+  it('exclui a categoria sem lançamentos, e o foco fica na lista mesmo sem nenhuma', async () => {
+    let ativas: Categoria[] = [lazer];
     const { fetchMock } = backendCategorias({
       extras: {
         [ROTAS_CATEGORIAS.categorias]: () => Response.json(ativas),
         [ROTAS_CATEGORIAS.categoria('cat-l')]: porMetodo({
           DELETE: () => {
-            ativas = [mercado];
+            ativas = [];
             return new Response(null, { status: 204 });
           },
         }),
@@ -157,6 +162,8 @@ describe('Categorias', () => {
     await waitFor(() => expect(screen.queryByText('Lazer')).not.toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chamadas(fetchMock)).toContain(`DELETE ${ROTAS_CATEGORIAS.categoria('cat-l')}`);
+    expect(screen.getByRole('status')).toHaveTextContent('Categoria Lazer excluída.');
+    expect(screen.getByRole('heading', { name: 'Suas categorias' })).toHaveFocus();
   });
 
   it('excluir recusado por ter lançamentos oferece arquivar', async () => {

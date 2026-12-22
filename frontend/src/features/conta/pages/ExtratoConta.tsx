@@ -2,17 +2,22 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import { Alerta } from '@/components/ui/Alerta';
+import { Card } from '@/components/ui/Card';
 import { Carregando } from '@/components/ui/Carregando';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Conta } from '@/api/contas';
 import type { Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
+import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
+import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Valor } from '@/components/ui/Valor';
 import {
   useArquivarConta,
@@ -20,26 +25,26 @@ import {
   useExcluirConta,
   useExtrato,
 } from '@/features/conta/hooks/useContasEscrita';
-import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
+import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import {
   ROTULOS_TIPO_CONTA,
   AVISO_EXCLUIR_PAGAMENTO,
   explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
+  naturezaDaTransferencia,
   ordenarExtrato,
   tipoNaLinhaDeBaixo,
   tituloDoLancamento,
   type TiposDasContas,
 } from '@/features/conta/lib/regrasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
 import { tomDoTipo } from '@/lib/tomDoValor';
-
-const ACAO_DA_LINHA =
-  'inline-flex size-10 items-center justify-center rounded-campo text-texto-suave transition-colors hover:bg-fundo hover:text-texto';
 
 export function ExtratoConta() {
   const { contaId = '' } = useParams();
@@ -78,7 +83,13 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
-  const [aExcluir, setAExcluir] = useState<Lancamento | null>(null);
+  const {
+    dialogo: aExcluir,
+    abrir: pedirParaExcluir,
+    fechar,
+    concluir,
+    tituloDaLista,
+  } = useDialogoDaLista<Lancamento>();
   const contas = useContas();
   // Só as ativas: com a outra conta arquivada, a linha fica como transferência comum
   const tipos: TiposDasContas = {
@@ -86,9 +97,26 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
     daOutra: (id) => contas.data?.find((c) => c.id === id)?.tipo,
   };
 
+  // O saldo inicial fica no fim e fora dos dias: ele pode ser mais novo que o lançamento logo acima
+  const linhas = ordenarExtrato(extrato.data ?? []);
+  const lancamentos = linhas.filter((l) => l.tipo !== 'SALDO_INICIAL');
+  const saldoInicial = linhas.filter((l) => l.tipo === 'SALDO_INICIAL');
+  const linha = (lancamento: Lancamento) => (
+    <LinhaDoExtrato
+      key={lancamento.id}
+      conta={conta}
+      mes={mes}
+      lancamento={lancamento}
+      tipos={tipos}
+      comAcoes={!somenteConsulta}
+      aoExcluir={() => pedirParaExcluir(lancamento)}
+    />
+  );
+
   return (
     <>
       <CabecalhoTela
+        comMes
         titulo={conta.nome}
         subtitulo={[ROTULOS_TIPO_CONTA[conta.tipo], conta.produto, conta.instituicao]
           .filter(Boolean)
@@ -108,6 +136,13 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
               <Link to={`/contas/${conta.id}/editar`} className={LINK_SECUNDARIO}>
                 Editar
               </Link>
+              <button
+                type="button"
+                className={LINK_SECUNDARIO}
+                onClick={() => setDialogoConta('arquivar')}
+              >
+                Arquivar
+              </button>
               <button
                 type="button"
                 className={LINK_SECUNDARIO}
@@ -134,7 +169,7 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         </p>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-borda bg-superficie p-5">
+      <Card className="flex flex-wrap items-end justify-between gap-4 p-5">
         <div>
           <p className="text-sm text-texto-suave">Saldo atual</p>
           <p className="text-3xl font-bold" data-testid="saldo-atual">
@@ -149,14 +184,18 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
             Corrigir saldo de hoje
           </Link>
         )}
-      </div>
+      </Card>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold first-letter:uppercase">
+        <h2
+          ref={tituloDaLista}
+          tabIndex={-1}
+          className="text-lg font-semibold first-letter:uppercase"
+        >
           Extrato de {formatarMes(mes)}
         </h2>
 
-        {extrato.isPending && <Carregando texto="Carregando extrato…" />}
+        {extrato.isPending && <SkeletonDeLista texto="Carregando extrato…" />}
 
         {extrato.isError && (
           <ErroAoCarregar
@@ -170,22 +209,16 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
         )}
 
         {extrato.isSuccess && extrato.data.length > 0 && (
-          <ul
-            aria-label="Lançamentos do mês"
-            className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
-          >
-            {ordenarExtrato(extrato.data).map((lancamento) => (
-              <LinhaDoExtrato
-                key={lancamento.id}
-                conta={conta}
-                mes={mes}
-                lancamento={lancamento}
-                tipos={tipos}
-                comAcoes={!somenteConsulta}
-                aoExcluir={() => setAExcluir(lancamento)}
-              />
-            ))}
-          </ul>
+          <div role="group" aria-label="Lançamentos do mês" className="space-y-5">
+            <ListaPorDia itens={lancamentos} dataDe={(lancamento) => lancamento.data}>
+              {linha}
+            </ListaPorDia>
+            {saldoInicial.length > 0 && (
+              <Card como="ul" aria-label="Saldo inicial">
+                {saldoInicial.map(linha)}
+              </Card>
+            )}
+          </div>
         )}
       </div>
 
@@ -218,7 +251,8 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
                   aviso: aExcluir.tipo === 'PAGAMENTO_FATURA' ? AVISO_EXCLUIR_PAGAMENTO : undefined,
                 }
           }
-          aoFechar={() => setAExcluir(null)}
+          aoFechar={fechar}
+          aoExcluir={concluir}
         />
       )}
     </>
@@ -244,54 +278,66 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
   const saldoInicial = lancamento.tipo === 'SALDO_INICIAL';
 
   return (
-    <li className="flex items-center justify-between gap-3 p-4">
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{titulo}</p>
-        <p className="text-sm text-texto-suave">
-          {/* No saldo inicial o título já diz o tipo */}
-          {[
-            formatarData(lancamento.data),
-            !saldoInicial && tipoNaLinhaDeBaixo(lancamento, tipos),
+    <LinhaDeLista
+      icone={
+        <IconeDoLancamento
+          tipo={lancamento.tipo}
+          investimento={
+            lancamento.tipo === 'TRANSFERENCIA' &&
+            naturezaDaTransferencia(lancamento, tipos) !== null
+          }
+          categoria={lancamento.categoria}
+        />
+      }
+      titulo={titulo}
+      detalhe={
+        saldoInicial ? (
+          // Fica fora dos dias, então a data vem na linha. O título já diz o tipo
+          <>
+            <p>{formatarData(lancamento.data)}</p>
+            {explicacaoDoSaldoInicial(lancamento.valor, conta).map((texto) => (
+              <p key={texto} className="mt-1">
+                {texto}
+              </p>
+            ))}
+          </>
+        ) : (
+          [
+            tipoNaLinhaDeBaixo(lancamento, tipos),
             // Sem descrição, a categoria já é o título
             lancamento.descricao !== null && nomeDaCategoria(lancamento),
           ]
             .filter(Boolean)
-            .join(' · ')}
-        </p>
-        {saldoInicial &&
-          explicacaoDoSaldoInicial(lancamento.valor, conta).map((texto) => (
-            <p key={texto} className="mt-1 text-sm text-texto-suave">
-              {texto}
-            </p>
-          ))}
-      </div>
-      {/* Com sinal, menos o saldo inicial; a transferência mostra para que lado o dinheiro foi */}
-      <Valor
-        valor={lancamento.valor}
-        tom={tomDoTipo(lancamento.tipo)}
-        comSinal={!saldoInicial}
-        className="font-semibold"
-      />
-      {/* O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular. */}
-      {comAcoes && lancamento.tipo !== 'SALDO_INICIAL' && (
-        <div className="flex shrink-0">
-          {/* O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo */}
-          {lancamento.tipo !== 'PAGAMENTO_FATURA' && (
-            <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
-              <IconeEditar />
-            </Link>
-          )}
-          <button
-            type="button"
-            aria-label={`Excluir ${titulo}`}
-            className={`${ACAO_DA_LINHA} hover:text-erro`}
-            onClick={aoExcluir}
-          >
-            <IconeExcluir />
-          </button>
-        </div>
-      )}
-    </li>
+            .join(' · ')
+        )
+      }
+      valor={
+        // Com sinal, menos o saldo inicial; a transferência mostra para que lado o dinheiro foi
+        <Valor valor={lancamento.valor} tom={tomDoTipo(lancamento.tipo)} comSinal={!saldoInicial} />
+      }
+      // O saldo inicial é calculado: não se edita nem exclui. Ações sempre visíveis, para o celular.
+      acoes={
+        comAcoes &&
+        !saldoInicial && (
+          <>
+            {/* O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo */}
+            {lancamento.tipo !== 'PAGAMENTO_FATURA' && (
+              <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
+                <IconeEditar />
+              </Link>
+            )}
+            <button
+              type="button"
+              aria-label={`Excluir ${titulo}`}
+              className={`${ACAO_DA_LINHA} hover:text-erro`}
+              onClick={aoExcluir}
+            >
+              <IconeExcluir />
+            </button>
+          </>
+        )
+      }
+    />
   );
 }
 
@@ -310,19 +356,26 @@ type PropsDialogosDaConta = {
 };
 
 /**
- * Excluir só funciona sem lançamentos além do saldo inicial. Com histórico a API responde 422, e o
- * caminho é arquivar.
+ * Excluir só funciona sem lançamentos além do saldo inicial e sem cartão ou recorrência que use a conta. Fora isso a
+ * API responde 422, e o diálogo troca para o de arquivar, com o motivo que veio dela.
  */
 function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDialogosDaConta) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   // Roda antes de a lista recarregar sem a conta (ver useEscrita)
   const sair = () => {
     aoSair();
     navigate('/contas', { replace: true });
   };
-  const excluir = useExcluirConta(conta.id, sair);
-  const arquivar = useArquivarConta(conta.id, sair);
-  const [temLancamentos, setTemLancamentos] = useState(false);
+  const excluir = useExcluirConta(conta.id, () => {
+    avisar(`Conta ${conta.nome} excluída.`);
+    sair();
+  });
+  const arquivar = useArquivarConta(conta.id, () => {
+    avisar(`Conta ${conta.nome} arquivada.`);
+    sair();
+  });
+  const [motivoDaRecusa, setMotivoDaRecusa] = useState<string | null>(null);
 
   if (dialogo === 'excluir') {
     return (
@@ -337,7 +390,7 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
             onError: (erro) => {
               if (erro instanceof ApiError && erro.status === 422) {
                 excluir.reset();
-                setTemLancamentos(true);
+                setMotivoDaRecusa(mensagemErro(erro));
                 aoTrocar('arquivar');
               }
             },
@@ -345,8 +398,8 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
         }
         aoCancelar={aoFechar}
       >
-        A conta {conta.nome} será excluída. Só dá para excluir uma conta que ainda não tem
-        lançamentos.
+        A conta {conta.nome} será excluída. Só dá para excluir uma conta sem lançamentos e que não é
+        usada por cartão ou recorrência. Se ela já foi usada, arquive.
       </DialogoConfirmacao>
     );
   }
@@ -361,12 +414,7 @@ function DialogosDaConta({ conta, dialogo, aoSair, aoTrocar, aoFechar }: PropsDi
       aoConfirmar={() => arquivar.mutate(undefined)}
       aoCancelar={aoFechar}
     >
-      {temLancamentos && (
-        <p className="mb-2">
-          A conta {conta.nome} tem lançamentos e por isso não pode ser excluída. Você pode
-          arquivá-la.
-        </p>
-      )}
+      {motivoDaRecusa && <p className="mb-2">{motivoDaRecusa}</p>}
       <p>
         Ao arquivar, a conta sai da lista de contas e do saldo disponível, e os lançamentos dela não
         poderão mais ser alterados. Ela fica em Contas › Contas arquivadas, onde dá para consultar e

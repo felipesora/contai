@@ -1,4 +1,4 @@
-import { DATA_FUTURA } from '@/lib/esquemasDeCampo';
+import { DATA_FUTURA, DATA_FUTURA_DO_LANCAMENTO } from '@/lib/esquemasDeCampo';
 import { esquemaNovaConta, esquemaNovaTransferencia, esquemaNovoLancamento } from './esquemasConta';
 
 const erros = (resultado: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
@@ -67,6 +67,8 @@ describe('esquemaNovaTransferencia', () => {
       valor: '10',
       data: '2026-12-15',
       descricao: '',
+      jaSaiuDaOrigem: 'nao',
+      jaEntrouNoDestino: 'nao',
     });
     expect(erros(resultado)).toEqual(['contaDestinoId']);
   });
@@ -97,6 +99,8 @@ describe('data do lançamento e da transferência', () => {
       valor: '10',
       data,
       descricao: '',
+      jaSaiuDaOrigem: 'nao',
+      jaEntrouNoDestino: 'nao',
     });
 
   it.each([
@@ -108,13 +112,13 @@ describe('data do lançamento e da transferência', () => {
   });
 
   it.each([
-    ['lançamento', lancamento],
-    ['transferência', transferencia],
-  ])('%s recusa data depois de hoje', (_, validar) => {
+    ['lançamento', lancamento, DATA_FUTURA_DO_LANCAMENTO],
+    ['transferência', transferencia, DATA_FUTURA],
+  ])('%s recusa data depois de hoje', (_, validar, mensagem) => {
     for (const data of ['2026-12-16', '2027-01-15']) {
       const resultado = validar(data);
       expect(erros(resultado)).toEqual(['data']);
-      expect(resultado.error?.issues[0].message).toBe(DATA_FUTURA);
+      expect(resultado.error?.issues[0].message).toBe(mensagem);
     }
   });
 });

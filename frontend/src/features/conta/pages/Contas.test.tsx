@@ -78,6 +78,7 @@ describe('NovaConta', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     expect(await screen.findByRole('heading', { name: 'Inter' })).toBeInTheDocument();
+    expect(screen.getAllByText('Conta Inter criada.')).toHaveLength(1);
     expect(corpos[ROTAS_CONTAS.contas]).toEqual({
       nome: 'Inter',
       tipo: 'CORRENTE',

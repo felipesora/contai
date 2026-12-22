@@ -55,6 +55,8 @@ describe('NovoCartao', () => {
         'Na fatura de janeiro de 2027: fecha em 11/01/2027 (dia 10) e vence em 18/01/2027 (dia 17).',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Se cair em dia sem banco/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sábado não conta/)).not.toBeInTheDocument();
     const quanto = screen.getByLabelText(QUANTO);
     expect(quanto).toHaveValue('0,00');
     // Focar seleciona o zero, e a pessoa digita por cima
@@ -64,6 +66,7 @@ describe('NovoCartao', () => {
     await salvar();
 
     await naLista();
+    expect(screen.getAllByText('Cartão Nubank cadastrado.')).toHaveLength(1);
     expect(corpos[CRIAR]).toEqual({
       ...BASE,
       limite: '5000.00',
@@ -134,6 +137,9 @@ describe('NovoCartao', () => {
 
     await userEvent.type(screen.getByLabelText('Dia útil em que fecha'), '3');
     await userEvent.type(screen.getByLabelText('Dia útil em que vence'), '8');
+    // Uma vez só, e no lugar da frase do dia sem banco, que não acontece com dia útil
+    expect(await screen.findAllByText('Sábado não conta como dia útil.')).toHaveLength(1);
+    expect(screen.queryByText(/Se cair em dia sem banco/)).not.toBeInTheDocument();
     await salvar();
 
     await naLista();

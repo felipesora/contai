@@ -12,5 +12,11 @@ export default defineConfig({
       '/actuator': 'http://localhost:8080',
     },
   },
-  test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'] },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/test/setup.ts'],
+    // O Vitest esvazia os CSS; o contraste.test.ts precisa ler as cores deste
+    css: { include: [/src\/index\.css/] },
+  },
 });

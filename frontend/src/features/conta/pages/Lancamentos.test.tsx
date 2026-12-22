@@ -62,7 +62,7 @@ const daArquivada = itemDoMesFalso({
 });
 
 async function lista() {
-  return screen.findByRole('list', { name: 'Lançamentos do mês' });
+  return screen.findByRole('group', { name: 'Lançamentos do mês' });
 }
 
 describe('Lancamentos', () => {
@@ -105,6 +105,59 @@ describe('Lancamentos', () => {
 
     expect(investimento).toHaveTextContent('Investimento');
     expect(investimento).toHaveTextContent('Nubank → Tesouro');
+  });
+
+  it('a volta do investimento é resgate na linha, no ícone e no diálogo de excluir', async () => {
+    backendContas({
+      contas: [contaFalsa(), contaFalsa({ id: tesouro.id, nome: 'Tesouro', tipo: 'INVESTIMENTO' })],
+      doMes: {
+        [mes]: [{ ...aporte, investimento: false, conta: tesouro, contaDestino: aporte.conta }],
+      },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    const linha = within(await lista()).getByRole('listitem');
+    expect(within(linha).getByText('Resgate')).toBeInTheDocument();
+    expect(linha).toHaveTextContent('Tesouro → Nubank');
+    // O mesmo ícone do extrato
+    expect(linha.querySelector('.bg-cat-rendimentos')).toBeInTheDocument();
+
+    await userEvent.click(within(linha).getByRole('button', { name: 'Excluir Resgate' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir transferência' })).toHaveTextContent(
+      'Resgate',
+    );
+  });
+
+  it('agrupa por dia, do mais novo para o mais antigo, sem repetir a data na linha', async () => {
+    // No relógio falso, só a data: os timers de verdade continuam
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T12:00:00-03:00') });
+    try {
+      const em = (id: string, data: string) => itemDoMesFalso({ id, data, descricao: id });
+      backendContas({
+        contas: [contaFalsa()],
+        doMes: {
+          '2027-01': [
+            em('Pão', '2027-01-02'),
+            em('Leite', '2027-01-02'),
+            em('Café', '2027-01-01'),
+            em('Uva', '2026-12-31'),
+          ],
+        },
+      });
+      renderComApp(<App />, { rota: '/lancamentos' });
+
+      const grupos = within(await lista()).getAllByRole('list');
+      expect(grupos).toHaveLength(3);
+      const [hoje, ontem, antes] = grupos;
+      expect(hoje).toHaveAccessibleName('Hoje');
+      expect(within(hoje).getAllByRole('listitem')).toHaveLength(2);
+      expect(ontem).toHaveAccessibleName('Ontem');
+      expect(antes).toHaveAccessibleName('Quinta, 31 de dezembro de 2026');
+      expect(antes).toHaveTextContent('Uva');
+      expect(antes).not.toHaveTextContent('31/12/2026');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('os totais somam só receitas e despesas: transferência e investimento ficam fora', async () => {
@@ -201,7 +254,7 @@ describe('Lancamentos', () => {
     expect(await screen.findByText('Aluguel')).toBeInTheDocument();
     expect(screen.queryByText('Salário')).not.toBeInTheDocument();
     expect(screen.queryByText('Deste mês')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
+    expect(screen.getByRole('radio', { name: 'Despesa' })).toBeChecked();
     expect(screen.getAllByText(formatarMes(anterior), { exact: false }).length).toBeGreaterThan(0);
   });
 
@@ -232,6 +285,36 @@ describe('Lancamentos', () => {
       expect.objectContaining({ method: 'DELETE' }),
     );
     expect(screen.getByTestId('total-receitas')).toHaveTextContent('R$ 0,00');
+    // A linha saiu com o botão: o foco vai para o título da lista, e não para o começo da página
+    expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus();
+    expect(screen.getByText('Lançamento excluído.')).toBeInTheDocument();
+  });
+
+  it('excluir o último lançamento do mês leva o foco para o título, com a lista vazia', async () => {
+    let itens: LancamentoDoMes[] = [salario];
+    backendContas({
+      contas: [contaFalsa()],
+      extras: {
+        [ROTAS_LANCAMENTOS.doMes(mes)]: () => Response.json(itens),
+        [ROTAS_LANCAMENTOS.lancamento('l-1')]: () => {
+          itens = [];
+          return new Response(null, { status: 204 });
+        },
+      },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    await userEvent.click(within(await lista()).getByRole('button', { name: 'Excluir Salário' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir' }),
+    );
+
+    expect(
+      await screen.findByText(`Nenhum lançamento em ${formatarMes(mes)}.`),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus(),
+    );
   });
 
   it('excluir uma transferência avisa das duas contas e apaga a transferência inteira', async () => {
@@ -256,6 +339,9 @@ describe('Lancamentos', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir' }));
 
     await waitFor(() => expect(screen.queryByText('Reserva')).not.toBeInTheDocument());
+    // A linha saiu com o botão: o foco vai para o título da lista, e não para o começo da página
+    expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus();
+    expect(screen.getByText('Transferência excluída.')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       ROTAS_LANCAMENTOS.transferencia('t-1'),
       expect.objectContaining({ method: 'DELETE' }),
@@ -388,7 +474,7 @@ describe('Lancamentos com filtros', () => {
 
     expect(await titulos()).toEqual(['Padaria']);
     expect(screen.getByLabelText('Conta')).toHaveValue('c-1');
-    expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
+    expect(screen.getByRole('radio', { name: 'Despesa' })).toBeChecked();
     expect(screen.getByLabelText('Buscar na descrição')).toHaveValue('PADARIA');
   });
 
@@ -397,7 +483,7 @@ describe('Lancamentos com filtros', () => {
     renderComApp(<App />, { rota: '/lancamentos?tipo=XYZ&conta=nao-existe&categoria=cat-x' });
 
     expect(await titulos()).toHaveLength(4);
-    expect(screen.getByLabelText('Tipo')).toHaveValue('');
+    expect(screen.getByRole('radio', { name: 'Todos' })).toBeChecked();
     expect(screen.getByLabelText('Conta')).toHaveValue('');
     expect(screen.getByLabelText('Categoria')).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
@@ -409,7 +495,7 @@ describe('Lancamentos com filtros', () => {
     await lista();
     expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Transferência');
+    await userEvent.click(screen.getByRole('radio', { name: 'Transferência' }));
     expect(await titulos()).toEqual(['Reserva']);
     expect(screen.getByLabelText('Categoria')).toBeDisabled();
 
@@ -435,9 +521,66 @@ describe('Lancamentos com filtros', () => {
     await lista();
     expect(screen.getByLabelText('Categoria')).toHaveValue('cat-m');
 
-    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Receita');
+    await userEvent.click(screen.getByRole('radio', { name: 'Receita' }));
     expect(screen.getByLabelText('Categoria')).toHaveValue('');
     expect(await titulos()).toEqual(['Salário']);
+  });
+
+  it('mudar o filtro ou o mês não rola a página', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos' });
+    await lista();
+    const main = screen.getByRole('main');
+    main.scrollTop = 300;
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Despesa' }));
+    expect(await titulos()).toEqual(['Feira da Saúde', 'Padaria']);
+    expect(main.scrollTop).toBe(300);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(main.scrollTop).toBe(300);
+  });
+
+  // O jsdom não aplica o CSS que esconde o painel: aqui valem o estado do botão e a classe
+  it('no celular, o botão "Filtros" começa fechado e conta os filtros escondidos, sem a busca', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?busca=a&tipo=DESPESA&conta=c-1' });
+    await lista();
+    const botao = screen.getByRole('button', { name: 'Filtros (2)' });
+    const paineis = botao
+      .getAttribute('aria-controls')!
+      .split(' ')
+      .map((id) => document.getElementById(id)!);
+    expect(paineis).toHaveLength(2);
+    expect(paineis[0]).toContainElement(screen.getByRole('radio', { name: 'Despesa' }));
+    expect(paineis[1]).toContainElement(screen.getByLabelText('Conta'));
+    expect(paineis[1]).toContainElement(screen.getByLabelText('Categoria'));
+
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+    paineis.forEach((painel) => expect(painel).toHaveClass('max-md:hidden'));
+    await userEvent.click(botao);
+    expect(botao).toHaveAttribute('aria-expanded', 'true');
+    paineis.forEach((painel) => expect(painel).not.toHaveClass('max-md:hidden'));
+    await userEvent.click(botao);
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+
+    // Com o painel fechado, ainda dá para limpar
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeInTheDocument();
+    expect(await titulos()).toHaveLength(4);
+  });
+
+  it('o "+" do celular volta para Lançamentos com os filtros', async () => {
+    backend();
+    renderComApp(<App />, { rota: '/lancamentos?tipo=DESPESA&categoria=sem' });
+    await lista();
+    const barra = within(screen.getByRole('navigation', { name: 'Menu do celular' }));
+    await userEvent.click(barra.getByRole('link', { name: 'Novo lançamento' }));
+
+    expect(await screen.findByRole('link', { name: '← Voltar' })).toHaveAttribute(
+      'href',
+      '/lancamentos?tipo=DESPESA&categoria=sem',
+    );
   });
 
   it('editar um lançamento e salvar volta para a lista com os filtros', async () => {
@@ -453,9 +596,10 @@ describe('Lancamentos com filtros', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
     expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument();
+    expect(screen.getByText('Lançamento alterado.')).toBeInTheDocument();
     expect(await titulos()).toEqual(['Padaria']);
     expect(screen.getByLabelText('Categoria')).toHaveValue('sem');
-    expect(screen.getByLabelText('Tipo')).toHaveValue('DESPESA');
+    expect(screen.getByRole('radio', { name: 'Despesa' })).toBeChecked();
   });
 });
 

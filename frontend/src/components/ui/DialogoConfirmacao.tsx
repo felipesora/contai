@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useId, useRef, type ReactNode } from 'react';
+import { ESTILO_DIALOGO } from '@/lib/estilos';
 import { Alerta } from './Alerta';
 import { Botao } from './Botao';
 
@@ -26,7 +27,8 @@ export function DialogoConfirmacao({
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
 
-  useEffect(() => {
+  // Layout, e não useEffect: fechado depois de sair da página, o diálogo não devolve o foco ao botão que o abriu
+  useLayoutEffect(() => {
     const dialogo = ref.current;
     if (dialogo && !dialogo.open) dialogo.showModal();
     return () => dialogo?.close();
@@ -40,7 +42,7 @@ export function DialogoConfirmacao({
         evento.preventDefault();
         aoCancelar();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-superficie p-6 text-texto shadow-xl backdrop:bg-texto/50"
+      className={ESTILO_DIALOGO}
     >
       <h2 id={idTitulo} className="text-xl font-bold">
         {titulo}

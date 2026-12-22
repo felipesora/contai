@@ -4,6 +4,7 @@ import {
   useExcluirLancamento,
   useExcluirTransferencia,
 } from '@/features/conta/hooks/useContasEscrita';
+import { useAviso } from '@/hooks/useAviso';
 import type { ValorApi } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -24,10 +25,20 @@ type Props = {
   data: string;
   exclusao: Exclusao;
   aoFechar: () => void;
+  /** Depois de excluir, no lugar do `aoFechar`. */
+  aoExcluir: () => void;
 };
 
 /** Confirmação de excluir, usada no extrato da conta e na tela Lançamentos. */
-export function DialogoExcluirLancamento({ titulo, valor, data, exclusao, aoFechar }: Props) {
+export function DialogoExcluirLancamento({
+  titulo,
+  valor,
+  data,
+  exclusao,
+  aoFechar,
+  aoExcluir,
+}: Props) {
+  const avisar = useAviso();
   const excluirLancamento = useExcluirLancamento();
   const excluirTransferencia = useExcluirTransferencia();
   const ehTransferencia = exclusao.tipo === 'transferencia';
@@ -42,14 +53,17 @@ export function DialogoExcluirLancamento({ titulo, valor, data, exclusao, aoFech
       erro={excluir.isError ? mensagemErro(excluir.error) : undefined}
       aoConfirmar={() =>
         excluir.mutate(ehTransferencia ? exclusao.transferenciaId : exclusao.lancamentoId, {
-          onSuccess: aoFechar,
+          onSuccess: () => {
+            avisar(ehTransferencia ? 'Transferência excluída.' : 'Lançamento excluído.');
+            aoExcluir();
+          },
         })
       }
       aoCancelar={aoFechar}
     >
       <p className="font-semibold text-texto">{titulo}</p>
       <p>
-        <Valor valor={valor} /> · {formatarData(data)}
+        <Valor valor={valor} neutro /> · {formatarData(data)}
       </p>
       {exclusao.aviso && <p className="mt-2">{exclusao.aviso}</p>}
     </DialogoConfirmacao>

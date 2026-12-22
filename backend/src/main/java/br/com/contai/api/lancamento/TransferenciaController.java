@@ -36,14 +36,21 @@ public class TransferenciaController {
                 request.contaDestinoId(),
                 ValorMonetario.ler(request.valor()),
                 request.data(),
-                request.descricao()));
+                request.descricao(),
+                request.incluidoNaOrigem(),
+                request.incluidoNoDestino()));
     }
 
     @PutMapping("/{transferenciaId}")
     public TransferenciaResponse editar(
             @PathVariable UUID transferenciaId, @Valid @RequestBody EditarTransferenciaRequest request) {
         return TransferenciaResponse.de(editar.executar(
-                transferenciaId, ValorMonetario.ler(request.valor()), request.data(), request.descricao()));
+                transferenciaId,
+                ValorMonetario.ler(request.valor()),
+                request.data(),
+                request.descricao(),
+                request.incluidoNoSaldoDaOrigem(),
+                request.incluidoNoSaldoDoDestino()));
     }
 
     @DeleteMapping("/{transferenciaId}")

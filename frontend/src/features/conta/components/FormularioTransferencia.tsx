@@ -4,18 +4,24 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
+import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
 import type { Conta } from '@/api/contas';
-import type { Lancamento } from '@/features/conta/api/contas';
+import type { DadosNovaTransferencia, Lancamento } from '@/features/conta/api/contas';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import {
   esquemaNovaTransferencia,
   type FormNovaTransferencia,
 } from '@/features/conta/lib/esquemasConta';
-import { AVISO_LANCAMENTO_ANTERIOR, posicaoNaReferencia } from '@/lib/referenciaDaConta';
+import {
+  AVISO_LANCAMENTO_ANTERIOR,
+  perguntaDaTransferencia,
+  posicaoNaReferencia,
+} from '@/lib/referenciaDaConta';
 import { contasDaTransferencia, type ModoTransferencia } from '@/features/conta/lib/regrasConta';
+import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
-import { ehNegativo, lerValorDigitado, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
+import { ehNegativo, lerValorDigitado, negar, valorParaDigitar } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 
 const CAMPOS_DO_BACKEND = [
@@ -26,14 +32,12 @@ const CAMPOS_DO_BACKEND = [
   'descricao',
 ] as const;
 
-export type ValoresTransferencia = {
-  contaOrigemId: string;
-  contaDestinoId: string;
-  /** Sempre positivo: o quanto sai da origem e entra no destino. */
-  valor: ValorApi;
-  data: string;
-  descricao: string | null;
-};
+export type ValoresTransferencia = DadosNovaTransferencia;
+
+const OPCOES_SIM_NAO = [
+  { valor: 'nao', rotulo: 'Não' },
+  { valor: 'sim', rotulo: 'Sim' },
+];
 
 type Props = {
   /**
@@ -46,6 +50,8 @@ type Props = {
   modo?: ModoTransferencia;
   /** Na edição, a linha desta conta; origem e destino ficam só para leitura. */
   linha?: Lancamento;
+  /** Na edição, a linha da outra conta, com a resposta gravada nela. Falta se a conta está arquivada. */
+  outraLinha?: Lancamento;
   enviando: boolean;
   erro: Error | null;
   textoBotao: string;
@@ -72,6 +78,7 @@ export function FormularioTransferencia({
   contas,
   modo = 'transferencia',
   linha,
+  outraLinha,
   enviando,
   erro,
   textoBotao,
@@ -79,6 +86,8 @@ export function FormularioTransferencia({
   aoEnviar,
 }: Props) {
   const naEdicao = conta && linha ? pontas(conta, linha) : null;
+  const [saida, entrada] =
+    linha && ehNegativo(linha.valor) ? [linha, outraLinha] : [outraLinha, linha];
   const { origem, destino } = contasDaTransferencia(contas, modo);
   const {
     register,
@@ -98,6 +107,8 @@ export function FormularioTransferencia({
       valor: linha ? valorParaDigitar(linha.valor) : '',
       data: linha?.data ?? hojeIso(),
       descricao: linha?.descricao ?? '',
+      jaSaiuDaOrigem: respostaInicial(saida, saida?.data),
+      jaEntrouNoDestino: respostaInicial(entrada, entrada?.data),
     },
   });
 
@@ -116,19 +127,47 @@ export function FormularioTransferencia({
       const validos = ids ? ids.split(',') : [];
       if (!validos.includes(getValues(campo))) {
         setValue(campo, validos.length === 1 ? validos[0] : '');
+        setValue(campo === 'contaOrigemId' ? 'jaSaiuDaOrigem' : 'jaEntrouNoDestino', 'nao');
       }
     }
   }, [editando, idsOrigem, idsDestino, getValues, setValue]);
 
   // Antes da data de referência de qualquer das duas contas, a transferência só entra no histórico dela.
-  const [data, origemId, destinoId] = useWatch({
+  const [valor, data, origemId, destinoId, jaSaiuDaOrigem] = useWatch({
     control,
-    name: ['data', 'contaOrigemId', 'contaDestinoId'],
+    name: ['valor', 'data', 'contaOrigemId', 'contaDestinoId', 'jaSaiuDaOrigem'],
   });
   const envolvidas = contas.filter((c) => c.id === origemId || c.id === destinoId);
   const antesDaReferencia =
     Boolean(data) &&
     envolvidas.some((c) => posicaoNaReferencia(data, c.dataReferencia) === 'antes');
+
+  // `contas` só tem as ativas: a arquivada fica sem pergunta nem aviso, e a API recusa a edição dela
+  const contaOrigem = contas.find((c) => c.id === origemId);
+  const contaDestino = contas.find((c) => c.id === destinoId);
+  const noDiaDoSaldo = (c: Conta | undefined) =>
+    c !== undefined &&
+    origemId !== destinoId &&
+    posicaoNaReferencia(data, c.dataReferencia) === 'mesmoDia';
+  // Some ao salvar: o saldo recarrega já com o valor antes de a tela fechar, e o aviso o contaria duas vezes
+  const avisoSaldo =
+    contaOrigem && origemId !== destinoId
+      ? avisoDeSaldo(
+          contaOrigem,
+          { valor: lerValorDigitado(valor), data, jaEstavaNoSaldo: jaSaiuDaOrigem === 'sim' },
+          saida && {
+            valor: negar(saida.valor),
+            data: saida.data,
+            jaEstavaNoSaldo: saida.incluidoNoSaldoInicial,
+          },
+        )
+      : null;
+
+  // A resposta vale para uma conta e uma data. Trocou uma delas, volta para a gravada, se for a mesma data, ou "Não"
+  const refazerPerguntas = (novaData: string) => {
+    setValue('jaSaiuDaOrigem', respostaInicial(saida, novaData));
+    setValue('jaEntrouNoDestino', respostaInicial(entrada, novaData));
+  };
 
   const enviar = handleSubmit((form) =>
     aoEnviar(
@@ -138,6 +177,12 @@ export function FormularioTransferencia({
         valor: lerValorDigitado(form.valor)!,
         data: form.data,
         descricao: form.descricao.trim() || null,
+        incluidoNoSaldoDaOrigem: noDiaDoSaldo(contaOrigem)
+          ? respostaParaEnviar(form.jaSaiuDaOrigem, form.data, saida)
+          : undefined,
+        incluidoNoSaldoDoDestino: noDiaDoSaldo(contaDestino)
+          ? respostaParaEnviar(form.jaEntrouNoDestino, form.data, entrada)
+          : undefined,
       },
       (erroApi) => aplicarErrosDoBackend(erroApi, setError, CAMPOS_DO_BACKEND),
     ),
@@ -173,13 +218,15 @@ export function FormularioTransferencia({
             rotulo="Sai de"
             opcoes={opcoes(origem)}
             erro={errors.contaOrigemId?.message}
-            {...register('contaOrigemId')}
+            {...register('contaOrigemId', { onChange: () => setValue('jaSaiuDaOrigem', 'nao') })}
           />
           <CampoSelecao
             rotulo="Vai para"
             opcoes={opcoes(destino)}
             erro={errors.contaDestinoId?.message}
-            {...register('contaDestinoId')}
+            {...register('contaDestinoId', {
+              onChange: () => setValue('jaEntrouNoDestino', 'nao'),
+            })}
           />
         </>
       )}
@@ -195,9 +242,24 @@ export function FormularioTransferencia({
         type="date"
         max={hojeIso()}
         erro={errors.data?.message}
-        {...register('data')}
+        {...register('data', { onChange: (e) => refazerPerguntas(e.target.value) })}
       />
       {antesDaReferencia && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
+      {contaOrigem && noDiaDoSaldo(contaOrigem) && (
+        <GrupoOpcoes
+          legenda={perguntaDaTransferencia(contaOrigem, 'origem')}
+          opcoes={OPCOES_SIM_NAO}
+          registro={register('jaSaiuDaOrigem')}
+        />
+      )}
+      {contaDestino && noDiaDoSaldo(contaDestino) && (
+        <GrupoOpcoes
+          legenda={perguntaDaTransferencia(contaDestino, 'destino')}
+          opcoes={OPCOES_SIM_NAO}
+          registro={register('jaEntrouNoDestino')}
+        />
+      )}
+      {avisoSaldo && !enviando && <AvisoReferencia>{avisoSaldo}</AvisoReferencia>}
       <Campo
         rotulo="Descrição (opcional)"
         placeholder="Ex.: Aplicação na reserva"
@@ -210,6 +272,21 @@ export function FormularioTransferencia({
       </BotaoEnviar>
     </form>
   );
+}
+
+type Resposta = 'sim' | 'nao';
+
+const respostaInicial = (gravada: Lancamento | undefined, data: string | undefined): Resposta =>
+  gravada?.incluidoNoSaldoInicial && data === gravada.data ? 'sim' : 'nao';
+
+/**
+ * Sem mudança na edição, não vai nada, e a API mantém a gravada: a linha pode vir do cache, de antes de uma correção do
+ * saldo, e reenviá-la desfaria a inclusão que a correção fez.
+ */
+function respostaParaEnviar(resposta: Resposta, data: string, gravada: Lancamento | undefined) {
+  return gravada && resposta === respostaInicial(gravada, data) && data === gravada.data
+    ? undefined
+    : resposta === 'sim';
 }
 
 function unicaOuNenhuma(opcoes: Conta[]) {

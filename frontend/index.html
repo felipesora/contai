@@ -4,13 +4,33 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/src/assets/marca/contai-icone-app.png" />
     <link rel="apple-touch-icon" href="/src/assets/marca/contai-icone-apple.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
       content="ContAI: controle financeiro pessoal. Registre receitas e despesas e acompanhe seus gastos."
     />
     <meta name="theme-color" content="#0f4c5c" />
     <title>ContAI</title>
+    <script>
+      // Aplica o tema antes da primeira pintura; em um arquivo do app, a tela piscaria branca.
+      // Repete src/lib/tema.ts: mudou lá, mude aqui (o useTema.test.ts compara os dois).
+      (function () {
+        var tema = null;
+        try {
+          tema = localStorage.getItem('contai.tema');
+        } catch (erro) {}
+        // Sem escolha salva, ou com uma que não existe, segue o sistema
+        var escuro =
+          tema === 'escuro' ||
+          (tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var raiz = document.documentElement;
+        raiz.classList.toggle('escuro', escuro);
+        raiz.style.colorScheme = escuro ? 'dark' : 'light';
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute('content', escuro ? '#0c1518' : '#0f4c5c');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

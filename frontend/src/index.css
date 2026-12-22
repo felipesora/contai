@@ -3,18 +3,39 @@
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
+  /* A marca como texto, borda e foco. Como fundo de botão é `botao`: no escuro, o texto precisa de um petróleo claro
+     e o botão, de um que aceite texto branco. */
   --color-marca: #0f4c5c;
-  --color-marca-escura: #0b3944;
+  --color-marca-fundo: #e1edef;
+  --color-botao: #0f4c5c;
+  --color-botao-escuro: #0b3944;
+  --color-perigo: #b42318;
+
+  /* Iguais nos dois temas: o painel do login e o card de saldo, e o que vai em cima deles. */
+  --color-petroleo: #0f4c5c;
   --color-marca-clara: #b9d3d9;
   --color-marca-suave: #9fc2ca;
+  /* O saldo negativo no card petróleo: o vermelho normal não tem contraste nele. */
+  --color-erro-no-petroleo: #ff9f92;
   --color-destaque: #ff6b4a;
   --color-destaque-claro: #ff8466;
+  --color-destaque-texto: #2b0f08;
 
-  --color-fundo: #f6f7f5;
+  /* O menu lateral é escuro nos dois temas. Nele o foco é o coral: a cor da marca some no fundo. */
+  --color-menu: #0b3944;
+  --color-menu-texto: #bdd6dc;
+  --color-menu-ativo: rgb(255 255 255 / 0.13);
+  --color-menu-borda: rgb(255 255 255 / 0.14);
+
+  --color-fundo: #f1f5f4;
   --color-superficie: #ffffff;
-  --color-texto: #1e2328;
-  --color-texto-suave: #5a6168;
-  --color-borda: #d5d9d4;
+  --color-texto: #1b2428;
+  --color-texto-suave: #55626a;
+  --color-borda: #dfe6e4;
+  /* O skeleton e o fundo dos botões de ícone sob o mouse. */
+  --color-trilho: #e8eeec;
+  /* O que escurece a tela atrás de um diálogo ou do menu aberto. */
+  --color-veu: rgb(4 18 22 / 0.6);
 
   --color-erro: #b42318;
   --color-erro-fundo: #fdecea;
@@ -28,10 +49,70 @@
      tabela para leitor de tela, nunca só a cor. O previsto é a despesa mais clara, com contorno. */
   --color-receitas: #00b894;
   --color-despesas: #f47230;
-  --color-despesas-previsto: #fcd5c1;
+  --color-despesas-previsto: #fbc9b1;
   --color-investimentos: #257de0;
 
-  --radius-campo: 0.625rem;
+  /* O aviso que some sozinho é escuro nos dois temas. */
+  --color-aviso: #1b2428;
+  --color-aviso-borda: #3a4b52;
+
+  /* O fundo dos ícones das categorias, igual nos dois temas, sempre com o desenho em branco. */
+  --color-cat-moradia: #2f7285;
+  --color-cat-mercado: #3f7d4e;
+  --color-cat-restaurantes: #b0533a;
+  --color-cat-transporte: #4a68b0;
+  --color-cat-saude: #b4476a;
+  --color-cat-educacao: #8a6212;
+  --color-cat-lazer: #8a55a8;
+  --color-cat-assinaturas: #5b5fc0;
+  --color-cat-compras: #a0457c;
+  --color-cat-impostos: #6b6457;
+  --color-cat-salario: #1d7a5a;
+  --color-cat-rendimentos: #256bbd;
+  --color-cat-presentes: #a34a52;
+  --color-cat-cartao: #7a4fb5;
+  --color-cat-neutra: #5a6b72;
+
+  /* As miniaturas da escolha de tema mostram os dois temas ao mesmo tempo, então não mudam com ele. */
+  --color-mini-claro: #f1f5f4;
+  --color-mini-claro-caixa: #ffffff;
+  --color-mini-escuro: #0c1518;
+  --color-mini-escuro-caixa: #25383e;
+
+  --radius-campo: 0.6875rem;
+  --radius-card: 1.125rem;
+}
+
+/* Fora do @theme: o Tailwind copia a sombra para dentro da classe, e o tema escuro não conseguiria trocar. */
+:root {
+  --sombra-card: 0 1px 2px rgb(15 60 72 / 0.05), 0 6px 20px rgb(15 60 72 / 0.06);
+}
+
+/* A classe entra no <html> antes da primeira pintura (index.html) e depois é mantida pelo useAplicarTema. */
+:root.escuro {
+  --color-marca: #82cbd9;
+  --color-marca-fundo: #1b3942;
+  --color-botao: #1b687c;
+  --color-botao-escuro: #155467;
+  --color-menu: #081b21;
+
+  --color-fundo: #0c1518;
+  --color-superficie: #142227;
+  --color-texto: #e8eeee;
+  --color-texto-suave: #9fb2b7;
+  --color-borda: #25383e;
+  --color-trilho: #20333a;
+  --sombra-card: 0 0 #0000;
+
+  --color-erro: #ff9f92;
+  --color-erro-fundo: #3b1f1d;
+  --color-sucesso: #54d3a8;
+  --color-sucesso-fundo: #15352b;
+  --color-alerta: #f2bd6b;
+  --color-alerta-fundo: #3a2c14;
+
+  --color-despesas-previsto: #7a4128;
+  --color-investimentos: #5a9ff2;
 }
 
 @layer base {

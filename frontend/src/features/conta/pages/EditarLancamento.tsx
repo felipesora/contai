@@ -6,15 +6,17 @@ import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
 import { useEditarLancamento } from '@/features/conta/hooks/useContasEscrita';
+import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { destinoDeVolta } from '@/lib/voltarPara';
 import { mesDaData } from '@/lib/datas';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 /** Rota: /contas/:contaId/lancamentos/:lancamentoId/editar?mes=AAAA-MM */
 export function EditarLancamento() {
   const { contaId = '', lancamentoId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>
         {(conta) => (
           <ComItemDoExtrato
@@ -38,6 +40,7 @@ function Editar({ conta, lancamento }: { conta: Conta; lancamento: Lancamento })
   // Quem abriu a edição pela tela Lançamentos volta para ela; sem isso, volta para o extrato
   const voltarPara = destinoDeVolta(useLocation().state, `/contas/${conta.id}`);
   const { setMes } = useMes();
+  const avisar = useAviso();
   const editar = useEditarLancamento(lancamento.id);
 
   return (
@@ -57,6 +60,7 @@ function Editar({ conta, lancamento }: { conta: Conta; lancamento: Lancamento })
               onSuccess: () => {
                 // A data pode ter mudado de mês: a tela de volta abre onde o lançamento está agora
                 setMes(mesDaData(data));
+                avisar('Lançamento alterado.');
                 navigate(voltarPara);
               },
               onError: aoErro,

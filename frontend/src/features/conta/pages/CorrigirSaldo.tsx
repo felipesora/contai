@@ -10,15 +10,17 @@ import { ComConta } from '@/features/conta/components/ComConta';
 import { Valor } from '@/components/ui/Valor';
 import { useCorrigirSaldo, useLancamentosDeHoje } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaCorrigirSaldo, type FormCorrigirSaldo } from '@/features/conta/lib/esquemasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['saldoDeHoje'] as const;
 
 export function CorrigirSaldo() {
   const { contaId = '' } = useParams();
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>{(conta) => <Formulario conta={conta} />}</ComConta>
     </section>
   );
@@ -26,6 +28,7 @@ export function CorrigirSaldo() {
 
 function Formulario({ conta }: { conta: Conta }) {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const corrigir = useCorrigirSaldo(conta.id);
   // Só para o aviso: carregando ou com erro, o formulário funciona igual, sem ele
   const deHoje = useLancamentosDeHoje(conta.id).data;
@@ -41,7 +44,10 @@ function Formulario({ conta }: { conta: Conta }) {
 
   const enviar = handleSubmit(({ saldoDeHoje }) =>
     corrigir.mutate(lerValorDigitado(saldoDeHoje, { permitirNegativo: true })!, {
-      onSuccess: () => navigate(`/contas/${conta.id}`),
+      onSuccess: () => {
+        avisar('Saldo de hoje corrigido.');
+        navigate(`/contas/${conta.id}`);
+      },
       onError: (erro) => aplicarErrosDoBackend(erro, setError, CAMPOS_DO_BACKEND),
     }),
   );
@@ -52,6 +58,7 @@ function Formulario({ conta }: { conta: Conta }) {
   return (
     <>
       <CabecalhoTela
+        comValores
         titulo="Corrigir saldo de hoje"
         subtitulo={conta.nome}
         voltarPara={`/contas/${conta.id}`}

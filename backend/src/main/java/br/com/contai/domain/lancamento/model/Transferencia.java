@@ -23,7 +23,10 @@ public record Transferencia(Lancamento saida, Lancamento entrada) {
         }
     }
 
-    /** {@code valor} é positivo: o quanto sai da origem e entra no destino. */
+    /**
+     * {@code valor} é positivo: o quanto sai da origem e entra no destino. A resposta de "já estava no saldo?" é por
+     * conta, porque cada uma tem a sua data de referência (ADR 0022).
+     */
     public static Transferencia criar(
             UUID userId,
             UUID contaOrigemId,
@@ -31,6 +34,8 @@ public record Transferencia(Lancamento saida, Lancamento entrada) {
             BigDecimal valor,
             LocalDate data,
             String descricao,
+            boolean incluidoNoSaldoDaOrigem,
+            boolean incluidoNoSaldoDoDestino,
             LocalDate hoje,
             Clock clock) {
         if (contaOrigemId.equals(contaDestinoId)) {
@@ -41,9 +46,23 @@ public record Transferencia(Lancamento saida, Lancamento entrada) {
         UUID transferenciaId = UUID.randomUUID();
         return new Transferencia(
                 Lancamento.criarLinhaDeTransferencia(
-                        userId, contaOrigemId, emCentavos.negate(), data, descricao, transferenciaId, clock),
+                        userId,
+                        contaOrigemId,
+                        emCentavos.negate(),
+                        data,
+                        descricao,
+                        transferenciaId,
+                        incluidoNoSaldoDaOrigem,
+                        clock),
                 Lancamento.criarLinhaDeTransferencia(
-                        userId, contaDestinoId, emCentavos, data, descricao, transferenciaId, clock));
+                        userId,
+                        contaDestinoId,
+                        emCentavos,
+                        data,
+                        descricao,
+                        transferenciaId,
+                        incluidoNoSaldoDoDestino,
+                        clock));
     }
 
     /** Remonta o par a partir das duas linhas gravadas, em qualquer ordem. */
@@ -59,12 +78,21 @@ public record Transferencia(Lancamento saida, Lancamento entrada) {
                 : new Transferencia(segunda, primeira);
     }
 
-    /** Edita as duas linhas juntas; contas de origem e destino não mudam. */
-    public void editar(BigDecimal valor, LocalDate data, String descricao, LocalDate hoje) {
+    /**
+     * Edita as duas linhas juntas; contas de origem e destino não mudam. {@code incluidoNoSaldoDaOrigem} ou {@code
+     * incluidoNoSaldoDoDestino} nulo mantém a resposta gravada, para o saldo não mudar sem aviso.
+     */
+    public void editar(
+            BigDecimal valor,
+            LocalDate data,
+            String descricao,
+            Boolean incluidoNoSaldoDaOrigem,
+            Boolean incluidoNoSaldoDoDestino,
+            LocalDate hoje) {
         BigDecimal emCentavos = valorPositivo(valor);
         Lancamento.exigirDataAteHoje(data, hoje);
-        saida.editarLinhaDeTransferencia(emCentavos.negate(), data, descricao);
-        entrada.editarLinhaDeTransferencia(emCentavos, data, descricao);
+        saida.editarLinhaDeTransferencia(emCentavos.negate(), data, descricao, incluidoNoSaldoDaOrigem);
+        entrada.editarLinhaDeTransferencia(emCentavos, data, descricao, incluidoNoSaldoDoDestino);
     }
 
     private static BigDecimal valorPositivo(BigDecimal valor) {

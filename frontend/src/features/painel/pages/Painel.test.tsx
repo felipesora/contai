@@ -117,6 +117,43 @@ describe('Painel', () => {
     expect(await card('Total investido')).toHaveTextContent('R$ 5.000,00');
   });
 
+  it('ao ir para um mês passado, o previsto some já na espera, sem piscar', async () => {
+    const anterior = somarMeses(mes, -1);
+    let responder = () => {};
+    backendPainel({
+      saldos: (m: Mes) =>
+        m === anterior
+          ? (new Promise<Response>((resolver) => {
+              responder = () => resolver(Response.json(saldosFalsos(m, { previsto: null })));
+            }) as unknown as Response)
+          : Response.json(saldosFalsos(m)),
+    });
+    renderComApp(<App />);
+    expect(await card('Saldo previsto')).toHaveTextContent('R$ 800,00');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(screen.queryByRole('region', { name: 'Saldo previsto' })).not.toBeInTheDocument();
+    expect(await card('Saldo atual')).toHaveTextContent('R$ 1.000,00');
+    responder();
+  });
+
+  it('ao ir para um mês futuro, o previsto espera sem mostrar o do outro mês', async () => {
+    const seguinte = somarMeses(mes, 1);
+    backendPainel({
+      saldos: (m: Mes) =>
+        m === seguinte
+          ? (new Promise<Response>(() => {}) as unknown as Response)
+          : Response.json(saldosFalsos(m)),
+    });
+    renderComApp(<App />);
+    expect(await card('Saldo previsto')).toHaveTextContent('R$ 800,00');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    const previsto = await card('Saldo previsto');
+    expect(within(previsto).getByRole('status')).toHaveTextContent('Carregando saldo previsto…');
+    expect(previsto).not.toHaveTextContent('R$ 800,00');
+  });
+
   it('trocar o mês não busca os vencimentos de novo', async () => {
     const { fetchMock } = backendPainel({ vencimentos: [vencimentoFalso()] });
     renderComApp(<App />);
@@ -198,6 +235,38 @@ describe('Painel', () => {
     expect(await within(await lista()).findByText('(10/01/2027 é domingo)')).toBeInTheDocument();
   });
 
+  it('o ícone é o da categoria; na fatura, o de cartão', async () => {
+    backendPainel({
+      vencimentos: [
+        vencimentoFalso({ categoria: { id: 'cat-1', nome: 'Moradia' } }),
+        vencimentoFalso({ nome: 'Avulsa', recorrenciaId: 'r-2' }),
+        faturaInter,
+      ],
+    });
+    renderComApp(<App />);
+
+    expect((await linha('Aluguel')).querySelector('.bg-cat-moradia')).toBeInTheDocument();
+    expect((await linha('Avulsa')).querySelector('.bg-cat-neutra')).toBeInTheDocument();
+    expect((await linha('Fatura Inter')).querySelector('.bg-cat-cartao')).toBeInTheDocument();
+  });
+
+  it('cancelar não mostra aviso de sucesso', async () => {
+    backendPainel({ vencimentos: [vencimentoFalso(), faturaInter] });
+    renderComApp(<App />);
+
+    for (const [nome, botao] of [
+      ['Aluguel', 'Paguei'],
+      ['Fatura Inter', 'Pagar fatura'],
+    ]) {
+      await userEvent.click(within(await linha(nome)).getByRole('button', { name: botao }));
+      await userEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }),
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByText(/confirmado\./)).not.toBeInTheDocument();
+    }
+  });
+
   it('sem vencimentos, avisa', async () => {
     backendPainel({ vencimentos: [] });
     renderComApp(<App />);
@@ -231,6 +300,7 @@ describe('Painel', () => {
       await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
     ).toBeInTheDocument();
     expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
+    expect(screen.getByText('Aluguel: pagamento confirmado.')).toBeInTheDocument();
   });
 
   it('"Confirmar na fatura" pela tabela cria a compra e recarrega o painel', async () => {
@@ -259,6 +329,7 @@ describe('Painel', () => {
       await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
     ).toBeInTheDocument();
     expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
+    expect(screen.getByText('Netflix: compra confirmada na fatura.')).toBeInTheDocument();
   });
 
   it('"Pagar fatura" pela tabela paga o total e recarrega o painel', async () => {
@@ -284,6 +355,7 @@ describe('Painel', () => {
       await screen.findByText('Nada para pagar ou receber nos próximos 30 dias.'),
     ).toBeInTheDocument();
     expect(buscas(fetchMock, ROTAS_PAINEL.saldos(mes))).toBe(2);
+    expect(screen.getByText('Fatura Inter: pagamento confirmado.')).toBeInTheDocument();
   });
 
   it('erro nos vencimentos não esconde os saldos', async () => {

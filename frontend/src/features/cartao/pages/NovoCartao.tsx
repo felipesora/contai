@@ -7,17 +7,20 @@ import { SemConta } from '@/features/cartao/components/SemConta';
 import { useCriarCartao } from '@/features/cartao/hooks/useCartoesEscrita';
 import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { paraCriar } from '@/features/cartao/lib/esquemasCartao';
+import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 export function NovoCartao() {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const contas = useContas();
   const criar = useCriarCartao();
   const quePagam = contasQuePagam(contas.data ?? []);
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Novo cartão" voltarPara="/cartoes" />
 
       {contas.isPending && <Carregando texto="Carregando contas…" />}
@@ -38,7 +41,10 @@ export function NovoCartao() {
             textoBotao="Cadastrar cartão"
             aoEnviar={(form, faturas, aoErro) =>
               criar.mutate(paraCriar(form, faturas), {
-                onSuccess: () => navigate('/cartoes'),
+                onSuccess: () => {
+                  avisar(`Cartão ${form.nome} cadastrado.`);
+                  navigate('/cartoes');
+                },
                 onError: aoErro,
               })
             }

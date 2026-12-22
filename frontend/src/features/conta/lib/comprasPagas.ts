@@ -1,7 +1,6 @@
 import type { CompraPaga } from '@/features/conta/api/comprasPagas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { SEM_CATEGORIA, type Filtros } from '@/features/conta/lib/filtrosLancamentos';
-import { formatarData } from '@/lib/formatadores';
 import { nomeDoMesDe } from '@/lib/mes';
 import { normalizarTexto } from '@/lib/texto';
 
@@ -28,10 +27,9 @@ export function tituloDaCompra({ tipo, descricao }: Pick<CompraPaga, 'tipo' | 'd
   return descricao ?? (tipo === 'ESTORNO' ? 'Estorno' : 'Compra');
 }
 
-/** "15/11/2026 · Nubank, fatura de dezembro · 2 de 3". */
+/** "Nubank, fatura de dezembro · 2 de 3". */
 export function detalhesDaCompra(compra: CompraPaga): string {
   return [
-    formatarData(compra.data),
     `${compra.cartao.nome}, fatura de ${nomeDoMesDe(compra.mesFatura)}`,
     compra.tipo === 'ESTORNO' && 'Estorno',
     compra.parcelas > 1 && `${compra.parcela}\u00a0de\u00a0${compra.parcelas}`,

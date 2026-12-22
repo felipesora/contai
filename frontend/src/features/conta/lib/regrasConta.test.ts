@@ -3,6 +3,7 @@ import type { Lancamento } from '@/features/conta/api/contas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { formatarMoeda } from '@/lib/formatadores';
 import {
+  avisoDaTransferencia,
   contaQueFalta,
   contasDaTransferencia,
   contasDoItem,
@@ -167,11 +168,13 @@ describe('título sem descrição', () => {
     expect(
       tituloDoLancamento(lancamentoFalso({ tipo: 'DESPESA', descricao: null, categoria: mercado })),
     ).toBe('Mercado');
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: mercado }))).toBe(
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: mercado }), [])).toBe(
       'Mercado',
     );
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: null }))).toBe('Receita');
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira', categoria: mercado }))).toBe(
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: null }), [])).toBe(
+      'Receita',
+    );
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira', categoria: mercado }), [])).toBe(
       'Feira',
     );
   });
@@ -239,15 +242,15 @@ describe('totaisDoMes', () => {
 
 describe('tituloDoItemDoMes', () => {
   it('usa a descrição quando tem', () => {
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira' }))).toBe('Feira');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira' }), [])).toBe('Feira');
   });
 
   it('sem descrição, diz o que o item é', () => {
     const sem = { descricao: null };
-    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'RECEITA' }))).toBe('Receita');
-    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'DESPESA' }))).toBe('Despesa');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'RECEITA' }), [])).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'DESPESA' }), [])).toBe('Despesa');
     expect(
-      tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'TRANSFERENCIA', contaDestino: inter })),
+      tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'TRANSFERENCIA', contaDestino: inter }), []),
     ).toBe('Transferência');
     expect(
       tituloDoItemDoMes(
@@ -257,8 +260,41 @@ describe('tituloDoItemDoMes', () => {
           investimento: true,
           contaDestino: tesouro,
         }),
+        [],
       ),
     ).toBe('Investimento');
+  });
+});
+
+describe('resgate na tela Lançamentos', () => {
+  const contas = [
+    contaFalsa({ id: 'comum' }),
+    contaFalsa({ id: 'outra', tipo: 'POUPANCA' }),
+    contaFalsa({ id: 'cdb', tipo: 'INVESTIMENTO', produto: 'CDB' }),
+    contaFalsa({ id: 'lci', tipo: 'INVESTIMENTO', produto: 'LCI' }),
+  ];
+  const de = (origem: string, destino: string, descricao: string | null = null) =>
+    itemDoMesFalso({
+      tipo: 'TRANSFERENCIA',
+      categoria: null,
+      descricao,
+      conta: { id: origem, nome: origem, arquivada: false },
+      contaDestino: { id: destino, nome: destino, arquivada: false },
+    });
+
+  it.each([
+    ['cdb', 'comum', 'Resgate'],
+    ['comum', 'outra', 'Transferência'],
+    ['cdb', 'lci', 'Transferência'],
+    // Arquivada não vem entre as contas ativas, e o tipo dela não é conhecido
+    ['arquivada', 'comum', 'Transferência'],
+    ['cdb', 'arquivada', 'Transferência'],
+  ])('de %s para %s: %s', (origem, destino, titulo) => {
+    expect(tituloDoItemDoMes(de(origem, destino), contas)).toBe(titulo);
+  });
+
+  it('a descrição continua sendo o título', () => {
+    expect(tituloDoItemDoMes(de('cdb', 'comum', 'Reforma'), contas)).toBe('Reforma');
   });
 });
 
@@ -393,5 +429,23 @@ describe('tipoNaLinhaDeBaixo', () => {
     const receita = lancamentoFalso({ descricao: null, categoria: null, valor: '10.00' });
     expect(tipoNaLinhaDeBaixo(receita)).toBeNull();
     expect(tipoNaLinhaDeBaixo({ ...receita, descricao: 'Freela' })).toBe('Receita');
+  });
+});
+
+describe('avisoDaTransferencia', () => {
+  const contas = [
+    contaFalsa({ id: 'comum' }),
+    contaFalsa({ id: 'outra', tipo: 'POUPANCA' }),
+    contaFalsa({ id: 'cdb', tipo: 'INVESTIMENTO', produto: 'CDB' }),
+    contaFalsa({ id: 'lci', tipo: 'INVESTIMENTO', produto: 'LCI' }),
+  ];
+
+  it.each([
+    ['comum', 'cdb', 'Investimento salvo.'],
+    ['comum', 'outra', 'Transferência salva.'],
+    ['cdb', 'comum', 'Resgate salvo.'],
+    ['cdb', 'lci', 'Transferência salva.'],
+  ])('de %s para %s: %s', (contaOrigemId, contaDestinoId, aviso) => {
+    expect(avisoDaTransferencia(contas, { contaOrigemId, contaDestinoId })).toBe(aviso);
   });
 });

@@ -13,7 +13,9 @@ import {
   esquemaNovaCategoria,
   type FormNovaCategoria,
 } from '@/features/categoria/lib/esquemasCategoria';
+import { useAviso } from '@/hooks/useAviso';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['nome', 'tipo'] as const;
 
@@ -24,6 +26,7 @@ const OPCOES_TIPO = TIPOS_CATEGORIA.map((tipo) => ({
 
 export function NovaCategoria() {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const criar = useCriarCategoria();
   const {
     register,
@@ -39,7 +42,10 @@ export function NovaCategoria() {
     criar.mutate(
       { nome: form.nome, tipo: form.tipo },
       {
-        onSuccess: () => navigate('/categorias'),
+        onSuccess: () => {
+          avisar(`Categoria ${form.nome} criada.`);
+          navigate('/categorias');
+        },
         onError: (erro) => aplicarErrosDoBackend(erro, setError, CAMPOS_DO_BACKEND),
       },
     ),
@@ -50,7 +56,7 @@ export function NovaCategoria() {
     criar.isError && errosDeCampo(criar.error, CAMPOS_DO_BACKEND).length === 0;
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Nova categoria" voltarPara="/categorias" />
 
       <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>

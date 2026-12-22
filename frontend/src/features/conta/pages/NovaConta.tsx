@@ -10,10 +10,12 @@ import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { useCriarConta } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaNovaConta, type FormNovaConta } from '@/features/conta/lib/esquemasConta';
 import { ROTULOS_TIPO_CONTA } from '@/features/conta/lib/regrasConta';
+import { useAviso } from '@/hooks/useAviso';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { destinoDeVolta } from '@/lib/voltarPara';
 import { oQueLancarDoEstado } from '@/features/conta/lib/regrasConta';
+import { COLUNA_CENTRAL } from '@/lib/estilos';
 
 const CAMPOS_DO_BACKEND = ['nome', 'tipo', 'instituicao', 'produto', 'saldoDeHoje'] as const;
 
@@ -28,6 +30,7 @@ function tipoDaUrl(valor: string | null): TipoConta {
 
 export function NovaConta() {
   const navigate = useNavigate();
+  const avisar = useAviso();
   const [parametros] = useSearchParams();
   const estado = useLocation().state;
   // Quem veio do Novo lançamento volta para ele, com a conta nova já entre as opções
@@ -62,10 +65,14 @@ export function NovaConta() {
         saldoDeHoje: lerValorDigitado(form.saldoDeHoje, { permitirNegativo: true })!,
       },
       {
-        onSuccess: (conta) =>
-          voltarPara
-            ? navigate(voltarPara, { state: { oQueLancar: oQueLancarDoEstado(estado) } })
-            : navigate(`/contas/${conta.id}`),
+        onSuccess: (conta) => {
+          avisar(`Conta ${conta.nome} criada.`);
+          if (voltarPara) {
+            navigate(voltarPara, { state: { oQueLancar: oQueLancarDoEstado(estado) } });
+          } else {
+            navigate(`/contas/${conta.id}`);
+          }
+        },
         onError: (erro) => aplicarErrosDoBackend(erro, setError, CAMPOS_DO_BACKEND),
       },
     ),
@@ -75,7 +82,7 @@ export function NovaConta() {
     criar.isError && errosDeCampo(criar.error, CAMPOS_DO_BACKEND).length === 0;
 
   return (
-    <section className="max-w-lg space-y-6">
+    <section className={COLUNA_CENTRAL}>
       <CabecalhoTela titulo="Nova conta" voltarPara={voltarPara || '/contas'} />
 
       <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>

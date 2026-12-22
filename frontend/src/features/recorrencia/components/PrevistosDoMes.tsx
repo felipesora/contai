@@ -3,8 +3,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
 import { DialogoConfirmarNoCartao } from '@/components/dialogos/DialogoConfirmarNoCartao';
 import { Alerta } from '@/components/ui/Alerta';
-import { Carregando } from '@/components/ui/Carregando';
+import { Card } from '@/components/ui/Card';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { SkeletonDeLista } from '@/components/ui/Skeleton';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Previsto, Previstos } from '@/features/recorrencia/api/previstos';
 import { DialogoAjustarData } from '@/features/recorrencia/components/DialogoAjustarData';
@@ -15,8 +16,11 @@ import {
   dataSugeridaParaConfirmar,
   estaNaLista,
 } from '@/features/recorrencia/lib/previstos';
+import { useAviso } from '@/hooks/useAviso';
+import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
 import { CHAVES } from '@/lib/chavesConsulta';
+import { textoConfirmado } from '@/lib/confirmarPrevisto';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -39,20 +43,22 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
   const { mes } = useMes();
   const previstos = usePrevistos(mes);
   const queryClient = useQueryClient();
-  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const avisar = useAviso();
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<Dialogo>();
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   /**
    * Chamado depois que os previstos já recarregaram. Se a linha saiu da tela (a data foi para outro mês),
-   * diz para onde ela foi, para não parecer que sumiu.
+   * diz para onde ela foi, para não parecer que sumiu. Devolve se disse.
    */
-  const concluir = (previsto: Previsto, textoSeSumiu: string) => {
-    setDialogo(null);
+  const mostrarParaOndeFoi = (previsto: Previsto, textoSeSumiu: string) => {
     const atuais = queryClient.getQueryData<Previstos>(CHAVES.previstos(mes));
-    setAviso(estaNaLista(atuais, chaveDoPrevisto(previsto)) ? null : { mes, texto: textoSeSumiu });
+    const sumiu = !estaNaLista(atuais, chaveDoPrevisto(previsto));
+    setAviso(sumiu ? { mes, texto: textoSeSumiu } : null);
+    return sumiu;
   };
 
-  if (previstos.isPending) return <Carregando texto="Carregando previstos…" />;
+  if (previstos.isPending) return <SkeletonDeLista texto="Carregando previstos…" linhas={2} />;
   if (previstos.isError) {
     return (
       <ErroAoCarregar
@@ -76,8 +82,9 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
       <LinhaPrevisto
         key={chaveDoPrevisto(previsto)}
         previsto={previsto}
-        aoConfirmar={(p) => setDialogo({ acao: 'confirmar', previsto: p })}
-        aoAjustarData={(p) => setDialogo({ acao: 'ajustar', previsto: p })}
+        aoConfirmar={(p) => abrir({ acao: 'confirmar', previsto: p })}
+        aoAjustarData={(p) => abrir({ acao: 'ajustar', previsto: p })}
+        aoTrocarBotoes={() => tituloDaLista.current?.focus()}
       />
     ));
 
@@ -88,28 +95,30 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
       {atrasados.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Atrasados</h2>
-          <ul
-            aria-label="Atrasados"
-            className="divide-y divide-borda rounded-2xl border border-erro/30 bg-superficie"
-          >
+          <Card como="ul" aria-label="Atrasados" className="divide-y divide-borda border-erro/30">
             {linhas(atrasados)}
-          </ul>
+          </Card>
         </div>
       )}
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold first-letter:uppercase">
+        <h2
+          ref={tituloDaLista}
+          tabIndex={-1}
+          className="text-lg font-semibold first-letter:uppercase"
+        >
           Previstos de {formatarMes(mes)}
         </h2>
         {doMes.length === 0 ? (
           <Vazio>Nada previsto em {formatarMes(mes)}.</Vazio>
         ) : (
-          <ul
+          <Card
+            como="ul"
             aria-label={`Previstos de ${formatarMes(mes)}`}
-            className="divide-y divide-borda rounded-2xl border border-borda bg-superficie"
+            className="divide-y divide-borda"
           >
             {linhas(doMes)}
-          </ul>
+          </Card>
         )}
       </div>
 
@@ -118,28 +127,32 @@ export function PrevistosDoMes({ ocultarSeVazio = false }: { ocultarSeVazio?: bo
           key={chaveDoPrevisto(dialogo.previsto)}
           previsto={dialogo.previsto}
           dataSugerida={dataSugeridaParaConfirmar(dialogo.previsto)}
-          aoCancelar={() => setDialogo(null)}
-          aoConcluir={(data) =>
-            concluir(
+          aoCancelar={fechar}
+          aoConcluir={(data) => {
+            const disse = mostrarParaOndeFoi(
               dialogo.previsto,
               `${dialogo.previsto.nome} foi confirmado em ${formatarData(data)} e aparece em ${formatarMes(mesDaData(data))}.`,
-            )
-          }
+            );
+            if (!disse) avisar(textoConfirmado(dialogo.previsto));
+            concluir();
+          }}
         />
       )}
       {dialogo?.acao === 'ajustar' && (
         <DialogoAjustarData
           key={chaveDoPrevisto(dialogo.previsto)}
           previsto={dialogo.previsto}
-          aoCancelar={() => setDialogo(null)}
-          aoConcluir={(data) =>
-            concluir(
+          aoCancelar={fechar}
+          aoConcluir={(data) => {
+            mostrarParaOndeFoi(
               dialogo.previsto,
               data
                 ? `${dialogo.previsto.nome} agora cai em ${formatarData(data)}, em ${formatarMes(mesDaData(data))}.`
                 : `${dialogo.previsto.nome} voltou para a data da regra, que cai em outro mês.`,
-            )
-          }
+            );
+            // A data nova pode levar a linha para fora da tela ou de "Atrasados" para o mês
+            concluir();
+          }}
         />
       )}
     </div>

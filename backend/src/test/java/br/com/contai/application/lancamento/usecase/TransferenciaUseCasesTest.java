@@ -18,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Criar, editar e excluir transferência: as duas linhas sempre juntas, e o saldo das duas contas certo. */
 class TransferenciaUseCasesTest {
@@ -57,7 +59,7 @@ class TransferenciaUseCasesTest {
 
         @Test
         void tiraDaOrigemEColocaNoDestino() {
-            TransferenciaDto t = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva");
+            TransferenciaDto t = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, "Reserva", false, false);
 
             assertThat(t.saida().transferenciaId()).isEqualTo(t.entrada().transferenciaId());
             assertThat(t.saida().outraConta().id()).isEqualTo(inter);
@@ -68,7 +70,7 @@ class TransferenciaUseCasesTest {
 
         @Test
         void transferenciaAntesDaReferenciaNaoMudaOsSaldosInformados() {
-            criar.executar(nubank, inter, new BigDecimal("300.00"), LocalDate.of(2026, 12, 1), null);
+            criar.executar(nubank, inter, new BigDecimal("300.00"), LocalDate.of(2026, 12, 1), null, false, false);
 
             assertThat(cenario.saldo(nubank)).isEqualByComparingTo("1000.00");
             assertThat(cenario.saldo(inter)).isEqualByComparingTo("0.00");
@@ -78,7 +80,8 @@ class TransferenciaUseCasesTest {
         /** O relógio do cenário marca 22h de 14/12 em São Paulo, que já é 15/12 em UTC. */
         @Test
         void dataDeAmanhaERecusadaENadaEGravado() {
-            assertThatThrownBy(() -> criar.executar(nubank, inter, new BigDecimal("300.00"), AMANHA, null))
+            assertThatThrownBy(
+                            () -> criar.executar(nubank, inter, new BigDecimal("300.00"), AMANHA, null, false, false))
                     .isInstanceOf(RegraDeNegocioException.class)
                     .hasMessage("A data não pode ser depois de hoje.");
             assertThat(linhasDeTransferencia()).isZero();
@@ -91,7 +94,7 @@ class TransferenciaUseCasesTest {
             UUID contaDaBia = cenario.conta("Conta da Bia", "0.00");
             cenario.entrarComo(cenario.ana);
 
-            assertThatThrownBy(() -> criar.executar(nubank, contaDaBia, BigDecimal.TEN, HOJE, null))
+            assertThatThrownBy(() -> criar.executar(nubank, contaDaBia, BigDecimal.TEN, HOJE, null, false, false))
                     .isInstanceOf(RecursoNaoEncontradoException.class);
             assertThat(linhasDeTransferencia()).isZero();
         }
@@ -100,7 +103,7 @@ class TransferenciaUseCasesTest {
         void contaArquivadaNaoRecebeTransferencia() {
             new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(inter);
 
-            assertThatThrownBy(() -> criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null))
+            assertThatThrownBy(() -> criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null, false, false))
                     .isInstanceOf(RegraDeNegocioException.class);
             assertThat(linhasDeTransferencia()).isZero();
         }
@@ -111,11 +114,11 @@ class TransferenciaUseCasesTest {
 
         @Test
         void mudaAsDuasLinhasEOSaldoDasDuasContas() {
-            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
+            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null, false, false)
                     .transferenciaId();
 
             TransferenciaDto editada =
-                    editar.executar(id, new BigDecimal("120.00"), LocalDate.of(2026, 12, 12), "Aporte");
+                    editar.executar(id, new BigDecimal("120.00"), LocalDate.of(2026, 12, 12), "Aporte", null, null);
 
             assertThat(editada.saida().valor()).isEqualByComparingTo("-120.00");
             assertThat(cenario.saldo(nubank)).isEqualByComparingTo("880.00");
@@ -124,10 +127,10 @@ class TransferenciaUseCasesTest {
 
         @Test
         void dataDeAmanhaERecusadaENadaMuda() {
-            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
+            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null, false, false)
                     .transferenciaId();
 
-            assertThatThrownBy(() -> editar.executar(id, new BigDecimal("300.00"), AMANHA, null))
+            assertThatThrownBy(() -> editar.executar(id, new BigDecimal("300.00"), AMANHA, null, null, null))
                     .isInstanceOf(RegraDeNegocioException.class)
                     .hasMessage("A data não pode ser depois de hoje.");
             assertThat(cenario.lancamentos.listarPorTransferencia(id, cenario.ana))
@@ -136,13 +139,81 @@ class TransferenciaUseCasesTest {
 
         @Test
         void transferenciaDeOutroUsuarioE404() {
-            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null).transferenciaId();
+            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null, false, false)
+                    .transferenciaId();
             cenario.entrarComo(cenario.bia);
 
-            assertThatThrownBy(() -> editar.executar(id, BigDecimal.ONE, HOJE, null))
+            assertThatThrownBy(() -> editar.executar(id, BigDecimal.ONE, HOJE, null, null, null))
                     .isInstanceOf(RecursoNaoEncontradoException.class);
             cenario.entrarComo(cenario.ana);
             assertThat(cenario.saldo(inter)).isEqualByComparingTo("10.00");
+        }
+    }
+
+    /** A data da transferência é a do saldo informado: vale a resposta de cada conta (ADR 0022). */
+    @Nested
+    class NoDiaDoSaldoInformado {
+
+        private static final BigDecimal DUZENTOS = new BigDecimal("200.00");
+
+        private UUID origem;
+        private UUID destino;
+
+        @BeforeEach
+        void contasDeHoje() {
+            origem = cenario.conta("Origem", "1000.00");
+            destino = cenario.conta("Destino", "500.00");
+        }
+
+        private void conferirSaldos(String daOrigem, String doDestino) {
+            assertThat(cenario.saldo(origem)).isEqualByComparingTo(daOrigem);
+            assertThat(cenario.saldo(destino)).isEqualByComparingTo(doDestino);
+        }
+
+        @ParameterizedTest(name = "já saiu da origem: {0}, já entrou no destino: {1}")
+        @CsvSource({
+            "true,true,1000.00,500.00",
+            "true,false,1000.00,700.00",
+            "false,true,800.00,500.00",
+            "false,false,800.00,700.00"
+        })
+        void cadaContaSegueASuaResposta(boolean naOrigem, boolean noDestino, String daOrigem, String doDestino) {
+            criar.executar(origem, destino, DUZENTOS, HOJE, null, naOrigem, noDestino);
+
+            conferirSaldos(daOrigem, doDestino);
+        }
+
+        /** O saldo do Nubank é de 10/12: a transferência de hoje veio depois dele, e o "sim" não se aplica. */
+        @Test
+        void comReferenciasDiferentesSoAContaDoMesmoDiaUsaAResposta() {
+            criar.executar(nubank, destino, DUZENTOS, HOJE, null, true, true);
+
+            assertThat(cenario.saldo(nubank)).isEqualByComparingTo("800.00");
+            assertThat(cenario.saldo(destino)).isEqualByComparingTo("500.00");
+        }
+
+        @Test
+        void editarSemRespostaMantemAGravadaEmCadaConta() {
+            UUID id = criar.executar(origem, destino, DUZENTOS, HOJE, null, true, false)
+                    .transferenciaId();
+
+            TransferenciaDto editada = editar.executar(id, new BigDecimal("300.00"), HOJE, null, null, null);
+
+            assertThat(editada.saida().incluidoNoSaldoInicial()).isTrue();
+            assertThat(editada.entrada().incluidoNoSaldoInicial()).isFalse();
+            conferirSaldos("1000.00", "800.00");
+        }
+
+        @Test
+        void editarTrocaSoARespostaEnviada() {
+            UUID id = criar.executar(origem, destino, DUZENTOS, HOJE, null, false, false)
+                    .transferenciaId();
+
+            editar.executar(id, DUZENTOS, HOJE, null, null, true);
+            conferirSaldos("800.00", "500.00");
+
+            editar.executar(id, DUZENTOS, HOJE, null, true, false);
+            conferirSaldos("1000.00", "700.00");
         }
     }
 
@@ -151,7 +222,7 @@ class TransferenciaUseCasesTest {
 
         @Test
         void apagaAsDuasLinhasEDevolveOsSaldos() {
-            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null)
+            UUID id = criar.executar(nubank, inter, new BigDecimal("300.00"), HOJE, null, false, false)
                     .transferenciaId();
 
             excluir.executar(id);
@@ -163,7 +234,8 @@ class TransferenciaUseCasesTest {
 
         @Test
         void transferenciaDeOutroUsuarioE404() {
-            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null).transferenciaId();
+            UUID id = criar.executar(nubank, inter, BigDecimal.TEN, HOJE, null, false, false)
+                    .transferenciaId();
             cenario.entrarComo(cenario.bia);
 
             assertThatThrownBy(() -> excluir.executar(id)).isInstanceOf(RecursoNaoEncontradoException.class);

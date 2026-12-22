@@ -191,7 +191,8 @@ class LancamentoRepositoryAdapterTest {
 
     @Test
     void listarPorPeriodoTrazContaArquivadaEAsDuasLinhasDaTransferencia() {
-        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
+        Transferencia t = Transferencia.criar(
+                ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, false, false, DIA_14, clock);
         repository.salvar(t.saida());
         repository.salvar(t.entrada());
         Conta contaInter = contaRepository.buscarPorId(inter, ana).orElseThrow();
@@ -210,7 +211,8 @@ class LancamentoRepositoryAdapterTest {
 
     @Test
     void listarPorTransferenciaTrazAsDuasLinhas() {
-        Transferencia t = Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
+        Transferencia t = Transferencia.criar(
+                ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, false, false, DIA_14, clock);
         repository.salvar(t.saida());
         repository.salvar(t.entrada());
         sincronizar();
@@ -224,10 +226,10 @@ class LancamentoRepositoryAdapterTest {
 
     @Test
     void buscarOutrasContasTrazAContaDaOutraLinhaComONomeMesmoArquivadaESoDoUsuario() {
-        Transferencia primeira =
-                Transferencia.criar(ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, DIA_14, clock);
-        Transferencia segunda =
-                Transferencia.criar(ana, inter, nubank, new BigDecimal("10.00"), DIA_14, null, DIA_14, clock);
+        Transferencia primeira = Transferencia.criar(
+                ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, false, false, DIA_14, clock);
+        Transferencia segunda = Transferencia.criar(
+                ana, inter, nubank, new BigDecimal("10.00"), DIA_14, null, false, false, DIA_14, clock);
         for (Transferencia t : List.of(primeira, segunda)) {
             repository.salvar(t.saida());
             repository.salvar(t.entrada());
@@ -337,7 +339,8 @@ class LancamentoRepositoryAdapterTest {
         lancarCom(ana, nubank, "4000.00", DIA_14, salario);
         lancarCom(ana, nubank, "-99.00", LocalDate.of(2026, 11, 30), mercado);
         lancarCom(bia, contaDaBia, "-70.00", DIA_14, null);
-        repository.salvar(Transferencia.criar(ana, nubank, inter, new BigDecimal("10.00"), DIA_14, null, DIA_14, clock)
+        repository.salvar(Transferencia.criar(
+                        ana, nubank, inter, new BigDecimal("10.00"), DIA_14, null, false, false, DIA_14, clock)
                 .saida());
         sincronizar();
         Conta interArquivada = contaRepository.buscarPorId(inter, ana).orElseThrow();

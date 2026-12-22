@@ -15,10 +15,12 @@ type Props = {
     fechamento?: string;
   };
   aoFechar: () => void;
+  /** Só depois de pagar, no lugar do `aoFechar`: para quem mostra um aviso de sucesso. */
+  aoConcluir?: () => void;
 };
 
 /** Tira o total da fatura da conta. Para pagar outro valor, o caminho é corrigir as compras (ADR 0027). */
-export function DialogoPagarFatura({ cartao, fatura, aoFechar }: Props) {
+export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoConcluir = aoFechar }: Props) {
   const pagar = usePagarFatura(cartao.id, fatura.mesReferencia);
   return (
     <DialogoMovimento
@@ -42,7 +44,7 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar }: Props) {
       erro={pagar.isError ? mensagemErro(pagar.error) : undefined}
       // O total que a pessoa está vendo vai junto: se ele mudou, a API recusa
       aoConfirmar={({ valor, ...dados }) =>
-        pagar.mutate({ ...dados, total: valor }, { onSuccess: aoFechar })
+        pagar.mutate({ ...dados, total: valor }, { onSuccess: () => aoConcluir() })
       }
       aoCancelar={aoFechar}
     >
@@ -50,7 +52,10 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar }: Props) {
         Fatura de {formatarMes(fatura.mesReferencia)}, com vencimento em{' '}
         {formatarData(fatura.vencimento)}.
       </p>
-      <p>Se o total não bate com o do banco, corrija as compras antes de pagar.</p>
+      <p>
+        O valor é o total da fatura e não muda aqui. Se não bate com o do banco, corrija as compras
+        antes de pagar.
+      </p>
     </DialogoMovimento>
   );
 }

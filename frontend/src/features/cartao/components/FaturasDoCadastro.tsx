@@ -3,7 +3,7 @@ import { Campo } from '@/components/form/Campo';
 import type { FaturaEmAberto } from '@/features/cartao/api/cartoes';
 import type { useFaturasEmAberto } from '@/features/cartao/hooks/useFaturasEmAberto';
 import {
-  AJUSTE_DO_CARTAO,
+  ajusteDoCartao,
   previaDaFatura,
   type RegraEscolhida,
 } from '@/features/cartao/lib/textosCartao';
@@ -44,11 +44,14 @@ export function FaturasDoCadastro({ datas, comValores, registrar, erroDo, regras
   return (
     <>
       {aberta && (
-        <div role="status" className="space-y-1 rounded-campo bg-marca/10 p-3 text-sm text-marca">
+        <div
+          role="status"
+          className="space-y-1 rounded-campo bg-marca-fundo p-3 text-sm text-marca"
+        >
           <p className="font-semibold">
             {previaDaFatura(aberta, regras.fechamento, regras.vencimento)}
           </p>
-          <p>{AJUSTE_DO_CARTAO}</p>
+          <p>{ajusteDoCartao(regras.fechamento.tipo)}</p>
         </div>
       )}
       {comValores &&

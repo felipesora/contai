@@ -212,6 +212,21 @@ public class ApiFinanceira {
                 {"contaOrigemId":"%s","contaDestinoId":"%s","valor":"%s","data":"%s","descricao":"Reserva"}""".formatted(origem, destino, valor, data));
     }
 
+    /** Com a resposta de "já estava no saldo?" de cada conta. */
+    public MvcTestResult criarTransferencia(
+            UsuarioLogado quem,
+            UUID origem,
+            UUID destino,
+            String valor,
+            LocalDate data,
+            boolean incluidoNaOrigem,
+            boolean incluidoNoDestino) {
+        return enviar(quem, mvc.post().uri("/api/transferencias"), """
+                {"contaOrigemId":"%s","contaDestinoId":"%s","valor":"%s","data":"%s",
+                 "incluidoNoSaldoDaOrigem":%s,"incluidoNoSaldoDoDestino":%s}""".formatted(
+                        origem, destino, valor, data, incluidoNaOrigem, incluidoNoDestino));
+    }
+
     /** Transferência que precisa dar certo; devolve o {@code transferenciaId}. */
     public UUID transferencia(UsuarioLogado quem, UUID origem, UUID destino, String valor, LocalDate data) {
         MvcTestResult resultado = criarTransferencia(quem, origem, destino, valor, data);
@@ -222,6 +237,18 @@ public class ApiFinanceira {
     public MvcTestResult editarTransferencia(UsuarioLogado quem, UUID transferenciaId, String valor, LocalDate data) {
         return enviar(quem, mvc.put().uri("/api/transferencias/{id}", transferenciaId), """
                 {"valor":"%s","data":"%s","descricao":"Editada"}""".formatted(valor, data));
+    }
+
+    public MvcTestResult editarTransferencia(
+            UsuarioLogado quem,
+            UUID transferenciaId,
+            String valor,
+            LocalDate data,
+            boolean incluidoNaOrigem,
+            boolean incluidoNoDestino) {
+        return enviar(quem, mvc.put().uri("/api/transferencias/{id}", transferenciaId), """
+                {"valor":"%s","data":"%s","incluidoNoSaldoDaOrigem":%s,"incluidoNoSaldoDoDestino":%s}""".formatted(
+                        valor, data, incluidoNaOrigem, incluidoNoDestino));
     }
 
     public MvcTestResult excluirTransferencia(UsuarioLogado quem, UUID transferenciaId) {

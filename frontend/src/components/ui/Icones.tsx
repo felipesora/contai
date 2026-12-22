@@ -52,9 +52,94 @@ export function IconeArquivar() {
 
 export function IconePessoa() {
   return (
-    <svg {...PROPS_ICONE}>
+    <svg {...PROPS_ICONE} width={20} height={20} className="shrink-0">
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21a8 8 0 0 1 16 0" />
     </svg>
+  );
+}
+
+/** Os do menu, das categorias e dos botões grandes: um traço só, um pouco maiores que os de ação. */
+export function IconeDeTraco({ d }: { d: string }) {
+  return (
+    <svg {...PROPS_ICONE} width={20} height={20} className="shrink-0">
+      <path d={d} />
+    </svg>
+  );
+}
+
+export function IconePainel() {
+  return <IconeDeTraco d="M4 4h7v8H4zM13 4h7v5h-7zM13 12h7v8h-7zM4 15h7v5H4z" />;
+}
+
+export function IconeLancamentos() {
+  return <IconeDeTraco d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4" />;
+}
+
+export function IconeRecorrencias() {
+  return (
+    <IconeDeTraco d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5" />
+  );
+}
+
+export function IconeContas() {
+  return <IconeDeTraco d="M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18" />;
+}
+
+export function IconeCartoes() {
+  return <IconeDeTraco d="M3 6h18v12H3zM3 10h18M7 15h3" />;
+}
+
+export function IconeCategorias() {
+  return <IconeDeTraco d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />;
+}
+
+export function IconeAdministracao() {
+  return (
+    <IconeDeTraco d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3.500 2.500 3.500 5.500" />
+  );
+}
+
+export function IconeMais() {
+  return <IconeDeTraco d="M5 12h.01M12 12h.01M19 12h.01" />;
+}
+
+export function IconeAdicionar() {
+  return <IconeDeTraco d="M12 5v14M5 12h14" />;
+}
+
+export function IconeRecolherMenu() {
+  return <IconeDeTraco d="M20 5v14M15 12H4M9 7l-5 5 5 5" />;
+}
+
+export function IconeExpandirMenu() {
+  return <IconeDeTraco d="M4 5v14M9 12h11M15 7l5 5-5 5" />;
+}
+
+export function IconeAnterior() {
+  return <IconeDeTraco d="M15 5l-7 7 7 7" />;
+}
+
+export function IconeProximo() {
+  return <IconeDeTraco d="M9 5l7 7-7 7" />;
+}
+
+export function IconeFechar() {
+  return <IconeDeTraco d="M6 6l12 12M18 6L6 18" />;
+}
+
+export function IconeConfiguracoes() {
+  return <IconeDeTraco d="M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4M4 12h5M13 12h7M11 10v4" />;
+}
+
+export function IconeOlho() {
+  return (
+    <IconeDeTraco d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
+  );
+}
+
+export function IconeOlhoRiscado() {
+  return (
+    <IconeDeTraco d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
   );
 }
