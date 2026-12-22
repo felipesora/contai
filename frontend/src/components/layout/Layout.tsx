@@ -1,6 +1,7 @@
 import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Carregando } from '@/components/ui/Carregando';
+import { ErroDeTela } from '@/components/ui/ErroDeTela';
 import { BarraInferior } from './BarraInferior';
 import type { ItemMenu } from './itensDoMenu';
 import { MenuLateral } from './MenuLateral';
@@ -31,9 +32,12 @@ export function Layout({ itensExtras = [], usuario }: Props) {
       <MenuLateral itensExtras={itensExtras} usuario={usuario} />
       <main ref={main} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-4 pt-5 pb-6 md:px-8 md:pt-6 md:pb-10">
-          <Suspense fallback={<Carregando />}>
-            <Outlet />
-          </Suspense>
+          {/* Aqui, e não só no App: assim o menu continua na tela quando uma página falha */}
+          <ErroDeTela tela={pathname}>
+            <Suspense fallback={<Carregando />}>
+              <Outlet />
+            </Suspense>
+          </ErroDeTela>
         </div>
       </main>
       <BarraInferior rotasDoMais={itensExtras.map((item) => item.para)} />
