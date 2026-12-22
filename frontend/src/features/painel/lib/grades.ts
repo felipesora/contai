@@ -15,7 +15,7 @@ export function gradeDosSaldos(comPrevisto: boolean): string {
 
 /** Lado a lado só no `xl`: antes, com o menu aberto, "Confirmar na fatura" espremeria o nome do vencimento. */
 export const GRADE_DOS_BLOCOS =
-  'grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
+  'grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
 
 export const GRADE_DOS_GRAFICOS =
   'grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]';
