@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_CARTOES } from '@/api/rotas';
+import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
 import {
   backendFatura,
   compraSalva,
@@ -275,5 +276,49 @@ describe('EditarCompra', () => {
     abrirEdicao();
 
     await waitFor(() => expect(screen.getByText(/Compra não encontrada/)).toBeInTheDocument());
+  });
+});
+
+describe('compra: aviso de limite', () => {
+  const cartao = cartaoFalso({ limite: '1000.00', limiteDisponivel: '600.00' });
+
+  it('compara o valor total, e não a parcela, e não impede de salvar', async () => {
+    const { corpos } = backendFatura({ cartao, escritas: { [CRIAR]: () => compraSalva() } });
+    abrirNova();
+    await trocar('Valor total da compra', '1000');
+    await trocar('Em quantas parcelas', '10');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /Essa compra passa do limite disponível em R\$\s400,00\./,
+    );
+    await salvar();
+    await naFatura();
+    expect(corpos[CRIAR]).toMatchObject({ valor: '-1000.00' });
+  });
+
+  it('não avisa em estorno', async () => {
+    backendFatura({ cartao });
+    abrirNova();
+    await trocar('Valor total da compra', '1000');
+    await userEvent.click(screen.getByRole('radio', { name: 'Estorno' }));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('cartão sem limite', async () => {
+    backendFatura();
+    abrirNova();
+    await trocar('Valor total da compra', '1000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('na edição, desconta o valor antigo', async () => {
+    const item = itemFalso({ valorDaCompra: '-400.00' });
+    backendFatura({ cartao, faturas: [faturaCompleta({ itens: [item] })] });
+    abrirEdicao();
+    await trocar('Valor total da compra', '1000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await trocar('Valor total da compra', '1050');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /Com essa mudança, a compra passa do limite disponível em R\$\s50,00\./,
+    );
   });
 });

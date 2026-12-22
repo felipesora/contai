@@ -49,4 +49,7 @@ export function previaDaFatura(
   return `Na fatura de ${formatarMes(fatura.mesReferencia)}: fecha em ${formatarData(fatura.fechamento)} (${descreverRegra(fechamento)}) e vence em ${formatarData(fatura.vencimento)} (${descreverRegra(vencimento)}).`;
 }
 
-export const AJUSTE_DO_CARTAO = fraseDoAjuste('DESPESA', 'DIA_FIXO');
+/** Uma frase só para as duas datas: fechamento e vencimento são os dois por dia útil, ou nenhum é (ADR 0027). */
+export function ajusteDoCartao(fechamento: TipoRegra): string {
+  return fraseDoAjuste('DESPESA', fechamento);
+}

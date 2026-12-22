@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { TIPOS_CONTA } from '@/api/contas';
 import { lerValorDigitado } from '@/lib/dinheiro';
-import { dataAteHoje, VALOR_INVALIDO, valorPositivo } from '@/lib/esquemasDeCampo';
+import {
+  dataAteHoje,
+  dataDoLancamento,
+  VALOR_INVALIDO,
+  valorPositivo,
+} from '@/lib/esquemasDeCampo';
 
 const MAXIMO_TEXTO = 100;
 const MAXIMO_DESCRICAO = 255;
@@ -67,7 +72,7 @@ export const esquemaNovoLancamento = z.object({
   contaId: z.string().min(1, { error: 'Escolha a conta.' }),
   tipo: z.enum(['DESPESA', 'RECEITA']),
   valor: valorPositivo,
-  data: dataAteHoje,
+  data: dataDoLancamento,
   descricao,
   // "" é a opção "Sem categoria" do select; vira null antes de enviar.
   categoriaId: z.string(),

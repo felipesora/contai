@@ -14,8 +14,15 @@ import {
 } from '@/features/conta/lib/esquemasConta';
 import { AVISO_LANCAMENTO_ANTERIOR, posicaoNaReferencia } from '@/lib/referenciaDaConta';
 import { contasDaTransferencia, type ModoTransferencia } from '@/features/conta/lib/regrasConta';
+import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
-import { ehNegativo, lerValorDigitado, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
+import {
+  ehNegativo,
+  lerValorDigitado,
+  negar,
+  valorParaDigitar,
+  type ValorApi,
+} from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 
 const CAMPOS_DO_BACKEND = [
@@ -121,14 +128,38 @@ export function FormularioTransferencia({
   }, [editando, idsOrigem, idsDestino, getValues, setValue]);
 
   // Antes da data de referência de qualquer das duas contas, a transferência só entra no histórico dela.
-  const [data, origemId, destinoId] = useWatch({
+  const [valor, data, origemId, destinoId] = useWatch({
     control,
-    name: ['data', 'contaOrigemId', 'contaDestinoId'],
+    name: ['valor', 'data', 'contaOrigemId', 'contaDestinoId'],
   });
   const envolvidas = contas.filter((c) => c.id === origemId || c.id === destinoId);
   const antesDaReferencia =
     Boolean(data) &&
     envolvidas.some((c) => posicaoNaReferencia(data, c.dataReferencia) === 'antes');
+
+  // `contas` só tem as ativas: a origem arquivada fica sem aviso, e a API recusa a edição dela
+  const contaOrigem = contas.find((c) => c.id === origemId);
+  // Aberta pela conta de destino, a linha não diz se a saída já estava no saldo da origem
+  const linhaDaOrigem = linha && ehNegativo(linha.valor);
+  const semResposta =
+    linha !== undefined &&
+    !linhaDaOrigem &&
+    [linha.data, data].includes(contaOrigem?.dataReferencia ?? '');
+  // A edição mantém a resposta gravada; na criação, a transferência conta como fora do saldo informado
+  const jaEstavaNoSaldo = linhaDaOrigem ? linha.incluidoNoSaldoInicial : false;
+  // Some ao salvar: o saldo recarrega já com o valor antes de a tela fechar, e o aviso o contaria duas vezes
+  const avisoSaldo =
+    contaOrigem && origemId !== destinoId && !semResposta
+      ? avisoDeSaldo(
+          contaOrigem,
+          { valor: lerValorDigitado(valor), data, jaEstavaNoSaldo },
+          linha && {
+            valor: linhaDaOrigem ? negar(linha.valor) : linha.valor,
+            data: linha.data,
+            jaEstavaNoSaldo,
+          },
+        )
+      : null;
 
   const enviar = handleSubmit((form) =>
     aoEnviar(
@@ -198,6 +229,7 @@ export function FormularioTransferencia({
         {...register('data')}
       />
       {antesDaReferencia && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
+      {avisoSaldo && !enviando && <AvisoReferencia>{avisoSaldo}</AvisoReferencia>}
       <Campo
         rotulo="Descrição (opcional)"
         placeholder="Ex.: Aplicação na reserva"

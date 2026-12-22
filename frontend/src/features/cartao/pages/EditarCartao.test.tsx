@@ -73,6 +73,19 @@ describe('EditarCartao', () => {
     expect(corpos[EDITAR]).toMatchObject({ vencimento: { tipo: 'DIA_FIXO', numero: 18 } });
   });
 
+  it('por dia útil, a prévia diz uma vez que sábado não conta', async () => {
+    backendCartoes({
+      ativos: [
+        cartaoFalso({
+          fechamento: { tipo: 'DIA_UTIL', numero: 5 },
+          vencimento: { tipo: 'DIA_UTIL', numero: 10 },
+        }),
+      ],
+    });
+    abrir();
+    expect(await screen.findAllByText('Sábado não conta como dia útil.')).toHaveLength(1);
+  });
+
   it('mantém a conta atual mesmo arquivada', async () => {
     backendCartoes({
       contas: [contaFalsa({ id: 'c-2', nome: 'Itaú' })],

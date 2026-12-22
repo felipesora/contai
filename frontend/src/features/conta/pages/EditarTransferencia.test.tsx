@@ -150,3 +150,32 @@ describe('EditarTransferencia aberta pela tela Lançamentos', () => {
     expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute('href', '/lancamentos');
   });
 });
+
+describe('EditarTransferencia: aviso de saldo', () => {
+  const trocarValor = async (campo: HTMLElement, texto: string) => {
+    await userEvent.clear(campo);
+    await userEvent.type(campo, texto);
+  };
+
+  it.each([
+    ['origem', '-300.00', [{ ...nubank, saldoAtual: '50.00' }, inter], 'Nubank'],
+    ['destino', '300.00', [nubank, { ...inter, saldoAtual: '50.00' }], 'Inter'],
+  ])('aberta pela conta de %s, desconta o valor antigo da origem', async (...caso) => {
+    const [, valorDaLinha, contas, origem] = caso;
+    backend({ contas, linhas: [linha(valorDaLinha)] });
+    const valor = await abrir();
+    await trocarValor(valor, '350');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await trocarValor(valor, '360');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      new RegExp(`a conta ${origem} fica com -R\\$\\s10,00`),
+    );
+  });
+
+  it('pelo destino, sem saber se a saída já estava no saldo da origem, não avisa', async () => {
+    const contas = [nubank, { ...inter, saldoAtual: '50.00', dataReferencia: hoje }];
+    backend({ contas, linhas: [linha('300.00')] });
+    await trocarValor(await abrir(), '9000');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+});

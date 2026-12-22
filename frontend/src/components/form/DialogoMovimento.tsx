@@ -10,6 +10,7 @@ import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
 import { Valor } from '@/components/ui/Valor';
 import { useContas } from '@/hooks/useContas';
+import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
 import {
   ehNegativo,
@@ -141,9 +142,9 @@ export function DialogoMovimento({
     setValue('jaEstavaAntes', '');
   };
 
-  const [valorDigitado, data, contaId, jaEstavaAntes] = useWatch({
+  const [valorDigitado, data, contaId, jaEstavaAntes, jaEstavaNoSaldo] = useWatch({
     control,
-    name: ['valor', 'data', 'contaId', 'jaEstavaAntes'],
+    name: ['valor', 'data', 'contaId', 'jaEstavaAntes', 'jaEstavaNoSaldo'],
   });
   const contaEscolhida = contas?.find((c) => c.id === contaId);
   const posicao =
@@ -153,6 +154,21 @@ export function DialogoMovimento({
     !!contaEscolhida && (posicao === 'antes' || jaEstavaAntes === 'nao');
   // Referência hoje: o "Não" já respondeu que o valor não estava no saldo daquele dia
   const mostrarPerguntaMesmoDia = posicao === 'mesmoDia' && jaEstavaAntes !== 'nao';
+  // Fatura com crédito não tira dinheiro da conta, mesmo sendo um pagamento
+  const saida = valorFixo
+    ? ehNegativo(valor)
+      ? negar(valor)
+      : null
+    : lerValorDigitado(valorDigitado);
+  // Some ao salvar: o saldo recarrega já com o valor antes de a tela fechar, e o aviso o contaria duas vezes
+  const avisoSaldo =
+    tipo === 'DESPESA' && contaEscolhida
+      ? avisoDeSaldo(contaEscolhida, {
+          valor: saida,
+          data,
+          jaEstavaNoSaldo: mostrarPerguntaMesmoDia && jaEstavaNoSaldo === 'sim',
+        })
+      : null;
 
   const enviar = handleSubmit((form) => {
     const digitado = lerValorDigitado(form.valor)!;
@@ -241,6 +257,7 @@ export function DialogoMovimento({
             registro={register('jaEstavaNoSaldo')}
           />
         )}
+        {avisoSaldo && !confirmando && <AvisoReferencia>{avisoSaldo}</AvisoReferencia>}
       </form>
     </DialogoConfirmacao>
   );

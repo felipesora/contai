@@ -4,7 +4,7 @@ import App from '@/App';
 import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
-import { DATA_FUTURA } from '@/lib/esquemasDeCampo';
+import { DATA_FUTURA_DO_LANCAMENTO } from '@/lib/esquemasDeCampo';
 import { perguntaMesmoDia } from '@/lib/referenciaDaConta';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
@@ -101,7 +101,11 @@ describe('EditarLancamento', () => {
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2999-01-01' } });
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
-    expect(await screen.findByText(DATA_FUTURA)).toBeInTheDocument();
+    expect(await screen.findByText(DATA_FUTURA_DO_LANCAMENTO)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cadastrar recorrência' })).toHaveAttribute(
+      'href',
+      '/recorrencias/nova',
+    );
     expect(corpos[ROTAS_LANCAMENTOS.lancamento('l-2')]).toBeUndefined();
   });
 
@@ -281,5 +285,23 @@ describe('EditarLancamento aberto pela tela Lançamentos', () => {
   it('"Voltar" leva para Lançamentos', async () => {
     await abrirPelaTelaLancamentos();
     expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute('href', '/lancamentos');
+  });
+});
+
+describe('EditarLancamento: aviso de saldo', () => {
+  it('desconta o valor antigo, e só avisa se a mudança deixa a conta negativa', async () => {
+    // Os 100,00 de saldo já contam a despesa de 120,50
+    backend({ conta: { ...nubank, saldoAtual: '100.00' } });
+    const valor = await abrir();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+
+    await userEvent.clear(valor);
+    await userEvent.type(valor, '220,50');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await userEvent.clear(valor);
+    await userEvent.type(valor, '230,50');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /Com essa mudança, a conta Nubank fica com -R\$\s10,00\./,
+    );
   });
 });

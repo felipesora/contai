@@ -7,6 +7,7 @@ import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { Alerta } from '@/components/ui/Alerta';
 import type { Conta } from '@/api/contas';
 import type { Lancamento } from '@/features/conta/api/contas';
+import { LinkTexto } from '@/components/ui/LinkTexto';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { esquemaNovoLancamento, type FormNovoLancamento } from '@/features/conta/lib/esquemasConta';
@@ -17,8 +18,10 @@ import {
 } from '@/lib/referenciaDaConta';
 import { opcoesDeCategoriaDoLancamento } from '@/lib/opcoesDeCategoria';
 import { useCategorias } from '@/hooks/useCategorias';
+import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado, negar, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
+import { DATA_FUTURA_DO_LANCAMENTO } from '@/lib/esquemasDeCampo';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 
 const CAMPOS_DO_BACKEND = ['valor', 'data', 'descricao'] as const;
@@ -104,7 +107,10 @@ export function FormularioLancamento({
     }
   }, [tipoDeFora, setValue]);
 
-  const [data, tipo, contaId] = useWatch({ control, name: ['data', 'tipo', 'contaId'] });
+  const [valor, data, tipo, contaId, jaEstavaNoSaldo] = useWatch({
+    control,
+    name: ['valor', 'data', 'tipo', 'contaId', 'jaEstavaNoSaldo'],
+  });
   // O aviso de data e a pergunta do saldo dependem da conta: sem conta escolhida, não aparecem
   const contaEscolhida = conta ?? contas?.find((c) => c.id === contaId);
   const categorias = useCategorias();
@@ -115,6 +121,19 @@ export function FormularioLancamento({
   );
   const posicao =
     data && contaEscolhida ? posicaoNaReferencia(data, contaEscolhida.dataReferencia) : 'depois';
+  // Some ao salvar: o saldo recarrega já com o valor antes de a tela fechar, e o aviso o contaria duas vezes
+  const avisoSaldo =
+    tipo === 'DESPESA' && contaEscolhida
+      ? avisoDeSaldo(
+          contaEscolhida,
+          { valor: lerValorDigitado(valor), data, jaEstavaNoSaldo: jaEstavaNoSaldo === 'sim' },
+          lancamento && {
+            valor: negar(lancamento.valor),
+            data: lancamento.data,
+            jaEstavaNoSaldo: lancamento.incluidoNoSaldoInicial,
+          },
+        )
+      : null;
 
   const enviar = handleSubmit((form) => {
     const valor = lerValorDigitado(form.valor)!;
@@ -178,13 +197,22 @@ export function FormularioLancamento({
         erro={errors.valor?.message}
         {...register('valor')}
       />
-      <Campo
-        rotulo="Data"
-        type="date"
-        max={hojeIso()}
-        erro={errors.data?.message}
-        {...register('data')}
-      />
+      <div className="flex flex-col items-start gap-2">
+        <div className="w-full">
+          <Campo
+            rotulo="Data"
+            type="date"
+            max={hojeIso()}
+            erro={errors.data?.message}
+            {...register('data')}
+          />
+        </div>
+        {errors.data?.message === DATA_FUTURA_DO_LANCAMENTO && (
+          <LinkTexto to="/recorrencias/nova" className="text-sm">
+            Cadastrar recorrência
+          </LinkTexto>
+        )}
+      </div>
 
       {posicao === 'antes' && <AvisoReferencia>{AVISO_LANCAMENTO_ANTERIOR}</AvisoReferencia>}
       {posicao === 'mesmoDia' && (
@@ -194,6 +222,7 @@ export function FormularioLancamento({
           registro={register('jaEstavaNoSaldo')}
         />
       )}
+      {avisoSaldo && !enviando && <AvisoReferencia>{avisoSaldo}</AvisoReferencia>}
 
       <CampoSelecao
         rotulo="Categoria"

@@ -191,6 +191,16 @@ describe('valores ocultos', () => {
     expect(screen.getByText('O saldo da conta muda em R$ ••••.')).toBeInTheDocument();
   });
 
+  it('o aviso de saldo não diz quanto a conta tem', async () => {
+    act(() => ocultarValores(true));
+    backendContas({ contas: [contaFalsa()] });
+    renderComApp(<App />, { rota: '/contas/c-1/lancamentos/novo' });
+    await userEvent.type(await screen.findByLabelText('Valor'), '5000');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /^Esse valor passa do saldo da conta Nubank\.$/,
+    );
+  });
+
   it('quem edita continua vendo o que digita', async () => {
     act(() => ocultarValores(true));
     backendPainel({ vencimentos: [vencimentoFalso()] });

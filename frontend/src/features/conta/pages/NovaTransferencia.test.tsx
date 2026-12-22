@@ -104,6 +104,7 @@ describe('NovaTransferencia', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Transferir' }));
 
     expect(await screen.findByText(DATA_FUTURA)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cadastrar recorrência' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
@@ -118,5 +119,22 @@ describe('NovaTransferencia', () => {
       'href',
       '/contas/nova',
     );
+  });
+});
+
+describe('NovaTransferencia: aviso de saldo', () => {
+  it('olha a conta de origem, e trocar a origem refaz a conta', async () => {
+    backendContas({ contas: [nubank, { ...reserva, saldoAtual: '9000.00' }] });
+    renderComApp(<App />, { rota: '/contas/c-1/transferencias/nova' });
+
+    await userEvent.type(await screen.findByLabelText('Valor'), '5000');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /A conta Nubank tem R\$\s4\.100,00\. Depois disso, ela fica com -R\$\s900,00\./,
+    );
+    expect(screen.getByRole('button', { name: 'Transferir' })).toBeEnabled();
+
+    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'c-2');
+    await userEvent.selectOptions(screen.getByLabelText('Vai para'), 'c-1');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });
