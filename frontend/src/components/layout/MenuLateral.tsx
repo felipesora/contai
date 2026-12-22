@@ -32,16 +32,20 @@ export function MenuLateral({ itensExtras, usuario }: Props) {
         <RotuloDoMenu recolhido={recolhido}>Novo lançamento</RotuloDoMenu>
       </Link>
 
-      {/* A folga lateral deixa espaço para o contorno do foco, que a rolagem cortaria */}
+      {/* A folga lateral deixa espaço para o contorno do foco, que a rolagem cortaria, e à direita também para a
+          barra. A largura do conteúdo é fixa (a do menu menos a folga dele): se fosse a que sobra, a barra
+          espremeria os itens, e com o menu recolhido os ícones sairiam do centro. */}
       <div
-        className="relative -mx-1.5 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1.5 py-1"
+        className="relative -mr-3 -ml-1.5 min-h-0 flex-1 overflow-y-auto py-1 pl-1.5 [--cor-da-rolagem-ativa:white] [--cor-da-rolagem:var(--color-menu-rolagem)] [--folga-da-rolagem:0px] [--largura-da-rolagem:0.375rem]"
         onScroll={({ currentTarget }) =>
           currentTarget.style.setProperty('--rolagem', `${currentTarget.scrollTop}px`)
         }
       >
-        {GRUPOS_DO_MENU.map(({ nome, itens }) => (
-          <Grupo key={nome} nome={nome} itens={itens} recolhido={recolhido} />
-        ))}
+        <div className={`flex flex-col gap-4 ${recolhido ? 'w-11.25' : 'w-53.75'}`}>
+          {GRUPOS_DO_MENU.map(({ nome, itens }) => (
+            <Grupo key={nome} nome={nome} itens={itens} recolhido={recolhido} />
+          ))}
+        </div>
       </div>
 
       <div className="shrink-0 space-y-1 border-t border-menu-borda pt-3">
