@@ -96,7 +96,11 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
     tipoAtualDoOutro: FormCartao['tipoFechamento'],
   ) => {
     const novo = tipoDoOutro(escolhido, tipoAtualDoOutro);
-    if (!novo) return;
+    if (!novo) {
+      // O aviso é da última troca: sem limpar, o de uma anterior voltaria
+      setMudouJunto(null);
+      return;
+    }
     setValue(campoDoOutro, novo);
     setValue('numeroFechamento', '');
     setValue('numeroVencimento', '');
