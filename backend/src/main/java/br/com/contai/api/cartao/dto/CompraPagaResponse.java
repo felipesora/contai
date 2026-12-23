@@ -7,7 +7,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 
-/** {@code valor} é o da parcela, com sinal: o estorno é positivo. {@code conta} é a que pagou a fatura. */
+/**
+ * {@code valor} é o da parcela, com sinal: o estorno é positivo. {@code conta} é a que pagou a fatura.
+ * {@code parcelasAnteriores} são as da compra original que vieram antes: somadas em {@code parcela} e em
+ * {@code parcelas}, dão o número original, como "7 de 10".
+ */
 public record CompraPagaResponse(
         UUID compraId,
         Cartao cartao,
@@ -18,6 +22,7 @@ public record CompraPagaResponse(
         String descricao,
         int parcela,
         int parcelas,
+        int parcelasAnteriores,
         String valor,
         Conta conta,
         Categoria categoria) {
@@ -48,6 +53,7 @@ public record CompraPagaResponse(
                 paga.descricao(),
                 paga.parcela(),
                 paga.parcelas(),
+                paga.parcelasAnteriores(),
                 ValorMonetario.escrever(paga.valor()),
                 new Conta(conta.id(), conta.nome(), conta.arquivada()),
                 Categoria.de(paga.categoria()));

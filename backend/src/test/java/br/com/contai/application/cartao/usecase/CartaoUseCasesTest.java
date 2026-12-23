@@ -347,12 +347,12 @@ class CartaoUseCasesTest {
     // ---------- auxiliares ----------
 
     private CartaoDto criar(String nome, RegrasDoCartao regras, UUID contaId, BigDecimal limite) {
-        return criar.executar(nome, regras, contaId, limite, List.of(), List.of());
+        return criar.executar(nome, regras, contaId, limite, List.of(), List.of(), List.of());
     }
 
     /** Fecha 10 e vence 17: em 14/12, as faturas de 12/2026 e de 01/2027 estão em aberto. */
     private UUID criarEmUso(List<ValorInicial> valores, List<ParcelaEmAndamento> parcelas) {
-        CartaoDto criado = criar.executar("Nubank", regras(10, 17), conta, null, valores, parcelas);
+        CartaoDto criado = criar.executar("Nubank", regras(10, 17), conta, null, valores, List.of(), parcelas);
         return criado.id();
     }
 

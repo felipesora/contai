@@ -13,7 +13,8 @@ import java.util.UUID;
 public record ParceladasDto(BigDecimal totalRestante, List<Item> compras) {
 
     /**
-     * @param valorDaCompra o total, com as parcelas já pagas
+     * @param valorDaCompra o total das parcelas que estão no app, com as já pagas
+     * @param parcelasAnteriores as da compra original que vieram antes das do app
      * @param valorRestante a soma das parcelas que faltam pagar
      * @param proximaFatura o mês da primeira que falta pagar
      * @param ultimaFatura o mês em que a compra termina
@@ -25,6 +26,7 @@ public record ParceladasDto(BigDecimal totalRestante, List<Item> compras) {
             Categoria categoria,
             BigDecimal valorDaCompra,
             int parcelas,
+            int parcelasAnteriores,
             int parcelasRestantes,
             BigDecimal valorRestante,
             YearMonth proximaFatura,

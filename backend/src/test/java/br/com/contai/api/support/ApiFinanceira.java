@@ -603,6 +603,18 @@ public class ApiFinanceira {
         return enviar(quem, mvc.post().uri("/api/cartoes/{id}/compras", cartaoId), json);
     }
 
+    /** Com o corpo exato, para testar cada campo. */
+    public MvcTestResult criarCompraEmAndamento(UsuarioLogado quem, UUID cartaoId, String json) {
+        return enviar(quem, mvc.post().uri("/api/cartoes/{id}/compras/em-andamento", cartaoId), json);
+    }
+
+    /** Geladeira de 1.000,00 em 10 vezes, com 5 pagas. Serve para a tela avulsa e para o cadastro do cartão. */
+    public static String emAndamentoJson(YearMonth faturaAtual, boolean faturaAtualIncluida) {
+        return """
+                {"descricao":"Geladeira","valorTotal":"-1000.00","parcelas":10,"pagas":5,
+                 "faturaAtualIncluida":%s,"faturaAtual":"%s"}""".formatted(faturaAtualIncluida, faturaAtual);
+    }
+
     /** Compra de 300,00 sem categoria, que precisa ser criada; devolve o id. */
     public UUID compra(UsuarioLogado quem, UUID cartaoId, int parcelas, LocalDate data) {
         MvcTestResult resultado = criarCompra(quem, cartaoId, compraJson(parcelas, data, null));

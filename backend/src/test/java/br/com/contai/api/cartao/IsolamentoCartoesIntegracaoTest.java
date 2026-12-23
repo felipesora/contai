@@ -2,6 +2,7 @@ package br.com.contai.api.cartao;
 
 import static br.com.contai.api.support.ApiFinanceira.cartaoJson;
 import static br.com.contai.api.support.ApiFinanceira.compraJson;
+import static br.com.contai.api.support.ApiFinanceira.emAndamentoJson;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.contai.TestcontainersConfiguration;
@@ -98,6 +99,7 @@ class IsolamentoCartoesIntegracaoTest {
         UUID compraDeB = api.compra(b, cartaoDeB, 1, hoje);
 
         naoEncontrado(api.criarCompra(a, cartaoDeB, compraJson(1, hoje, null)));
+        naoEncontrado(api.criarCompraEmAndamento(a, cartaoDeB, emAndamentoJson(YearMonth.from(hoje), false)));
         naoEncontrado(api.editarCompra(a, compraDeB, compraJson(2, hoje, null)));
         naoEncontrado(api.trocarCategoriaDaCompra(a, compraDeB, null));
         naoEncontrado(api.excluirCompra(a, compraDeB));
@@ -113,6 +115,9 @@ class IsolamentoCartoesIntegracaoTest {
         UUID categoriaDeB = api.categoria(b, "De B " + UUID.randomUUID(), "DESPESA");
 
         naoEncontrado(api.criarCompra(a, cartaoDeA, compraJson(1, hoje, categoriaDeB)));
+        String emAndamento =
+                emAndamentoJson(YearMonth.from(hoje), false).replace("{", "{\"categoriaId\":\"" + categoriaDeB + "\",");
+        naoEncontrado(api.criarCompraEmAndamento(a, cartaoDeA, emAndamento));
         naoEncontrado(api.editarCompra(a, compraDeA, compraJson(1, hoje, categoriaDeB)));
         naoEncontrado(api.trocarCategoriaDaCompra(a, compraDeA, categoriaDeB));
     }

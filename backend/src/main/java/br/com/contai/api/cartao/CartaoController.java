@@ -84,7 +84,8 @@ public class CartaoController {
                 request.contaId(),
                 request.limiteOuNulo(),
                 request.iniciais(),
-                request.parcelas()));
+                request.parceladas(),
+                request.parcelasNoFormatoAntigo()));
     }
 
     /** Mudar as datas recalcula a fatura das compras que o app colocou. Cartão arquivado: 422. */

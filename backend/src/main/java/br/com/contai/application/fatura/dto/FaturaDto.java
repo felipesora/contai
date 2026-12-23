@@ -36,8 +36,9 @@ public record FaturaDto(
     public record Conta(UUID id, String nome, boolean arquivada) {}
 
     /**
+     * @param parcelasAnteriores as da compra original que vieram antes: a tela soma nas duas para mostrar "7 de 10"
      * @param valor o da parcela desta fatura
-     * @param valorDaCompra o total da compra
+     * @param valorDaCompra o total das parcelas que estão no app
      * @param primeiraFatura e {@code faturaEscolhida} são para editar a compra sem perder a escolha da pessoa
      */
     public record Item(
@@ -47,6 +48,7 @@ public record FaturaDto(
             String descricao,
             int parcela,
             int parcelas,
+            int parcelasAnteriores,
             BigDecimal valor,
             BigDecimal valorDaCompra,
             Categoria categoria,

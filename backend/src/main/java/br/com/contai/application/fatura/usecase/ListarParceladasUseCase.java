@@ -93,6 +93,7 @@ public class ListarParceladasUseCase {
                 categoria == null ? null : new ParceladasDto.Categoria(categoria.getId(), categoria.getNome()),
                 compra.getValor(),
                 compra.getParcelas(),
+                compra.getParcelasAnteriores(),
                 parcelada.restantes().size(),
                 parcelada.valorRestante(),
                 parcelada.proximaFatura(),

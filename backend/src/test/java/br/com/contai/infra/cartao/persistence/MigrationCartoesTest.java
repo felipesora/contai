@@ -185,6 +185,26 @@ class MigrationCartoesTest {
     }
 
     @Test
+    void parcelasAnterioresSomadasVaoAte48() {
+        compra("parcelas", 1, "parcelas_anteriores", 47);
+
+        recusa("compra_parcelas_somadas_check", () -> compra("parcelas", 2, "parcelas_anteriores", 47));
+    }
+
+    @Test
+    void recusaParcelasAnterioresNegativas() {
+        recusa("compra_parcelas_somadas_check", () -> compra("parcelas_anteriores", -1));
+    }
+
+    @Test
+    void recusaEstornoComParcelasAnteriores() {
+        BigDecimal valor = new BigDecimal("50.00");
+        recusa(
+                "compra_estorno_sem_anteriores_check",
+                () -> compra("tipo", "ESTORNO", "valor", valor, "parcelas_anteriores", 1));
+    }
+
+    @Test
     void recusaEstornoParcelado() {
         BigDecimal valor = new BigDecimal("50.00");
 

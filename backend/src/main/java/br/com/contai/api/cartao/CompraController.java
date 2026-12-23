@@ -2,11 +2,13 @@ package br.com.contai.api.cartao;
 
 import br.com.contai.api.cartao.dto.CompraPagaResponse;
 import br.com.contai.api.cartao.dto.CompraResponse;
+import br.com.contai.api.cartao.dto.CriarCompraEmAndamentoRequest;
 import br.com.contai.api.cartao.dto.CriarCompraRequest;
 import br.com.contai.api.cartao.dto.EditarCompraRequest;
 import br.com.contai.api.cartao.dto.FaturaDaCompraResponse;
 import br.com.contai.api.cartao.dto.TrocarCategoriaDaCompraRequest;
 import br.com.contai.api.shared.dto.ValorMonetario;
+import br.com.contai.application.cartao.usecase.CriarCompraEmAndamentoUseCase;
 import br.com.contai.application.cartao.usecase.CriarCompraUseCase;
 import br.com.contai.application.cartao.usecase.EditarCompraUseCase;
 import br.com.contai.application.cartao.usecase.ExcluirCompraUseCase;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 public class CompraController {
 
     private final CriarCompraUseCase criar;
+    private final CriarCompraEmAndamentoUseCase criarEmAndamento;
     private final EditarCompraUseCase editar;
     private final ExcluirCompraUseCase excluir;
     private final TrocarCategoriaDaCompraUseCase trocarCategoria;
@@ -39,12 +42,14 @@ public class CompraController {
 
     public CompraController(
             CriarCompraUseCase criar,
+            CriarCompraEmAndamentoUseCase criarEmAndamento,
             EditarCompraUseCase editar,
             ExcluirCompraUseCase excluir,
             TrocarCategoriaDaCompraUseCase trocarCategoria,
             FaturaDaCompraUseCase faturaDaCompra,
             ListarComprasPagasUseCase comprasPagas) {
         this.criar = criar;
+        this.criarEmAndamento = criarEmAndamento;
         this.editar = editar;
         this.excluir = excluir;
         this.trocarCategoria = trocarCategoria;
@@ -80,6 +85,18 @@ public class CompraController {
                 request.descricao(),
                 request.categoriaId(),
                 request.mesFatura()));
+    }
+
+    /**
+     * O que falta de uma compra parcelada feita antes de entrar no app: a pessoa informa a compra inteira, e o app
+     * calcula quais parcelas criar.
+     */
+    @PostMapping("/cartoes/{cartaoId}/compras/em-andamento")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CompraResponse criarEmAndamento(
+            @PathVariable UUID cartaoId, @Valid @RequestBody CriarCompraEmAndamentoRequest request) {
+        return CompraResponse.de(
+                criarEmAndamento.executar(cartaoId, request.informada(), request.descricao(), request.categoriaId()));
     }
 
     @PutMapping("/compras/{id}")

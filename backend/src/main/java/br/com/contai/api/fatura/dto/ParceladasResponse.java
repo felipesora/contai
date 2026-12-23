@@ -11,8 +11,9 @@ import java.util.UUID;
 public record ParceladasResponse(String totalRestante, List<Item> compras) {
 
     /**
-     * {@code valorDaCompra} é o total, e {@code valorRestante}, só o que falta pagar. {@code proximaFatura} é o mês da
-     * primeira parcela que falta, e {@code ultimaFatura}, o mês em que a compra termina.
+     * {@code valorDaCompra} é o total das parcelas que estão no app, e {@code valorRestante}, só o que falta pagar.
+     * {@code parcelasAnteriores} são as da compra original que vieram antes das do app. {@code proximaFatura} é o mês
+     * da primeira parcela que falta, e {@code ultimaFatura}, o mês em que a compra termina.
      */
     public record Item(
             UUID compraId,
@@ -21,6 +22,7 @@ public record ParceladasResponse(String totalRestante, List<Item> compras) {
             Categoria categoria,
             String valorDaCompra,
             int parcelas,
+            int parcelasAnteriores,
             int parcelasRestantes,
             String valorRestante,
             YearMonth proximaFatura,
@@ -35,6 +37,7 @@ public record ParceladasResponse(String totalRestante, List<Item> compras) {
                     Categoria.de(item.categoria()),
                     ValorMonetario.escrever(item.valorDaCompra()),
                     item.parcelas(),
+                    item.parcelasAnteriores(),
                     item.parcelasRestantes(),
                     ValorMonetario.escrever(item.valorRestante()),
                     item.proximaFatura(),
