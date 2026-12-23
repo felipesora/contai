@@ -17,7 +17,11 @@ import {
   type Estorno,
   type FormCompra,
 } from '@/features/cartao/lib/esquemasCompra';
-import { dicaDoEstorno, textoDasParcelas } from '@/features/cartao/lib/textosFatura';
+import {
+  avisoDasAnteriores,
+  dicaDoEstorno,
+  textoDasParcelas,
+} from '@/features/cartao/lib/textosFatura';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useFaturaDaCompra } from '@/hooks/useFaturaDaCompra';
 import { avisoDeLimite } from '@/lib/avisoDeSaldo';
@@ -87,6 +91,7 @@ export function FormularioCompra({
   const categorias = useCategorias();
   const divisao = parcelasDigitadas({ tipo, valor, parcelas });
   const ehCompra = tipo === 'COMPRA';
+  const emAndamento = item !== undefined && item.parcelasAnteriores > 0;
   // Ao salvar, o limite recarrega já com esta compra: o aviso contaria o valor duas vezes
   const avisoLimite = ehCompra
     ? avisoDeLimite(
@@ -123,13 +128,19 @@ export function FormularioCompra({
         <GrupoOpcoes legenda="Tipo" opcoes={OPCOES_TIPO} registro={register('tipo')} />
       )}
 
+      {emAndamento && (
+        <AvisoReferencia>{avisoDasAnteriores(item.parcelasAnteriores)}</AvisoReferencia>
+      )}
+
       <Campo
         rotulo={ehCompra ? 'Valor total da compra' : 'Valor do estorno'}
         inputMode="decimal"
         placeholder="0,00"
         dica={
           ehCompra
-            ? 'O valor inteiro, e não o da parcela.'
+            ? emAndamento
+              ? 'O total do que faltava, e não o da parcela.'
+              : 'O valor inteiro, e não o da parcela.'
             : estorno?.compra && dicaDoEstorno(estorno.compra)
         }
         erro={errors.valor?.message}

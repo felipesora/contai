@@ -17,6 +17,8 @@ export const esquemaCompraPaga = z.object({
   descricao: z.string().nullable(),
   parcela: z.number().int(),
   parcelas: z.number().int(),
+  /** As da compra original que vieram antes das do app: só para mostrar (ADR 0027). */
+  parcelasAnteriores: z.number().int(),
   /** O da parcela, com sinal: o estorno é positivo. */
   valor: esquemaValor,
   /** A que pagou a fatura. */

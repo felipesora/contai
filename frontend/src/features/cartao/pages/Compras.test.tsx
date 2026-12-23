@@ -138,6 +138,16 @@ describe('NovaCompra', () => {
     ).toBeInTheDocument();
   });
 
+  it('"Registrar estorno" de uma em andamento diz quanto faltava', async () => {
+    const item = itemFalso({ valorDaCompra: '-400.00', parcelas: 4, parcelasAnteriores: 6 });
+    backendFatura({ faturas: [faturaCompleta({ itens: [item] })] });
+    renderComApp(<App />, { rota: '/cartoes/k-1' });
+
+    expect(await screen.findByText(/7.de.10/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Registrar estorno de Mercado' }));
+    expect(await screen.findByText(/^Faltavam R\$\s400,00, em 4 parcelas\.$/)).toBeInTheDocument();
+  });
+
   it('trocar a data muda a sugerida e desfaz a escolha; escolher outra envia mesFatura', async () => {
     const [dezembro] = DESTINO_JANEIRO.opcoes;
     const { corpos } = backendFatura({
@@ -239,6 +249,15 @@ describe('EditarCompra', () => {
       descricao: 'Feira',
       categoriaId: null,
     });
+  });
+
+  it('cadastrada em andamento: avisa que o valor é só do que faltava', async () => {
+    const item = itemFalso({ parcelas: 4, parcelasAnteriores: 6, valorDaCompra: '-400.00' });
+    backendFatura({ faturas: [faturaCompleta({ itens: [item] })] });
+    abrirEdicao();
+    expect(
+      await screen.findByText(/cadastrada em andamento: .* As 6 anteriores não contam aqui\.$/),
+    ).toBeInTheDocument();
   });
 
   it('mantém a fatura escolhida, mesmo longe da data, até a data mudar', async () => {

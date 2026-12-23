@@ -1,11 +1,10 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { ROTAS_CARTOES } from '@/api/rotas';
 import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
 import {
   backendFatura,
-  compraSalva,
   DESTINO_JANEIRO,
   faturaCompleta,
   itemFalso,
@@ -20,114 +19,156 @@ afterEach(() => {
   act(() => ocultarValores(false));
 });
 
-const CRIAR = `POST ${ROTAS_CARTOES.compras('k-1')}`;
+const CRIAR = `POST ${ROTAS_CARTOES.comprasEmAndamento('k-1')}`;
 const DESTINO = ROTAS_CARTOES.faturaDaCompra('k-1', hojeIso());
-const PERGUNTA = 'A parcela da fatura de janeiro de 2027 já está no app?';
+const pergunta = (parcela: string) => `A ${parcela}, da fatura de janeiro de 2027, já está no app?`;
+const criada = (primeiraFatura: string, parcelas: number, parcelasAnteriores: number) =>
+  Response.json({
+    id: 'co-1',
+    primeiraFatura,
+    ultimaFatura: primeiraFatura,
+    parcelas,
+    parcelasAnteriores,
+  });
 const [DEZEMBRO, JANEIRO, FEVEREIRO] = DESTINO_JANEIRO.opcoes;
 
 const FATURAS = [faturaCompleta(), faturaCompleta({ mesReferencia: '2027-02' })];
 const abrir = () => renderComApp(<App />, { rota: '/cartoes/k-1/compras/em-andamento' });
-const digitar = async (rotulo: string, texto: string) =>
-  userEvent.type(await screen.findByLabelText(rotulo), texto);
+/** Troca o que está no campo: "Quantas você já pagou" começa com 0. */
+const digitar = async (rotulo: string, texto: string) => {
+  const campo = await screen.findByLabelText(rotulo);
+  await userEvent.clear(campo);
+  await userEvent.type(campo, texto);
+};
+const preencher = async (total: string, vezes: string, pagas?: string) => {
+  await digitar('Valor total da compra', total);
+  await digitar('Em quantas vezes', vezes);
+  if (pagas) await digitar('Quantas você já pagou', pagas);
+};
 const botaoSalvar = () => screen.getByRole('button', { name: 'Salvar' });
 const salvar = () => userEvent.click(botaoSalvar());
 const naFatura = (mes: string) => screen.findByRole('heading', { name: `Fatura de ${mes}` });
 
 describe('ParceladaEmAndamento', () => {
-  it('a da fatura atual já está no app: começa na próxima', async () => {
+  it('o violão: a 1ª ainda não está no app, e as 3 são criadas de uma vez', async () => {
     const { corpos } = backendFatura({
       faturas: FATURAS,
-      escritas: { [CRIAR]: () => compraSalva('2027-02', '2027-05') },
+      escritas: { [CRIAR]: () => criada('2027-01', 3, 0) },
     });
     abrir();
 
-    await digitar('Descrição (opcional)', 'Geladeira');
-    await digitar('Valor da parcela', '100');
-    expect(await screen.findByRole('group', { name: PERGUNTA })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Sim' })).toBeChecked();
-    expect(screen.getByText('Não conte a de janeiro.')).toBeInTheDocument();
-    await digitar('Quantas parcelas faltam', '4');
+    await digitar('Descrição (opcional)', 'Violão');
+    expect(screen.getByLabelText('Quantas você já pagou')).toHaveValue('0');
+    await preencher('600', '3');
+    await userEvent.click(
+      within(await screen.findByRole('group', { name: pergunta('1ª parcela') })).getByRole(
+        'radio',
+        { name: 'Não' },
+      ),
+    );
     await screen.findByRole('option', { name: 'Casa' });
     await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'cat-1');
     expect(
       screen.getByText(
-        /^4 parcelas de R\$\s100,00, nas faturas de fevereiro a maio de 2027\. Total: R\$\s400,00\.$/,
+        /^Cada parcela: R\$\s200,00\. O app vai criar 3 parcelas, nas faturas de janeiro a março de 2027\. Total: R\$\s600,00\.$/,
       ),
     ).toBeInTheDocument();
     await salvar();
 
-    await naFatura('fevereiro de 2027');
+    await naFatura('janeiro de 2027');
     expect(
-      screen.getAllByText('Compra salva. A primeira parcela está na fatura de fevereiro de 2027.'),
+      screen.getAllByText(
+        'Compra salva. A parcela 1\u00a0de\u00a03 está na fatura de janeiro de 2027.',
+        {
+          normalizer: (texto) => texto,
+        },
+      ),
     ).toHaveLength(1);
     expect(corpos[CRIAR]).toEqual({
-      tipo: 'COMPRA',
-      valor: '-400.00',
-      parcelas: 4,
-      data: hojeIso(),
-      descricao: 'Geladeira',
+      descricao: 'Violão',
+      valorTotal: '-600.00',
+      parcelas: 3,
+      pagas: 0,
+      faturaAtualIncluida: false,
+      faturaAtual: '2027-01',
       categoriaId: 'cat-1',
-      mesFatura: '2027-02',
     });
   });
 
-  it('ainda não está: a dica, o resumo e a fatura enviada passam para a atual', async () => {
+  it('a geladeira: a da fatura atual já está no app, e começa na próxima', async () => {
     const { corpos } = backendFatura({
       faturas: FATURAS,
-      escritas: { [CRIAR]: () => compraSalva('2027-01', '2027-05') },
+      escritas: { [CRIAR]: () => criada('2027-02', 4, 6) },
     });
     abrir();
 
-    await digitar('Valor da parcela', '100');
-    await digitar('Quantas parcelas faltam', '5');
-    await userEvent.click(await screen.findByRole('radio', { name: 'Não' }));
-    expect(screen.getByText('Conte a de janeiro.')).toBeInTheDocument();
-    expect(screen.getByText(/nas faturas de janeiro a maio de 2027/)).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: pergunta('parcela') })).toBeInTheDocument();
+    expect(
+      screen.getByText('Conte só as de antes da fatura de janeiro de 2027.'),
+    ).toBeInTheDocument();
+    await preencher('1000', '10', '5');
+    // O número acompanha o que foi digitado
+    expect(screen.getByRole('group', { name: pergunta('6ª parcela') })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Sim' })).toBeChecked();
+    expect(
+      screen.getByText(/O app vai criar 4 parcelas, nas faturas de fevereiro a maio de 2027/),
+    ).toBeInTheDocument();
     await salvar();
 
-    await naFatura('janeiro de 2027');
-    expect(corpos[CRIAR]).toMatchObject({
-      valor: '-500.00',
-      parcelas: 5,
-      data: hojeIso(),
-      mesFatura: '2027-01',
-    });
+    await naFatura('fevereiro de 2027');
+    expect(screen.getByText(/A parcela 7.de.10 está na fatura de fevereiro/)).toBeInTheDocument();
+    expect(corpos[CRIAR]).toMatchObject({ parcelas: 10, pagas: 5, faturaAtualIncluida: true });
   });
 
-  it('virada de ano e uma parcela só', async () => {
+  it('virada de ano, uma parcela só e a sobra dos centavos', async () => {
     backendFatura({
       destinos: { [hojeIso()]: { sugerida: DEZEMBRO, opcoes: [DEZEMBRO, JANEIRO] } },
     });
     abrir();
 
-    await digitar('Valor da parcela', '100');
-    await digitar('Quantas parcelas faltam', '1');
+    await preencher('300', '3', '1');
     expect(
-      await screen.findByText(/^1 parcela de R\$\s100,00, na fatura de janeiro de 2027\.$/),
+      await screen.findByText(
+        /^Cada parcela: R\$\s100,00\. O app vai criar 1 parcela, na fatura de janeiro de 2027\.$/,
+      ),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
-    await digitar('Quantas parcelas faltam', '2');
+    await preencher('100', '3', '0');
     expect(
-      screen.getByText(/nas faturas de dezembro de 2026 a novembro de 2027/),
+      screen.getByText(
+        /^1ª parcela: R\$\s33,34\. As outras: R\$\s33,33\. .* de dezembro de 2026 a fevereiro de 2027/,
+      ),
     ).toBeInTheDocument();
+  });
+
+  it('não falta nenhuma: explica e não deixa salvar', async () => {
+    backendFatura();
+    abrir();
+
+    await preencher('300', '3', '2');
+    expect(
+      await screen.findByText('Não falta nenhuma parcela: a última já está na fatura de janeiro.'),
+    ).toBeInTheDocument();
+    expect(botaoSalvar()).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+    expect(botaoSalvar()).toBeEnabled();
   });
 
   it('se a atual não recebe compras, não pergunta e começa na próxima', async () => {
     const { corpos } = backendFatura({
       faturas: FATURAS,
       destinos: { [hojeIso()]: { sugerida: JANEIRO, opcoes: [FEVEREIRO] } },
-      escritas: { [CRIAR]: () => compraSalva('2027-02') },
+      escritas: { [CRIAR]: () => criada('2027-02', 2, 1) },
     });
     abrir();
 
     expect(await screen.findByText(/As parcelas começam na de fevereiro de 2027/)).toBeVisible();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-    await digitar('Valor da parcela', '100');
-    await digitar('Quantas parcelas faltam', '2');
+    await preencher('600', '3');
     await salvar();
 
     await naFatura('fevereiro de 2027');
-    expect(corpos[CRIAR]).toMatchObject({ mesFatura: '2027-02' });
+    expect(corpos[CRIAR]).toMatchObject({ faturaAtualIncluida: true, faturaAtual: '2027-01' });
   });
 
   it('se nem a próxima recebe compras, avisa e não deixa salvar', async () => {
@@ -154,8 +195,7 @@ describe('ParceladaEmAndamento', () => {
     });
     abrir();
 
-    await digitar('Valor da parcela', '100');
-    await digitar('Quantas parcelas faltam', '4{Enter}');
+    await preencher('400', '4{Enter}');
     expect(screen.getByText('Buscando a fatura atual…')).toBeInTheDocument();
     expect(botaoSalvar()).toBeDisabled();
 
@@ -165,51 +205,67 @@ describe('ParceladaEmAndamento', () => {
     expect(corpos).toEqual({});
 
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByRole('group', { name: PERGUNTA })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: pergunta('1ª parcela') })).toBeInTheDocument();
     expect(botaoSalvar()).toBeEnabled();
-    expect(screen.getByLabelText('Valor da parcela')).toHaveValue('100');
+    expect(screen.getByLabelText('Valor total da compra')).toHaveValue('400');
   });
 
   it('valida antes de enviar', async () => {
     const { corpos } = backendFatura();
     abrir();
 
-    await digitar('Quantas parcelas faltam', '49');
-    await screen.findByRole('group', { name: PERGUNTA });
+    await digitar('Em quantas vezes', '49');
+    await screen.findByRole('group', { name: pergunta('parcela') });
     await salvar();
     expect(await screen.findByText('Informe o valor.')).toBeInTheDocument();
-    expect(screen.getByText('Informe de 1 a 48 parcelas.')).toBeInTheDocument();
+    expect(screen.getByText('Informe de 2 a 48 vezes.')).toBeInTheDocument();
     expect(corpos).toEqual({});
   });
 
-  it('erro do backend aparece sem perder o que foi digitado', async () => {
-    backendFatura({ escritas: { [CRIAR]: () => erroJson(422, 'Recusado pela API.') } });
+  it('se a fatura fechou com a tela aberta, mostra o erro e busca a atual de novo', async () => {
+    let fechou = false;
+    const { corpos } = backendFatura({
+      extras: {
+        [DESTINO]: () =>
+          Response.json(fechou ? { sugerida: FEVEREIRO, opcoes: [FEVEREIRO] } : DESTINO_JANEIRO),
+      },
+      escritas: {
+        [CRIAR]: () => {
+          fechou = true;
+          return erroJson(422, 'A fatura atual agora é a de 02/2027.');
+        },
+      },
+    });
     abrir();
 
-    await digitar('Valor da parcela', '100');
-    await digitar('Quantas parcelas faltam', '4');
-    await screen.findByRole('group', { name: PERGUNTA });
+    await preencher('400', '4');
+    await screen.findByRole('group', { name: pergunta('1ª parcela') });
     await salvar();
 
-    expect(await screen.findByText('Recusado pela API.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Valor da parcela')).toHaveValue('100');
-    expect(screen.getByLabelText('Quantas parcelas faltam')).toHaveValue('4');
+    expect(await screen.findByText('A fatura atual agora é a de 02/2027.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Conte só as de antes da fatura de fevereiro de 2027.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Valor total da compra')).toHaveValue('400');
+    expect(screen.getByLabelText('Em quantas vezes')).toHaveValue('4');
+    await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+    await salvar();
+    expect(corpos[CRIAR]).toMatchObject({ faturaAtual: '2027-02' });
   });
 
-  it('o aviso de limite usa o total, e esconde os números com os valores ocultos', async () => {
+  it('o aviso de limite usa o que falta, e esconde os números com os valores ocultos', async () => {
     backendFatura({ cartao: cartaoFalso({ limite: '1000.00', limiteDisponivel: '300.00' }) });
     abrir();
 
-    await digitar('Valor da parcela', '100');
-    await digitar('Quantas parcelas faltam', '4');
-    expect(screen.getByRole('note')).toHaveTextContent(
+    await preencher('500', '5');
+    expect(await screen.findByRole('note')).toHaveTextContent(
       /Essa compra passa do limite disponível em R\$\s100,00\./,
     );
     act(() => ocultarValores(true));
     expect(screen.getByRole('note')).toHaveTextContent(
       /^Essa compra passa do limite disponível\.$/,
     );
-    expect(await screen.findByText(/^4 parcelas de R\$ ••••,/)).toBeInTheDocument();
+    expect(screen.getByText(/^Cada parcela: R\$ ••••\. .* Total: R\$ ••••\.$/)).toBeInTheDocument();
   });
 });
 

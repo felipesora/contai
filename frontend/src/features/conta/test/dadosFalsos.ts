@@ -62,6 +62,7 @@ export function compraPagaFalsa(dados: Partial<CompraPaga> = {}): CompraPaga {
     descricao: 'Feira no cartão',
     parcela: 1,
     parcelas: 1,
+    parcelasAnteriores: 0,
     valor: '-50.00',
     conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
     categoria: null,

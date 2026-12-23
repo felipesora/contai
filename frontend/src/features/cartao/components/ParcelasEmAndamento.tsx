@@ -1,29 +1,36 @@
 import {
   useFieldArray,
+  useWatch,
   type Control,
   type FieldErrors,
   type UseFormRegister,
 } from 'react-hook-form';
-import { Campo } from '@/components/form/Campo';
+import { CamposDaParcelada } from '@/features/cartao/components/CamposDaParcelada';
+import { ResumoDaParcelada } from '@/features/cartao/components/ResumoDaParcelada';
 import type { FormCartao } from '@/features/cartao/lib/esquemasCartao';
+import { PARCELADA_VAZIA, type FaturaAtual } from '@/features/cartao/lib/esquemasParcelada';
 import { LINK_SECUNDARIO } from '@/lib/estilos';
 
 type Props = {
   control: Control<FormCartao>;
   register: UseFormRegister<FormCartao>;
   erros: FieldErrors<FormCartao>['parcelas'];
+  /** Null sem as datas das faturas: sem elas, não dá para saber onde as parcelas começam. */
+  atual: FaturaAtual | null;
 };
 
-/** Só o que falta depois da fatura atual: a parcela dela já está no valor da fatura, e contaria duas vezes. */
-export function ParcelasEmAndamento({ control, register, erros }: Props) {
+/** As compras que a pessoa já estava pagando quando cadastrou o cartão. */
+export function ParcelasEmAndamento({ control, register, erros, atual }: Props) {
   const { fields, append, remove } = useFieldArray({ control, name: 'parcelas' });
+  const valores = useWatch({ control, name: 'parcelas' });
+  const erroDaLista = erros?.root?.message ?? erros?.message;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="space-y-1">
         <h2 className="text-sm font-semibold">Tem compras parceladas em andamento?</h2>
         <p className="text-sm text-texto-suave">
-          Opcional. Elas entram nas próximas faturas e no limite.
+          Opcional. O app calcula as parcelas que faltam e põe nas faturas.
         </p>
       </div>
 
@@ -33,27 +40,15 @@ export function ParcelasEmAndamento({ control, register, erros }: Props) {
           className="flex flex-col gap-4 rounded-campo border border-borda p-4"
         >
           <legend className="px-1 text-sm font-semibold">Compra parcelada {indice + 1}</legend>
-          <Campo
-            rotulo="Descrição (opcional)"
-            placeholder="Ex.: Geladeira"
-            erro={erros?.[indice]?.descricao?.message}
-            {...register(`parcelas.${indice}.descricao`)}
+          <CamposDaParcelada
+            registrar={(nome) => register(`parcelas.${indice}.${nome}`)}
+            erros={erros?.[indice]}
+            valores={valores[indice] ?? PARCELADA_VAZIA}
+            atual={atual}
           />
-          <Campo
-            rotulo="Valor da parcela"
-            inputMode="decimal"
-            placeholder="0,00"
-            erro={erros?.[indice]?.valor?.message}
-            {...register(`parcelas.${indice}.valor`)}
-          />
-          <Campo
-            rotulo="Quantas parcelas faltam"
-            inputMode="numeric"
-            placeholder="Ex.: 5"
-            dica="Não conte a parcela da fatura atual: ela já está no valor da fatura."
-            erro={erros?.[indice]?.faltam?.message}
-            {...register(`parcelas.${indice}.faltam`)}
-          />
+          {atual && valores[indice] && (
+            <ResumoDaParcelada valores={valores[indice]} atual={atual} />
+          )}
           <button
             type="button"
             aria-label={`Remover compra parcelada ${indice + 1}`}
@@ -65,13 +60,25 @@ export function ParcelasEmAndamento({ control, register, erros }: Props) {
         </fieldset>
       ))}
 
-      <button
-        type="button"
-        className={`${LINK_SECUNDARIO} self-start`}
-        onClick={() => append({ descricao: '', valor: '', faltam: '' })}
-      >
-        Adicionar compra parcelada
-      </button>
+      {erroDaLista && (
+        <p role="alert" className="text-sm text-erro">
+          {erroDaLista}
+        </p>
+      )}
+      {atual ? (
+        <button
+          type="button"
+          className={`${LINK_SECUNDARIO} self-start`}
+          onClick={() => append(PARCELADA_VAZIA)}
+        >
+          Adicionar compra parcelada
+        </button>
+      ) : (
+        <p className="text-sm text-texto-suave">
+          Para adicionar, o app precisa das datas das faturas: preencha quando o cartão fecha e
+          vence.
+        </p>
+      )}
     </div>
   );
 }

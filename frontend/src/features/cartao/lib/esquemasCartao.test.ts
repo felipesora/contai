@@ -17,7 +17,7 @@ const valido: FormCartao = {
   iniciais: {},
   parcelas: [],
 };
-const JANEIRO = [{ mesReferencia: '2027-01' as const }];
+const JANEIRO = [{ mesReferencia: '2027-01' as const, situacao: 'ABERTA' as const }];
 
 const erros = (dados: Partial<FormCartao>) => {
   const resultado = esquemaCartaoForm(JANEIRO).safeParse({ ...valido, ...dados });
@@ -52,18 +52,32 @@ describe('esquemaCartaoForm', () => {
     expect(erros({ iniciais: { '2026-11': 'abc' } })).toEqual({});
   });
 
-  it('parcelas: valor maior que zero e de 1 a 48 faltando', () => {
-    expect(erros({ parcelas: [{ descricao: '', valor: '0', faltam: '49' }] })).toEqual({
-      'parcelas.0.valor': 'O valor precisa ser maior que zero.',
-      'parcelas.0.faltam': 'Informe de 1 a 48 parcelas.',
+  it('parceladas: não pode sobrar nada para criar, e precisa das datas', () => {
+    const quitada = {
+      descricao: '',
+      valorTotal: '300',
+      parcelas: '3',
+      pagas: '2',
+      incluida: 'SIM' as const,
+    };
+    const comValor = { iniciais: { '2027-01': '100' }, parcelas: [quitada] };
+    expect(erros(comValor)).toEqual({
+      'parcelas.0.pagas': 'Confira quantas você já pagou, ou remova esta compra.',
     });
+    // Com zero na fatura, a pergunta não aparece, e o "Sim" guardado não vale
+    expect(erros({ parcelas: [quitada] })).toEqual({});
+    expect(esquemaCartaoForm([]).safeParse({ ...valido, parcelas: [quitada] }).success).toBe(false);
+    expect(esquemaCartaoForm([]).safeParse(valido).success).toBe(true);
   });
 });
 
 describe('paraCriar', () => {
   it('não envia valor zero, vazio, nem o de um mês que não está mais na tela', () => {
     const iniciais = { '2026-11': '99,00', '2026-12': '0,00', '2027-01': '1.234,56' };
-    const faturas = [{ mesReferencia: '2026-12' as const }, ...JANEIRO];
+    const faturas = [
+      { mesReferencia: '2026-12' as const, situacao: 'FECHADA' as const },
+      ...JANEIRO,
+    ];
 
     expect(paraCriar({ ...valido, iniciais }, faturas).valoresIniciais).toEqual([
       { mesReferencia: '2027-01', valor: '-1234.56' },

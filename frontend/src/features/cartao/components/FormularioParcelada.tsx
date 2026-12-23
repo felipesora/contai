@@ -2,46 +2,43 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Cartao } from '@/api/cartoes';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
-import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
-import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
-import type { DadosNovaCompra } from '@/features/cartao/api/faturas';
+import type { DadosCompraEmAndamento } from '@/features/cartao/api/faturas';
+import { CamposDaParcelada } from '@/features/cartao/components/CamposDaParcelada';
+import { ResumoDaParcelada } from '@/features/cartao/components/ResumoDaParcelada';
 import {
   esquemaParcelada,
-  inicioDasParcelas,
-  paraCompra,
-  parceladaDigitada,
+  estaIncluida,
+  faturaAtualDoCartao,
+  oQueFalta,
+  paraParcelada,
   PARCELADA_VAZIA,
+  primeiraFatura,
+  recebeCompras,
   type FormParcelada,
 } from '@/features/cartao/lib/esquemasParcelada';
-import { resumoDaParcelada } from '@/features/cartao/lib/textosFatura';
 import { useCategorias } from '@/hooks/useCategorias';
 import { useFaturaDaCompra } from '@/hooks/useFaturaDaCompra';
 import { avisoDeLimite } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
-import { formatarMes, nomeDoMesDe } from '@/lib/mes';
+import { formatarMes } from '@/lib/mes';
 import { opcoesDeCategoriaDoLancamento } from '@/lib/opcoesDeCategoria';
 
-const CAMPOS_DO_BACKEND = ['valor', 'descricao'] as const;
-
-const SIM_OU_NAO = [
-  { valor: 'SIM', rotulo: 'Sim' },
-  { valor: 'NAO', rotulo: 'Não' },
-];
+const CAMPOS_DO_BACKEND = ['valorTotal', 'parcelas', 'pagas', 'descricao'] as const;
 
 type Props = {
   cartao: Pick<Cartao, 'id' | 'limiteDisponivel'>;
   enviando: boolean;
   erro: Error | null;
-  aoEnviar: (dados: DadosNovaCompra, aoErro: (erro: Error) => void) => void;
+  aoEnviar: (dados: DadosCompraEmAndamento, aoErro: (erro: Error) => void) => void;
 };
 
-/** Pergunta o valor da parcela e quantas faltam, e monta a compra com o total e a fatura certa. */
+/** Pergunta o que a pessoa sabe da compra e mostra o que o app vai criar. */
 export function FormularioParcelada({ cartao, enviando, erro, aoEnviar }: Props) {
   const {
     register,
@@ -51,28 +48,30 @@ export function FormularioParcelada({ cartao, enviando, erro, aoEnviar }: Props)
     formState: { errors },
   } = useForm<FormParcelada>({
     resolver: zodResolver(esquemaParcelada),
-    defaultValues: PARCELADA_VAZIA,
+    defaultValues: { ...PARCELADA_VAZIA, categoriaId: '' },
   });
-  const [valor, faltam, jaEstaNaAtual] = useWatch({
-    control,
-    name: ['valor', 'faltam', 'jaEstaNaAtual'],
-  });
+  const valores = useWatch({ control }) as FormParcelada;
 
-  // A mesma data na busca e no envio: a fatura mostrada é a dela
-  const hoje = hojeIso();
-  const destino = useFaturaDaCompra(cartao.id, hoje);
+  const destino = useFaturaDaCompra(cartao.id, hojeIso());
   // Com erro ao buscar de novo, a resposta antiga continua em `data`, e pode não valer mais
-  const inicio = destino.isSuccess ? inicioDasParcelas(destino.data, jaEstaNaAtual) : null;
-  const podeSalvar = inicio?.recebe === true;
+  const atual = destino.isSuccess ? faturaAtualDoCartao(destino.data) : null;
+  const primeira = atual && primeiraFatura(atual.mes, estaIncluida(atual, valores));
+  const recebe = Boolean(primeira && recebeCompras(destino.data?.opcoes ?? [], primeira));
+  const falta = atual && oQueFalta(valores, estaIncluida(atual, valores));
+  const podeSalvar = recebe && falta?.faltam !== 0;
 
   const categorias = useCategorias();
-  const digitada = parceladaDigitada({ valor, faltam });
-  const avisoLimite = avisoDeLimite(cartao.limiteDisponivel, digitada?.total ?? null);
+  const avisoLimite = avisoDeLimite(cartao.limiteDisponivel, falta?.total ?? null);
 
   const enviar = handleSubmit((form) => {
-    if (!inicio?.recebe) return;
-    aoEnviar(paraCompra(form, inicio.primeira, hoje), (erroApi) =>
-      aplicarErrosDoBackend(erroApi, setError, CAMPOS_DO_BACKEND),
+    if (!atual || !podeSalvar) return;
+    aoEnviar(
+      { ...paraParcelada(form, atual), categoriaId: form.categoriaId || null },
+      (erroApi) => {
+        aplicarErrosDoBackend(erroApi, setError, CAMPOS_DO_BACKEND);
+        // A fatura atual pode ter fechado com a tela aberta: sem buscar de novo, a API recusaria sempre
+        void destino.refetch();
+      },
     );
   });
 
@@ -82,19 +81,7 @@ export function FormularioParcelada({ cartao, enviando, erro, aoEnviar }: Props)
     <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
       {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
 
-      <Campo
-        rotulo="Descrição (opcional)"
-        placeholder="Ex.: Geladeira"
-        erro={errors.descricao?.message}
-        {...register('descricao')}
-      />
-      <Campo
-        rotulo="Valor da parcela"
-        inputMode="decimal"
-        placeholder="0,00"
-        erro={errors.valor?.message}
-        {...register('valor')}
-      />
+      <CamposDaParcelada registrar={register} erros={errors} valores={valores} atual={atual} />
 
       {destino.isPending && <Carregando texto="Buscando a fatura atual…" />}
       {destino.isError && (
@@ -103,34 +90,18 @@ export function FormularioParcelada({ cartao, enviando, erro, aoEnviar }: Props)
           aoTentarDeNovo={() => destino.refetch()}
         />
       )}
-      {inicio?.pergunta && (
-        <GrupoOpcoes
-          legenda={`A parcela da fatura de ${formatarMes(inicio.atual)} já está no app?`}
-          opcoes={SIM_OU_NAO}
-          dica="Também é Sim se você somou essa parcela no valor inicial da fatura."
-          registro={register('jaEstaNaAtual')}
-        />
-      )}
-      {inicio && !inicio.recebe && (
+      {primeira && !recebe && (
         <Alerta tipo="erro">
-          {`A fatura de ${formatarMes(inicio.primeira)} não recebe mais compras, e as parcelas começariam nela.`}
+          {`A fatura de ${formatarMes(primeira)} não recebe mais compras, e as parcelas começariam nela.`}
         </Alerta>
       )}
-      {inicio?.recebe && !inicio.pergunta && (
+      {atual && primeira && recebe && !atual.pergunta && (
         <p className="text-sm text-texto-suave">
-          A fatura de {formatarMes(inicio.atual)} não recebe mais compras. As parcelas começam na de{' '}
-          {formatarMes(inicio.primeira)}.
+          A fatura de {formatarMes(atual.mes)} não recebe mais compras. As parcelas começam na de{' '}
+          {formatarMes(primeira)}.
         </p>
       )}
 
-      <Campo
-        rotulo="Quantas parcelas faltam"
-        inputMode="numeric"
-        placeholder="Ex.: 5"
-        dica={inicio ? dicaDeQuantasFaltam(inicio, jaEstaNaAtual) : undefined}
-        erro={errors.faltam?.message}
-        {...register('faltam')}
-      />
       <CampoSelecao
         rotulo="Categoria"
         opcoes={opcoesDeCategoriaDoLancamento('DESPESA', categorias.data, null)}
@@ -143,14 +114,7 @@ export function FormularioParcelada({ cartao, enviando, erro, aoEnviar }: Props)
         {...register('categoriaId')}
       />
 
-      {digitada && inicio?.recebe && (
-        <p
-          role="status"
-          className="rounded-campo bg-marca-fundo p-3 text-sm font-medium text-marca"
-        >
-          {resumoDaParcelada(digitada, inicio.primeira)}
-        </p>
-      )}
+      {atual && recebe && <ResumoDaParcelada valores={valores} atual={atual} />}
       {/* Ao salvar, o limite recarrega já com esta compra: o aviso contaria o valor duas vezes */}
       {avisoLimite && !enviando && <AvisoReferencia>{avisoLimite}</AvisoReferencia>}
 
@@ -159,13 +123,4 @@ export function FormularioParcelada({ cartao, enviando, erro, aoEnviar }: Props)
       </BotaoEnviar>
     </form>
   );
-}
-
-function dicaDeQuantasFaltam(
-  { atual, pergunta, primeira }: ReturnType<typeof inicioDasParcelas>,
-  jaEstaNaAtual: FormParcelada['jaEstaNaAtual'],
-): string {
-  if (!pergunta) return `Conte a partir da de ${nomeDoMesDe(primeira)}.`;
-  const mes = nomeDoMesDe(atual);
-  return jaEstaNaAtual === 'SIM' ? `Não conte a de ${mes}.` : `Conte a de ${mes}.`;
 }
