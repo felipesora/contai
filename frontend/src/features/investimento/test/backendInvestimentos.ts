@@ -3,6 +3,7 @@ import type { Conta } from '@/api/contas';
 import type {
   Investimento,
   InvestimentoDetalhado,
+  ItemDoHistorico,
   TotalInvestido,
 } from '@/features/investimento/api/investimentos';
 import { backendFalso } from '@/test/backendFalso';
@@ -90,4 +91,68 @@ export function backendInvestimentos({
     ...extras,
   });
   return { fetchMock, envios };
+}
+
+export function itemFalso(dados: Partial<ItemDoHistorico> = {}): ItemDoHistorico {
+  return {
+    tipo: 'VALOR',
+    id: 'v-1',
+    transferenciaId: null,
+    data: '2026-12-20',
+    valor: '2096.10',
+    variacao: '96.10',
+    descricao: null,
+    conta: null,
+    ...dados,
+  };
+}
+
+/** Aplicação de 500,00 que saiu de Nubank (c-1). */
+export const aplicacaoFalsa = (dados: Partial<ItemDoHistorico> = {}) =>
+  itemFalso({
+    tipo: 'APLICACAO',
+    id: 'l-1',
+    transferenciaId: 't-1',
+    data: '2026-12-10',
+    valor: '500.00',
+    variacao: null,
+    conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
+    ...dados,
+  });
+
+type Escrita = { metodo: string; rota: string; corpo: unknown };
+
+/**
+ * Um produto p-1 na tela de detalhe. Uma escrita aceita troca o produto pelo `depois`, para o teste ver a tela
+ * recarregar; `recusa` faz toda escrita falhar com ela.
+ */
+export function backendDoProduto({
+  produto,
+  depois,
+  recusa,
+  contas = [],
+}: {
+  produto: InvestimentoDetalhado;
+  depois?: InvestimentoDetalhado;
+  recusa?: () => Response;
+  contas?: Conta[];
+}) {
+  const escritas: Escrita[] = [];
+  let atual = produto;
+  const { fetchMock } = backendInvestimentos({ contas });
+  const semProduto = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    const rota = String(url);
+    const metodo = init?.method ?? 'GET';
+    if (metodo === 'GET') {
+      return rota === ROTAS_INVESTIMENTOS.investimento(produto.id)
+        ? Response.json(atual)
+        : semProduto(url, init);
+    }
+    escritas.push({ metodo, rota, corpo: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (recusa) return recusa();
+    atual = depois ?? atual;
+    return metodo === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(atual);
+  });
+  return { escritas, fetchMock };
 }

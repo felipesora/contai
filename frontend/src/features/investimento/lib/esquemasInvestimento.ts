@@ -27,15 +27,33 @@ const esquemaAplicacao = z.object({
   data: dataAteHoje,
 });
 
+const camposDoProduto = {
+  nome: texto.min(1, { error: 'Informe o nome do produto.' }),
+  tipo: texto.min(1, { error: 'Informe o tipo do produto.' }),
+  instituicao: texto,
+};
+
+/** Quanto vale ou quanto já estava aplicado: zero é aceito. */
+const valorOuZero = z
+  .string()
+  .trim()
+  .min(1, { error: 'Informe o valor.' })
+  .refine((digitado) => lerValorDigitado(digitado) !== null, { error: VALOR_INVALIDO });
+
+export const esquemaValorInformado = z.object({ valor: valorOuZero, data: dataAteHoje });
+
+export const esquemaEditarInvestimento = z.object({
+  ...camposDoProduto,
+  aplicadoInicial: valorOuZero,
+});
+
 /**
  * Os blocos têm o nome dos da API, para o erro de campo que vier dela cair no campo certo. Só o bloco da resposta
  * escolhida é validado: o outro está escondido, e um erro nele prenderia a pessoa sem ela ver por quê.
  */
 export const esquemaNovoInvestimento = z
   .object({
-    nome: texto.min(1, { error: 'Informe o nome do produto.' }),
-    tipo: texto.min(1, { error: 'Informe o tipo do produto.' }),
-    instituicao: texto,
+    ...camposDoProduto,
     jaEstaAplicado: z.enum(['sim', 'nao']),
     jaAplicado: z.object({ aplicado: z.string(), valorHoje: z.string() }),
     aplicacao: z.object({

@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Card } from '@/components/ui/Card';
-import { agruparPorDia, tituloDoDia } from '@/features/conta/lib/agruparPorDia';
+import { agruparPorDia, tituloDoDia } from '@/lib/agruparPorDia';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 
 type Props<T> = {
