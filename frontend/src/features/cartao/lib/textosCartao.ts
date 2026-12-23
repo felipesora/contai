@@ -50,6 +50,13 @@ export function descreverRegra({ tipo, numero }: RegraEscolhida): string {
   return tipo === 'DIA_UTIL' ? `${n}º dia útil` : `dia ${n}`;
 }
 
+/** Para o desenho do cartão, onde o texto precisa ser curto: "dia 10", "4º dia útil", "último dia". */
+export function regraNoCartao(tipo: TipoRegra, numero: string | number | null): string {
+  if (tipo === 'ULTIMO_DIA') return 'último dia';
+  if (!numero) return '––';
+  return tipo === 'DIA_UTIL' ? `${numero}º dia útil` : `dia ${numero}`;
+}
+
 /**
  * "Na fatura de janeiro de 2027: fecha em 07/01/2027 (4º dia útil) e vence em 15/01/2027 (10º dia útil)." As datas
  * vêm do backend; o modo, do formulário.

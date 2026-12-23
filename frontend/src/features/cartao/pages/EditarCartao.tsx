@@ -12,12 +12,12 @@ import { paraEditar } from '@/features/cartao/lib/esquemasCartao';
 import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
-import { COLUNA_CENTRAL } from '@/lib/estilos';
+import { COLUNA_COM_LATERAL } from '@/lib/estilos';
 
 export function EditarCartao() {
   const { cartaoId = '' } = useParams();
   return (
-    <section className={COLUNA_CENTRAL}>
+    <section className={COLUNA_COM_LATERAL}>
       <ComCartao cartaoId={cartaoId}>{(cartao) => <ComContas cartao={cartao} />}</ComCartao>
     </section>
   );

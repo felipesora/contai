@@ -3,9 +3,14 @@ import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { Card } from '@/components/ui/Card';
 import { IconeArquivar, IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { LinkTexto } from '@/components/ui/LinkTexto';
-import { IconeCartao } from '@/features/cartao/components/IconeCartao';
+import { CartaoVisual } from '@/features/cartao/components/CartaoVisual';
 import { PrevisaoDaFatura } from '@/features/cartao/components/PrevisaoDaFatura';
-import { textoDoLimite, textoDoTotal, textoDoVencimento } from '@/features/cartao/lib/textosCartao';
+import {
+  regraNoCartao,
+  textoDoLimite,
+  textoDoTotal,
+  textoDoVencimento,
+} from '@/features/cartao/lib/textosCartao';
 import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ACAO_DA_LINHA, AREA_DE_TOQUE, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
@@ -21,11 +26,18 @@ type Props = {
 
 export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
   const ocultos = useValoresOcultos();
-  const { nome, conta, faturaAtual, aPagar, limite, limiteDisponivel } = cartao;
+  const { nome, fechamento, vencimento, conta, faturaAtual, aPagar, limite, limiteDisponivel } =
+    cartao;
   return (
     <Card como="li" className="min-w-0 space-y-4 p-4 sm:p-5">
+      <div className="max-w-100">
+        <CartaoVisual
+          nome={nome}
+          fecha={regraNoCartao(fechamento.tipo, fechamento.numero)}
+          vence={regraNoCartao(vencimento.tipo, vencimento.numero)}
+        />
+      </div>
       <div className="flex items-start gap-3">
-        <IconeCartao />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold break-words">
             <LinkTexto to={`/cartoes/${cartao.id}`} className={AREA_DE_TOQUE}>
