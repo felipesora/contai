@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Cartao } from '@/api/cartoes';
@@ -75,6 +76,9 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
     tipoVencimento,
     numeroVencimento,
   });
+  const faltaODia =
+    (tipoFechamento !== 'ULTIMO_DIA' && numeroFechamento.trim() === '') ||
+    (tipoVencimento !== 'ULTIMO_DIA' && numeroVencimento.trim() === '');
   const mudouAsDatas =
     cartao !== undefined &&
     parametros !== null &&
@@ -82,6 +86,8 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
   // Também na edição: a prévia mostra as datas que o modo escolhido dá
   const datas = useFaturasEmAberto(parametros);
   const faturas = (!cartao && datas.data) || SEM_FATURAS;
+
+  const [mudouJunto, setMudouJunto] = useState<'fechamento' | 'vencimento' | null>(null);
 
   /** Trocar entre dia do mês e dia útil muda os dois campos. Os números saem: o dia 10 não é o 10º dia útil. */
   const aoTrocarTipo = (
@@ -94,6 +100,7 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
     setValue(campoDoOutro, novo);
     setValue('numeroFechamento', '');
     setValue('numeroVencimento', '');
+    setMudouJunto(campoDoOutro === 'tipoFechamento' ? 'fechamento' : 'vencimento');
   };
 
   const enviar = handleSubmit((form) =>
@@ -147,6 +154,13 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
           rotuloDiaUtil="Dia útil em que vence"
           numero={numeroVencimento}
         />
+        {/* Sai quando os dias estão preenchidos de novo */}
+        {mudouJunto && faltaODia && (
+          <p role="status" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">
+            Fechamento e vencimento contam do mesmo jeito: os dois por dia do mês ou os dois por dia
+            útil. O {mudouJunto} mudou junto. Preencha o que ficou vazio.
+          </p>
+        )}
         {mudouAsDatas && (
           <p role="note" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">
             Com as datas novas, as compras ainda não pagas podem mudar de fatura.

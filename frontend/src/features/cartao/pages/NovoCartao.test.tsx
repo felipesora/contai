@@ -238,6 +238,36 @@ describe('NovoCartao', () => {
     expect(corpos[CRIAR]).toMatchObject({ parcelasEmAndamento: [] });
   });
 
+  it('o último dia combina com o dia do mês: não mexe no outro nem avisa', async () => {
+    backendCartoes({ escritas: criado });
+    abrir();
+
+    await preencher();
+    const vence = within(screen.getByRole('group', { name: 'Quando vence' }));
+    await userEvent.click(vence.getByRole('radio', { name: 'Último dia do mês' }));
+
+    expect(screen.getByLabelText('Dia em que fecha')).not.toHaveValue('');
+    expect(screen.queryByText(/mudou junto/)).not.toBeInTheDocument();
+  });
+
+  it('do dia útil para o último dia, avisa que o fechamento mudou junto', async () => {
+    backendCartoes({ escritas: criado });
+    abrir();
+
+    await preencher();
+    const fecha = within(screen.getByRole('group', { name: 'Quando fecha' }));
+    const vence = within(screen.getByRole('group', { name: 'Quando vence' }));
+    await userEvent.click(fecha.getByRole('radio', { name: /dia útil/ }));
+    expect(screen.getByText(/O vencimento mudou junto/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Dia útil em que fecha'), '5');
+    await userEvent.click(vence.getByRole('radio', { name: 'Último dia do mês' }));
+    expect(screen.getByText(/O fechamento mudou junto/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Dia em que fecha'), '4');
+    expect(screen.queryByText(/mudou junto/)).not.toBeInTheDocument();
+  });
+
   it('trocar para dia útil muda os dois campos e limpa os números', async () => {
     const { corpos } = backendCartoes({ escritas: criado });
     abrir();
