@@ -194,14 +194,62 @@ describe('Histórico', () => {
     expect(escritas).toMatchObject([{ corpo: { descricao: null } }]);
   });
 
-  it('no dia do saldo informado, só pergunta de novo se a data mudou para ele', async () => {
+  describe('no dia do saldo informado', () => {
     const conta = { ...nubank, dataReferencia: '2026-12-10' };
-    const { escritas } = await abrir({ produto: detalhe(), contas: [conta] });
-    await clicar('Editar Aplicação de 10/12/2026');
-    expect(within(dialogo()).queryByText(/já tinha saído/)).toBeNull();
-    await confirmar('Salvar');
-    await semDialogo();
-    expect(escritas[0].corpo).not.toHaveProperty('incluidoNoSaldoDaConta');
+    const editar = async (incluidoNoSaldoDaConta: boolean) => {
+      const backend = await abrir({
+        produto: detalhe({ historico: [aplicacaoFalsa({ incluidoNoSaldoDaConta })] }),
+        contas: [conta],
+      });
+      await clicar('Editar Aplicação de 10/12/2026');
+      return backend;
+    };
+    const resposta = (nome: string) => within(dialogo()).getByRole('radio', { name: nome });
+
+    it('mostra a resposta gravada e, sem mudança, não a reenvia', async () => {
+      const { escritas } = await editar(true);
+      expect(within(dialogo()).getByText(/já tinha saído/)).toBeInTheDocument();
+      expect(resposta('Sim')).toBeChecked();
+      await confirmar('Salvar');
+      await semDialogo();
+      expect(escritas[0].corpo).not.toHaveProperty('incluidoNoSaldoDaConta');
+    });
+
+    it.each([
+      [true, 'Não', false],
+      [false, 'Sim', true],
+    ])('gravada %s, trocar para %s envia a correção', async (gravada, nome, enviada) => {
+      const { escritas } = await editar(gravada);
+      await userEvent.click(resposta(nome));
+      await confirmar('Salvar');
+      await semDialogo();
+      expect(escritas[0].corpo).toMatchObject({ incluidoNoSaldoDaConta: enviada });
+    });
+
+    it('ir para outra data e voltar traz a resposta gravada', async () => {
+      await editar(true);
+      mudarData('2026-12-11');
+      expect(within(dialogo()).queryByText(/já tinha saído/)).toBeNull();
+      mudarData('2026-12-10');
+      expect(resposta('Sim')).toBeChecked();
+    });
+
+    it('trocar de "Sim" para "Não" tira o valor do saldo, e o aviso conta com isso', async () => {
+      await abrir({
+        produto: detalhe({ historico: [aplicacaoFalsa({ incluidoNoSaldoDaConta: true })] }),
+        contas: [{ ...conta, saldoAtual: '100.00' }],
+      });
+      await clicar('Editar Aplicação de 10/12/2026');
+      expect(within(dialogo()).queryByText(/fica com/)).toBeNull();
+      await userEvent.click(resposta('Não'));
+      expect(within(dialogo()).getByText(/fica com -R\$\s400,00/)).toBeInTheDocument();
+    });
+  });
+
+  it('o diálogo de excluir diz de qual produto e de qual conta', async () => {
+    await abrir({ produto: detalhe() });
+    await clicar('Excluir Aplicação de 10/12/2026');
+    expect(dialogo()).toHaveTextContent('A aplicação sai de CDB 2028 e da conta Nubank');
   });
 
   it('ao mudar a data para o dia do saldo informado, pergunta e envia a resposta', async () => {
@@ -398,6 +446,22 @@ describe('Resgatar', () => {
     await confirmar('Resgatar');
     expect(await within(dialogo()).findByRole('alert')).toHaveTextContent('Este produto vale');
   });
+
+  it('a recusa some quando a pessoa corrige o valor ou marca "Resgatei tudo"', async () => {
+    await abrir({ produto: detalhe(), recusa: () => erroJson(422, 'Este produto vale menos.') });
+    await clicar('Resgatar');
+    await escrever('Quanto caiu na conta?', '9000');
+    await confirmar('Resgatar');
+    await within(dialogo()).findByRole('alert');
+    await userEvent.click(within(dialogo()).getByLabelText('Resgatei tudo'));
+    expect(within(dialogo()).queryByRole('alert')).toBeNull();
+    expect(within(dialogo()).getByLabelText('Quanto caiu na conta?')).toHaveValue('9000');
+
+    await confirmar('Resgatar');
+    await within(dialogo()).findByRole('alert');
+    await escrever('Quanto caiu na conta?', '1');
+    expect(within(dialogo()).queryByRole('alert')).toBeNull();
+  });
 });
 
 describe('Atualizar valor', () => {
@@ -532,10 +596,25 @@ describe('Produto', () => {
     expect(buscas()).toBe(antes);
   });
 
-  it('com movimentações, a recusa de excluir troca para arquivar', async () => {
+  it('com movimentações, Excluir já oferece arquivar, sem tentar excluir', async () => {
+    const { escritas } = await abrir({ produto: detalhe() });
+    await clicar('Excluir');
+    expect(screen.getByRole('dialog', { name: 'Arquivar produto' })).toHaveTextContent(
+      'não pode ser excluído',
+    );
+    expect(escritas).toEqual([]);
+  });
+
+  it('só com valor informado, ainda dá para excluir', async () => {
+    await abrir({ produto: detalhe({ historico: [itemFalso()] }) });
+    await clicar('Excluir');
+    expect(screen.getByRole('dialog', { name: 'Excluir produto' })).toBeInTheDocument();
+  });
+
+  it('se a API recusar excluir por uma movimentação que a tela não conhece, troca para arquivar', async () => {
     let recusar = true;
     const { escritas } = await abrir({
-      produto: detalhe(),
+      produto: detalhe({ historico: [] }),
       recusa: () =>
         recusar
           ? erroJson(422, 'Este produto tem movimentações e não pode ser excluído.')

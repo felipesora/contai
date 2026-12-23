@@ -15,6 +15,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -281,6 +282,27 @@ class InvestimentoEscritaIntegracaoTest {
         numeros(editado, "900.00", "0.00", "900.00", null);
         campo(editado, "$.nome", "Novo");
         campo(editado, "$.tipo", "LCI");
+    }
+
+    @Test
+    void corrigeARespostaDeJaEstavaNoSaldoEElaApareceNoProdutoENoMes() {
+        UUID id = produto(a, "1000.00");
+        MvcTestResult aplicado = post(a, "/" + id + "/aplicacoes", movimento(nubank, "100.00", hoje, false));
+        campo(aplicado, "$.historico[0].incluidoNoSaldoDaConta", false);
+        assertThat(api.saldoAtual(a, nubank)).isEqualTo("9900.00");
+        String aplicacao = "/" + id + "/movimentacoes/" + ler(aplicado, "$.historico[0].transferenciaId");
+
+        MvcTestResult corrigido = put(a, aplicacao, """
+                {"valor":"100.00","data":"%s","incluidoNoSaldoDaConta":true}""".formatted(hoje));
+
+        campo(corrigido, "$.historico[0].incluidoNoSaldoDaConta", true);
+        numeros(corrigido, "1100.00", "0.00", "1100.00", null);
+        assertThat(api.saldoAtual(a, nubank)).isEqualTo("10000.00");
+        campo(api.lancamentosDoMes(a, YearMonth.from(hoje)), "$[0].incluidoNoSaldoDaConta", true);
+
+        // Sem a resposta, fica a gravada
+        campo(put(a, aplicacao, valor("120.00", hoje)), "$.historico[0].incluidoNoSaldoDaConta", true);
+        assertThat(api.saldoAtual(a, nubank)).isEqualTo("10000.00");
     }
 
     @Test

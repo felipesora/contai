@@ -7,6 +7,7 @@ import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.categoria.repository.CategoriaRepository;
 import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.conta.model.NaturezaDaTransferencia;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
@@ -95,6 +96,7 @@ public class LancamentosDoMesUseCase {
                 linha.getTipo(),
                 null,
                 conta.getTipo() == TipoConta.INVESTIMENTO ? conta.getId() : null,
+                null,
                 linha.getValor(),
                 linha.getData(),
                 linha.getDescricao(),
@@ -115,12 +117,22 @@ public class LancamentosDoMesUseCase {
                 TipoLancamento.TRANSFERENCIA,
                 produto.natureza(),
                 produto.produtoId(),
+                incluidoNoSaldoDaConta(transferencia, produto.natureza()),
                 transferencia.entrada().getValor(),
                 saida.getData(),
                 saida.getDescricao(),
                 LancamentoDoMesDto.Conta.de(origem),
                 LancamentoDoMesDto.Conta.de(destino),
                 null);
+    }
+
+    /** A conta comum é a origem no investimento e o destino no resgate. */
+    private static Boolean incluidoNoSaldoDaConta(Transferencia transferencia, NaturezaDaTransferencia natureza) {
+        return switch (natureza) {
+            case null -> null;
+            case INVESTIMENTO -> transferencia.saida().isIncluidoNoSaldoInicial();
+            case RESGATE -> transferencia.entrada().isIncluidoNoSaldoInicial();
+        };
     }
 
     private static Conta conta(Map<UUID, Conta> contaPorId, Lancamento linha) {

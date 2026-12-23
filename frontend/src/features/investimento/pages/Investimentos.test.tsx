@@ -238,6 +238,7 @@ describe('Detalhe do produto', () => {
       valor: '10.00',
       variacao: tipo === 'VALOR' ? '-1.50' : null,
       descricao: null,
+      incluidoNoSaldoDaConta: tipo === 'APLICACAO' || tipo === 'RESGATE' ? false : null,
       conta:
         tipo === 'APLICACAO' || tipo === 'RESGATE'
           ? { id: 'c-1', nome: 'Nubank', arquivada: false }

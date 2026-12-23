@@ -252,6 +252,9 @@ describe('NovoLancamentoGeral', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(recusa);
     expect(screen.getByLabelText('Valor')).toHaveValue('30');
+
+    await userEvent.type(screen.getByLabelText('Valor'), '0');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('se os produtos não carregam, só o investimento mostra o erro', async () => {

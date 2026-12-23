@@ -52,10 +52,12 @@ type Props = {
   contas: Conta[];
   enviando: boolean;
   erro: Error | null;
+  /** A cada mudança no formulário, para a recusa anterior sair da tela. */
+  aoMudar: () => void;
   aoEnviar: (dados: DadosNovoInvestimento, aoErro: (erro: Error) => void) => void;
 };
 
-export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Props) {
+export function FormularioInvestimento({ contas, enviando, erro, aoMudar, aoEnviar }: Props) {
   const {
     register,
     handleSubmit,
@@ -114,7 +116,7 @@ export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Pro
   const mostrarErroGeral = erro !== null && errosDeCampo(erro, CAMPOS_DO_BACKEND).length === 0;
 
   return (
-    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
+    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar} onChange={aoMudar}>
       {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
 
       <Campo

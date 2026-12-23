@@ -115,6 +115,8 @@ describe('investimento e resgate no extrato', () => {
       data: '2026-12-05',
       descricao: null,
       conta,
+      incluidoNoSaldoDaConta: false,
+      nomeDoProduto: transferencia('300.00', 'RESGATE').outraConta!.nome,
     };
     expect(movimentacaoDoExtrato(transferencia('-300.00', 'INVESTIMENTO'), conta)).toEqual({
       tipo: 'APLICACAO',
@@ -282,11 +284,19 @@ describe('produto na tela Lançamentos', () => {
   });
 
   it('os diálogos recebem a conta comum: origem na aplicação, destino no resgate', () => {
-    expect(movimentacaoDoItem(de({ natureza: 'INVESTIMENTO' }))).toMatchObject({
+    expect(
+      movimentacaoDoItem(de({ natureza: 'INVESTIMENTO', incluidoNoSaldoDaConta: true })),
+    ).toMatchObject({
       tipo: 'APLICACAO',
       conta: nubank,
+      nomeDoProduto: tesouro.nome,
+      incluidoNoSaldoDaConta: true,
     });
-    expect(movimentacaoDoItem(resgate)).toMatchObject({ tipo: 'RESGATE', conta: nubank });
+    expect(movimentacaoDoItem(resgate)).toMatchObject({
+      tipo: 'RESGATE',
+      conta: nubank,
+      nomeDoProduto: tesouro.nome,
+    });
   });
 
   it('a antiga entre dois produtos é "Transferência" e se edita pelo de destino', () => {

@@ -116,6 +116,7 @@ class LancamentosDoMesIntegracaoTest {
         esperada.put("tipo", "TRANSFERENCIA");
         esperada.put("natureza", "INVESTIMENTO");
         esperada.put("produtoId", tesouro.toString());
+        esperada.put("incluidoNoSaldoDaConta", false);
         esperada.put("valor", "500.00");
         esperada.put("data", hoje.toString());
         esperada.put("descricao", "Reserva");

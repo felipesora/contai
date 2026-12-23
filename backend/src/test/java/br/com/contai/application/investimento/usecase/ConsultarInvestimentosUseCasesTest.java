@@ -37,6 +37,11 @@ class ConsultarInvestimentosUseCasesTest {
     }
 
     private UUID transferir(UUID origem, UUID destino, String valor) {
+        return transferir(origem, destino, valor, false, false);
+    }
+
+    private UUID transferir(
+            UUID origem, UUID destino, String valor, boolean incluidoNaOrigem, boolean incluidoNoDestino) {
         Transferencia t = Transferencia.criar(
                 cenario.usuarioLogado.id(),
                 origem,
@@ -44,8 +49,8 @@ class ConsultarInvestimentosUseCasesTest {
                 new BigDecimal(valor),
                 HOJE,
                 "Reserva",
-                false,
-                false,
+                incluidoNaOrigem,
+                incluidoNoDestino,
                 HOJE,
                 cenario.clock);
         cenario.lancamentos.salvar(t.saida());
@@ -120,6 +125,24 @@ class ConsultarInvestimentosUseCasesTest {
         assertThat(valor.tipo()).isEqualTo(Tipo.VALOR);
         assertThat(valor.variacao()).isEqualByComparingTo("30.00");
         assertThat(valor.conta()).isNull();
+    }
+
+    @Test
+    void historicoTrazARespostaGravadaNaLinhaDaContaComum() {
+        UUID nubank = cenario.conta("Nubank", "5000.00");
+        UUID cdb = cenario.contaDeInvestimento("CDB", "1000.00");
+        informar(cdb, "1030.00", HOJE.minusDays(1));
+        transferir(nubank, cdb, "300.00", true, false);
+        transferir(nubank, cdb, "200.00", false, true);
+        transferir(cdb, nubank, "100.00", false, true);
+
+        assertThat(detalhar.executar(cdb).historico())
+                .extracting(Item::tipo, i -> i.valor().toPlainString(), Item::incluidoNoSaldoDaConta)
+                .containsExactlyInAnyOrder(
+                        tuple(Tipo.APLICACAO, "300.00", true),
+                        tuple(Tipo.APLICACAO, "200.00", false),
+                        tuple(Tipo.RESGATE, "100.00", true),
+                        tuple(Tipo.VALOR, "1030.00", null));
     }
 
     @Test

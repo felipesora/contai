@@ -12,7 +12,8 @@ import java.util.UUID;
  * destino e {@code valor} é positivo; nos outros tipos, {@code contaDestino} é null e o valor tem sinal.
  *
  * <p>{@code natureza} é só da transferência que envolve um produto. {@code produtoId} vem também na receita e na despesa
- * antigas de um produto.
+ * antigas de um produto. {@code incluidoNoSaldoDaConta} acompanha a {@code natureza}: diz se o dinheiro já estava no
+ * saldo informado da conta comum.
  */
 public record LancamentoDoMesResponse(
         UUID id,
@@ -20,6 +21,7 @@ public record LancamentoDoMesResponse(
         TipoLancamento tipo,
         NaturezaDaTransferencia natureza,
         UUID produtoId,
+        Boolean incluidoNoSaldoDaConta,
         String valor,
         LocalDate data,
         String descricao,
@@ -39,6 +41,7 @@ public record LancamentoDoMesResponse(
                 item.tipo(),
                 item.natureza(),
                 item.produtoId(),
+                item.incluidoNoSaldoDaConta(),
                 ValorMonetario.escrever(item.valor()),
                 item.data(),
                 item.descricao(),

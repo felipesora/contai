@@ -76,7 +76,8 @@ public class DetalharInvestimentoUseCase {
     }
 
     private static Item valorInformado(ValorInformado valor, CalculoDoProduto calculo) {
-        return new Item(Tipo.VALOR, valor.id(), null, valor.data(), valor.valor(), calculo.variacao(valor), null, null);
+        return new Item(
+                Tipo.VALOR, valor.id(), null, valor.data(), valor.valor(), calculo.variacao(valor), null, null, null);
     }
 
     private static Item movimento(Lancamento lancamento, Map<UUID, OutraConta> outrasContas) {
@@ -90,6 +91,7 @@ public class DetalharInvestimentoUseCase {
                 lancamento.getValor().abs(),
                 null,
                 lancamento.getDescricao(),
+                outra == null ? null : outra.incluidoNoSaldoInicial(),
                 outra == null
                         ? null
                         : new DetalheDoInvestimentoDto.Conta(outra.contaId(), outra.nome(), outra.arquivada()));

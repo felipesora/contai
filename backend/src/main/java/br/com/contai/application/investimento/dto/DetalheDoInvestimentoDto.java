@@ -21,6 +21,7 @@ public record DetalheDoInvestimentoDto(InvestimentoDto produto, List<Item> histo
      * @param transferenciaId só em APLICACAO e RESGATE
      * @param valor sempre positivo ou zero: o tipo diz o sentido
      * @param variacao só em VALOR
+     * @param incluidoNoSaldoDaConta só em APLICACAO e RESGATE: se já estava no saldo informado da outra conta
      * @param conta a outra conta da transferência; pode ser outro produto, em dados antigos
      */
     public record Item(
@@ -31,6 +32,7 @@ public record DetalheDoInvestimentoDto(InvestimentoDto produto, List<Item> histo
             BigDecimal valor,
             BigDecimal variacao,
             String descricao,
+            Boolean incluidoNoSaldoDaConta,
             Conta conta) {}
 
     public record Conta(UUID id, String nome, boolean arquivada) {}

@@ -81,7 +81,12 @@ type PropsDialogo = DialogoAberto & {
 
 function DialogoDoItem({ acao, item, produto, aoCancelar, aoExcluir, aoEditar }: PropsDialogo) {
   if (item.tipo === 'APLICACAO' || item.tipo === 'RESGATE') {
-    const movimentacao = { ...item, tipo: item.tipo, transferenciaId: item.transferenciaId! };
+    const movimentacao = {
+      ...item,
+      tipo: item.tipo,
+      transferenciaId: item.transferenciaId!,
+      nomeDoProduto: produto.nome,
+    };
     return acao === 'editar' ? (
       <DialogoEditarMovimentacao
         produtoId={produto.id}

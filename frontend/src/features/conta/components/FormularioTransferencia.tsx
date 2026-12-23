@@ -57,6 +57,8 @@ type Props = {
   erro: Error | null;
   textoBotao: string;
   textoEnviando: string;
+  /** A cada mudança no formulário, para a recusa anterior sair da tela. */
+  aoMudar?: () => void;
   aoEnviar: (valores: ValoresTransferencia, aoErro: (erro: Error) => void) => void;
 };
 
@@ -84,6 +86,7 @@ export function FormularioTransferencia({
   erro,
   textoBotao,
   textoEnviando,
+  aoMudar,
   aoEnviar,
 }: Props) {
   const naEdicao = conta && linha ? pontas(conta, linha) : null;
@@ -196,7 +199,7 @@ export function FormularioTransferencia({
   ];
 
   return (
-    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
+    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar} onChange={aoMudar}>
       {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
 
       {naEdicao ? (

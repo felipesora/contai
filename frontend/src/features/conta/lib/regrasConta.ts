@@ -51,10 +51,16 @@ export const naturezaDaTransferencia = (item: Pick<Lancamento, 'natureza'>) =>
  */
 export function movimentacaoDoItem(item: LancamentoDoMes): Movimentacao | null {
   if (!item.transferenciaId || !item.produtoId) return null;
-  const { transferenciaId, valor, data, descricao } = item;
+  const { transferenciaId, valor, data, descricao, incluidoNoSaldoDaConta } = item;
+  const comum = { transferenciaId, valor, data, descricao, incluidoNoSaldoDaConta };
   return item.natureza === 'RESGATE'
-    ? { tipo: 'RESGATE', transferenciaId, valor, data, descricao, conta: item.contaDestino }
-    : { tipo: 'APLICACAO', transferenciaId, valor, data, descricao, conta: item.conta };
+    ? { ...comum, tipo: 'RESGATE', conta: item.contaDestino, nomeDoProduto: item.conta.nome }
+    : {
+        ...comum,
+        tipo: 'APLICACAO',
+        conta: item.conta,
+        nomeDoProduto: item.contaDestino?.nome ?? null,
+      };
 }
 
 /** No extrato, a conta comum é sempre a dele. */
@@ -64,9 +70,17 @@ export function movimentacaoDoExtrato(
 ): Movimentacao | null {
   if (!lancamento.transferenciaId || !lancamento.produtoId) return null;
   const { transferenciaId, valor, data, descricao } = lancamento;
+  const comum = {
+    transferenciaId,
+    data,
+    descricao,
+    conta,
+    incluidoNoSaldoDaConta: lancamento.incluidoNoSaldoInicial,
+    nomeDoProduto: lancamento.outraConta?.nome ?? null,
+  };
   return ehNegativo(valor)
-    ? { tipo: 'APLICACAO', transferenciaId, valor: negar(valor), data, descricao, conta }
-    : { tipo: 'RESGATE', transferenciaId, valor, data, descricao, conta };
+    ? { ...comum, tipo: 'APLICACAO', valor: negar(valor) }
+    : { ...comum, tipo: 'RESGATE', valor };
 }
 
 /**

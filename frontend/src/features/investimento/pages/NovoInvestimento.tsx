@@ -7,6 +7,7 @@ import { useCriarInvestimento } from '@/features/investimento/hooks/useInvestime
 import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 import { oQueLancarDoEstado } from '@/lib/oQueLancar';
 import { destinoDeVolta } from '@/lib/voltarPara';
@@ -40,6 +41,7 @@ export function NovoInvestimento() {
           contas={contas.data}
           enviando={criar.isPending}
           erro={criar.error}
+          aoMudar={limparErro(criar)}
           aoEnviar={(dados, aoErro) =>
             criar.mutate(dados, {
               onSuccess: (produto) => {

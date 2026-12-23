@@ -124,7 +124,9 @@ describe('Lancamentos', () => {
     expect(linha.querySelector('.bg-cat-rendimentos')).toBeInTheDocument();
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Excluir Resgate' }));
-    expect(screen.getByRole('dialog', { name: 'Excluir resgate' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Excluir resgate' })).toHaveTextContent(
+      `O resgate sai de ${tesouro.nome} e da conta ${aporte.conta.nome}`,
+    );
   });
 
   it('edita a aplicação ali mesmo, e a tela vai para o mês da data nova', async () => {

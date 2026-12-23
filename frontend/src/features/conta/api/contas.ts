@@ -43,6 +43,8 @@ export const esquemaLancamentoDoMes = z.object({
   natureza: esquemaNatureza,
   // Vem também na receita e na despesa antigas de um produto
   produtoId: z.string().nullable(),
+  // Acompanha a natureza: a resposta gravada na linha da conta comum
+  incluidoNoSaldoDaConta: z.boolean().nullable(),
   valor: esquemaValor,
   data: esquemaData,
   descricao: z.string().nullable(),

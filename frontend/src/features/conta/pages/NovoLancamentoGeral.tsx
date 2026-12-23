@@ -25,6 +25,7 @@ import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 const OPCOES: { valor: OQueLancar; rotulo: string }[] = [
   { valor: 'DESPESA', rotulo: 'Despesa' },
@@ -169,6 +170,7 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
           erro={investindo ? aplicar.error : transferir.error}
           textoBotao={investindo ? 'Investir' : 'Transferir'}
           textoEnviando={investindo ? 'Investindo…' : 'Transferindo…'}
+          aoMudar={limparErro(transferir, aplicar)}
           aoEnviar={(valores, aoErro) => {
             if (!investindo) {
               transferir.mutate(valores, {
