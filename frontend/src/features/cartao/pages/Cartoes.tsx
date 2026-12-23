@@ -78,7 +78,11 @@ export function Cartoes() {
       )}
 
       {cartoes.isSuccess && cartoes.data.length > 0 && (
-        <ul aria-label="Cartões" className="grid items-start gap-4 lg:grid-cols-2">
+        // O desenho do cartão ocupa a largura do card: as colunas vêm do espaço que há, para ele não ficar enorme
+        <ul
+          aria-label="Cartões"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-4"
+        >
           {cartoes.data.map((cartao) => (
             <ItemCartao
               key={cartao.id}
