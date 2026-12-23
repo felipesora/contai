@@ -12,7 +12,6 @@ afterEach(() => vi.restoreAllMocks());
 
 const nubank = contaFalsa({ dataReferencia: '2026-01-10', saldoAtual: '1000.00' });
 const itau = contaFalsa({ id: 'c-2', nome: 'Itaú', dataReferencia: '2026-01-10' });
-const reserva = contaFalsa({ id: 'c-3', nome: 'Reserva', tipo: 'INVESTIMENTO', produto: 'CDB' });
 
 const escrever = (rotulo: string, texto: string) =>
   userEvent.type(screen.getByLabelText(rotulo), texto);
@@ -109,7 +108,7 @@ describe('Novo produto já aplicado', () => {
 
 describe('Novo produto com aplicação agora', () => {
   it('envia a conta, o valor e a data, sem o bloco que ficou escondido', async () => {
-    const { envios } = backendInvestimentos({ contas: [nubank, itau, reserva] });
+    const { envios } = backendInvestimentos({ contas: [nubank, itau] });
     await abrir();
     // Um valor inválido no bloco escondido não pode prender o envio
     await escrever('Quanto você aplicou até agora?', 'abc');
@@ -181,11 +180,11 @@ describe('Novo produto com aplicação agora', () => {
     expect(screen.getByRole('note')).toHaveTextContent('é de antes do saldo que você informou');
   });
 
-  it('sem conta comum, convida a criar uma e não deixa enviar', async () => {
-    backendInvestimentos({ contas: [reserva] });
+  it('sem conta, convida a criar uma e não deixa enviar', async () => {
+    backendInvestimentos({ contas: [] });
     await abrirEmAplicarAgora();
-    expect(screen.getByText(/Conta de investimento não serve/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Criar outra conta' })).toHaveAttribute(
+    expect(screen.getByText(/precisa de uma conta de onde o dinheiro sai/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
       'href',
       '/contas/nova',
     );

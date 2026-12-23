@@ -15,6 +15,7 @@ import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
 import { ListaPorDia } from '@/components/ui/ListaPorDia';
+import { DialogosDaMovimentacao } from '@/features/conta/components/DialogosDaMovimentacao';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { SkeletonDeLista } from '@/components/ui/Skeleton';
@@ -31,18 +32,16 @@ import {
   AVISO_EXCLUIR_PAGAMENTO,
   explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
+  movimentacaoDoExtrato,
   naturezaDaTransferencia,
   ordenarExtrato,
   podeEditar,
   tipoNaLinhaDeBaixo,
   tituloDoLancamento,
-  type TiposDasContas,
 } from '@/features/conta/lib/regrasConta';
 import { useAviso } from '@/hooks/useAviso';
-import { useContas } from '@/hooks/useContas';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
-import { ehContaComum } from '@/lib/contaComum';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
@@ -82,23 +81,16 @@ type PropsExtrato = {
 function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExtrato) {
   // Conta arquivada fica só para consulta: o backend recusa qualquer mudança nela.
   const somenteConsulta = conta.arquivada;
-  const comum = ehContaComum(conta);
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
-  const {
-    dialogo: aExcluir,
-    abrir: pedirParaExcluir,
-    fechar,
-    concluir,
-    tituloDaLista,
-  } = useDialogoDaLista<Lancamento>();
-  const contas = useContas();
-  // Só as ativas: com a outra conta arquivada, a linha fica como transferência comum
-  const tipos: TiposDasContas = {
-    daConta: conta.tipo,
-    daOutra: (id) => contas.data?.find((c) => c.id === id)?.tipo,
-  };
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<{
+    acao: 'editar' | 'excluir';
+    lancamento: Lancamento;
+  }>();
+  const movimentacao = dialogo && movimentacaoDoExtrato(dialogo.lancamento, conta);
+  // Editar o resto é em outra tela
+  const aExcluir = dialogo && !movimentacao ? dialogo.lancamento : null;
 
   // O saldo inicial fica no fim e fora dos dias: ele pode ser mais novo que o lançamento logo acima
   const linhas = ordenarExtrato(extrato.data ?? []);
@@ -110,9 +102,9 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
       conta={conta}
       mes={mes}
       lancamento={lancamento}
-      tipos={tipos}
       comAcoes={!somenteConsulta}
-      aoExcluir={() => pedirParaExcluir(lancamento)}
+      aoEditar={() => abrir({ acao: 'editar', lancamento })}
+      aoExcluir={() => abrir({ acao: 'excluir', lancamento })}
     />
   );
 
@@ -121,24 +113,17 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
       <CabecalhoTela
         comMes
         titulo={conta.nome}
-        subtitulo={[ROTULOS_TIPO_CONTA[conta.tipo], conta.produto, conta.instituicao]
-          .filter(Boolean)
-          .join(' · ')}
+        subtitulo={[ROTULOS_TIPO_CONTA[conta.tipo], conta.instituicao].filter(Boolean).join(' · ')}
         voltarPara="/contas"
         acoes={
           somenteConsulta ? (
             <BotaoDesarquivar conta={conta} aoDesarquivar={aoDesarquivar} />
           ) : (
             <>
-              {comum && (
-                <Link to={`/contas/${conta.id}/lancamentos/novo`} className={LINK_PRIMARIO}>
-                  Novo lançamento
-                </Link>
-              )}
-              <Link
-                to={`/contas/${conta.id}/transferencias/nova`}
-                className={comum ? LINK_SECUNDARIO : LINK_PRIMARIO}
-              >
+              <Link to={`/contas/${conta.id}/lancamentos/novo`} className={LINK_PRIMARIO}>
+                Novo lançamento
+              </Link>
+              <Link to={`/contas/${conta.id}/transferencias/nova`} className={LINK_SECUNDARIO}>
                 Transferir
               </Link>
               <Link to={`/contas/${conta.id}/editar`} className={LINK_SECUNDARIO}>
@@ -239,9 +224,18 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
           aoFechar={() => setDialogoConta(null)}
         />
       )}
+      {dialogo && movimentacao && (
+        <DialogosDaMovimentacao
+          acao={dialogo.acao}
+          produtoId={dialogo.lancamento.produtoId!}
+          movimentacao={movimentacao}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+        />
+      )}
       {aExcluir && (
         <DialogoExcluirLancamento
-          titulo={tituloDoLancamento(aExcluir, tipos)}
+          titulo={tituloDoLancamento(aExcluir)}
           valor={aExcluir.valor}
           data={aExcluir.data}
           exclusao={
@@ -271,13 +265,14 @@ type PropsLinha = {
   conta: Conta;
   mes: Mes;
   lancamento: Lancamento;
-  tipos: TiposDasContas;
   comAcoes: boolean;
+  /** Só aplicação e resgate: o resto se edita em outra tela. */
+  aoEditar: () => void;
   aoExcluir: () => void;
 };
 
-function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: PropsLinha) {
-  const titulo = tituloDoLancamento(lancamento, tipos);
+function LinhaDoExtrato({ conta, mes, lancamento, comAcoes, aoEditar, aoExcluir }: PropsLinha) {
+  const titulo = tituloDoLancamento(lancamento);
   const editarEm =
     lancamento.tipo === 'TRANSFERENCIA'
       ? `/contas/${conta.id}/transferencias/${lancamento.transferenciaId}/editar?mes=${mes}`
@@ -290,10 +285,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
       icone={
         <IconeDoLancamento
           tipo={lancamento.tipo}
-          investimento={
-            lancamento.tipo === 'TRANSFERENCIA' &&
-            naturezaDaTransferencia(lancamento, tipos) !== null
-          }
+          investimento={naturezaDaTransferencia(lancamento) !== null}
           categoria={lancamento.categoria}
         />
       }
@@ -311,7 +303,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
           </>
         ) : (
           [
-            tipoNaLinhaDeBaixo(lancamento, tipos),
+            tipoNaLinhaDeBaixo(lancamento),
             // Sem descrição, a categoria já é o título
             lancamento.descricao !== null && nomeDaCategoria(lancamento),
           ]
@@ -328,11 +320,20 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
         comAcoes &&
         !saldoInicial && (
           <>
-            {podeEditar(lancamento.tipo, conta.tipo) && (
+            {movimentacaoDoExtrato(lancamento, conta) ? (
+              <button
+                type="button"
+                aria-label={`Editar ${titulo}`}
+                className={ACAO_DA_LINHA}
+                onClick={aoEditar}
+              >
+                <IconeEditar />
+              </button>
+            ) : podeEditar(lancamento) ? (
               <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
                 <IconeEditar />
               </Link>
-            )}
+            ) : null}
             <button
               type="button"
               aria-label={`Excluir ${titulo}`}

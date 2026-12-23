@@ -2,6 +2,7 @@ package br.com.contai.application.lancamento.usecase;
 
 import br.com.contai.application.lancamento.dto.CategoriaDoLancamentoDto;
 import br.com.contai.application.lancamento.dto.LancamentoDoMesDto;
+import br.com.contai.application.lancamento.dto.ProdutoDaTransferenciaDto;
 import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.categoria.repository.CategoriaRepository;
@@ -87,15 +88,17 @@ public class LancamentosDoMesUseCase {
 
     private static LancamentoDoMesDto receitaOuDespesa(
             Lancamento linha, Map<UUID, Conta> contaPorId, Map<UUID, CategoriaDoLancamentoDto> categoriaPorId) {
+        Conta conta = conta(contaPorId, linha);
         return new LancamentoDoMesDto(
                 linha.getId(),
                 null,
                 linha.getTipo(),
-                false,
+                null,
+                conta.getTipo() == TipoConta.INVESTIMENTO ? conta.getId() : null,
                 linha.getValor(),
                 linha.getData(),
                 linha.getDescricao(),
-                LancamentoDoMesDto.Conta.de(conta(contaPorId, linha)),
+                LancamentoDoMesDto.Conta.de(conta),
                 null,
                 linha.getCategoriaId() == null ? null : categoriaPorId.get(linha.getCategoriaId()));
     }
@@ -104,11 +107,14 @@ public class LancamentosDoMesUseCase {
         Lancamento saida = transferencia.saida();
         Conta origem = conta(contaPorId, saida);
         Conta destino = conta(contaPorId, transferencia.entrada());
+        ProdutoDaTransferenciaDto produto =
+                ProdutoDaTransferenciaDto.entre(origem.getId(), origem.getTipo(), destino.getId(), destino.getTipo());
         return new LancamentoDoMesDto(
                 saida.getId(),
                 transferencia.transferenciaId(),
                 TipoLancamento.TRANSFERENCIA,
-                TipoConta.eInvestimento(origem.getTipo(), destino.getTipo()),
+                produto.natureza(),
+                produto.produtoId(),
                 transferencia.entrada().getValor(),
                 saida.getData(),
                 saida.getDescricao(),

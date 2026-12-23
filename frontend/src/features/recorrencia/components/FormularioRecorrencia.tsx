@@ -21,7 +21,7 @@ import {
 import { OPCOES_MES_DO_ANO, opcoesDeInicio } from '@/features/recorrencia/lib/opcoes';
 import { useCartoes } from '@/hooks/useCartoes';
 import { useCategorias } from '@/hooks/useCategorias';
-import { ehContaComum } from '@/lib/contaComum';
+import { ehContaDeInvestimento } from '@/lib/contaDeInvestimento';
 import { valorParaDigitar } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { formatarMes, mesAtual } from '@/lib/mes';
@@ -53,7 +53,7 @@ const OPCOES_FREQUENCIA = [
 const FRASE_NO_CARTAO = 'Cai nesse dia, mesmo no fim de semana.';
 
 type Props = {
-  /** As contas ativas. As de investimento não são oferecidas. */
+  /** As contas ativas. */
   contas: Conta[];
   /** Na edição, a recorrência como está: tipo, frequência, mês do ano e início ficam só para leitura. */
   recorrencia?: Recorrencia;
@@ -106,7 +106,7 @@ function valoresIniciais(
 
 /** Receita ou despesa que se repete: o mesmo formulário cria e edita. */
 export function FormularioRecorrencia({
-  contas: ativas,
+  contas,
   recorrencia,
   enviando,
   erro,
@@ -114,9 +114,8 @@ export function FormularioRecorrencia({
   aoEnviar,
 }: Props) {
   const editando = recorrencia !== undefined;
-  const contas = ativas.filter(ehContaComum);
   // Recorrência antiga em investimento: a conta sai das opções, e a pessoa escolhe outra
-  const emInvestimento = ativas.some((c) => c.id === recorrencia?.conta?.id && !ehContaComum(c));
+  const emInvestimento = ehContaDeInvestimento(recorrencia?.conta, contas);
   const contaAtual = emInvestimento ? null : (recorrencia?.conta ?? null);
   const semConta = contas.length === 0 && !contaAtual;
   const {

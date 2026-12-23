@@ -30,7 +30,7 @@ const CAMPOS_DO_BACKEND = ['nome', 'contaId', 'limite'] as const;
 const SEM_FATURAS: FaturaEmAberto[] = [];
 
 type Props = {
-  /** As contas ativas que podem pagar a fatura, sem as de investimento. */
+  /** As contas ativas que podem pagar a fatura. */
   contas: Conta[];
   /** Na edição, o cartão como está: aí não há valores iniciais nem parcelas. */
   cartao?: Cartao;

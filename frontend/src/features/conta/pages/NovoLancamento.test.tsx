@@ -322,16 +322,4 @@ describe('NovoLancamento: aviso de saldo', () => {
     mudarData('2020-01-05');
     expect(screen.getByRole('note')).toHaveTextContent(AVISO_LANCAMENTO_ANTERIOR);
   });
-
-  it('pelo endereço, conta de investimento explica em vez de abrir o formulário', async () => {
-    backend({}, { ...nubank, nome: 'CDB', tipo: 'INVESTIMENTO' });
-    renderComApp(<App />, { rota: '/contas/c-1/lancamentos/novo' });
-
-    expect(await screen.findByText(/A conta CDB é de investimento/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voltar ao extrato' })).toHaveAttribute(
-      'href',
-      '/contas/c-1',
-    );
-    expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
-  });
 });

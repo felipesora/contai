@@ -82,6 +82,10 @@ class InvestimentoSemReceitaNemDespesaIntegracaoTest {
         jdbc.update("UPDATE conta SET tipo = 'INVESTIMENTO', produto = 'CDB' WHERE id = ?", contaId);
     }
 
+    private String valorAtual(UsuarioLogado quem, UUID produto) {
+        return ApiFinanceira.ler(api.detalharInvestimento(quem, produto), "$.valorAtual");
+    }
+
     private static void recusado(MvcTestResult resultado, String mensagem) {
         assertThat(resultado).hasStatus(422);
         assertThat(resultado).bodyJson().extractingPath("$.erro").isEqualTo("REGRA_DE_NEGOCIO");
@@ -95,7 +99,7 @@ class InvestimentoSemReceitaNemDespesaIntegracaoTest {
         recusado(api.criarLancamento(a, cdb, "RECEITA", "10.00", hoje, "Rendimento"), USE_TRANSFERENCIA);
         recusado(api.criarLancamento(a, cdb, "DESPESA", "-10.00", hoje, "Taxa"), USE_TRANSFERENCIA);
 
-        assertThat(api.saldoAtual(a, cdb)).isEqualTo("500.00");
+        assertThat(valorAtual(a, cdb)).isEqualTo("500.00");
     }
 
     @Test
@@ -105,11 +109,11 @@ class InvestimentoSemReceitaNemDespesaIntegracaoTest {
         virarInvestimento(comum);
 
         recusado(api.editarLancamento(a, antiga, "-20.00", hoje), USE_TRANSFERENCIA);
-        assertThat(api.saldoAtual(a, comum)).isEqualTo("990.00");
+        assertThat(valorAtual(a, comum)).isEqualTo("990.00");
 
         assertThat(api.trocarCategoria(a, antiga, lazer)).hasStatusOk();
         assertThat(api.excluirLancamento(a, antiga)).hasStatus(204);
-        assertThat(api.saldoAtual(a, comum)).isEqualTo("1000.00");
+        assertThat(valorAtual(a, comum)).isEqualTo("1000.00");
     }
 
     @Test
@@ -121,7 +125,7 @@ class InvestimentoSemReceitaNemDespesaIntegracaoTest {
         assertThat(api.excluirLancamento(a, antiga)).hasStatus(204);
 
         assertThat(saldoInicial(comum)).isEqualTo("1000.00");
-        assertThat(api.saldoAtual(a, comum)).isEqualTo("1000.00");
+        assertThat(valorAtual(a, comum)).isEqualTo("1000.00");
     }
 
     private String saldoInicial(UUID contaId) {
@@ -168,11 +172,11 @@ class InvestimentoSemReceitaNemDespesaIntegracaoTest {
 
     @Test
     void aplicacaoEResgateContinuam() {
-        api.transferencia(a, comum, cdb, "300.00", hoje);
-        api.transferencia(a, cdb, comum, "100.00", hoje);
+        api.aplicar(a, comum, cdb, "300.00", hoje);
+        api.resgatar(a, cdb, comum, "100.00", hoje);
 
         assertThat(api.saldoAtual(a, comum)).isEqualTo("800.00");
-        assertThat(api.saldoAtual(a, cdb)).isEqualTo("700.00");
+        assertThat(valorAtual(a, cdb)).isEqualTo("700.00");
     }
 
     @Test
@@ -186,6 +190,6 @@ class InvestimentoSemReceitaNemDespesaIntegracaoTest {
         assertThat(api.editarSalario(a, salario, cdbDeB, null)).hasStatus(404);
         assertThat(api.confirmar(a, salario, mes, "4000.00", hoje, cdbDeB, false))
                 .hasStatus(404);
-        assertThat(api.saldoAtual(b, cdbDeB)).isEqualTo("500.00");
+        assertThat(valorAtual(b, cdbDeB)).isEqualTo("500.00");
     }
 }

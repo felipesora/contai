@@ -304,12 +304,4 @@ describe('EditarLancamento: aviso de saldo', () => {
       /Com essa mudança, a conta Nubank fica com -R\$\s10,00\./,
     );
   });
-
-  it('pelo endereço, lançamento antigo em investimento explica em vez de abrir o formulário', async () => {
-    backend({ conta: { ...nubank, nome: 'CDB', tipo: 'INVESTIMENTO' } });
-    renderComApp(<App />, { rota: `/contas/c-1/lancamentos/l-2/editar?mes=${mes}` });
-
-    expect(await screen.findByText(/A conta CDB é de investimento/)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
-  });
 });

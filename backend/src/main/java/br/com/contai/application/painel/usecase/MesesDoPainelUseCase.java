@@ -3,7 +3,7 @@ package br.com.contai.application.painel.usecase;
 import br.com.contai.application.painel.dto.MesDto;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
-import br.com.contai.domain.conta.model.TipoConta;
+import br.com.contai.domain.conta.model.NaturezaDaTransferencia;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository.EntradasPorMes;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository.TotalPorMes;
@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Despesas somam DESPESA e PAGAMENTO_FATURA: aqui a compra do cartão conta quando a fatura é paga, e o pagamento é o
  * que saiu da conta. Investimento é a entrada de uma transferência que veio de conta comum para conta de investimento
- * ({@link TipoConta#eInvestimento}); o resgate não desconta nada.
+ * ({@link NaturezaDaTransferencia#INVESTIMENTO}); o resgate não desconta nada.
  */
 @Service
 @Transactional(readOnly = true)
@@ -70,7 +70,7 @@ public class MesesDoPainelUseCase {
                 }
             }
             for (EntradasPorMes e : lancamentoRepository.somarEntradasDeTransferenciaPorMes(inicio, fim, userId)) {
-                if (TipoConta.eInvestimento(e.origem(), e.destino())) {
+                if (NaturezaDaTransferencia.entre(e.origem(), e.destino()) == NaturezaDaTransferencia.INVESTIMENTO) {
                     investimentos.merge(e.mes(), e.total(), BigDecimal::add);
                 }
             }

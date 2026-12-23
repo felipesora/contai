@@ -11,6 +11,7 @@ import br.com.contai.application.lancamento.dto.LancamentoDoMesDto;
 import br.com.contai.application.lancamento.dto.TransferenciaDto;
 import br.com.contai.application.support.CenarioContas;
 import br.com.contai.domain.categoria.model.TipoCategoria;
+import br.com.contai.domain.conta.model.NaturezaDaTransferencia;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -65,7 +66,8 @@ class LancamentosDoMesUseCaseTest {
             assertThat(item.conta()).isEqualTo(new LancamentoDoMesDto.Conta(nubank, "Nubank", false));
             assertThat(item.contaDestino()).isEqualTo(new LancamentoDoMesDto.Conta(inter, "Inter", false));
             assertThat(item.categoria()).isNull();
-            assertThat(item.investimento()).isFalse();
+            assertThat(item.natureza()).isNull();
+            assertThat(item.produtoId()).isNull();
         });
     }
 
@@ -86,9 +88,9 @@ class LancamentosDoMesUseCaseTest {
                         LancamentoDoMesDto::transferenciaId,
                         LancamentoDoMesDto::contaDestino,
                         LancamentoDoMesDto::categoria,
-                        LancamentoDoMesDto::investimento)
+                        LancamentoDoMesDto::produtoId)
                 .containsExactly(
-                        tuple(salario, TipoLancamento.RECEITA, "4000.00", null, null, null, false),
+                        tuple(salario, TipoLancamento.RECEITA, "4000.00", null, null, null, null),
                         tuple(
                                 feira,
                                 TipoLancamento.DESPESA,
@@ -96,7 +98,7 @@ class LancamentosDoMesUseCaseTest {
                                 null,
                                 null,
                                 new CategoriaDoLancamentoDto(mercado, "Mercado"),
-                                false));
+                                null));
         assertThat(itens)
                 .extracting(LancamentoDoMesDto::conta)
                 .containsOnly(new LancamentoDoMesDto.Conta(nubank, "Nubank", false));
@@ -189,44 +191,72 @@ class LancamentosDoMesUseCaseTest {
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
-                .extracting(LancamentoDoMesDto::investimento)
-                .isEqualTo(true);
+                .extracting(LancamentoDoMesDto::natureza, LancamentoDoMesDto::produtoId)
+                .containsExactly(NaturezaDaTransferencia.INVESTIMENTO, tesouro);
     }
 
     @Test
-    void resgateNaoEInvestimento() {
+    void resgateEDeInvestimentoParaContaComum() {
         UUID nubank = cenario.conta("Nubank", "0.00");
         UUID tesouro = cenario.contaDeInvestimento("Tesouro", "1000.00");
         criarTransferencia.executar(tesouro, nubank, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
-                .extracting(LancamentoDoMesDto::investimento)
-                .isEqualTo(false);
+                .extracting(LancamentoDoMesDto::natureza, LancamentoDoMesDto::produtoId)
+                .containsExactly(NaturezaDaTransferencia.RESGATE, tesouro);
     }
 
     @Test
-    void entreDuasContasDeInvestimentoNaoEInvestimento() {
+    void entreDoisProdutosNaoHaNaturezaEOProdutoEODestino() {
         UUID tesouro = cenario.contaDeInvestimento("Tesouro", "1000.00");
         UUID cdb = cenario.contaDeInvestimento("CDB", "0.00");
         criarTransferencia.executar(tesouro, cdb, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
-                .extracting(LancamentoDoMesDto::investimento)
-                .isEqualTo(false);
+                .extracting(LancamentoDoMesDto::natureza, LancamentoDoMesDto::produtoId)
+                .containsExactly(null, cdb);
     }
 
     @Test
-    void entreDuasContasComunsNaoEInvestimento() {
+    void entreDuasContasComunsNaoHaNaturezaNemProduto() {
         UUID nubank = cenario.conta("Nubank", "1000.00");
         UUID inter = cenario.conta("Inter", "0.00");
         criarTransferencia.executar(nubank, inter, new BigDecimal("500.00"), HOJE, null, false, false);
 
         assertThat(doMes.executar(DEZEMBRO))
                 .singleElement()
-                .extracting(LancamentoDoMesDto::investimento)
-                .isEqualTo(false);
+                .extracting(LancamentoDoMesDto::natureza, LancamentoDoMesDto::produtoId)
+                .containsExactly(null, null);
+    }
+
+    @Test
+    void aNaturezaVemTambemComContaEProdutoArquivados() {
+        UUID nubank = cenario.conta("Nubank", "0.00");
+        UUID tesouro = cenario.contaDeInvestimento("Tesouro", "1000.00");
+        criarTransferencia.executar(tesouro, nubank, new BigDecimal("500.00"), HOJE, null, false, false);
+        ArquivarContaUseCase arquivar = new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas);
+        arquivar.executar(nubank);
+        arquivar.executar(tesouro);
+
+        assertThat(doMes.executar(DEZEMBRO))
+                .singleElement()
+                .extracting(LancamentoDoMesDto::natureza, LancamentoDoMesDto::produtoId)
+                .containsExactly(NaturezaDaTransferencia.RESGATE, tesouro);
+    }
+
+    /** De antes da ADR 0030. Sem o produtoId, a tela ofereceria editar, e a API recusa. */
+    @Test
+    void despesaAntigaDeProdutoTrazOProdutoSemNatureza() {
+        UUID nubank = cenario.conta("Nubank", "1000.00");
+        despesa(nubank, "-10.00", HOJE, "Taxa", null);
+        cenario.virarInvestimento(nubank);
+
+        assertThat(doMes.executar(DEZEMBRO))
+                .singleElement()
+                .extracting(LancamentoDoMesDto::natureza, LancamentoDoMesDto::produtoId)
+                .containsExactly(null, nubank);
     }
 
     private static LancamentoDoMesDto item(List<LancamentoDoMesDto> itens, TipoLancamento tipo) {

@@ -21,7 +21,7 @@ class CriarContaUseCaseTest {
 
     @Test
     void criaAContaComOSaldoInicialIgualAoSaldoDeHoje() {
-        ContaDto conta = criar.executar("Nubank", TipoConta.CORRENTE, "Nubank", null, new BigDecimal("4100.00"));
+        ContaDto conta = criar.executar("Nubank", TipoConta.CORRENTE, "Nubank", new BigDecimal("4100.00"));
 
         Lancamento saldoInicial = cenario.saldoInicial(conta.id());
         assertThat(saldoInicial.getTipo()).isEqualTo(TipoLancamento.SALDO_INICIAL);
@@ -33,7 +33,7 @@ class CriarContaUseCaseTest {
 
     @Test
     void dataDeReferenciaEODiaDeHojeEmSaoPaulo() {
-        ContaDto conta = criar.executar("Nubank", TipoConta.CORRENTE, null, null, BigDecimal.TEN);
+        ContaDto conta = criar.executar("Nubank", TipoConta.CORRENTE, null, BigDecimal.TEN);
 
         assertThat(conta.dataReferencia()).isEqualTo(HOJE);
         assertThat(cenario.saldoInicial(conta.id()).getData()).isEqualTo(HOJE);
@@ -41,8 +41,17 @@ class CriarContaUseCaseTest {
 
     @Test
     void contaInvalidaNaoGravaNada() {
-        assertThatThrownBy(() -> criar.executar("Reserva", TipoConta.INVESTIMENTO, "XP", null, BigDecimal.TEN))
+        assertThatThrownBy(() -> criar.executar(" ", TipoConta.CORRENTE, "XP", BigDecimal.TEN))
                 .isInstanceOf(RegraDeNegocioException.class);
+
+        assertThat(cenario.lancamentos.todos()).isEmpty();
+    }
+
+    @Test
+    void investimentoSeCadastraNaTelaDele() {
+        assertThatThrownBy(() -> criar.executar("Reserva", TipoConta.INVESTIMENTO, "XP", BigDecimal.TEN))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Cadastre investimentos na tela Investimentos.");
 
         assertThat(cenario.lancamentos.todos()).isEmpty();
     }

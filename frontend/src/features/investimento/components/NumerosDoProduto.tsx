@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Selo } from '@/components/ui/Selo';
 import { Valor } from '@/components/ui/Valor';
-import type { Investimento } from '@/features/investimento/api/investimentos';
+import type { Investimento } from '@/api/investimentos';
 import { Rendimento } from '@/features/investimento/components/Rendimento';
 import { estaDesatualizado, quandoAtualizou } from '@/features/investimento/lib/textosInvestimento';
 import { hojeEmSaoPaulo } from '@/lib/datas';

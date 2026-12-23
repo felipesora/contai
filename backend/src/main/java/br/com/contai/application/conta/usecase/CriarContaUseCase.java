@@ -8,6 +8,7 @@ import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
+import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -40,10 +41,13 @@ public class CriarContaUseCase {
         this.clock = clock;
     }
 
-    public ContaDto executar(String nome, TipoConta tipo, String instituicao, String produto, BigDecimal saldoDeHoje) {
+    public ContaDto executar(String nome, TipoConta tipo, String instituicao, BigDecimal saldoDeHoje) {
+        if (tipo == TipoConta.INVESTIMENTO) {
+            throw new RegraDeNegocioException("Cadastre investimentos na tela Investimentos.");
+        }
         UUID userId = currentUser.id();
         LocalDate hoje = calendario.hoje();
-        Conta conta = Conta.criar(userId, nome, tipo, instituicao, produto, saldoDeHoje, hoje, clock);
+        Conta conta = Conta.criar(userId, nome, tipo, instituicao, null, saldoDeHoje, hoje, clock);
         Lancamento saldoInicial =
                 Lancamento.criarSaldoInicial(userId, conta.getId(), conta.calcularSaldoInicial(List.of()), hoje, clock);
 

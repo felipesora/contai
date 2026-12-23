@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/api/client';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
-import type { Investimento } from '@/features/investimento/api/investimentos';
+import type { Investimento } from '@/api/investimentos';
 import {
   useArquivarInvestimento,
   useExcluirInvestimento,

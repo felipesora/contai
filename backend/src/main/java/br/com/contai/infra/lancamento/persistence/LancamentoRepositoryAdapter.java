@@ -67,7 +67,8 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
             return List.of(); // "in ()" vazio não é SQL válido
         }
         return jpa.buscarOutrasContas(transferenciaIds, contaId, userId).stream()
-                .map(o -> new OutraConta(o.getTransferenciaId(), o.getContaId(), o.getNome(), o.isArquivada()))
+                .map(o -> new OutraConta(
+                        o.getTransferenciaId(), o.getContaId(), o.getNome(), o.getTipo(), o.isArquivada()))
                 .toList();
     }
 

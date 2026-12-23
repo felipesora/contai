@@ -7,6 +7,12 @@ import { validarResposta } from '@/api/validarResposta';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
 
+/**
+ * Só em transferência que envolve um produto, arquivado ou não. Nula também entre dois produtos, que só existe em dado
+ * antigo (ADR 0030): aí vem só o `produtoId`, o de destino.
+ */
+const esquemaNatureza = z.enum(['INVESTIMENTO', 'RESGATE']).nullable();
+
 export const esquemaLancamento = z.object({
   id: z.string(),
   contaId: z.string(),
@@ -20,6 +26,8 @@ export const esquemaLancamento = z.object({
   outraConta: z.object({ id: z.string(), nome: z.string() }).nullable(),
   // Só em receita e despesa, e mesmo que esteja arquivada. Null é "Sem categoria".
   categoria: z.object({ id: z.string(), nome: z.string() }).nullable(),
+  natureza: esquemaNatureza,
+  produtoId: z.string().nullable(),
 });
 
 const esquemaContaDoItem = z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() });
@@ -32,7 +40,9 @@ export const esquemaLancamentoDoMes = z.object({
   id: z.string(),
   transferenciaId: z.string().nullable(),
   tipo: z.enum(['RECEITA', 'DESPESA', 'TRANSFERENCIA', 'PAGAMENTO_FATURA']),
-  investimento: z.boolean(),
+  natureza: esquemaNatureza,
+  // Vem também na receita e na despesa antigas de um produto
+  produtoId: z.string().nullable(),
   valor: esquemaValor,
   data: esquemaData,
   descricao: z.string().nullable(),
@@ -55,7 +65,6 @@ export type DadosNovaConta = {
   nome: string;
   tipo: TipoConta;
   instituicao: string | null;
-  produto: string | null;
   saldoDeHoje: ValorApi;
 };
 
@@ -84,7 +93,6 @@ export type DadosNovaTransferencia = {
 export type DadosEditarConta = {
   nome: string;
   instituicao: string | null;
-  produto: string | null;
 };
 
 /** Conta e tipo não mudam: para trocar, exclua e crie outro. */

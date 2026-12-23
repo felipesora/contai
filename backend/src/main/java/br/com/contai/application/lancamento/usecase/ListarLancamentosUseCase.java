@@ -48,10 +48,10 @@ public class ListarLancamentosUseCase {
         Map<UUID, OutraContaDto> outraContaPorTransferencia = outrasContas(conta, linhas);
         Map<UUID, CategoriaDoLancamentoDto> categoriaPorId = categorias(conta, linhas);
         return linhas.stream()
-                .map(l -> LancamentoDto.de(
-                        l,
-                        l.getTransferenciaId() == null ? null : outraContaPorTransferencia.get(l.getTransferenciaId()),
-                        l.getCategoriaId() == null ? null : categoriaPorId.get(l.getCategoriaId())))
+                .map(l -> l.getTipo() == TipoLancamento.TRANSFERENCIA
+                        ? LancamentoDto.de(l, conta.getTipo(), outraContaPorTransferencia.get(l.getTransferenciaId()))
+                        : LancamentoDto.de(
+                                l, l.getCategoriaId() == null ? null : categoriaPorId.get(l.getCategoriaId())))
                 .toList();
     }
 
@@ -81,6 +81,7 @@ public class ListarLancamentosUseCase {
             return Map.of();
         }
         return lancamentoRepository.buscarOutrasContas(transferenciaIds, conta.getId(), conta.getUserId()).stream()
-                .collect(Collectors.toMap(OutraConta::transferenciaId, o -> new OutraContaDto(o.contaId(), o.nome())));
+                .collect(Collectors.toMap(
+                        OutraConta::transferenciaId, o -> new OutraContaDto(o.contaId(), o.nome(), o.tipo())));
     }
 }

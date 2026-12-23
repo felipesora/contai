@@ -47,6 +47,9 @@ export function Contas() {
           <LinkTexto to="/contas/nova" className="mt-2 inline-block">
             Criar a primeira conta
           </LinkTexto>
+          <p className="mt-4 text-sm">
+            Seus investimentos ficam na <LinkTexto to="/investimentos">tela deles</LinkTexto>.
+          </p>
         </Vazio>
       )}
 
@@ -57,7 +60,13 @@ export function Contas() {
             <p className="text-3xl font-bold tabular-nums" data-testid="saldo-disponivel">
               <Valor valor={saldoDisponivel(contas.data)} className="text-white" />
             </p>
-            <p className="mt-1 text-xs text-white/70">Soma das contas, sem os investimentos.</p>
+            <p className="mt-1 text-xs text-white/70">
+              Soma das contas. Investimentos ficam na{' '}
+              <Link to="/investimentos" className="font-semibold text-white underline">
+                tela deles
+              </Link>
+              .
+            </p>
           </div>
 
           <ListaDeContas contas={contas.data} rotulo="Contas ativas" />

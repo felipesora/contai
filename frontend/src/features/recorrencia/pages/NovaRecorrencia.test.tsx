@@ -298,20 +298,12 @@ describe('NovaRecorrencia: primeira data', () => {
     expect(screen.queryByText(/A primeira/)).not.toBeInTheDocument();
   });
 
-  it('não oferece conta de investimento, e a única comum já vem escolhida', async () => {
-    backendQueCria([nubank, contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' })]);
+  it('sem conta, mesmo com produtos, convida a criar a primeira', async () => {
+    backendQueCria([]);
     renderComApp(<App />, { rota: '/recorrencias/nova' });
 
-    expect(await screen.findByLabelText('Conta')).toHaveValue('c-1');
-    expect(screen.queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
-  });
-
-  it('só com investimento, convida a criar outra conta', async () => {
-    backendQueCria([contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' })]);
-    renderComApp(<App />, { rota: '/recorrencias/nova' });
-
-    expect(await screen.findByText(/Conta de investimento não serve/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Criar outra conta' })).toHaveAttribute(
+    expect(await screen.findByText(/precisa de uma conta/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
       'href',
       '/contas/nova',
     );

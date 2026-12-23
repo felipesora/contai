@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { Carregando } from '@/components/ui/Carregando';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
@@ -8,10 +8,15 @@ import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { mensagemErro } from '@/lib/errosApi';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
+import { oQueLancarDoEstado } from '@/lib/oQueLancar';
+import { destinoDeVolta } from '@/lib/voltarPara';
 
 export function NovoInvestimento() {
   const navigate = useNavigate();
   const avisar = useAviso();
+  const estado = useLocation().state;
+  // Quem veio do Novo lançamento volta para ele, com o produto já entre as opções
+  const voltarPara = destinoDeVolta(estado, '');
   const contas = useContas();
   const criar = useCriarInvestimento();
 
@@ -20,7 +25,7 @@ export function NovoInvestimento() {
       <CabecalhoTela
         titulo="Novo produto"
         subtitulo="Um produto para cada investimento. Dois CDBs com vencimentos diferentes são dois produtos."
-        voltarPara="/investimentos"
+        voltarPara={voltarPara || '/investimentos'}
       />
 
       {contas.isPending && <Carregando texto="Carregando contas…" />}
@@ -39,7 +44,11 @@ export function NovoInvestimento() {
             criar.mutate(dados, {
               onSuccess: (produto) => {
                 avisar(`Produto ${produto.nome} criado.`);
-                navigate(`/investimentos/${produto.id}`);
+                if (voltarPara) {
+                  navigate(voltarPara, { state: { oQueLancar: oQueLancarDoEstado(estado) } });
+                } else {
+                  navigate(`/investimentos/${produto.id}`);
+                }
               },
               onError: aoErro,
             })

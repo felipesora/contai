@@ -12,6 +12,7 @@ import br.com.contai.application.lancamento.dto.LancamentoDto;
 import br.com.contai.application.lancamento.dto.OutraContaDto;
 import br.com.contai.application.support.CenarioContas;
 import br.com.contai.domain.categoria.model.TipoCategoria;
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
@@ -86,8 +87,10 @@ class ListarLancamentosUseCaseTest {
         List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
         List<LancamentoDto> doInter = listar.executar(inter, YearMonth.from(HOJE));
 
-        assertThat(linhaDeTransferencia(doNubank).outraConta()).isEqualTo(new OutraContaDto(inter, "Inter"));
-        assertThat(linhaDeTransferencia(doInter).outraConta()).isEqualTo(new OutraContaDto(nubank, "Nubank"));
+        assertThat(linhaDeTransferencia(doNubank).outraConta())
+                .isEqualTo(new OutraContaDto(inter, "Inter", TipoConta.CORRENTE));
+        assertThat(linhaDeTransferencia(doInter).outraConta())
+                .isEqualTo(new OutraContaDto(nubank, "Nubank", TipoConta.CORRENTE));
         assertThat(doNubank)
                 .filteredOn(l -> l.tipo() != TipoLancamento.TRANSFERENCIA)
                 .extracting(LancamentoDto::outraConta)
@@ -103,7 +106,8 @@ class ListarLancamentosUseCaseTest {
 
         List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
 
-        assertThat(linhaDeTransferencia(doNubank).outraConta()).isEqualTo(new OutraContaDto(reserva, "Reserva antiga"));
+        assertThat(linhaDeTransferencia(doNubank).outraConta())
+                .isEqualTo(new OutraContaDto(reserva, "Reserva antiga", TipoConta.CORRENTE));
     }
 
     /** Uma linha de outro usuário com o mesmo transferenciaId não pode vazar a conta dele. */
@@ -132,7 +136,8 @@ class ListarLancamentosUseCaseTest {
 
         List<LancamentoDto> doNubank = listar.executar(nubank, YearMonth.from(HOJE));
 
-        assertThat(linhaDeTransferencia(doNubank).outraConta()).isEqualTo(new OutraContaDto(inter, "Inter"));
+        assertThat(linhaDeTransferencia(doNubank).outraConta())
+                .isEqualTo(new OutraContaDto(inter, "Inter", TipoConta.CORRENTE));
     }
 
     private static LancamentoDto linhaDeTransferencia(List<LancamentoDto> extrato) {

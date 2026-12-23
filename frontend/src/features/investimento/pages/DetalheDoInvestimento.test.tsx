@@ -181,6 +181,19 @@ describe('Histórico', () => {
     ]);
   });
 
+  it('a descrição pode ser trocada e apagada', async () => {
+    const { escritas } = await abrir({
+      produto: detalhe({ historico: [aplicacaoFalsa({ descricao: 'Bônus' })] }),
+    });
+    await clicar('Editar Aplicação de 10/12/2026');
+    const descricao = within(dialogo()).getByLabelText('Descrição (opcional)');
+    expect(descricao).toHaveValue('Bônus');
+    await userEvent.clear(descricao);
+    await confirmar('Salvar');
+    await semDialogo();
+    expect(escritas).toMatchObject([{ corpo: { descricao: null } }]);
+  });
+
   it('no dia do saldo informado, só pergunta de novo se a data mudou para ele', async () => {
     const conta = { ...nubank, dataReferencia: '2026-12-10' };
     const { escritas } = await abrir({ produto: detalhe(), contas: [conta] });
@@ -310,14 +323,10 @@ describe('Aplicar', () => {
     expect(within(dialogo()).getByLabelText('Valor')).toHaveValue('500');
   });
 
-  it('com mais de uma conta, pede a escolha; investimento não aparece', async () => {
+  it('com mais de uma conta, pede a escolha', async () => {
     const { escritas } = await abrir({
       produto: detalhe(),
-      contas: [
-        nubank,
-        contaFalsa({ id: 'c-2', nome: 'Itaú' }),
-        contaFalsa({ id: 'c-3', nome: 'Reserva', tipo: 'INVESTIMENTO' }),
-      ],
+      contas: [nubank, contaFalsa({ id: 'c-2', nome: 'Itaú' })],
     });
     await clicar('Aplicar');
     const opcoes = within(dialogo()).getAllByRole('option');

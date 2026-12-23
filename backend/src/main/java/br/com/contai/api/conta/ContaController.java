@@ -12,6 +12,7 @@ import br.com.contai.application.conta.usecase.CriarContaUseCase;
 import br.com.contai.application.conta.usecase.DesarquivarContaUseCase;
 import br.com.contai.application.conta.usecase.EditarContaUseCase;
 import br.com.contai.application.conta.usecase.ExcluirContaUseCase;
+import br.com.contai.application.conta.usecase.ExigirContaComumUseCase;
 import br.com.contai.application.conta.usecase.LancamentosDeHojeUseCase;
 import br.com.contai.application.conta.usecase.ListarContasUseCase;
 import jakarta.validation.Valid;
@@ -20,10 +21,12 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+/** Só contas comuns: toda rota com {@code id} confere antes, e o id de um investimento é 404. */
 @RestController
 @RequestMapping("/api/contas")
 public class ContaController {
 
+    private final ExigirContaComumUseCase exigirContaComum;
     private final ListarContasUseCase listar;
     private final CriarContaUseCase criar;
     private final EditarContaUseCase editar;
@@ -34,6 +37,7 @@ public class ContaController {
     private final LancamentosDeHojeUseCase lancamentosDeHoje;
 
     public ContaController(
+            ExigirContaComumUseCase exigirContaComum,
             ListarContasUseCase listar,
             CriarContaUseCase criar,
             EditarContaUseCase editar,
@@ -42,6 +46,7 @@ public class ContaController {
             DesarquivarContaUseCase desarquivar,
             ExcluirContaUseCase excluir,
             LancamentosDeHojeUseCase lancamentosDeHoje) {
+        this.exigirContaComum = exigirContaComum;
         this.listar = listar;
         this.criar = criar;
         this.editar = editar;
@@ -62,33 +67,33 @@ public class ContaController {
     @ResponseStatus(HttpStatus.CREATED)
     public ContaResponse criar(@Valid @RequestBody CriarContaRequest request) {
         return ContaResponse.de(criar.executar(
-                request.nome(),
-                request.tipo(),
-                request.instituicao(),
-                request.produto(),
-                ValorMonetario.ler(request.saldoDeHoje())));
+                request.nome(), request.tipo(), request.instituicao(), ValorMonetario.ler(request.saldoDeHoje())));
     }
 
     @PutMapping("/{id}")
     public ContaResponse editar(@PathVariable UUID id, @Valid @RequestBody EditarContaRequest request) {
-        return ContaResponse.de(editar.executar(id, request.nome(), request.instituicao(), request.produto()));
+        exigirContaComum.executar(id);
+        return ContaResponse.de(editar.executar(id, request.nome(), request.instituicao()));
     }
 
     /** Corrige o saldo de hoje: move a data de referência para hoje e recalcula o saldo inicial (ADR 0022). */
     @PutMapping("/{id}/saldo-hoje")
     public ContaResponse corrigirSaldoDeHoje(@PathVariable UUID id, @Valid @RequestBody CorrigirSaldoRequest request) {
+        exigirContaComum.executar(id);
         return ContaResponse.de(corrigirSaldo.executar(id, ValorMonetario.ler(request.saldoDeHoje())));
     }
 
     /** O que a correção do saldo de hoje vai tratar como já incluído, para a tela avisar antes de salvar. */
     @GetMapping("/{id}/saldo-hoje")
     public LancamentosDeHojeResponse lancamentosDeHoje(@PathVariable UUID id) {
+        exigirContaComum.executar(id);
         return LancamentosDeHojeResponse.de(lancamentosDeHoje.executar(id));
     }
 
     @PostMapping("/{id}/arquivar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void arquivar(@PathVariable UUID id) {
+        exigirContaComum.executar(id);
         arquivar.executar(id);
     }
 
@@ -96,6 +101,7 @@ public class ContaController {
     @PostMapping("/{id}/desarquivar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desarquivar(@PathVariable UUID id) {
+        exigirContaComum.executar(id);
         desarquivar.executar(id);
     }
 
@@ -103,6 +109,7 @@ public class ContaController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluir(@PathVariable UUID id) {
+        exigirContaComum.executar(id);
         excluir.executar(id);
     }
 }

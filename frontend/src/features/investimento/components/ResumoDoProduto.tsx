@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Valor } from '@/components/ui/Valor';
-import type { Investimento } from '@/features/investimento/api/investimentos';
+import type { Investimento } from '@/api/investimentos';
 import {
   RendimentoDoProduto,
   ValorDoProduto,

@@ -13,7 +13,6 @@ export function contaFalsa(dados: Partial<Conta> = {}): Conta {
     nome: 'Inter',
     tipo: 'CORRENTE',
     instituicao: null,
-    produto: null,
     saldoInformado: '0.00',
     dataReferencia: '2026-12-01',
     arquivada: false,

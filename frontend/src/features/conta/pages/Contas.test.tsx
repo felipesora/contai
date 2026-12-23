@@ -10,28 +10,24 @@ import { renderComApp } from '@/test/renderComApp';
 afterEach(() => vi.restoreAllMocks());
 
 describe('Contas', () => {
-  it('lista as contas com o saldo de cada uma e o saldo disponível sem investimento', async () => {
+  it('lista as contas com o saldo de cada uma e diz onde ficam os investimentos', async () => {
     backendContas({
       contas: [
         contaFalsa({ id: 'c-1', nome: 'Nubank', saldoAtual: '4100.10' }),
         contaFalsa({ id: 'c-2', nome: 'Carteira', tipo: 'DINHEIRO', saldoAtual: '0.20' }),
-        contaFalsa({
-          id: 'c-3',
-          nome: 'Reserva',
-          tipo: 'INVESTIMENTO',
-          produto: 'CDB',
-          saldoAtual: '10000.00',
-        }),
       ],
     });
     renderComApp(<App />, { rota: '/contas' });
 
     expect(await screen.findByText('Nubank')).toBeInTheDocument();
     expect(screen.getByTestId('saldo-disponivel')).toHaveTextContent('R$ 4.100,30');
-    const reserva = screen.getByRole('link', { name: /Reserva/ });
-    expect(reserva).toHaveTextContent('Investimento · CDB');
-    expect(reserva).toHaveTextContent('R$ 10.000,00');
-    expect(reserva).toHaveAttribute('href', '/contas/c-3');
+    const tela = within(screen.getByRole('main'));
+    expect(tela.getByText(/Investimentos ficam na/)).toBeInTheDocument();
+    expect(tela.getByRole('link', { name: 'tela deles' })).toHaveAttribute(
+      'href',
+      '/investimentos',
+    );
+    expect(tela.getByRole('link', { name: /^Nubank/ })).toHaveAttribute('href', '/contas/c-1');
   });
 
   it('mostra o estado vazio com o atalho para criar a primeira conta', async () => {
@@ -42,6 +38,11 @@ describe('Contas', () => {
     expect(screen.getByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
       'href',
       '/contas/nova',
+    );
+    // Quem só tem produtos também cai aqui
+    expect(screen.getByRole('link', { name: 'tela deles' })).toHaveAttribute(
+      'href',
+      '/investimentos',
     );
   });
 
@@ -83,24 +84,18 @@ describe('NovaConta', () => {
       nome: 'Inter',
       tipo: 'CORRENTE',
       instituicao: null,
-      produto: null,
       saldoDeHoje: '4100.00',
     });
   });
 
-  it('pede o produto só para investimento', async () => {
+  it('não oferece investimento, nem pelo endereço antigo', async () => {
     backendContas();
-    renderComApp(<App />, { rota: '/contas/nova' });
+    renderComApp(<App />, { rota: '/contas/nova?tipo=INVESTIMENTO' });
 
-    expect(await screen.findByLabelText('Nome da conta')).toBeInTheDocument();
+    const tipo = await screen.findByLabelText('Tipo');
+    expect(tipo).toHaveValue('CORRENTE');
+    expect(within(tipo).queryByRole('option', { name: 'Investimento' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Produto')).not.toBeInTheDocument();
-
-    await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'INVESTIMENTO');
-    await userEvent.type(screen.getByLabelText('Nome da conta'), 'Reserva');
-    await userEvent.type(screen.getByLabelText('Quanto tem nessa conta hoje?'), '100');
-    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-
-    expect(await screen.findByText(/Informe o produto do investimento/)).toBeInTheDocument();
   });
 
   it('saldo em branco é zero, sem erro', async () => {
@@ -120,17 +115,6 @@ describe('NovaConta', () => {
 
     expect(await screen.findByRole('heading', { name: 'Carteira' })).toBeInTheDocument();
     expect(corpos[ROTAS_CONTAS.contas]).toMatchObject({ saldoDeHoje: '0.00' });
-  });
-
-  it('o tipo vem da URL, e um tipo desconhecido é ignorado', async () => {
-    backendContas();
-    const { unmount } = renderComApp(<App />, { rota: '/contas/nova?tipo=INVESTIMENTO' });
-    expect(await screen.findByLabelText('Tipo')).toHaveValue('INVESTIMENTO');
-    expect(screen.getByLabelText('Produto')).toBeInTheDocument();
-    unmount();
-
-    renderComApp(<App />, { rota: '/contas/nova?tipo=QUALQUER' });
-    expect(await screen.findByLabelText('Tipo')).toHaveValue('CORRENTE');
   });
 
   it('valida o valor antes de enviar', async () => {

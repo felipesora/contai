@@ -118,7 +118,7 @@ class InvestimentoIntegracaoTest {
     void arquivadoSaiDaListaEDoTotalESegueComDetalhe() {
         UUID cdb = api.contaDeInvestimento(a, "CDB", "100.00");
         api.contaDeInvestimento(a, "Tesouro", "500.00");
-        assertThat(api.arquivarConta(a, cdb)).hasStatus2xxSuccessful();
+        api.arquivarInvestimento(a, cdb);
 
         campo(api.listarInvestimentos(a, false), "$.total.valorAtual", "500.00");
         MvcTestResult arquivados = api.listarInvestimentos(a, true);
@@ -132,9 +132,9 @@ class InvestimentoIntegracaoTest {
     void detalheTrazOsCamposDoProdutoEOHistoricoDoMaisNovoParaOMaisAntigo() {
         UUID nubank = api.conta(a, "5000.00");
         UUID cdb = api.contaDeInvestimento(a, "CDB", "1000.00");
-        UUID aplicacao = api.transferencia(a, nubank, cdb, "500.00", hoje);
+        UUID aplicacao = api.aplicar(a, nubank, cdb, "500.00", hoje);
         UUID valor = informar(cdb, "1563.35", hoje);
-        UUID resgate = api.transferencia(a, cdb, nubank, "200.00", hoje);
+        UUID resgate = api.resgatar(a, cdb, nubank, "200.00", hoje);
 
         MvcTestResult detalhe = api.detalharInvestimento(a, cdb);
 

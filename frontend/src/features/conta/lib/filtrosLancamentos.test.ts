@@ -51,19 +51,22 @@ const aporte = itemDoMesFalso({
   id: 'aporte',
   tipo: 'TRANSFERENCIA',
   transferenciaId: 't-2',
-  investimento: true,
+  natureza: 'INVESTIMENTO',
+  produtoId: tesouro.id,
   valor: '500.00',
   descricao: 'Aporte',
   conta: nubank,
   contaDestino: tesouro,
 });
-// O resgate sai do investimento: a API manda investimento false, e ele conta como transferência
+// O resgate conta como transferência no filtro
 const resgate = itemDoMesFalso({
   id: 'resgate',
   tipo: 'TRANSFERENCIA',
   transferenciaId: 't-3',
   valor: '200.00',
   descricao: 'Resgate',
+  natureza: 'RESGATE',
+  produtoId: tesouro.id,
   conta: tesouro,
   contaDestino: nubank,
 });
@@ -116,6 +119,22 @@ describe('opções dos filtros', () => {
       { valor: 'c-2', rotulo: 'Inter' },
       { valor: 'c-9', rotulo: 'Antiga (arquivada)' },
     ]);
+  });
+
+  it('conta: produto não é opção, ativo ou arquivado, nem na receita antiga dele', () => {
+    const doMes = [
+      aporte,
+      resgate,
+      { ...resgate, conta: { ...tesouro, arquivada: true } },
+      itemDoMesFalso({ conta: tesouro, produtoId: tesouro.id }),
+      // Entre dois produtos: nenhum dos dois é conta
+      { ...aporte, natureza: null, conta: { id: 'c-4', nome: 'LCI', arquivada: false } },
+    ];
+    expect(opcoesDeConta([nubank], doMes)).toEqual([{ valor: 'c-1', rotulo: 'Nubank' }]);
+  });
+
+  it('conta: enquanto a lista não chega, a ativa não é dada como arquivada', () => {
+    expect(opcoesDeConta([], [feira])).toEqual([{ valor: 'c-2', rotulo: 'Inter' }]);
   });
 
   const ativas: Categoria[] = [

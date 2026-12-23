@@ -253,8 +253,8 @@ class LancamentoRepositoryAdapterTest {
 
         assertThat(repository.buscarOutrasContas(ids, nubank, ana))
                 .containsExactlyInAnyOrder(
-                        new OutraConta(primeira.transferenciaId(), inter, "Inter", true),
-                        new OutraConta(segunda.transferenciaId(), inter, "Inter", true));
+                        new OutraConta(primeira.transferenciaId(), inter, "Inter", TipoConta.CORRENTE, true),
+                        new OutraConta(segunda.transferenciaId(), inter, "Inter", TipoConta.CORRENTE, true));
         assertThat(repository.buscarOutrasContas(ids, inter, ana))
                 .extracting(OutraConta::nome)
                 .containsOnly("Nubank");

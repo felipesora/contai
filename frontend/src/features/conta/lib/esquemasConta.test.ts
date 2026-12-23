@@ -9,7 +9,6 @@ describe('esquemaNovaConta', () => {
     nome: 'Nubank',
     tipo: 'CORRENTE',
     instituicao: '',
-    produto: '',
     saldoDeHoje: '4.100,00',
   };
 
@@ -21,9 +20,9 @@ describe('esquemaNovaConta', () => {
     expect(esquemaNovaConta.safeParse({ ...valida, saldoDeHoje: '-200,00' }).success).toBe(true);
   });
 
-  it('exige produto para investimento', () => {
+  it('não aceita investimento: ele tem tela própria', () => {
     expect(erros(esquemaNovaConta.safeParse({ ...valida, tipo: 'INVESTIMENTO' }))).toEqual([
-      'produto',
+      'tipo',
     ]);
   });
 

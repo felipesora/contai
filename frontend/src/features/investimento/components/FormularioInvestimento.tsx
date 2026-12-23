@@ -16,7 +16,6 @@ import {
   type FormNovoInvestimento,
 } from '@/features/investimento/lib/esquemasInvestimento';
 import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
-import { ehContaComum } from '@/lib/contaComum';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
@@ -49,7 +48,7 @@ const OPCOES_SIM_NAO = [
 ];
 
 type Props = {
-  /** Todas as ativas; só as comuns viram opção. */
+  /** As contas ativas. */
   contas: Conta[];
   enviando: boolean;
   erro: Error | null;
@@ -57,7 +56,6 @@ type Props = {
 };
 
 export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Props) {
-  const origens = contas.filter(ehContaComum);
   const {
     register,
     handleSubmit,
@@ -74,7 +72,7 @@ export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Pro
       jaEstaAplicado: 'sim',
       jaAplicado: { aplicado: '', valorHoje: '' },
       aplicacao: {
-        contaId: origens.length === 1 ? origens[0].id : '',
+        contaId: contas.length === 1 ? contas[0].id : '',
         valor: '',
         data: hojeIso(),
         jaSaiuDaConta: 'nao',
@@ -93,7 +91,7 @@ export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Pro
     ],
   });
   const aplicarAgora = jaEstaAplicado === 'nao';
-  const conta = origens.find((c) => c.id === contaId);
+  const conta = contas.find((c) => c.id === contaId);
   const posicao = conta && data ? posicaoNaReferencia(data, conta.dataReferencia) : null;
   // Some ao salvar: o saldo recarrega já com o valor antes de a tela fechar, e o aviso o contaria duas vezes
   const avisoSaldo =
@@ -159,14 +157,12 @@ export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Pro
         </>
       )}
 
-      {aplicarAgora && origens.length === 0 && (
-        <SemContaDeOrigem soInvestimento={contas.length > 0} />
-      )}
-      {aplicarAgora && origens.length > 0 && (
+      {aplicarAgora && contas.length === 0 && <SemContaDeOrigem />}
+      {aplicarAgora && contas.length > 0 && (
         <>
           <CampoSelecao
             rotulo="De qual conta sai o dinheiro?"
-            opcoes={opcoesDeConta(origens, null)}
+            opcoes={opcoesDeConta(contas, null)}
             erro={errors.aplicacao?.contaId?.message}
             {...register('aplicacao.contaId', { onChange: refazerPergunta })}
           />
@@ -199,7 +195,7 @@ export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Pro
       <BotaoEnviar
         enviando={enviando}
         textoEnviando="Criando…"
-        disabled={aplicarAgora && origens.length === 0}
+        disabled={aplicarAgora && contas.length === 0}
       >
         Criar produto
       </BotaoEnviar>

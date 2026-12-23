@@ -204,18 +204,12 @@ describe('DialogoConfirmar', () => {
     expect(within(dialogo).queryByRole('group')).not.toBeInTheDocument();
   });
 
-  describe('conta de investimento', () => {
-    const cdb = contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' });
+  describe('recorrência antiga em conta de investimento', () => {
+    // Não está arquivada nem entre as contas ativas
     const noCdb = { ...salario, conta: { id: 'c-3', nome: 'CDB', arquivada: false } };
 
-    it('não é oferecida', async () => {
-      const { dialogo } = await abrir(salario, [cdb, nubank]);
-      expect(within(dialogo).getByLabelText('Conta')).toHaveValue('c-1');
-      expect(within(dialogo).queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
-    });
-
-    it('sendo a da recorrência, o campo vem vazio, com a dica, e só confirma com outra', async () => {
-      const { dialogo, corpos, aoConcluir } = await abrir(noCdb, [cdb, itau]);
+    it('o campo vem vazio, com a dica, e só confirma com outra', async () => {
+      const { dialogo, corpos, aoConcluir } = await abrir(noCdb, [itau]);
       const conta = within(dialogo).getByLabelText('Conta');
       await waitFor(() => expect(conta).toHaveValue(''));
       expect(conta).toHaveAccessibleDescription(
@@ -232,7 +226,7 @@ describe('DialogoConfirmar', () => {
     });
 
     it('sem conta comum, mostra o convite no lugar do campo', async () => {
-      backendRecorrencias({ contas: [cdb] });
+      backendRecorrencias({ contas: [] });
       renderComApp(
         <DialogoConfirmar
           previsto={noCdb}

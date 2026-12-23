@@ -37,7 +37,7 @@ public interface LancamentoRepository {
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 
     /** A conta da outra linha de uma transferência: de onde veio ou para onde foi o dinheiro. */
-    record OutraConta(UUID transferenciaId, UUID contaId, String nome, boolean arquivada) {}
+    record OutraConta(UUID transferenciaId, UUID contaId, String nome, TipoConta tipo, boolean arquivada) {}
 
     /**
      * Para cada transferência, a conta da linha que não é de {@code contaId}, arquivada ou não. Uma consulta só
@@ -77,7 +77,7 @@ public interface LancamentoRepository {
     /**
      * Linhas de entrada das transferências entre as duas datas, inclusive, somadas no banco por mês e pelos tipos das
      * duas contas, arquivadas ou não. Quem chama decide o que é investimento, com {@link
-     * TipoConta#eInvestimento(TipoConta, TipoConta)}: a regra fica num lugar só.
+     * NaturezaDaTransferencia#entre(TipoConta, TipoConta)}: a regra fica num lugar só.
      */
     List<EntradasPorMes> somarEntradasDeTransferenciaPorMes(LocalDate inicio, LocalDate fim, UUID userId);
 

@@ -12,7 +12,6 @@ public record CriarContaRequest(
         @NotBlank @Size(max = 100) String nome,
         @NotNull TipoConta tipo,
         @Size(max = 100) String instituicao,
-        @Size(max = 100) String produto,
 
         @NotBlank @Pattern(regexp = ValorMonetario.PADRAO, message = ValorMonetario.MENSAGEM)
         String saldoDeHoje) {}

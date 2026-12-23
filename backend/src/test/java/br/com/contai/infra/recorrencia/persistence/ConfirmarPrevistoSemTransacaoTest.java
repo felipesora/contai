@@ -130,7 +130,7 @@ class ConfirmarPrevistoSemTransacaoTest {
         transacao.executeWithoutResult(status -> {
             usuarioRepository.salvar(usuario);
             conta = new CriarContaUseCase(contaRepository, lancamentoRepository, logada, calendario, clock)
-                    .executar("Nubank", TipoConta.CORRENTE, null, null, new BigDecimal("100.00"))
+                    .executar("Nubank", TipoConta.CORRENTE, null, new BigDecimal("100.00"))
                     .id();
             Recorrencia r = Recorrencia.reconstituir(
                     UUID.randomUUID(),

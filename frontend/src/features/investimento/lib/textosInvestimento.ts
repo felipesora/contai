@@ -1,4 +1,4 @@
-import type { Investimento } from '@/features/investimento/api/investimentos';
+import type { Investimento } from '@/api/investimentos';
 import { diasEntre } from '@/lib/datas';
 import { paraCentavos } from '@/lib/dinheiro';
 import { formatarData } from '@/lib/formatadores';
