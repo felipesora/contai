@@ -14,7 +14,7 @@ export const ESTILO_ITEM_DO_MENU =
 
 /** A caixa dos diálogos (`<dialog>`), com o fundo da tela escurecido. */
 export const ESTILO_DIALOGO =
-  'm-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-superficie p-6 text-texto shadow-xl backdrop:bg-veu';
+  'm-auto w-[calc(100%-2rem)] max-w-md overflow-x-hidden rounded-card bg-superficie p-6 text-texto shadow-xl backdrop:bg-veu';
 
 export const GRADE_DE_CARDS = 'grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3';
 

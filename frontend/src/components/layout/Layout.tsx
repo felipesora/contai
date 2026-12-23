@@ -17,6 +17,8 @@ type Props = {
  * - `dvh`, e não `screen`: no Safari do iPhone, 100vh passa por baixo da barra do navegador e esconderia a nossa.
  * - `relative` no main: os textos `sr-only` têm posição absoluta e, sem ele, escapam da área que rola e criam uma
  *   segunda barra de rolagem na página.
+ * - `overflow-x-hidden` no main: só com o overflow-y, o CSS libera também a rolagem lateral, e no celular a tela andaria
+ *   para os lados com o dedo.
  */
 export function Layout({ itensExtras = [], usuario }: Props) {
   // Quem rola é o main, e não a janela: sem isto, a tela nova abriria na altura em que a anterior estava. Só o
@@ -30,7 +32,10 @@ export function Layout({ itensExtras = [], usuario }: Props) {
   return (
     <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <MenuLateral itensExtras={itensExtras} usuario={usuario} />
-      <main ref={main} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <main
+        ref={main}
+        className="relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto"
+      >
         <div className="mx-auto max-w-7xl px-4 pt-5 pb-6 md:px-8 md:pt-6 md:pb-10">
           {/* Aqui, e não só no App: assim o menu continua na tela quando uma página falha */}
           <ErroDeTela tela={pathname}>

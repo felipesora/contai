@@ -30,13 +30,11 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
     cartao;
   return (
     <Card como="li" className="min-w-0 space-y-4 p-4 sm:p-5">
-      <div className="max-w-100">
-        <CartaoVisual
-          nome={nome}
-          fecha={regraNoCartao(fechamento.tipo, fechamento.numero)}
-          vence={regraNoCartao(vencimento.tipo, vencimento.numero)}
-        />
-      </div>
+      <CartaoVisual
+        nome={nome}
+        fecha={regraNoCartao(fechamento.tipo, fechamento.numero)}
+        vence={regraNoCartao(vencimento.tipo, vencimento.numero)}
+      />
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold break-words">
@@ -108,7 +106,7 @@ export function ItemCartao({ cartao, aoPagar, aoArquivar, aoExcluir }: Props) {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link
           to={`/cartoes/${cartao.id}/compras/nova`}
           aria-label={`Nova compra em ${nome}`}
