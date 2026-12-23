@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -124,6 +125,11 @@ public class ApiFinanceira {
                 .uri("/api/investimentos/{id}", investimentoId)
                 .cookie(quem.sessao().access())
                 .exchange();
+    }
+
+    /** Uma escrita em {@code /api/investimentos} + caminho; {@code json} nulo vai sem corpo. */
+    public MvcTestResult escreverInvestimento(UsuarioLogado quem, HttpMethod metodo, String caminho, String json) {
+        return enviar(quem, mvc.method(metodo).uri("/api/investimentos" + caminho), json == null ? "" : json);
     }
 
     // ---------- lançamentos ----------

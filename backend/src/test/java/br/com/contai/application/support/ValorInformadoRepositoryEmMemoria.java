@@ -18,7 +18,14 @@ public class ValorInformadoRepositoryEmMemoria implements ValorInformadoReposito
                 .toList();
     }
 
-    public void guardar(ValorInformado valor) {
+    @Override
+    public void salvar(ValorInformado valor) {
+        excluir(valor);
         valores.add(valor);
+    }
+
+    @Override
+    public void excluir(ValorInformado valor) {
+        valores.removeIf(v -> v.id().equals(valor.id()));
     }
 }

@@ -1,6 +1,7 @@
 package br.com.contai.application.support;
 
 import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import java.util.Collection;
 import java.util.Comparator;
@@ -20,6 +21,11 @@ public class ContaRepositoryEmMemoria implements ContaRepository {
         return Optional.ofNullable(porId.get(id))
                 .filter(c -> c.getUserId().equals(userId))
                 .map(ContaRepositoryEmMemoria::copiar);
+    }
+
+    @Override
+    public Optional<Conta> buscarInvestimentoTravando(UUID id, UUID userId) {
+        return buscarPorId(id, userId).filter(c -> c.getTipo() == TipoConta.INVESTIMENTO);
     }
 
     @Override

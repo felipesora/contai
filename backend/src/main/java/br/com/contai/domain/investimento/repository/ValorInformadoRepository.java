@@ -10,4 +10,8 @@ public interface ValorInformadoRepository {
 
     /** De vários produtos numa consulta só, sem ordem garantida. */
     List<ValorInformado> listarPorContas(Collection<UUID> contaIds, UUID userId);
+
+    void salvar(ValorInformado valor);
+
+    void excluir(ValorInformado valor);
 }
