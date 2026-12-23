@@ -1,10 +1,12 @@
 import type { FaturaDaCompra } from '@/api/cartoes';
 import {
   esquemaParcelada,
-  inicioDasParcelas,
-  paraCompra,
-  parceladaDigitada,
+  faturaAtualDoCartao,
+  oQueFalta,
+  parcelaDaAtual,
+  paraParcelada,
   PARCELADA_VAZIA,
+  primeiraFatura,
 } from '@/features/cartao/lib/esquemasParcelada';
 import type { Mes } from '@/lib/mes';
 
@@ -20,71 +22,112 @@ const destino = (sugerida: Mes, opcoes: Mes[]): FaturaDaCompra => ({
 });
 const form = (dados: Partial<typeof PARCELADA_VAZIA>) => ({ ...PARCELADA_VAZIA, ...dados });
 
-describe('inicioDasParcelas', () => {
-  const normal = destino('2027-01', ['2026-12', '2027-01', '2027-02']);
-
-  it('começa na próxima se a atual já foi contada, e na atual se não foi', () => {
-    expect(inicioDasParcelas(normal, 'SIM')).toMatchObject({ primeira: '2027-02', recebe: true });
-    expect(inicioDasParcelas(normal, 'NAO')).toMatchObject({ primeira: '2027-01', recebe: true });
+/** A tabela da issue #276, a mesma que o backend confere. */
+describe('oQueFalta', () => {
+  it.each([
+    ['600', '3', '0', false, { faltam: 3, primeira: '200.00', demais: '200.00', total: '600.00' }],
+    ['600', '3', '0', true, { faltam: 2, primeira: '200.00', demais: '200.00', total: '400.00' }],
+    ['1000', '10', '5', true, { faltam: 4, primeira: '100.00', demais: '100.00', total: '400.00' }],
+    [
+      '1000',
+      '10',
+      '5',
+      false,
+      { faltam: 5, primeira: '100.00', demais: '100.00', total: '500.00' },
+    ],
+    ['100', '3', '1', false, { faltam: 2, primeira: '33.33', demais: '33.33', total: '66.66' }],
+    ['300', '3', '2', false, { faltam: 1, primeira: '100.00', demais: '100.00', total: '100.00' }],
+    // A sobra dos centavos só entra com a 1ª parcela
+    ['100', '3', '0', false, { faltam: 3, primeira: '33.34', demais: '33.33', total: '100.00' }],
+    ['100', '3', '0', true, { faltam: 2, primeira: '33.33', demais: '33.33', total: '66.66' }],
+  ])('%s em %s, %s pagas, incluída %s', (valorTotal, parcelas, pagas, incluida, esperado) => {
+    expect(oQueFalta({ valorTotal, parcelas, pagas }, incluida)).toEqual(esperado);
   });
 
-  it('vira o ano', () => {
-    const dezembro = destino('2026-12', ['2026-12', '2027-01']);
-    expect(inicioDasParcelas(dezembro, 'SIM').primeira).toBe('2027-01');
-  });
-
-  it('se a atual não recebe compras, começa na próxima seja qual for a resposta', () => {
-    const semAtual = destino('2027-01', ['2027-02']);
-    for (const resposta of ['SIM', 'NAO'] as const) {
-      expect(inicioDasParcelas(semAtual, resposta)).toMatchObject({
-        pergunta: false,
-        primeira: '2027-02',
-        recebe: true,
-      });
-    }
-  });
-
-  it('avisa quando a fatura em que começaria não recebe compras', () => {
-    expect(inicioDasParcelas(destino('2027-01', ['2027-01']), 'SIM').recebe).toBe(false);
-    expect(inicioDasParcelas(destino('2027-01', ['2027-01']), 'NAO').recebe).toBe(true);
-    expect(inicioDasParcelas(destino('2027-01', []), 'NAO').recebe).toBe(false);
+  it('nada a criar, e campo que falta', () => {
+    expect(oQueFalta({ valorTotal: '300', parcelas: '3', pagas: '2' }, true)?.faltam).toBe(0);
+    expect(oQueFalta({ valorTotal: '', parcelas: '3', pagas: '0' }, true)).toBeNull();
+    expect(oQueFalta({ valorTotal: '300', parcelas: '1', pagas: '0' }, true)).toBeNull();
+    expect(oQueFalta({ valorTotal: '300', parcelas: '3', pagas: '3' }, true)).toBeNull();
+    expect(oQueFalta({ valorTotal: '0,02', parcelas: '3', pagas: '0' }, true)).toBeNull();
   });
 });
 
-describe('paraCompra', () => {
-  it('multiplica em centavos, sem erro de ponto flutuante', () => {
-    const compra = paraCompra(form({ valor: '33,33', faltam: '3' }), '2027-02', '2026-12-22');
-    expect(compra).toEqual({
-      tipo: 'COMPRA',
-      valor: '-99.99',
-      parcelas: 3,
-      data: '2026-12-22',
-      descricao: null,
-      categoriaId: null,
-      mesFatura: '2027-02',
+describe('a fatura atual', () => {
+  it('pergunta se ela recebe compras; senão, a parcela dela já foi', () => {
+    expect(faturaAtualDoCartao(destino('2027-01', ['2027-01', '2027-02'])).pergunta).toBe('NO_APP');
+    expect(faturaAtualDoCartao(destino('2027-01', ['2027-02']))).toEqual({
+      mes: '2027-01',
+      pergunta: null,
+      incluidaSemPerguntar: true,
     });
   });
 
-  it('falta um campo: ainda não há conta', () => {
-    expect(parceladaDigitada({ valor: '', faltam: '3' })).toBeNull();
-    expect(parceladaDigitada({ valor: '0', faltam: '3' })).toBeNull();
-    expect(parceladaDigitada({ valor: '10', faltam: '49' })).toBeNull();
+  it('a primeira fatura vira o ano', () => {
+    expect(primeiraFatura('2026-12', true)).toBe('2027-01');
+    expect(primeiraFatura('2026-12', false)).toBe('2026-12');
+  });
+
+  it('a parcela dela é a seguinte às pagas', () => {
+    expect(parcelaDaAtual({ parcelas: '10', pagas: '5' })).toBe(6);
+    expect(parcelaDaAtual({ parcelas: '', pagas: '5' })).toBeNull();
+  });
+});
+
+describe('paraParcelada', () => {
+  const dados = form({ valorTotal: '1.000,00', parcelas: '10', pagas: '5', incluida: 'SIM' });
+
+  it('manda o que a pessoa respondeu', () => {
+    const atual = { mes: '2027-01', pergunta: 'NO_APP', incluidaSemPerguntar: true } as const;
+    expect(paraParcelada(dados, atual)).toEqual({
+      descricao: null,
+      valorTotal: '-1000.00',
+      parcelas: 10,
+      pagas: 5,
+      faturaAtualIncluida: true,
+      faturaAtual: '2027-01',
+    });
+  });
+
+  it('sem pergunta na tela, ignora a resposta guardada', () => {
+    const atual = { mes: '2027-01', pergunta: null, incluidaSemPerguntar: false } as const;
+    expect(paraParcelada(dados, atual).faturaAtualIncluida).toBe(false);
   });
 });
 
 describe('esquemaParcelada', () => {
-  const vale = (dados: Partial<typeof PARCELADA_VAZIA>) =>
-    esquemaParcelada.safeParse(form({ valor: '10', faltam: '1', ...dados })).success;
+  const erros = (dados: Partial<typeof PARCELADA_VAZIA>) => {
+    const lido = esquemaParcelada.safeParse({
+      ...form({ valorTotal: '100', parcelas: '3', ...dados }),
+      categoriaId: '',
+    });
+    return lido.success
+      ? {}
+      : Object.fromEntries(lido.error.issues.map((i) => [i.path.join('.'), i.message]));
+  };
 
-  it('aceita de 1 a 48 parcelas', () => {
-    expect(vale({ faltam: '1' })).toBe(true);
-    expect(vale({ faltam: '48' })).toBe(true);
-    expect(vale({ faltam: '49' })).toBe(false);
-    expect(vale({ faltam: '0' })).toBe(false);
+  it('de 2 a 48 vezes', () => {
+    expect(erros({ parcelas: '2' })).toEqual({});
+    expect(erros({ parcelas: '48' })).toEqual({});
+    for (const parcelas of ['', '0', '1', '49', '3,5']) {
+      expect(erros({ parcelas })).toEqual({ parcelas: 'Informe de 2 a 48 vezes.' });
+    }
   });
 
-  it('recusa valor zero ou vazio', () => {
-    expect(vale({ valor: '0,00' })).toBe(false);
-    expect(vale({ valor: '' })).toBe(false);
+  it('pagas de 0 até uma antes da última', () => {
+    expect(erros({ pagas: '2' })).toEqual({});
+    for (const pagas of ['', '3', '-1']) {
+      expect(erros({ pagas })).toEqual({ pagas: 'Informe de 0 a 2.' });
+    }
+  });
+
+  it('valor', () => {
+    expect(erros({ valorTotal: '' })).toMatchObject({ valorTotal: expect.any(String) });
+    expect(erros({ valorTotal: '0,00' })).toEqual({
+      valorTotal: 'O valor precisa ser maior que zero.',
+    });
+    expect(erros({ valorTotal: '0,02' })).toEqual({
+      valorTotal: 'Cada parcela deve ter pelo menos R$ 0,01.',
+    });
   });
 });

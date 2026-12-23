@@ -14,6 +14,7 @@ import { ParcelasEmAndamento } from '@/features/cartao/components/ParcelasEmAnda
 import { useFaturasEmAberto } from '@/features/cartao/hooks/useFaturasEmAberto';
 import {
   esquemaCartaoForm,
+  faturaAtualDoCadastro,
   parametrosDasDatas,
   tipoDoOutro,
   valoresDoFormulario,
@@ -56,10 +57,18 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
     defaultValues: inicial,
   });
 
-  const [nome, tipoFechamento, numeroFechamento, tipoVencimento, numeroVencimento] = useWatch({
-    control,
-    name: ['nome', 'tipoFechamento', 'numeroFechamento', 'tipoVencimento', 'numeroVencimento'],
-  });
+  const [nome, tipoFechamento, numeroFechamento, tipoVencimento, numeroVencimento, iniciais] =
+    useWatch({
+      control,
+      name: [
+        'nome',
+        'tipoFechamento',
+        'numeroFechamento',
+        'tipoVencimento',
+        'numeroVencimento',
+        'iniciais',
+      ],
+    });
   const parametros = parametrosDasDatas({
     tipoFechamento,
     numeroFechamento,
@@ -88,9 +97,11 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
   };
 
   const enviar = handleSubmit((form) =>
-    aoEnviar(form, faturas, (erroApi) =>
-      aplicarErrosDoBackend(erroApi, setError, CAMPOS_DO_BACKEND),
-    ),
+    aoEnviar(form, faturas, (erroApi) => {
+      aplicarErrosDoBackend(erroApi, setError, CAMPOS_DO_BACKEND);
+      // A fatura atual pode ter fechado com a tela aberta: sem buscar de novo, a API recusaria sempre
+      if (form.parcelas.length > 0) void datas.refetch();
+    }),
   );
 
   const mostrarErroGeral = erro !== null && errosDeCampo(erro, CAMPOS_DO_BACKEND).length === 0;
@@ -167,7 +178,12 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
           {...register('limite')}
         />
         {!cartao && (
-          <ParcelasEmAndamento control={control} register={register} erros={errors.parcelas} />
+          <ParcelasEmAndamento
+            control={control}
+            register={register}
+            erros={errors.parcelas}
+            atual={faturaAtualDoCadastro(faturas, iniciais)}
+          />
         )}
 
         {/* Salvar antes de as faturas chegarem deixaria de fora os valores iniciais delas */}

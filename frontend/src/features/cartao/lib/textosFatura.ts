@@ -1,13 +1,16 @@
 import type { FaturaResumida } from '@/api/cartoes';
 import type {
+  CompraEmAndamento,
   DadosNovaCompra,
   Fatura,
   ItemDaFatura,
   Parcelada,
 } from '@/features/cartao/api/faturas';
+import type { OQueFalta } from '@/features/cartao/lib/esquemasParcelada';
 import { dividirEmParcelas, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { formatarMes, nomeDoMesDe, somarMeses, type Mes } from '@/lib/mes';
+import { numeroDaParcela } from '@/lib/parcela';
 import { valoresOcultos } from '@/lib/valoresOcultos';
 
 export function rotuloDaSituacao({ situacao, pagamento }: Pick<Fatura, 'situacao' | 'pagamento'>) {
@@ -52,10 +55,21 @@ export function temParcelaPaga(
   );
 }
 
-/** Lembra quanto foi a compra ao estornar: a fatura só mostra a parcela. */
-export function dicaDoEstorno({ valor, parcelas }: { valor: ValorApi; parcelas: number }): string {
-  const total = `A compra foi de ${formatarMoeda(ehNegativo(valor) ? negar(valor) : valor)}`;
-  return parcelas === 1 ? `${total}.` : `${total}, em ${parcelas} parcelas.`;
+/** Lembra quanto foi a compra ao estornar: a fatura só mostra a parcela. Da em andamento, o app só tem o que faltava. */
+export function dicaDoEstorno({
+  valor,
+  parcelas,
+  parcelasAnteriores,
+}: {
+  valor: ValorApi;
+  parcelas: number;
+  parcelasAnteriores: number;
+}): string {
+  const total = formatarMoeda(ehNegativo(valor) ? negar(valor) : valor);
+  if (parcelasAnteriores > 0) {
+    return `${parcelas === 1 ? 'Faltava' : 'Faltavam'} ${total}, em ${quantasParcelas(parcelas)}.`;
+  }
+  return `A compra foi de ${total}${parcelas === 1 ? '' : `, em ${parcelas} parcelas`}.`;
 }
 
 /** Para onde vai ou de onde veio o crédito. Null quando ele não explica nada nesta fatura. */
@@ -76,6 +90,13 @@ export function avisoDoCredito({
     frases.push('Esse valor abate a próxima fatura.');
   }
   return frases.length > 0 ? frases.join(' ') : null;
+}
+
+/** Ao editar. Não diz "pagas": a última delas pode ser a da fatura atual, somada no valor inicial. */
+export function avisoDasAnteriores(anteriores: number): string {
+  const antes =
+    anteriores === 1 ? 'A parcela anterior não conta' : `As ${anteriores} anteriores não contam`;
+  return `Esta compra foi cadastrada em andamento: o valor e as parcelas são só do que faltava. ${antes} aqui.`;
 }
 
 /** Null à vista. */
@@ -105,26 +126,56 @@ function ondeCaem(primeira: Mes, parcelas: number): string {
 }
 
 /**
- * "Faltam 3 parcelas · próxima na fatura de janeiro, R$ 200,00". Não diz "1 de 3": a compra cadastrada já em andamento
- * guarda só o que falta, e o número não bateria com o do banco.
+ * "Faltam 2 de 3 parcelas · próxima na fatura de janeiro, R$ 200,00". Sem anteriores, só "Faltam 2 parcelas": nas
+ * compras cadastradas antes de o app guardar o número original, ele não bateria com o do banco.
  */
 export function textoDoQueFalta({
+  parcelas,
+  parcelasAnteriores,
   parcelasRestantes: faltam,
   proximaFatura,
   valorDaProximaParcela,
-}: Pick<Parcelada, 'parcelasRestantes' | 'proximaFatura' | 'valorDaProximaParcela'>): string {
+}: Pick<
+  Parcelada,
+  | 'parcelas'
+  | 'parcelasAnteriores'
+  | 'parcelasRestantes'
+  | 'proximaFatura'
+  | 'valorDaProximaParcela'
+>): string {
   const onde = `na fatura de ${nomeDoMesDe(proximaFatura)}, ${formatarMoeda(negar(valorDaProximaParcela))}`;
-  return faltam === 1 ? `Falta 1 parcela · ${onde}` : `Faltam ${faltam} parcelas · próxima ${onde}`;
+  const quantas =
+    parcelasAnteriores > 0
+      ? `${faltam} de ${parcelas + parcelasAnteriores} parcelas`
+      : quantasParcelas(faltam);
+  return faltam === 1 ? `Falta ${quantas} · ${onde}` : `Faltam ${quantas} · próxima ${onde}`;
 }
+
+export const textoDeNadaACriar = (atual: Mes) =>
+  `Não falta nenhuma parcela: a última já está na fatura de ${nomeDoMesDe(atual)}.`;
 
 /** O que vai ser criado, antes de salvar. Os valores são positivos. */
 export function resumoDaParcelada(
-  { valorDaParcela, faltam, total }: { valorDaParcela: ValorApi; faltam: number; total: ValorApi },
-  primeira: Mes,
+  { faltam, primeira, demais, total }: OQueFalta,
+  primeiraFatura: Mes,
 ): string {
-  const caem = ondeCaem(primeira, faltam);
-  if (faltam === 1) return `1 parcela de ${formatarMoeda(valorDaParcela)}, ${caem}.`;
-  return `${faltam} parcelas de ${formatarMoeda(valorDaParcela)}, ${caem}. Total: ${formatarMoeda(total)}.`;
+  const valores =
+    primeira === demais
+      ? `Cada parcela: ${formatarMoeda(demais)}.`
+      : `1ª parcela: ${formatarMoeda(primeira)}. As outras: ${formatarMoeda(demais)}.`;
+  const cria = `O app vai criar ${quantasParcelas(faltam)}, ${ondeCaem(primeiraFatura, faltam)}.`;
+  return `${valores} ${cria}${faltam > 1 ? ` Total: ${formatarMoeda(total)}.` : ''}`;
+}
+
+const quantasParcelas = (quantas: number) => (quantas === 1 ? '1 parcela' : `${quantas} parcelas`);
+
+export function avisoDaCompraEmAndamento({
+  parcelas,
+  parcelasAnteriores,
+  primeiraFatura,
+}: CompraEmAndamento): string {
+  const numero = numeroDaParcela({ parcela: 1, parcelas, parcelasAnteriores });
+  return `Compra salva. A parcela ${numero} está na fatura de ${formatarMes(primeiraFatura)}.`;
 }
 
 /** A parcelada cai em várias faturas: diz só onde está a primeira parcela. */

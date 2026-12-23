@@ -3,13 +3,16 @@ import {
   ajustarDatas,
   buscarFatura,
   criarCompra,
+  criarCompraEmAndamento,
   editarCompra,
   excluirCompra,
   listarFaturas,
   listarParceladas,
   trocarCategoriaDaCompra,
   type Compra,
+  type CompraEmAndamento,
   type DadosAjustarDatas,
+  type DadosCompraEmAndamento,
   type DadosEditarCompra,
   type DadosNovaCompra,
 } from '@/features/cartao/api/faturas';
@@ -69,6 +72,16 @@ export function useCriarCompra(
   aoConcluir: (compra: Compra, dados: DadosNovaCompra) => void,
 ) {
   return useEscrita((dados: DadosNovaCompra) => criarCompra(cartaoId, dados), aoConcluir);
+}
+
+export function useCriarCompraEmAndamento(
+  cartaoId: string,
+  aoConcluir: (compra: CompraEmAndamento) => void,
+) {
+  return useEscrita(
+    (dados: DadosCompraEmAndamento) => criarCompraEmAndamento(cartaoId, dados),
+    aoConcluir,
+  );
 }
 
 export function useEditarCompra(compraId: string, aoConcluir: (compra: Compra) => void) {

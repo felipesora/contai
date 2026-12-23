@@ -23,6 +23,7 @@ const violao: Parcelada = {
   categoria: { id: 'cat-1', nome: 'Compras pessoais' },
   valorDaCompra: '-600.00',
   parcelas: 3,
+  parcelasAnteriores: 0,
   parcelasRestantes: 3,
   valorRestante: '-600.00',
   proximaFatura: '2027-01',
@@ -75,6 +76,16 @@ describe('Parceladas', () => {
     expect(segunda).toHaveTextContent('Termina em março de 2027');
     // Quanto falta, sem sinal e sem vermelho
     expect(within(segunda).getByText(/^R\$\s600,00$/)).not.toHaveClass('text-erro');
+  });
+
+  it('cadastrada em andamento, diz de quantas', async () => {
+    const curso = { ...fone, parcelas: 1, parcelasAnteriores: 2 };
+    const geladeira = { ...violao, parcelas: 5, parcelasAnteriores: 5 };
+    backend(() => Response.json({ totalRestante: '-650.00', compras: [curso, geladeira] }));
+    abrir();
+    const [primeira, segunda] = await linhas();
+    expect(primeira).toHaveTextContent('Falta 1 de 3 parcelas · na fatura de janeiro');
+    expect(segunda).toHaveTextContent('Faltam 3 de 10 parcelas · próxima na fatura de janeiro');
   });
 
   it('uma compra só', async () => {

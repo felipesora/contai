@@ -15,6 +15,7 @@ export function itemFalso(dados: Partial<ItemDaFatura> = {}): ItemDaFatura {
     descricao: 'Mercado',
     parcela: 1,
     parcelas: 1,
+    parcelasAnteriores: 0,
     valor: '-100.00',
     valorDaCompra: '-100.00',
     categoria: null,

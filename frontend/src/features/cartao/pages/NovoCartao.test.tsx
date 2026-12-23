@@ -123,27 +123,119 @@ describe('NovoCartao', () => {
     });
   });
 
-  it('envia as parcelas em andamento e deixa de fora a que foi removida', async () => {
+  const ADICIONAR = { name: 'Adicionar compra parcelada' };
+  const PERGUNTA =
+    /^A 1ª parcela, da fatura de janeiro de 2027, já está no valor que você informou/;
+  const compra = (numero: number) =>
+    within(screen.getByRole('group', { name: `Compra parcelada ${numero}` }));
+  const parcelada = async (numero: number, descricao: string, total: string, vezes: string) => {
+    await userEvent.type(compra(numero).getByLabelText('Descrição (opcional)'), descricao);
+    await userEvent.type(compra(numero).getByLabelText('Valor total da compra'), total);
+    await userEvent.type(compra(numero).getByLabelText('Em quantas vezes'), vezes);
+  };
+
+  it('parcelada com a fatura zerada: não pergunta, e cria desde a atual', async () => {
     const { corpos } = backendCartoes({ escritas: criado });
     abrir();
 
     await preencher();
-    const adicionar = screen.getByRole('button', { name: 'Adicionar compra parcelada' });
-    await userEvent.click(adicionar);
-    await userEvent.click(adicionar);
+    await userEvent.click(await screen.findByRole('button', ADICIONAR));
+    await userEvent.click(screen.getByRole('button', ADICIONAR));
     await userEvent.click(screen.getByRole('button', { name: 'Remover compra parcelada 2' }));
-    const compra = within(screen.getByRole('group', { name: 'Compra parcelada 1' }));
-    expect(compra.getByText(/Não conte a parcela da fatura atual/)).toBeInTheDocument();
-    await userEvent.type(compra.getByLabelText('Descrição (opcional)'), 'Geladeira');
-    await userEvent.type(compra.getByLabelText('Valor da parcela'), '250');
-    await userEvent.type(compra.getByLabelText('Quantas parcelas faltam'), '5');
+    await parcelada(1, 'Violão', '600', '3');
+    expect(compra(1).queryByRole('radio')).not.toBeInTheDocument();
+    expect(
+      compra(1).getByText(/O app vai criar 3 parcelas, nas faturas de janeiro a março de 2027/),
+    ).toBeInTheDocument();
     await salvar();
 
     await naLista();
     expect(corpos[CRIAR]).toEqual({
       ...BASE,
-      parcelasEmAndamento: [{ descricao: 'Geladeira', valorDaParcela: '-250.00', faltam: 5 }],
+      parcelasEmAndamento: [
+        {
+          descricao: 'Violão',
+          valorTotal: '-600.00',
+          parcelas: 3,
+          pagas: 0,
+          faturaAtualIncluida: false,
+          faturaAtual: '2027-01',
+        },
+      ],
     });
+  });
+
+  it('o valor da fatura mostra e esconde a pergunta, e cada compra tem a sua resposta', async () => {
+    const { corpos } = backendCartoes({ escritas: criado });
+    abrir();
+
+    await preencher();
+    await userEvent.click(await screen.findByRole('button', ADICIONAR));
+    await parcelada(1, 'Violão', '600', '3');
+    const quanto = screen.getByLabelText(QUANTO);
+    await userEvent.clear(quanto);
+    await userEvent.type(quanto, '350');
+    expect(compra(1).getByRole('group', { name: PERGUNTA })).toBeInTheDocument();
+    expect(compra(1).getByRole('radio', { name: 'Sim' })).toBeChecked();
+    await userEvent.clear(quanto);
+    expect(compra(1).queryByRole('group', { name: PERGUNTA })).not.toBeInTheDocument();
+    await userEvent.type(quanto, '350');
+
+    await userEvent.click(screen.getByRole('button', ADICIONAR));
+    await parcelada(2, 'Tênis', '100', '3');
+    await userEvent.click(compra(2).getByRole('radio', { name: 'Não' }));
+    await salvar();
+
+    await naLista();
+    expect(corpos[CRIAR]).toMatchObject({
+      parcelasEmAndamento: [
+        { descricao: 'Violão', faturaAtualIncluida: true },
+        { descricao: 'Tênis', faturaAtualIncluida: false },
+      ],
+    });
+  });
+
+  it('não falta nenhuma: não envia até acertar', async () => {
+    const { corpos } = backendCartoes({ escritas: criado });
+    abrir();
+
+    await preencher();
+    await userEvent.type(await screen.findByLabelText(QUANTO), '{Control>}a{/Control}350');
+    await userEvent.click(screen.getByRole('button', ADICIONAR));
+    await parcelada(1, 'Curso', '300', '3');
+    await userEvent.click(compra(1).getByLabelText('Quantas você já pagou'));
+    await userEvent.keyboard('2');
+    expect(compra(1).getByText(/^Não falta nenhuma parcela/)).toBeInTheDocument();
+    await salvar();
+
+    expect(await compra(1).findByText(/Confira quantas você já pagou/)).toBeInTheDocument();
+    expect(corpos).toEqual({});
+  });
+
+  it('sem as datas: não adiciona, e a que já estava na tela impede de salvar', async () => {
+    let falhar = false;
+    const { corpos } = backendCartoes({
+      datas: () => (falhar ? erroJson(500, 'Erro interno') : Response.json([FATURA_ABERTA])),
+      escritas: criado,
+    });
+    abrir();
+
+    expect(await screen.findByText(/o app precisa das datas das faturas/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', ADICIONAR)).not.toBeInTheDocument();
+    await preencher();
+    await userEvent.click(await screen.findByRole('button', ADICIONAR));
+    await parcelada(1, 'Violão', '600', '3');
+    falhar = true;
+    await userEvent.type(screen.getByLabelText('Dia em que vence'), '{Backspace}8');
+    await screen.findByText(/Não foi possível buscar as datas das faturas/);
+    await salvar();
+    expect(await screen.findByText(/não dá para salvar as compras parceladas/)).toBeInTheDocument();
+    expect(corpos).toEqual({});
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remover compra parcelada 1' }));
+    await salvar();
+    await naLista();
+    expect(corpos[CRIAR]).toMatchObject({ parcelasEmAndamento: [] });
   });
 
   it('trocar para dia útil muda os dois campos e limpa os números', async () => {

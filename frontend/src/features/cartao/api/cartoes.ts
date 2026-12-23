@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import { esquemaData, esquemaMes } from '@/api/esquemas';
 import { ROTAS_CARTOES } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
+import type { DadosParcelada } from '@/features/cartao/api/faturas';
 import type { ValorApi } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
 import type { Regra } from '@/lib/regraDeData';
@@ -20,8 +21,7 @@ export type DadosEditarCartao = {
 /** Os valores são negativos, como os das compras. */
 export type DadosNovoCartao = DadosEditarCartao & {
   valoresIniciais: { mesReferencia: Mes; valor: ValorApi }[];
-  /** `faltam` não conta a parcela da fatura aberta, que já está no valor dela. */
-  parcelasEmAndamento: { descricao: string | null; valorDaParcela: ValorApi; faltam: number }[];
+  parcelasEmAndamento: DadosParcelada[];
 };
 
 const esquemaFaturaEmAberto = z.object({

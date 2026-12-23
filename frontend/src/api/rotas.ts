@@ -69,6 +69,7 @@ export const ROTAS_CARTOES = {
   pagar: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/pagar`,
   comprasPagas: (mes: string) => `/api/cartoes/compras-pagas?${new URLSearchParams({ mes })}`,
   compras: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/compras`,
+  comprasEmAndamento: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/compras/em-andamento`,
   compra: (compraId: string) => `/api/compras/${id(compraId)}`,
   categoriaDaCompra: (compraId: string) => `/api/compras/${id(compraId)}/categoria`,
 } as const;
