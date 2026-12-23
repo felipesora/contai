@@ -45,6 +45,8 @@ export function saldosFalsos(mes: Mes, dados: Partial<Saldos> = {}): Saldos {
     mes,
     saldoAtual: '1000.00',
     totalInvestido: '5000.00',
+    rendimentoInvestido: '458.55',
+    temInvestimentos: true,
     previsto: { saldo: '800.00', receitas: '300.00', despesas: '-400.00', faturas: '-100.00' },
     ...dados,
   };

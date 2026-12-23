@@ -1,11 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
 import { ROTAS_CARTOES, ROTAS_INVESTIMENTOS, ROTAS_PAINEL, ROTAS_RECORRENCIAS } from '@/api/rotas';
 import type { Investimento } from '@/api/investimentos';
 import { produtoFalso, TOTAL } from '@/features/investimento/test/backendInvestimentos';
-import type { Vencimento } from '@/features/painel/api/painel';
+import type { Saldos, Vencimento } from '@/features/painel/api/painel';
 import {
   backendPainel,
   buscas,
@@ -16,10 +16,14 @@ import { ultimoDiaDoMes } from '@/features/painel/lib/vencimentos';
 import { hojeIso } from '@/lib/datas';
 import { formatarData } from '@/lib/formatadores';
 import { mesAtual, somarMeses, type Mes } from '@/lib/mes';
+import { ocultarValores } from '@/lib/valoresOcultos';
 import { erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  act(() => ocultarValores(false));
+});
 
 const mes = mesAtual();
 const hoje = hojeIso();
@@ -77,9 +81,86 @@ describe('Painel', () => {
 
     const investido = await card('Total investido');
     expect(investido).toHaveTextContent('R$ 5.000,00');
-    expect(investido).toHaveTextContent(
-      'Tudo o que está nas contas de investimento hoje, sem rendimentos',
+    expect(investido).toHaveTextContent('Hoje, pelo valor atual dos produtos');
+    expect(investido).toHaveTextContent('+R$ 458,55 de rendimento');
+    expect(within(investido).getByRole('link', { name: 'Ver investimentos' })).toHaveAttribute(
+      'href',
+      '/investimentos',
     );
+  });
+
+  describe('total investido', () => {
+    const abrir = async (dados: Partial<Saldos>) => {
+      backendPainel({ saldos: (m: Mes) => Response.json(saldosFalsos(m, dados)) });
+      renderComApp(<App />);
+      return card('Total investido');
+    };
+
+    it('rendimento negativo fica vermelho, com o sinal', async () => {
+      const investido = await abrir({ rendimentoInvestido: '-30.00' });
+      expect(investido).toHaveTextContent('-R$ 30,00 de rendimento');
+      expect(within(investido).getByText('-R$ 30,00').closest('.text-erro')).not.toBeNull();
+    });
+
+    it('sem valor informado não fala de rendimento, mesmo com o produto valendo zero', async () => {
+      const investido = await abrir({ totalInvestido: '0.00', rendimentoInvestido: null });
+      expect(investido).not.toHaveTextContent('rendimento');
+      expect(
+        within(investido).getByRole('link', { name: 'Ver investimentos' }),
+      ).toBeInTheDocument();
+    });
+
+    it('sem produtos, mostra zero e leva ao cadastro', async () => {
+      const investido = await abrir({
+        totalInvestido: '0.00',
+        rendimentoInvestido: null,
+        temInvestimentos: false,
+      });
+      expect(investido).toHaveTextContent('R$ 0,00');
+      expect(investido).not.toHaveTextContent('rendimento');
+      expect(
+        within(investido).getByRole('link', { name: 'Cadastrar investimento' }),
+      ).toHaveAttribute('href', '/investimentos/novo');
+    });
+
+    it('com os valores ocultos, não mostra números, sinal nem cor', async () => {
+      const investido = await abrir({ rendimentoInvestido: '-30.00' });
+      await userEvent.click(screen.getByRole('button', { name: 'Ocultar valores' }));
+      expect(within(investido).getAllByText('Valor oculto')).toHaveLength(2);
+      expect(investido).not.toHaveTextContent(/\d/);
+      expect(investido.querySelector('.text-erro')).toBeNull();
+    });
+
+    it('informar um valor em Investimentos atualiza o card', async () => {
+      const produto = { ...produtoFalso(), historico: [] };
+      let investido = '2000.00';
+      backendPainel({
+        saldos: (m: Mes) => Response.json(saldosFalsos(m, { totalInvestido: investido })),
+        extras: {
+          [ROTAS_INVESTIMENTOS.investimentos]: () =>
+            Response.json({ total: TOTAL, produtos: [produto] }),
+          [ROTAS_INVESTIMENTOS.investimento('p-1')]: () => Response.json(produto),
+          [ROTAS_INVESTIMENTOS.valores('p-1')]: () => {
+            investido = '2500.00';
+            return Response.json(produto);
+          },
+        },
+      });
+      renderComApp(<App />);
+      const antes = await card('Total investido');
+      expect(antes).toHaveTextContent('R$ 2.000,00');
+      await userEvent.click(within(antes).getByRole('link', { name: 'Ver investimentos' }));
+      await userEvent.click(await screen.findByRole('link', { name: /CDB 2028/ }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Atualizar valor' }));
+      await userEvent.type(screen.getByLabelText('Quanto vale?'), '2500');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar valor' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      await userEvent.click(screen.getAllByRole('link', { name: 'Painel' })[0]);
+      await waitFor(async () =>
+        expect(await card('Total investido')).toHaveTextContent('R$ 2.500,00'),
+      );
+    });
   });
 
   it('o previsto segue o mês do topo e some em mês passado; os outros cards ficam', async () => {

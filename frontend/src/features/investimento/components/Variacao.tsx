@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Rendimento } from '@/features/investimento/components/Rendimento';
+import { Rendimento } from '@/components/ui/Rendimento';
 import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { paraCentavos, type ValorApi } from '@/lib/dinheiro';
 

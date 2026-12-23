@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/Card';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
+import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Rendimento } from '@/components/ui/Rendimento';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Valor } from '@/components/ui/Valor';
 import type { Saldos } from '@/features/painel/api/painel';
@@ -37,7 +39,7 @@ export function CardsDeSaldo() {
     );
   }
 
-  const { saldoAtual, totalInvestido } = saldos.data;
+  const { saldoAtual } = saldos.data;
   // Enquanto o mês novo não chega, o previsto na mão é o de outro mês: vale o que se espera do mês novo
   const comPrevisto = saldos.isPlaceholderData ? temPrevisto(mes) : saldos.data.previsto !== null;
   return (
@@ -58,12 +60,7 @@ export function CardsDeSaldo() {
       ) : (
         <CardPrevisto mes={mes} previsto={saldos.data.previsto} />
       )}
-      <CardDeSaldo
-        titulo="Total investido"
-        detalhe="Tudo o que está nas contas de investimento hoje, sem rendimentos"
-      >
-        <Valor valor={totalInvestido} />
-      </CardDeSaldo>
+      <CardInvestido saldos={saldos.data} />
     </div>
   );
 }
@@ -86,6 +83,39 @@ function CardSaldoAtual({ saldo, className }: { saldo: string; className: string
       </div>
       <p className="text-sm text-marca-clara">Hoje, sem contar investimentos</p>
     </section>
+  );
+}
+
+/** O mesmo total da tela Investimentos. O rendimento não entra em nenhum outro número do painel (ADR 0030). */
+function CardInvestido({
+  saldos: { totalInvestido, rendimentoInvestido, temInvestimentos },
+}: {
+  saldos: Saldos;
+}) {
+  return (
+    <CardDeSaldo
+      titulo="Total investido"
+      detalhe={
+        temInvestimentos
+          ? 'Hoje, pelo valor atual dos produtos'
+          : 'Você não tem investimentos ativos'
+      }
+      link={
+        temInvestimentos ? (
+          <LinkTexto to="/investimentos">Ver investimentos</LinkTexto>
+        ) : (
+          <LinkTexto to="/investimentos/novo">Cadastrar investimento</LinkTexto>
+        )
+      }
+    >
+      <Valor valor={totalInvestido} />
+      {rendimentoInvestido !== null && (
+        <p className="text-sm font-normal tracking-normal">
+          <Rendimento rendimento={rendimentoInvestido} rendimentoPercentual={null} semValor="" />{' '}
+          <span className="text-texto-suave">de rendimento</span>
+        </p>
+      )}
+    </CardDeSaldo>
   );
 }
 
@@ -120,15 +150,22 @@ function Parcela({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-type PropsCard = { titulo: string; detalhe: string; children: ReactNode; rodape?: ReactNode };
+type PropsCard = {
+  titulo: string;
+  detalhe: string;
+  children: ReactNode;
+  rodape?: ReactNode;
+  link?: ReactNode;
+};
 
-function CardDeSaldo({ titulo, detalhe, children, rodape }: PropsCard) {
+function CardDeSaldo({ titulo, detalhe, children, rodape, link }: PropsCard) {
   return (
     <Card como="section" aria-label={titulo} className="min-w-0 space-y-1 p-5">
       <h2 className="text-sm font-medium text-texto-suave">{titulo}</h2>
       <div className="text-2xl font-bold tracking-tight break-words">{children}</div>
       <p className="text-sm text-texto-suave">{detalhe}</p>
       {rodape && <div className="mt-2 border-t border-borda pt-2">{rodape}</div>}
+      {link && <p className="pt-1 text-sm">{link}</p>}
     </Card>
   );
 }
