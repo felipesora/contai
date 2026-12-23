@@ -8,6 +8,7 @@ import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { CamposRegra } from '@/components/form/CamposRegra';
 import { Alerta } from '@/components/ui/Alerta';
 import type { FaturaEmAberto } from '@/features/cartao/api/cartoes';
+import { CartaoVisual } from '@/features/cartao/components/CartaoVisual';
 import { FaturasDoCadastro } from '@/features/cartao/components/FaturasDoCadastro';
 import { ParcelasEmAndamento } from '@/features/cartao/components/ParcelasEmAndamento';
 import { useFaturasEmAberto } from '@/features/cartao/hooks/useFaturasEmAberto';
@@ -18,6 +19,7 @@ import {
   valoresDoFormulario,
   type FormCartao,
 } from '@/features/cartao/lib/esquemasCartao';
+import { regraNoCartao } from '@/features/cartao/lib/textosCartao';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { opcoesDeConta } from '@/lib/opcoesDeConta';
 
@@ -54,9 +56,9 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
     defaultValues: inicial,
   });
 
-  const [tipoFechamento, numeroFechamento, tipoVencimento, numeroVencimento] = useWatch({
+  const [nome, tipoFechamento, numeroFechamento, tipoVencimento, numeroVencimento] = useWatch({
     control,
-    name: ['tipoFechamento', 'numeroFechamento', 'tipoVencimento', 'numeroVencimento'],
+    name: ['nome', 'tipoFechamento', 'numeroFechamento', 'tipoVencimento', 'numeroVencimento'],
   });
   const parametros = parametrosDasDatas({
     tipoFechamento,
@@ -94,80 +96,95 @@ export function FormularioCartao({ contas, cartao, enviando, erro, textoBotao, a
   const mostrarErroGeral = erro !== null && errosDeCampo(erro, CAMPOS_DO_BACKEND).length === 0;
 
   return (
-    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
-      {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
-
-      <Campo
-        rotulo="Nome do cartão"
-        placeholder="Ex.: Nubank"
-        erro={errors.nome?.message}
-        {...register('nome')}
-      />
-      <CamposRegra
-        legenda="Quando fecha"
-        tipo={tipoFechamento}
-        registroTipo={register('tipoFechamento', {
-          onChange: (e) => aoTrocarTipo(e.target.value, 'tipoVencimento', tipoVencimento),
-        })}
-        registroNumero={register('numeroFechamento')}
-        erro={errors.numeroFechamento?.message}
-        rotuloDiaFixo="Dia em que fecha"
-        rotuloDiaUtil="Dia útil em que fecha"
-        numero={numeroFechamento}
-      />
-      <CamposRegra
-        legenda="Quando vence"
-        tipo={tipoVencimento}
-        registroTipo={register('tipoVencimento', {
-          onChange: (e) => aoTrocarTipo(e.target.value, 'tipoFechamento', tipoFechamento),
-        })}
-        registroNumero={register('numeroVencimento')}
-        erro={errors.numeroVencimento?.message}
-        rotuloDiaFixo="Dia em que vence"
-        rotuloDiaUtil="Dia útil em que vence"
-        numero={numeroVencimento}
-      />
-      {mudouAsDatas && (
-        <p role="note" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">
-          Com as datas novas, as compras ainda não pagas podem mudar de fatura.
-        </p>
-      )}
-      <FaturasDoCadastro
-        datas={datas}
-        comValores={!cartao}
-        registrar={(mes) => register(`iniciais.${mes}`, { value: '0,00' })}
-        regras={{
-          fechamento: { tipo: tipoFechamento, numero: numeroFechamento },
-          vencimento: { tipo: tipoVencimento, numero: numeroVencimento },
-        }}
-        erroDo={(mes) => errors.iniciais?.[mes]?.message}
-      />
-
-      <CampoSelecao
-        rotulo="Conta que paga a fatura"
-        opcoes={opcoesDeConta(contas, cartao?.conta ?? null)}
-        dica="O dinheiro só sai da conta quando você paga a fatura."
-        erro={errors.contaId?.message}
-        {...register('contaId')}
-      />
-      <Campo
-        rotulo="Limite (opcional)"
-        inputMode="decimal"
-        placeholder="Ex.: 5.000,00"
-        erro={errors.limite?.message}
-        {...register('limite')}
-      />
-      {!cartao && (
-        <ParcelasEmAndamento control={control} register={register} erros={errors.parcelas} />
-      )}
-
-      {/* Salvar antes de as faturas chegarem deixaria de fora os valores iniciais delas */}
-      <BotaoEnviar
-        enviando={enviando || datas.isLoading}
-        textoEnviando={enviando ? 'Salvando…' : 'Buscando as datas…'}
+    // wrap-reverse: no celular o cartão sobe para cima do formulário, sem mudar a ordem do foco
+    <div className="flex flex-wrap-reverse items-end justify-center gap-x-10 gap-y-7">
+      <form
+        noValidate
+        className="flex min-w-0 flex-[999_1_27.5rem] flex-col gap-4.5"
+        onSubmit={enviar}
       >
-        {textoBotao}
-      </BotaoEnviar>
-    </form>
+        {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
+
+        <Campo
+          rotulo="Nome do cartão"
+          placeholder="Ex.: Nubank"
+          dica="Com o nome do banco, o cartão ganha as cores dele."
+          erro={errors.nome?.message}
+          {...register('nome')}
+        />
+        <CamposRegra
+          legenda="Quando fecha"
+          tipo={tipoFechamento}
+          registroTipo={register('tipoFechamento', {
+            onChange: (e) => aoTrocarTipo(e.target.value, 'tipoVencimento', tipoVencimento),
+          })}
+          registroNumero={register('numeroFechamento')}
+          erro={errors.numeroFechamento?.message}
+          rotuloDiaFixo="Dia em que fecha"
+          rotuloDiaUtil="Dia útil em que fecha"
+          numero={numeroFechamento}
+        />
+        <CamposRegra
+          legenda="Quando vence"
+          tipo={tipoVencimento}
+          registroTipo={register('tipoVencimento', {
+            onChange: (e) => aoTrocarTipo(e.target.value, 'tipoFechamento', tipoFechamento),
+          })}
+          registroNumero={register('numeroVencimento')}
+          erro={errors.numeroVencimento?.message}
+          rotuloDiaFixo="Dia em que vence"
+          rotuloDiaUtil="Dia útil em que vence"
+          numero={numeroVencimento}
+        />
+        {mudouAsDatas && (
+          <p role="note" className="rounded-campo bg-alerta-fundo p-3 text-sm text-alerta">
+            Com as datas novas, as compras ainda não pagas podem mudar de fatura.
+          </p>
+        )}
+        <FaturasDoCadastro
+          datas={datas}
+          comValores={!cartao}
+          registrar={(mes) => register(`iniciais.${mes}`, { value: '0,00' })}
+          regras={{
+            fechamento: { tipo: tipoFechamento, numero: numeroFechamento },
+            vencimento: { tipo: tipoVencimento, numero: numeroVencimento },
+          }}
+          erroDo={(mes) => errors.iniciais?.[mes]?.message}
+        />
+
+        <CampoSelecao
+          rotulo="Conta que paga a fatura"
+          opcoes={opcoesDeConta(contas, cartao?.conta ?? null)}
+          dica="O dinheiro só sai da conta quando você paga a fatura."
+          erro={errors.contaId?.message}
+          {...register('contaId')}
+        />
+        <Campo
+          rotulo="Limite (opcional)"
+          inputMode="decimal"
+          placeholder="Ex.: 5.000,00"
+          erro={errors.limite?.message}
+          {...register('limite')}
+        />
+        {!cartao && (
+          <ParcelasEmAndamento control={control} register={register} erros={errors.parcelas} />
+        )}
+
+        {/* Salvar antes de as faturas chegarem deixaria de fora os valores iniciais delas */}
+        <BotaoEnviar
+          enviando={enviando || datas.isLoading}
+          textoEnviando={enviando ? 'Salvando…' : 'Buscando as datas…'}
+        >
+          {textoBotao}
+        </BotaoEnviar>
+      </form>
+      <div className="max-w-100 min-w-0 flex-[1_1_22.5rem]">
+        <CartaoVisual
+          nome={nome}
+          fecha={regraNoCartao(tipoFechamento, numeroFechamento.trim())}
+          vence={regraNoCartao(tipoVencimento, numeroVencimento.trim())}
+        />
+      </div>
+    </div>
   );
 }

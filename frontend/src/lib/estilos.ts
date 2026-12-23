@@ -24,3 +24,6 @@ export const AREA_DE_TOQUE =
 
 /** Telas de formulário ou de uma coluna só: esticadas na largura toda, os campos ficariam longos demais. */
 export const COLUNA_CENTRAL = 'mx-auto max-w-2xl space-y-6';
+
+/** Formulário com um desenho ao lado, como o do cartão. */
+export const COLUNA_COM_LATERAL = 'mx-auto max-w-[67.5rem] space-y-6';
