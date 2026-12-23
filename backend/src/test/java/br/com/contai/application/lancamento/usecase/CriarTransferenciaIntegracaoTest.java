@@ -229,6 +229,11 @@ class CriarTransferenciaIntegracaoTest {
         }
 
         @Override
+        public List<Lancamento> listarPorContas(Collection<UUID> contaIds, UUID userId) {
+            return real.listarPorContas(contaIds, userId);
+        }
+
+        @Override
         public List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId) {
             return real.listarPorContaEPeriodo(contaId, inicio, fim, userId);
         }

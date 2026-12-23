@@ -134,6 +134,16 @@ class LancamentoRepositoryAdapterTest {
     }
 
     @Test
+    void listarPorContasTrazTodasNumaConsultaSoDoUsuario() {
+        lancar(inter, TipoLancamento.RECEITA, "5.00", DIA_14);
+
+        assertThat(repository.listarPorContas(List.of(nubank, inter, contaDaBia), ana))
+                .extracting(Lancamento::getContaId)
+                .containsExactlyInAnyOrder(nubank, inter, inter);
+        assertThat(repository.listarPorContas(List.of(), ana)).isEmpty();
+    }
+
+    @Test
     void lancamentoDeOutroUsuarioNaoEEncontrado() {
         Lancamento daAna = lancar(nubank, TipoLancamento.RECEITA, "10.00", DIA_14);
 
@@ -243,8 +253,8 @@ class LancamentoRepositoryAdapterTest {
 
         assertThat(repository.buscarOutrasContas(ids, nubank, ana))
                 .containsExactlyInAnyOrder(
-                        new OutraConta(primeira.transferenciaId(), inter, "Inter"),
-                        new OutraConta(segunda.transferenciaId(), inter, "Inter"));
+                        new OutraConta(primeira.transferenciaId(), inter, "Inter", true),
+                        new OutraConta(segunda.transferenciaId(), inter, "Inter", true));
         assertThat(repository.buscarOutrasContas(ids, inter, ana))
                 .extracting(OutraConta::nome)
                 .containsOnly("Nubank");

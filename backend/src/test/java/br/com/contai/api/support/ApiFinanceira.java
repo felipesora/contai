@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * Chamadas a {@code /api/contas}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias},
+ * Chamadas a {@code /api/contas}, {@code /api/investimentos}, {@code /api/lancamentos}, {@code /api/transferencias}, {@code /api/categorias},
  * {@code /api/recorrencias} (com os previstos) e {@code /api/cartoes} (com as compras) como um usuário logado. Os
  * métodos que devolvem id exigem sucesso; os que devolvem {@link MvcTestResult} deixam o teste conferir o status. Não é
  * bean, pelo mesmo motivo do {@link SessoesDeTeste}.
@@ -108,6 +108,22 @@ public class ApiFinanceira {
         return JsonPath.<java.util.List<String>>read(
                         corpo(resultado), "$[?(@.id == '%s')].saldoAtual".formatted(contaId))
                 .getFirst();
+    }
+
+    // ---------- investimentos ----------
+
+    public MvcTestResult listarInvestimentos(UsuarioLogado quem, boolean arquivados) {
+        return mvc.get()
+                .uri("/api/investimentos?arquivados={arquivados}", arquivados)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
+    public MvcTestResult detalharInvestimento(UsuarioLogado quem, UUID investimentoId) {
+        return mvc.get()
+                .uri("/api/investimentos/{id}", investimentoId)
+                .cookie(quem.sessao().access())
+                .exchange();
     }
 
     // ---------- lançamentos ----------
