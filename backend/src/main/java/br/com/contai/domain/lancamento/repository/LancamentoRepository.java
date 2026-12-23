@@ -20,6 +20,9 @@ public interface LancamentoRepository {
     /** Inclui o SALDO_INICIAL; é a lista que Conta.calcularSaldoInicial recebe. */
     List<Lancamento> listarPorConta(UUID contaId, UUID userId);
 
+    /** Como o {@link #listarPorConta}, de várias contas numa consulta só. */
+    List<Lancamento> listarPorContas(Collection<UUID> contaIds, UUID userId);
+
     /** Extrato: lançamentos entre as duas datas, inclusive, por data e depois por ordem de criação. */
     List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId);
 
@@ -34,7 +37,7 @@ public interface LancamentoRepository {
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 
     /** A conta da outra linha de uma transferência: de onde veio ou para onde foi o dinheiro. */
-    record OutraConta(UUID transferenciaId, UUID contaId, String nome) {}
+    record OutraConta(UUID transferenciaId, UUID contaId, String nome, boolean arquivada) {}
 
     /**
      * Para cada transferência, a conta da linha que não é de {@code contaId}, arquivada ou não. Uma consulta só

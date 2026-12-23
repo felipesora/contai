@@ -2577,6 +2577,73 @@
       ]
     },
     {
+      "name": "Investimentos",
+      "description": "Produtos de investimento, que são contas do tipo INVESTIMENTO, com o rendimento calculado (ADR 0030). tipo é o texto livre (CDB, Tesouro), e não o tipo da conta.",
+      "item": [
+        {
+          "name": "Listar investimentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ]
+            },
+            "description": "Só os produtos ativos, com o total deles. rendimento, rendimentoPercentual e atualizadoEm são null enquanto nenhum valor foi informado. No total, o rendimento soma só os produtos que têm um, e é null se nenhum tiver."
+          }
+        },
+        {
+          "name": "Listar investimentos arquivados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos?arquivados=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ],
+              "query": [
+                {
+                  "key": "arquivados",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só os produtos arquivados, e o total só deles."
+          }
+        },
+        {
+          "name": "Detalhar investimento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{contaDestinoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{contaDestinoId}}"
+              ]
+            },
+            "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar conta de destino (investimento)\". Conta de outro tipo ou de outro usuário: 404."
+          }
+        }
+      ]
+    },
+    {
       "name": "Painel",
       "description": "Painel, a tela inicial (ADR 0028). Só lê e soma o que as outras rotas guardam, sem gravar nada. Uma rota por bloco da tela. Valores com sinal, como no resto da API: despesas e faturas negativas.",
       "item": [

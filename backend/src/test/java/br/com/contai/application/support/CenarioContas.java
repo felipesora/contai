@@ -59,6 +59,7 @@ public class CenarioContas {
     public final CartaoRepositoryEmMemoria cartoes = new CartaoRepositoryEmMemoria();
     public final CompraRepositoryEmMemoria compras = new CompraRepositoryEmMemoria();
     public final FaturaRepositoryEmMemoria faturas = new FaturaRepositoryEmMemoria();
+    public final ValorInformadoRepositoryEmMemoria valoresInformados = new ValorInformadoRepositoryEmMemoria();
 
     private UUID logado = ana;
 

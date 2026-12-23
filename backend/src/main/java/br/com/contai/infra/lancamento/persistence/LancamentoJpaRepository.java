@@ -19,6 +19,8 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
 
     List<LancamentoEntity> findByContaIdAndUserId(UUID contaId, UUID userId);
 
+    List<LancamentoEntity> findByContaIdInAndUserId(Collection<UUID> contaIds, UUID userId);
+
     List<LancamentoEntity> findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(
             UUID contaId, UUID userId, LocalDate inicio, LocalDate fim);
 
@@ -27,9 +29,9 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
 
     List<LancamentoEntity> findByTransferenciaIdAndUserId(UUID transferenciaId, UUID userId);
 
-    /** Junta com a conta para trazer o nome; o userId filtra as duas tabelas. */
+    /** Junta com a conta para trazer o nome e se está arquivada; o userId filtra as duas tabelas. */
     @Query("""
-            select l.transferenciaId as transferenciaId, c.id as contaId, c.nome as nome
+            select l.transferenciaId as transferenciaId, c.id as contaId, c.nome as nome, c.arquivada as arquivada
             from LancamentoEntity l join ContaEntity c on c.id = l.contaId
             where l.userId = :userId and c.userId = :userId
               and l.transferenciaId in :transferenciaIds and l.contaId <> :contaId
@@ -105,6 +107,8 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
         UUID getContaId();
 
         String getNome();
+
+        boolean isArquivada();
     }
 
     interface TotalDaCategoria {
