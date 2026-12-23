@@ -68,7 +68,12 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
         }
         return jpa.buscarOutrasContas(transferenciaIds, contaId, userId).stream()
                 .map(o -> new OutraConta(
-                        o.getTransferenciaId(), o.getContaId(), o.getNome(), o.getTipo(), o.isArquivada()))
+                        o.getTransferenciaId(),
+                        o.getContaId(),
+                        o.getNome(),
+                        o.getTipo(),
+                        o.isArquivada(),
+                        o.isIncluidoNoSaldoInicial()))
                 .toList();
     }
 

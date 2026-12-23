@@ -3,6 +3,7 @@ import { useAviso } from '@/hooks/useAviso';
 import { useEditarMovimentacao } from '@/hooks/useMovimentacoes';
 import type { ValorApi } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 export type Movimentacao = {
   tipo: 'APLICACAO' | 'RESGATE';
@@ -11,6 +12,9 @@ export type Movimentacao = {
   data: string;
   descricao: string | null;
   conta: { id: string; nome: string } | null;
+  /** A resposta de "já estava no saldo?" da conta. Nula se não envolve uma conta comum. */
+  incluidoNoSaldoDaConta: boolean | null;
+  nomeDoProduto: string | null;
 };
 
 type Props = {
@@ -40,6 +44,7 @@ export function DialogoEditarMovimentacao({
       gravada={movimentacao}
       confirmando={editar.isPending}
       erro={editar.isError ? mensagemErro(editar.error) : undefined}
+      aoMudar={limparErro(editar)}
       aoConfirmar={({ valor, data, descricao = null, incluidoNoSaldoDaConta }) =>
         editar.mutate(
           { valor, data, descricao, incluidoNoSaldoDaConta },

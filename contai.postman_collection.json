@@ -926,7 +926,7 @@
                 }
               ]
             },
-            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo. natureza (INVESTIMENTO, RESGATE ou null) e produtoId dizem se a transferência é de um produto, ativo ou arquivado; produtoId vem também em receita e despesa antigas de um produto e, entre dois produtos, é o de destino. O saldo inicial não vem."
+            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo. natureza (INVESTIMENTO, RESGATE ou null) e produtoId dizem se a transferência é de um produto, ativo ou arquivado; produtoId vem também em receita e despesa antigas de um produto e, entre dois produtos, é o de destino. incluidoNoSaldoDaConta só vem com a natureza: a resposta gravada de \"já estava no saldo informado da conta?\". O saldo inicial não vem."
           }
         },
         {
@@ -2646,7 +2646,7 @@
                 "{{investimentoId}}"
               ]
             },
-            "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar investimento\". Conta de outro tipo ou de outro usuário: 404."
+            "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. incluidoNoSaldoDaConta só vem em APLICACAO e RESGATE: a resposta gravada de \"já estava no saldo informado da conta?\". O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar investimento\". Conta de outro tipo ou de outro usuário: 404."
           }
         },
         {

@@ -4,6 +4,7 @@ import { useAplicar } from '@/hooks/useMovimentacoes';
 import { useAviso } from '@/hooks/useAviso';
 import { negar, somar } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 type Props = {
   produto: { id: string; nome: string };
@@ -25,6 +26,7 @@ export function DialogoAplicar({ produto, aoConcluir, aoCancelar }: Props) {
       previa={previaNaConta}
       confirmando={aplicar.isPending}
       erro={aplicar.isError ? mensagemErro(aplicar.error) : undefined}
+      aoMudar={limparErro(aplicar)}
       aoConfirmar={(dados) =>
         aplicar.mutate(
           { produtoId: produto.id, ...dados },

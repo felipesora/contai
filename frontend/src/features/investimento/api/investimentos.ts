@@ -18,6 +18,8 @@ const esquemaDetalhe = esquemaInvestimento.extend({
       valor: esquemaValor,
       variacao: esquemaValor.nullable(),
       descricao: z.string().nullable(),
+      // Só em aplicação e resgate
+      incluidoNoSaldoDaConta: z.boolean().nullable(),
       conta: z.object({ id: z.string(), nome: z.string(), arquivada: z.boolean() }).nullable(),
     }),
   ),

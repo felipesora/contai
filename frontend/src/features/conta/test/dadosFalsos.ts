@@ -42,6 +42,7 @@ export function itemDoMesFalso(dados: Partial<LancamentoDoMes> = {}): Lancamento
     tipo: 'RECEITA',
     natureza: null,
     produtoId: null,
+    incluidoNoSaldoDaConta: null,
     valor: '4000.00',
     data: '2026-12-05',
     descricao: 'Salário',

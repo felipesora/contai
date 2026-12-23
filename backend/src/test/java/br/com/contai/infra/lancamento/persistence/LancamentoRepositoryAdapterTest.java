@@ -239,7 +239,7 @@ class LancamentoRepositoryAdapterTest {
         Transferencia primeira = Transferencia.criar(
                 ana, nubank, inter, new BigDecimal("30.00"), DIA_14, null, false, false, DIA_14, clock);
         Transferencia segunda = Transferencia.criar(
-                ana, inter, nubank, new BigDecimal("10.00"), DIA_14, null, false, false, DIA_14, clock);
+                ana, inter, nubank, new BigDecimal("10.00"), DIA_14, null, true, false, DIA_14, clock);
         for (Transferencia t : List.of(primeira, segunda)) {
             repository.salvar(t.saida());
             repository.salvar(t.entrada());
@@ -253,8 +253,8 @@ class LancamentoRepositoryAdapterTest {
 
         assertThat(repository.buscarOutrasContas(ids, nubank, ana))
                 .containsExactlyInAnyOrder(
-                        new OutraConta(primeira.transferenciaId(), inter, "Inter", TipoConta.CORRENTE, true),
-                        new OutraConta(segunda.transferenciaId(), inter, "Inter", TipoConta.CORRENTE, true));
+                        new OutraConta(primeira.transferenciaId(), inter, "Inter", TipoConta.CORRENTE, true, false),
+                        new OutraConta(segunda.transferenciaId(), inter, "Inter", TipoConta.CORRENTE, true, true));
         assertThat(repository.buscarOutrasContas(ids, inter, ana))
                 .extracting(OutraConta::nome)
                 .containsOnly("Nubank");

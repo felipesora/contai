@@ -10,6 +10,7 @@ import { esquemaEditarInvestimento } from '@/features/investimento/lib/esquemasI
 import { useAviso } from '@/hooks/useAviso';
 import { ehNegativo, lerValorDigitado, valorParaDigitar } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 export function DialogoEditarProduto({
   produto,
@@ -64,7 +65,12 @@ export function DialogoEditarProduto({
       aoConfirmar={enviar}
       aoCancelar={aoFechar}
     >
-      <form noValidate className="flex flex-col gap-4 text-texto" onSubmit={enviar}>
+      <form
+        noValidate
+        className="flex flex-col gap-4 text-texto"
+        onSubmit={enviar}
+        onChange={limparErro(editar)}
+      >
         <Campo rotulo="Nome do produto" erro={errors.nome?.message} {...register('nome')} />
         <CampoTipo erro={errors.tipo?.message} {...register('tipo')} />
         <Campo

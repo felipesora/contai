@@ -59,6 +59,8 @@ type Props = {
     valor: ValorApi;
     data: string;
     descricao: string | null;
+    /** A resposta de "já estava no saldo?" da conta. Nula se não envolve uma conta comum. */
+    incluidoNoSaldoDaConta: boolean | null;
   };
   /** Entre o valor e a data. */
   opcaoExtra?: ReactNode;
@@ -67,6 +69,8 @@ type Props = {
   children?: ReactNode;
   confirmando: boolean;
   erro?: string;
+  /** A cada mudança no formulário, para a recusa anterior sair da tela. */
+  aoMudar: () => void;
   aoConfirmar: (dados: DadosMovimentacao) => void;
   aoCancelar: () => void;
 };
@@ -87,11 +91,15 @@ export function DialogoMovimentacao({
   children,
   confirmando,
   erro,
+  aoMudar,
   aoConfirmar,
   aoCancelar,
 }: Props) {
   const consulta = useContas();
   const contas = consulta.data ?? [];
+  /** A gravada só vale na data dela. */
+  const respostaInicial = (data: string) =>
+    gravada?.incluidoNoSaldoDaConta && data === gravada.data ? 'sim' : 'nao';
   const {
     register,
     handleSubmit,
@@ -107,7 +115,7 @@ export function DialogoMovimentacao({
       valor: gravada ? valorParaDigitar(gravada.valor) : '',
       data: gravada?.data ?? hojeIso(),
       descricao: gravada?.descricao ?? '',
-      jaEstavaNoSaldo: 'nao',
+      jaEstavaNoSaldo: gravada ? respostaInicial(gravada.data) : 'nao',
     },
   });
 
@@ -124,17 +132,19 @@ export function DialogoMovimentacao({
   const conta = contas.find((c) => c.id === contaId);
   const valor = lerValorDigitado(valorDigitado);
   const posicao = conta && data ? posicaoNaReferencia(data, conta.dataReferencia) : null;
-  // A API não diz a resposta gravada: sem mudar a data, ela fica como está, e a tela não pergunta de novo
-  const perguntar = posicao === 'mesmoDia' && data !== gravada?.data;
+  const perguntar = posicao === 'mesmoDia';
   const jaEstava = perguntar && jaEstavaNoSaldo === 'sim';
-  const respostaDesconhecida = gravada !== undefined && gravada.data === conta?.dataReferencia;
 
   const avisoSaldo =
-    ponta === 'origem' && conta && !respostaDesconhecida
+    ponta === 'origem' && conta
       ? avisoDeSaldo(
           conta,
           { valor, data, jaEstavaNoSaldo: jaEstava },
-          gravada && { valor: gravada.valor, data: gravada.data, jaEstavaNoSaldo: false },
+          gravada && {
+            valor: gravada.valor,
+            data: gravada.data,
+            jaEstavaNoSaldo: gravada.incluidoNoSaldoDaConta === true,
+          },
         )
       : null;
   const textoDaPrevia =
@@ -142,8 +152,17 @@ export function DialogoMovimentacao({
       ? previa?.({ valor, data, conta, mudaOSaldo: posicao !== 'antes' && !jaEstava })
       : null;
 
-  // A resposta vale para uma conta e uma data
-  const refazerPergunta = () => setValue('jaEstavaNoSaldo', 'nao');
+  // A resposta vale para uma conta e uma data. De volta à data gravada, volta a gravada
+  const refazerPergunta = () => setValue('jaEstavaNoSaldo', respostaInicial(getValues('data')));
+
+  /**
+   * Sem mudança na edição, não vai nada, e a API mantém a gravada: a linha pode vir do cache, de antes de uma correção
+   * do saldo, e reenviá-la desfaria a inclusão que a correção fez.
+   */
+  const respostaParaEnviar = (resposta: 'sim' | 'nao', data: string) =>
+    gravada && data === gravada.data && resposta === respostaInicial(data)
+      ? undefined
+      : resposta === 'sim';
 
   const enviar = handleSubmit((form) =>
     aoConfirmar({
@@ -151,7 +170,9 @@ export function DialogoMovimentacao({
       valor: lerValorDigitado(form.valor)!,
       data: form.data,
       descricao: gravada ? form.descricao || null : undefined,
-      incluidoNoSaldoDaConta: perguntar ? form.jaEstavaNoSaldo === 'sim' : undefined,
+      incluidoNoSaldoDaConta: perguntar
+        ? respostaParaEnviar(form.jaEstavaNoSaldo, form.data)
+        : undefined,
     }),
   );
 
@@ -164,7 +185,12 @@ export function DialogoMovimentacao({
       aoConfirmar={enviar}
       aoCancelar={aoCancelar}
     >
-      <form noValidate className="flex flex-col gap-4 text-texto" onSubmit={enviar}>
+      <form
+        noValidate
+        className="flex flex-col gap-4 text-texto"
+        onSubmit={enviar}
+        onChange={aoMudar}
+      >
         {children && <div className="text-sm text-texto-suave">{children}</div>}
 
         {gravada?.conta && <DadoFixo rotulo={rotuloConta}>{gravada.conta.nome}</DadoFixo>}

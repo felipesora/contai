@@ -43,7 +43,8 @@ export function DialogoExcluirMovimentacao({
         <Valor valor={movimentacao.valor} neutro /> · {formatarData(movimentacao.data)}
       </p>
       <p className="mt-2">
-        {aplicacao ? 'A aplicação' : 'O resgate'} sai do produto e da conta
+        {aplicacao ? 'A aplicação' : 'O resgate'} sai de{' '}
+        {movimentacao.nomeDoProduto ?? 'um produto'} e da conta
         {movimentacao.conta && ` ${movimentacao.conta.nome}`}, e os dois são recalculados.
       </p>
     </DialogoConfirmacao>

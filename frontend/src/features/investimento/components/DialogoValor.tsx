@@ -18,6 +18,7 @@ import { useAviso } from '@/hooks/useAviso';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado, valorParaDigitar } from '@/lib/dinheiro';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 type Props = {
   produto: InvestimentoDetalhado;
@@ -73,7 +74,12 @@ export function DialogoValor({ produto, item, aoConcluir, aoCancelar }: Props) {
       aoConfirmar={enviar}
       aoCancelar={aoCancelar}
     >
-      <form noValidate className="flex flex-col gap-4 text-texto" onSubmit={enviar}>
+      <form
+        noValidate
+        className="flex flex-col gap-4 text-texto"
+        onSubmit={enviar}
+        onChange={limparErro(salvar)}
+      >
         <div className="space-y-1 text-sm text-texto-suave">
           <p>
             Copie do app do banco o <strong>valor líquido</strong> de {produto.nome}, já sem o

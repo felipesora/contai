@@ -32,7 +32,7 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
     /** Junta com a conta para trazer o nome, o tipo e se está arquivada; o userId filtra as duas tabelas. */
     @Query("""
             select l.transferenciaId as transferenciaId, c.id as contaId, c.nome as nome, c.tipo as tipo,
-                   c.arquivada as arquivada
+                   c.arquivada as arquivada, l.incluidoNoSaldoInicial as incluidoNoSaldoInicial
             from LancamentoEntity l join ContaEntity c on c.id = l.contaId
             where l.userId = :userId and c.userId = :userId
               and l.transferenciaId in :transferenciaIds and l.contaId <> :contaId
@@ -112,6 +112,8 @@ interface LancamentoJpaRepository extends JpaRepository<LancamentoEntity, UUID> 
         TipoConta getTipo();
 
         boolean isArquivada();
+
+        boolean isIncluidoNoSaldoInicial();
     }
 
     interface TotalDaCategoria {

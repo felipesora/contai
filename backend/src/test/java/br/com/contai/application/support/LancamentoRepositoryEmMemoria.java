@@ -88,7 +88,12 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 .filter(l -> !l.getContaId().equals(contaId))
                 .flatMap(l -> contas.buscarPorId(l.getContaId(), userId).stream()
                         .map(c -> new OutraConta(
-                                l.getTransferenciaId(), c.getId(), c.getNome(), c.getTipo(), c.isArquivada())))
+                                l.getTransferenciaId(),
+                                c.getId(),
+                                c.getNome(),
+                                c.getTipo(),
+                                c.isArquivada(),
+                                l.isIncluidoNoSaldoInicial())))
                 .toList();
     }
 

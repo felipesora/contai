@@ -127,6 +127,7 @@ function Detalhe({ produto, aoSair }: { produto: InvestimentoDetalhado; aoSair: 
         <DialogosDeSaida
           produto={produto}
           dialogo={dialogo}
+          temMovimentacoes={produto.historico.some((item) => item.tipo !== 'VALOR')}
           aoSair={aoSair}
           aoTrocar={setDialogo}
           aoFechar={fechar}

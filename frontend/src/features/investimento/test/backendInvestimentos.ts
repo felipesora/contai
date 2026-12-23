@@ -101,6 +101,7 @@ export function itemFalso(dados: Partial<ItemDoHistorico> = {}): ItemDoHistorico
     valor: '2096.10',
     variacao: '96.10',
     descricao: null,
+    incluidoNoSaldoDaConta: null,
     conta: null,
     ...dados,
   };
@@ -115,6 +116,7 @@ export const aplicacaoFalsa = (dados: Partial<ItemDoHistorico> = {}) =>
     data: '2026-12-10',
     valor: '500.00',
     variacao: null,
+    incluidoNoSaldoDaConta: false,
     conta: { id: 'c-1', nome: 'Nubank', arquivada: false },
     ...dados,
   });

@@ -68,7 +68,22 @@ class LancamentosDoMesUseCaseTest {
             assertThat(item.categoria()).isNull();
             assertThat(item.natureza()).isNull();
             assertThat(item.produtoId()).isNull();
+            assertThat(item.incluidoNoSaldoDaConta()).isNull();
         });
+    }
+
+    @Test
+    void investimentoEResgateTrazemARespostaGravadaNaLinhaDaContaComum() {
+        UUID nubank = cenario.conta("Nubank", "1000.00");
+        UUID cdb = cenario.contaDeInvestimento("CDB", "500.00");
+        criarTransferencia.executar(nubank, cdb, new BigDecimal("300.00"), HOJE, "Aplicação", true, false);
+        criarTransferencia.executar(cdb, nubank, new BigDecimal("100.00"), HOJE, "Resgate", false, true);
+        criarTransferencia.executar(cdb, nubank, new BigDecimal("50.00"), HOJE, "Outro resgate", true, false);
+
+        assertThat(doMes.executar(DEZEMBRO))
+                .extracting(LancamentoDoMesDto::descricao, LancamentoDoMesDto::incluidoNoSaldoDaConta)
+                .containsExactlyInAnyOrder(
+                        tuple("Aplicação", true), tuple("Resgate", true), tuple("Outro resgate", false));
     }
 
     @Test

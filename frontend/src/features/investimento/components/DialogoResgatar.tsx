@@ -7,6 +7,7 @@ import { useResgatar } from '@/features/investimento/hooks/useInvestimentos';
 import { previaDoResgate } from '@/features/investimento/lib/previas';
 import { useAviso } from '@/hooks/useAviso';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 type Props = { produto: InvestimentoDetalhado; aoFechar: () => void };
 
@@ -63,6 +64,7 @@ export function DialogoResgatar({ produto, aoFechar }: Props) {
       }}
       confirmando={resgatar.isPending}
       erro={resgatar.isError ? mensagemErro(resgatar.error) : undefined}
+      aoMudar={limparErro(resgatar)}
       aoConfirmar={(dados) =>
         resgatar.mutate(
           { ...dados, total },

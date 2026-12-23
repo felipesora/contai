@@ -221,6 +221,9 @@ describe('Novo produto com aplicação agora', () => {
     await criar();
     expect(await screen.findByRole('alert')).toHaveTextContent('A conta está arquivada.');
     expect(screen.getByLabelText('Quanto vai aplicar?')).toHaveValue('500');
+
+    await escrever('Quanto vai aplicar?', '0');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

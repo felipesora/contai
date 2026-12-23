@@ -13,6 +13,8 @@ import java.util.UUID;
  *
  * <p>{@code produtoId} é o produto envolvido: também numa receita ou despesa de antes da ADR 0030, porque a tela não
  * oferece editar.
+ *
+ * <p>{@code incluidoNoSaldoDaConta} só vem com {@code natureza}: é a resposta gravada na linha da conta comum.
  */
 public record LancamentoDoMesDto(
         UUID id,
@@ -20,6 +22,7 @@ public record LancamentoDoMesDto(
         TipoLancamento tipo,
         NaturezaDaTransferencia natureza,
         UUID produtoId,
+        Boolean incluidoNoSaldoDaConta,
         BigDecimal valor,
         LocalDate data,
         String descricao,

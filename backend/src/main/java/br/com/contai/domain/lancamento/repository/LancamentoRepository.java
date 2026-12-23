@@ -36,8 +36,17 @@ public interface LancamentoRepository {
     /** As duas linhas de uma transferência. */
     List<Lancamento> listarPorTransferencia(UUID transferenciaId, UUID userId);
 
-    /** A conta da outra linha de uma transferência: de onde veio ou para onde foi o dinheiro. */
-    record OutraConta(UUID transferenciaId, UUID contaId, String nome, TipoConta tipo, boolean arquivada) {}
+    /**
+     * A conta da outra linha de uma transferência: de onde veio ou para onde foi o dinheiro. {@code
+     * incluidoNoSaldoInicial} é a resposta gravada nessa outra linha.
+     */
+    record OutraConta(
+            UUID transferenciaId,
+            UUID contaId,
+            String nome,
+            TipoConta tipo,
+            boolean arquivada,
+            boolean incluidoNoSaldoInicial) {}
 
     /**
      * Para cada transferência, a conta da linha que não é de {@code contaId}, arquivada ou não. Uma consulta só

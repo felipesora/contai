@@ -10,7 +10,10 @@ import java.util.UUID;
 /** Os mesmos campos do produto na lista, no mesmo nível do {@code historico}. */
 public record DetalheDoInvestimentoResponse(@JsonUnwrapped InvestimentoResponse produto, List<Item> historico) {
 
-    /** {@code valor} nunca é negativo: o tipo diz o sentido. {@code variacao} só vem em VALOR. */
+    /**
+     * {@code valor} nunca é negativo: o tipo diz o sentido. {@code variacao} só vem em VALOR, e {@code
+     * incluidoNoSaldoDaConta}, em APLICACAO e RESGATE.
+     */
     public record Item(
             DetalheDoInvestimentoDto.Tipo tipo,
             UUID id,
@@ -19,6 +22,7 @@ public record DetalheDoInvestimentoResponse(@JsonUnwrapped InvestimentoResponse 
             String valor,
             String variacao,
             String descricao,
+            Boolean incluidoNoSaldoDaConta,
             Conta conta) {
 
         static Item de(DetalheDoInvestimentoDto.Item item) {
@@ -30,6 +34,7 @@ public record DetalheDoInvestimentoResponse(@JsonUnwrapped InvestimentoResponse 
                     ValorMonetario.escrever(item.valor()),
                     ValorMonetario.escrever(item.variacao()),
                     item.descricao(),
+                    item.incluidoNoSaldoDaConta(),
                     Conta.de(item.conta()));
         }
     }
