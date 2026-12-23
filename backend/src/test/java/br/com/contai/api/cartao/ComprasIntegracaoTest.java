@@ -2,6 +2,7 @@ package br.com.contai.api.cartao;
 
 import static br.com.contai.api.support.ApiFinanceira.cartaoJson;
 import static br.com.contai.api.support.ApiFinanceira.compraJson;
+import static br.com.contai.api.support.ApiFinanceira.emAndamentoJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -97,6 +98,10 @@ class ComprasIntegracaoTest {
 
     /** Direto no banco, porque a API só paga fatura fechada. */
     private void pagar(YearMonth mes) {
+        pagar(cartao, mes);
+    }
+
+    private void pagar(UUID cartao, YearMonth mes) {
         UUID pagamento = jdbc.queryForObject("""
                 INSERT INTO lancamento (user_id, conta_id, tipo, valor, data)
                 SELECT user_id, conta_id, 'PAGAMENTO_FATURA', -300, CURRENT_DATE FROM cartao WHERE id = ?
@@ -236,7 +241,107 @@ class ComprasIntegracaoTest {
         json.extractingPath(futuras).asArray().containsExactly(seguinte);
     }
 
+    // ---------- parcelada em andamento ----------
+
+    @Test
+    void emAndamentoMostraONumeroOriginalNaFaturaENosPagamentos() {
+        MvcTestResult criada = api.criarCompraEmAndamento(usuario, cartao, emAndamentoJson(aberta, true));
+
+        assertThat(criada).hasStatus(201);
+        var compra = assertThat(criada).bodyJson();
+        compra.extractingPath("$.valor").isEqualTo("-400.00");
+        compra.extractingPath("$.parcelas").isEqualTo(4);
+        compra.extractingPath("$.parcelasAnteriores").isEqualTo(6);
+        YearMonth primeira = aberta.plusMonths(1);
+        compra.extractingPath("$.primeiraFatura").isEqualTo(primeira.toString());
+
+        var item = assertThat(api.fatura(usuario, cartao, primeira)).bodyJson();
+        item.extractingPath("$.itens[0].parcela").isEqualTo(1);
+        item.extractingPath("$.itens[0].parcelas").isEqualTo(4);
+        item.extractingPath("$.itens[0].parcelasAnteriores").isEqualTo(6);
+        assertThat(api.parceladas(usuario, cartao))
+                .bodyJson()
+                .extractingPath("$.compras[0].parcelasAnteriores")
+                .isEqualTo(6);
+
+        pagar(primeira);
+        var paga = assertThat(api.comprasPagas(usuario, YearMonth.from(hoje))).bodyJson();
+        paga.extractingPath("$[0].parcela").isEqualTo(1);
+        paga.extractingPath("$[0].parcelasAnteriores").isEqualTo(6);
+    }
+
+    @Test
+    void emAndamentoSemUmCampoE400ESemAFaturaAtualCertaE422() {
+        String json = emAndamentoJson(aberta, false);
+
+        assertThat(api.criarCompraEmAndamento(usuario, cartao, json.replace("\"pagas\":5,", "")))
+                .hasStatus(400);
+        assertThat(api.criarCompraEmAndamento(usuario, cartao, json.replace("\"faturaAtualIncluida\":false,", "")))
+                .hasStatus(400);
+        String outraFatura = emAndamentoJson(aberta.minusMonths(1), false);
+        regraDeNegocio(api.criarCompraEmAndamento(usuario, cartao, outraFatura), "A fatura atual agora é a de");
+    }
+
+    /** As anteriores são só para mostrar: fatura, limite e painel contam o mesmo que numa compra comum. */
+    @Test
+    void emAndamentoContaOMesmoQueUmaCompraComum() {
+        UUID outro = api.cartao(usuario, "Inter", conta);
+        jdbc.update("UPDATE cartao SET limite = 5000 WHERE id IN (?, ?)", cartao, outro);
+        assertThat(api.criarCompraEmAndamento(usuario, cartao, emAndamentoJson(aberta, false)))
+                .hasStatus(201);
+        String comum = compraJson(5, hoje, null).replace("-300.00", "-500.00");
+        assertThat(api.criarCompra(usuario, outro, comum)).hasStatus(201);
+
+        for (int mes = 0; mes <= 5; mes++) {
+            YearMonth fatura = aberta.plusMonths(mes);
+            String total = ApiFinanceira.ler(api.fatura(usuario, cartao, fatura), "$.total");
+            assertThat(total).isEqualTo(mes < 5 ? "-100.00" : "0.00");
+            assertThat(ApiFinanceira.ler(api.fatura(usuario, outro, fatura), "$.total"))
+                    .isEqualTo(total);
+        }
+        var cartoes = assertThat(api.listarCartoes(usuario)).bodyJson();
+        cartoes.extractingPath("$[0].limiteDisponivel").isEqualTo("4500.00");
+        cartoes.extractingPath("$[1].limiteDisponivel").isEqualTo("4500.00");
+
+        pagar(cartao, aberta);
+        pagar(outro, aberta);
+        var pagas = assertThat(api.comprasPagas(usuario, YearMonth.from(hoje))).bodyJson();
+        pagas.extractingPath("$[*].valor").asArray().containsExactly("-100.00", "-100.00");
+        assertThat(api.gastosPorCategoria(usuario, YearMonth.from(hoje).toString()))
+                .hasStatusOk()
+                .bodyText()
+                .contains("200.00");
+    }
+
     // ---------- cartão já em uso e mudança de datas ----------
+
+    @Test
+    void cadastroAceitaOFormatoNovoEOAntigoMasNaoMisturados() {
+        String antigo = "{\"descricao\":\"Celular\",\"valorDaParcela\":\"-100.00\",\"faltam\":4}";
+        String novo = emAndamentoJson(aberta, true);
+        String outraResposta = emAndamentoJson(aberta, false);
+
+        MvcTestResult criado = api.criarCartao(usuario, cartaoCom(novo + "," + outraResposta + "," + antigo));
+
+        assertThat(criado).hasStatus(201);
+        UUID inter = UUID.fromString(ApiFinanceira.ler(criado, "$.id"));
+        String sql = "SELECT valor || '/' || parcelas || '/' || parcelas_anteriores FROM compra WHERE cartao_id = ?";
+        assertThat(jdbc.queryForList(sql, String.class, inter))
+                .containsExactlyInAnyOrder("-400.00/4/6", "-500.00/5/5", "-400.00/4/0");
+
+        String misturado = novo.replace("}", ",\"faltam\":4}");
+        assertThat(api.criarCartao(usuario, cartaoCom(misturado))).hasStatus(400);
+        assertThat(api.criarCartao(usuario, cartaoCom("{\"descricao\":\"Nada\"}")))
+                .hasStatus(400);
+        assertThat(api.criarCartao(usuario, cartaoCom(novo.replace("\"pagas\":5,", ""))))
+                .hasStatus(400);
+    }
+
+    private String cartaoCom(String parcelas) {
+        String semLista = cartaoJson("Inter", conta);
+        int fim = semLista.lastIndexOf('}');
+        return semLista.substring(0, fim) + ",\"parcelasEmAndamento\":[" + parcelas + "]}";
+    }
 
     @Test
     void cartaoEmUsoGravaAsComprasJunto() {

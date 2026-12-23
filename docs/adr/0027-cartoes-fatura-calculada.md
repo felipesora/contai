@@ -44,6 +44,17 @@ banco faz. Sem isso, o crédito sumiria quando a fatura fechasse, e a seguinte c
   parcelas são calculadas.
 - Valores com sinal, como na 0022: compra negativa, estorno positivo.
 
+**Compras parceladas em andamento** (acrescentado em 2026-12-23)
+- A pessoa informa o que sabe de cabeça: valor total, em quantas vezes e quantas já pagou. O domínio calcula o que
+  falta, igual no cadastro do cartão e na tela avulsa. Pedir "quantas faltam" fazia a pessoa errar a conta.
+- O app só pergunta se a parcela da fatura atual já está nele, porque ela pode ter sido somada no valor que a pessoa
+  copiou do banco, e contaria duas vezes.
+- `valor` e `parcelas` continuam sendo só do que está no app. `parcelas_anteriores` guarda quantas vieram antes e serve
+  só para mostrar o número original, como "7 de 10": faturas, limite e painel não a usam.
+- A sobra dos centavos é da 1ª parcela da compra original (0011). Se ela não vai ser criada, as que faltam são iguais.
+- A tela envia a fatura atual que mostrou. Se ela já fechou, o app recusa: as respostas valiam para outro mês.
+- As compras cadastradas antes disso ficam com zero. O número original delas não dá para saber.
+
 **Recorrências no cartão**
 - A recorrência cai em uma conta ou em um cartão. No cartão, é sempre despesa, e confirmar cria uma compra à vista
   em vez de um lançamento: o saldo só muda no pagamento da fatura.

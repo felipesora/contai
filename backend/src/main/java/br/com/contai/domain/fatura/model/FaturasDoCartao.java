@@ -75,7 +75,7 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
                 .flatMap(fatura -> fatura.itens().stream())
                 .collect(Collectors.groupingBy(item -> item.compra().getId()));
         return compras.stream()
-                .filter(compra -> compra.getParcelas() > 1 && restantes.containsKey(compra.getId()))
+                .filter(compra -> compra.isParcelada() && restantes.containsKey(compra.getId()))
                 .map(compra -> new ParceladaEmAndamento(compra, restantes.get(compra.getId())))
                 .toList();
     }

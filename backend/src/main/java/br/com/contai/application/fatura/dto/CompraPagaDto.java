@@ -9,6 +9,7 @@ import java.util.UUID;
 /**
  * Uma compra de fatura paga, com os nomes para a tela.
  *
+ * @param parcelasAnteriores as da compra original que vieram antes: a tela soma nas duas para mostrar "7 de 10"
  * @param valor o da parcela, com sinal
  * @param conta a que pagou a fatura
  */
@@ -22,6 +23,7 @@ public record CompraPagaDto(
         String descricao,
         int parcela,
         int parcelas,
+        int parcelasAnteriores,
         BigDecimal valor,
         Conta conta,
         Categoria categoria) {

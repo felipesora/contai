@@ -42,6 +42,9 @@ public class CompraEntity {
     @Column(nullable = false)
     private short parcelas;
 
+    @Column(name = "parcelas_anteriores", nullable = false)
+    private short parcelasAnteriores;
+
     @Column(nullable = false)
     private LocalDate data;
 
@@ -73,6 +76,7 @@ public class CompraEntity {
         e.tipo = compra.getTipo();
         e.valor = compra.getValor();
         e.parcelas = (short) compra.getParcelas();
+        e.parcelasAnteriores = (short) compra.getParcelasAnteriores();
         e.data = compra.getData();
         e.descricao = compra.getDescricao();
         e.categoriaId = compra.getCategoriaId();
@@ -91,6 +95,7 @@ public class CompraEntity {
                 tipo,
                 valor,
                 parcelas,
+                parcelasAnteriores,
                 data,
                 descricao,
                 categoriaId,

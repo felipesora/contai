@@ -92,6 +92,7 @@ public class ListarComprasPagasUseCase {
                 compra.getDescricao(),
                 paga.parcela(),
                 compra.getParcelas(),
+                compra.getParcelasAnteriores(),
                 paga.valor(),
                 new CompraPagaDto.Conta(conta.getId(), conta.getNome(), conta.isArquivada()),
                 categoria == null ? null : new CompraPagaDto.Categoria(categoria.getId(), categoria.getNome()));

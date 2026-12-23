@@ -44,8 +44,10 @@ public record FaturaResponse(
     public record Conta(UUID id, String nome, boolean arquivada) {}
 
     /**
-     * {@code valor} é o da parcela desta fatura, e {@code valorDaCompra}, o total. {@code primeiraFatura} e
-     * {@code faturaEscolhida} são para editar a compra sem perder a fatura que a pessoa escolheu.
+     * {@code valor} é o da parcela desta fatura, e {@code valorDaCompra}, o total das que estão no app.
+     * {@code parcelasAnteriores} são as da compra original que vieram antes: somadas em {@code parcela} e em
+     * {@code parcelas}, dão o número original, como "7 de 10". {@code primeiraFatura} e {@code faturaEscolhida} são
+     * para editar a compra sem perder a fatura que a pessoa escolheu.
      */
     public record Item(
             UUID compraId,
@@ -54,6 +56,7 @@ public record FaturaResponse(
             String descricao,
             int parcela,
             int parcelas,
+            int parcelasAnteriores,
             String valor,
             String valorDaCompra,
             Categoria categoria,
@@ -68,6 +71,7 @@ public record FaturaResponse(
                     item.descricao(),
                     item.parcela(),
                     item.parcelas(),
+                    item.parcelasAnteriores(),
                     ValorMonetario.escrever(item.valor()),
                     ValorMonetario.escrever(item.valorDaCompra()),
                     Categoria.de(item.categoria()),
