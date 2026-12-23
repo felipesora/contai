@@ -15,6 +15,11 @@ import {
 /** `rotasDoMais`: as que vêm das features, além das que a tela "Mais" sempre tem. */
 type Props = { rotasDoMais: string[] };
 
+// Dois itens iguais de cada lado deixam o "+" no centro da tela. O max-content é para "Lançamentos" não ser cortado
+// nos celulares mais estreitos.
+const COLUNAS =
+  'grid-cols-[repeat(2,minmax(max-content,1fr))_clamp(3rem,18vw,5rem)_repeat(2,minmax(max-content,1fr))]';
+
 /** Navegação do celular (abaixo de md). A folga embaixo é a área do gesto de início do iPhone. */
 export function BarraInferior({ rotasDoMais }: Props) {
   const { pathname, search } = useLocation();
@@ -23,29 +28,26 @@ export function BarraInferior({ rotasDoMais }: Props) {
   return (
     <nav
       aria-label="Menu do celular"
-      className="flex shrink-0 items-center border-t border-borda bg-superficie px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+      className={`grid ${COLUNAS} shrink-0 items-center border-t border-borda bg-superficie px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden`}
     >
       <ItemDaBarra item={PAINEL} />
       <ItemDaBarra item={LANCAMENTOS} />
-      <div className="flex min-w-0 flex-auto justify-center">
-        <Link
-          to={NOVO_LANCAMENTO}
-          state={estado}
-          aria-label="Novo lançamento"
-          className="grid size-12 place-items-center rounded-2xl bg-destaque text-destaque-texto hover:bg-destaque-claro"
-        >
-          <IconeAdicionar />
-        </Link>
-      </div>
+      <Link
+        to={NOVO_LANCAMENTO}
+        state={estado}
+        aria-label="Novo lançamento"
+        className="grid size-12 justify-self-center place-items-center rounded-2xl bg-destaque text-destaque-texto hover:bg-destaque-claro"
+      >
+        <IconeAdicionar />
+      </Link>
       <ItemDaBarra item={CARTOES} />
       <LinkMais rotas={[...ITENS_DO_MAIS.map((item) => item.para), ...rotasDoMais]} />
     </nav>
   );
 }
 
-// Largura pelo conteúdo (flex-auto): em cinco partes iguais, "Lançamentos" seria cortado
 const estilo = (ativo: boolean) =>
-  `flex min-h-12 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold ${
+  `flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold ${
     ativo ? 'text-marca' : 'text-texto-suave'
   }`;
 
