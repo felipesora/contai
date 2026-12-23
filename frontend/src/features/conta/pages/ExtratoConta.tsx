@@ -33,6 +33,7 @@ import {
   explicacaoDoSaldoInicial,
   naturezaDaTransferencia,
   ordenarExtrato,
+  podeEditar,
   tipoNaLinhaDeBaixo,
   tituloDoLancamento,
   type TiposDasContas,
@@ -41,6 +42,7 @@ import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
 import { useMes } from '@/hooks/useMes';
+import { ehContaComum } from '@/lib/contaComum';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes, type Mes } from '@/lib/mes';
@@ -80,6 +82,7 @@ type PropsExtrato = {
 function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExtrato) {
   // Conta arquivada fica só para consulta: o backend recusa qualquer mudança nela.
   const somenteConsulta = conta.arquivada;
+  const comum = ehContaComum(conta);
   const { mes } = useMes();
   const extrato = useExtrato(conta.id, mes);
   const [dialogoConta, setDialogoConta] = useState<'excluir' | 'arquivar' | null>(null);
@@ -127,10 +130,15 @@ function Extrato({ conta, aoSair, acabouDeDesarquivar, aoDesarquivar }: PropsExt
             <BotaoDesarquivar conta={conta} aoDesarquivar={aoDesarquivar} />
           ) : (
             <>
-              <Link to={`/contas/${conta.id}/lancamentos/novo`} className={LINK_PRIMARIO}>
-                Novo lançamento
-              </Link>
-              <Link to={`/contas/${conta.id}/transferencias/nova`} className={LINK_SECUNDARIO}>
+              {comum && (
+                <Link to={`/contas/${conta.id}/lancamentos/novo`} className={LINK_PRIMARIO}>
+                  Novo lançamento
+                </Link>
+              )}
+              <Link
+                to={`/contas/${conta.id}/transferencias/nova`}
+                className={comum ? LINK_SECUNDARIO : LINK_PRIMARIO}
+              >
                 Transferir
               </Link>
               <Link to={`/contas/${conta.id}/editar`} className={LINK_SECUNDARIO}>
@@ -320,8 +328,7 @@ function LinhaDoExtrato({ conta, mes, lancamento, tipos, comAcoes, aoExcluir }: 
         comAcoes &&
         !saldoInicial && (
           <>
-            {/* O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo */}
-            {lancamento.tipo !== 'PAGAMENTO_FATURA' && (
+            {podeEditar(lancamento.tipo, conta.tipo) && (
               <Link to={editarEm} aria-label={`Editar ${titulo}`} className={ACAO_DA_LINHA}>
                 <IconeEditar />
               </Link>

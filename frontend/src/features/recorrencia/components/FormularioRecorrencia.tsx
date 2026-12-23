@@ -21,6 +21,7 @@ import {
 import { OPCOES_MES_DO_ANO, opcoesDeInicio } from '@/features/recorrencia/lib/opcoes';
 import { useCartoes } from '@/hooks/useCartoes';
 import { useCategorias } from '@/hooks/useCategorias';
+import { ehContaComum } from '@/lib/contaComum';
 import { valorParaDigitar } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { formatarMes, mesAtual } from '@/lib/mes';
@@ -52,7 +53,7 @@ const OPCOES_FREQUENCIA = [
 const FRASE_NO_CARTAO = 'Cai nesse dia, mesmo no fim de semana.';
 
 type Props = {
-  /** As contas ativas. */
+  /** As contas ativas. As de investimento não são oferecidas. */
   contas: Conta[];
   /** Na edição, a recorrência como está: tipo, frequência, mês do ano e início ficam só para leitura. */
   recorrencia?: Recorrencia;
@@ -62,7 +63,11 @@ type Props = {
   aoEnviar: (dados: DadosNovaRecorrencia, aoErro: (erro: Error) => void) => void;
 };
 
-function valoresIniciais(contas: Conta[], recorrencia?: Recorrencia): FormRecorrencia {
+function valoresIniciais(
+  contas: Conta[],
+  contaAtual: Recorrencia['conta'],
+  recorrencia?: Recorrencia,
+): FormRecorrencia {
   // Com mais de uma conta, nenhuma vem escolhida: a recorrência na conta errada passaria despercebida
   const unicaConta = contas.length === 1 ? contas[0].id : '';
   if (recorrencia) {
@@ -72,7 +77,7 @@ function valoresIniciais(contas: Conta[], recorrencia?: Recorrencia): FormRecorr
       // A pessoa vê o valor positivo; o sinal vem do tipo
       valor: valorParaDigitar(recorrencia.valor),
       saiDe: recorrencia.cartao ? 'CARTAO' : 'CONTA',
-      contaId: recorrencia.conta?.id ?? unicaConta,
+      contaId: contaAtual?.id ?? unicaConta,
       cartaoId: recorrencia.cartao?.id ?? '',
       categoriaId: recorrencia.categoria?.id ?? '',
       frequencia: recorrencia.frequencia,
@@ -101,7 +106,7 @@ function valoresIniciais(contas: Conta[], recorrencia?: Recorrencia): FormRecorr
 
 /** Receita ou despesa que se repete: o mesmo formulário cria e edita. */
 export function FormularioRecorrencia({
-  contas,
+  contas: ativas,
   recorrencia,
   enviando,
   erro,
@@ -109,6 +114,11 @@ export function FormularioRecorrencia({
   aoEnviar,
 }: Props) {
   const editando = recorrencia !== undefined;
+  const contas = ativas.filter(ehContaComum);
+  // Recorrência antiga em investimento: a conta sai das opções, e a pessoa escolhe outra
+  const emInvestimento = ativas.some((c) => c.id === recorrencia?.conta?.id && !ehContaComum(c));
+  const contaAtual = emInvestimento ? null : (recorrencia?.conta ?? null);
+  const semConta = contas.length === 0 && !contaAtual;
   const {
     register,
     handleSubmit,
@@ -119,7 +129,7 @@ export function FormularioRecorrencia({
     formState: { errors },
   } = useForm<FormRecorrencia>({
     resolver: zodResolver(esquemaRecorrencia),
-    defaultValues: valoresIniciais(contas, recorrencia),
+    defaultValues: valoresIniciais(contas, contaAtual, recorrencia),
   });
 
   const [tipo, saiDe, frequencia, tipoRegra, mesDoAno, numeroRegra, inicio] = useWatch({
@@ -193,13 +203,26 @@ export function FormularioRecorrencia({
           registro={register('saiDe', { onChange: (e) => aoTrocarSaiDe(e.target.value) })}
         />
       )}
-      {!noCartao && (
+      {!noCartao && !semConta && (
         <CampoSelecao
           rotulo="Conta"
-          opcoes={opcoesDeConta(contas, recorrencia?.conta ?? null)}
+          opcoes={opcoesDeConta(contas, contaAtual)}
+          dica={
+            emInvestimento
+              ? `A conta ${recorrencia?.conta?.nome} é de investimento e não recebe receita nem despesa.`
+              : undefined
+          }
           erro={errors.contaId?.message}
           {...register('contaId')}
         />
+      )}
+      {!noCartao && semConta && (
+        <div className="space-y-1 text-sm">
+          <p className={errors.contaId ? 'text-erro' : 'text-texto-suave'}>
+            Você precisa de uma conta corrente, poupança ou dinheiro.
+          </p>
+          <LinkTexto to="/contas/nova">Criar conta comum</LinkTexto>
+        </div>
       )}
       {noCartao && !semCartao && (
         <CampoSelecao

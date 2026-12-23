@@ -12,6 +12,7 @@ import {
   idDoCampoDeCategoria,
   itemSomenteConsulta,
   ordenarExtrato,
+  podeEditar,
   pagamentosDeFatura,
   rotuloDoTipo,
   tipoNaLinhaDeBaixo,
@@ -351,7 +352,9 @@ describe('contasDaTransferencia e contaQueFalta', () => {
     expect(contaQueFalta([], 'DESPESA')).toBe('nenhuma');
     expect(contaQueFalta([], 'INVESTIMENTO')).toBe('nenhuma');
     expect(contaQueFalta([corrente], 'DESPESA')).toBeNull();
-    expect(contaQueFalta([cdb], 'RECEITA')).toBeNull();
+    expect(contaQueFalta([cdb], 'RECEITA')).toBe('comumParaLancar');
+    expect(contaQueFalta([cdb], 'DESPESA')).toBe('comumParaLancar');
+    expect(contaQueFalta([corrente, cdb], 'DESPESA')).toBeNull();
     expect(contaQueFalta([corrente], 'TRANSFERENCIA')).toBe('segunda');
     expect(contaQueFalta([corrente, cdb], 'TRANSFERENCIA')).toBeNull();
     expect(contaQueFalta([corrente, dinheiro], 'INVESTIMENTO')).toBe('investimento');
@@ -447,5 +450,20 @@ describe('avisoDaTransferencia', () => {
     ['cdb', 'lci', 'Transferência salva.'],
   ])('de %s para %s: %s', (contaOrigemId, contaDestinoId, aviso) => {
     expect(avisoDaTransferencia(contas, { contaOrigemId, contaDestinoId })).toBe(aviso);
+  });
+});
+
+describe('podeEditar', () => {
+  it.each([
+    ['RECEITA', 'CORRENTE', true],
+    ['DESPESA', 'DINHEIRO', true],
+    ['RECEITA', 'INVESTIMENTO', false],
+    ['DESPESA', 'INVESTIMENTO', false],
+    ['TRANSFERENCIA', 'INVESTIMENTO', true],
+    ['PAGAMENTO_FATURA', 'CORRENTE', false],
+    // Conta arquivada ou lista ainda carregando
+    ['DESPESA', undefined, true],
+  ] as const)('%s em conta %s: %s', (tipo, conta, esperado) => {
+    expect(podeEditar(tipo, conta)).toBe(esperado);
   });
 });

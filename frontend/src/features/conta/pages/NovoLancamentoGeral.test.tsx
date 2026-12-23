@@ -469,4 +469,33 @@ describe('NovoLancamentoGeral: aviso de saldo', () => {
     await userEvent.selectOptions(screen.getByLabelText('Conta'), 'Inter');
     expect(screen.getByRole('note')).toHaveTextContent(/A conta Inter tem/);
   });
+
+  it('despesa e receita não oferecem conta de investimento', async () => {
+    backend();
+    await abrir();
+    expect(opcoes('Conta')).toEqual(['Escolha a conta', 'Nubank', 'Inter']);
+    await escolher('Receita');
+    expect(opcoes('Conta')).toEqual(['Escolha a conta', 'Nubank', 'Inter']);
+  });
+
+  it('com uma conta comum só, ela já vem escolhida, mesmo havendo investimento', async () => {
+    backend([inter, cdb]);
+    await abrir();
+    expect(opcoes('Conta')).toEqual(['Inter']);
+    expect(screen.getByLabelText('Conta')).toHaveValue('c-2');
+  });
+
+  it('só com investimento, despesa e receita convidam a criar uma conta comum', async () => {
+    backend([cdb]);
+    await abrir();
+    for (const tipo of ['Receita', 'Despesa']) {
+      await escolher(tipo);
+      expect(screen.getByText(/Para lançar receita ou despesa/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Criar conta comum' })).toHaveAttribute(
+        'href',
+        '/contas/nova',
+      );
+      expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
+    }
+  });
 });

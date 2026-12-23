@@ -235,4 +235,17 @@ class EditarLancamentoUseCaseTest {
                 .isInstanceOf(RecursoNaoEncontradoException.class);
         assertThat(categoriaGuardada(despesa)).isNull();
     }
+
+    @Test
+    void receitaAntigaEmContaDeInvestimentoNaoEEditada() {
+        UUID conta = cenario.conta("CDB", "1000.00", DIA_10);
+        UUID receita = criar.executar(conta, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE, null, null, false)
+                .id();
+        cenario.virarInvestimento(conta);
+
+        assertThatThrownBy(() -> editar.executar(receita, new BigDecimal("20.00"), HOJE, null, null, false))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Conta de investimento não recebe receita nem despesa. Use aplicação ou resgate.");
+        assertThat(cenario.saldo(conta)).isEqualByComparingTo("1010.00");
+    }
 }

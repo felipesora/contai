@@ -100,4 +100,26 @@ class ExcluirLancamentoUseCaseTest {
         assertThatThrownBy(() -> excluir.executar(lancamentoDaBia)).isInstanceOf(RecursoNaoEncontradoException.class);
         assertThat(cenario.lancamentosDaConta(contaDaBia)).hasSize(2);
     }
+
+    /** É como a pessoa conserta o que lançou antes da ADR 0030. A receita é anterior à referência: recalcula. */
+    @Test
+    void receitaAntigaEmContaDeInvestimentoPodeSerExcluida() {
+        UUID conta = cenario.conta("CDB", "4100.00");
+        UUID rendimento = criar.executar(
+                        conta,
+                        TipoLancamento.RECEITA,
+                        new BigDecimal("100.00"),
+                        LocalDate.of(2026, 12, 5),
+                        null,
+                        null,
+                        false)
+                .id();
+        cenario.virarInvestimento(conta);
+        assertThat(cenario.saldoInicial(conta).getValor()).isEqualByComparingTo("4000.00");
+
+        excluir.executar(rendimento);
+
+        assertThat(cenario.saldoInicial(conta).getValor()).isEqualByComparingTo("4100.00");
+        assertThat(cenario.saldo(conta)).isEqualByComparingTo("4100.00");
+    }
 }

@@ -816,4 +816,19 @@ describe('Lancamentos: trocar a categoria na lista', () => {
     expect(linhas[0]).toHaveTextContent('Sem categoria');
     expect(within(linhas[0]).getByRole('link', { name: 'Editar Feira' })).toBeInTheDocument();
   });
+
+  it('receita e despesa antigas em investimento não se editam, mas se excluem e trocam de categoria', async () => {
+    backendContas({
+      contas: [contaFalsa(), contaFalsa({ id: tesouro.id, nome: 'Tesouro', tipo: 'INVESTIMENTO' })],
+      categorias: [{ id: 'cat-1', nome: 'Trabalho', tipo: 'RECEITA', arquivada: false }],
+      doMes: { [mes]: [{ ...salario, conta: tesouro }, mercado] },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    const linhas = within(await lista());
+    expect(await linhas.findByRole('button', { name: /^Categoria de Salário:/ })).toBeEnabled();
+    expect(linhas.getByRole('button', { name: 'Excluir Salário' })).toBeInTheDocument();
+    expect(linhas.queryByRole('link', { name: 'Editar Salário' })).not.toBeInTheDocument();
+    expect(linhas.getByRole('link', { name: 'Editar Despesa' })).toBeInTheDocument();
+  });
 });

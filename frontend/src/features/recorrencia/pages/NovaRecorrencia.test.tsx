@@ -297,4 +297,24 @@ describe('NovaRecorrencia: primeira data', () => {
     expect(corpos[ROTAS_RECORRENCIAS.recorrencias]).toMatchObject({ inicio: mes });
     expect(screen.queryByText(/A primeira/)).not.toBeInTheDocument();
   });
+
+  it('não oferece conta de investimento, e a única comum já vem escolhida', async () => {
+    backendQueCria([nubank, contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' })]);
+    renderComApp(<App />, { rota: '/recorrencias/nova' });
+
+    expect(await screen.findByLabelText('Conta')).toHaveValue('c-1');
+    expect(screen.queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
+  });
+
+  it('só com investimento, convida a criar outra conta', async () => {
+    backendQueCria([contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' })]);
+    renderComApp(<App />, { rota: '/recorrencias/nova' });
+
+    expect(await screen.findByText(/Conta de investimento não serve/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar outra conta' })).toHaveAttribute(
+      'href',
+      '/contas/nova',
+    );
+    expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument();
+  });
 });

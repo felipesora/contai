@@ -641,4 +641,35 @@ describe('CorrigirSaldo', () => {
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
     expect(corpos[ROTAS_CONTAS.saldoHoje('c-1')]).toEqual({ saldoDeHoje: '4250.75' });
   });
+
+  it('conta de investimento: sem "Novo lançamento", e receita e despesa antigas só têm excluir', async () => {
+    backendContas({
+      contas: [contaFalsa({ id: 'c-1', nome: 'CDB', tipo: 'INVESTIMENTO', produto: 'CDB' })],
+      extratos: {
+        [urlExtrato('c-1', mes)]: [
+          lancamentoFalso({ id: 'l-1', descricao: 'Rendimento', valor: '10.00' }),
+          lancamentoFalso({ id: 'l-2', tipo: 'DESPESA', descricao: 'Taxa', valor: '-2.00' }),
+          lancamentoFalso({
+            id: 'l-3',
+            tipo: 'TRANSFERENCIA',
+            descricao: 'Aporte',
+            valor: '100.00',
+            transferenciaId: 't-1',
+          }),
+        ],
+      },
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+
+    const lista = within(await screen.findByRole('group', { name: 'Lançamentos do mês' }));
+    // O menu também tem um "Novo lançamento", que é o geral
+    const tela = within(screen.getByRole('main'));
+    expect(tela.queryByRole('link', { name: 'Novo lançamento' })).not.toBeInTheDocument();
+    expect(tela.getByRole('link', { name: 'Transferir' })).toBeInTheDocument();
+    for (const antigo of ['Rendimento', 'Taxa']) {
+      expect(lista.queryByRole('link', { name: `Editar ${antigo}` })).not.toBeInTheDocument();
+      expect(lista.getByRole('button', { name: `Excluir ${antigo}` })).toBeInTheDocument();
+    }
+    expect(lista.getByRole('link', { name: 'Editar Aporte' })).toBeInTheDocument();
+  });
 });

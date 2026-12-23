@@ -139,4 +139,15 @@ class CriarRecorrenciaUseCaseTest {
         conta.arquivar();
         cenario.contas.salvar(conta);
     }
+
+    @Test
+    void contaDeInvestimentoE422ENaoGuarda() {
+        UUID cdb = cenario.contaDeInvestimento("CDB", "100.00");
+
+        assertThatThrownBy(() -> criarSalario(cdb, null, MES_ATUAL))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Conta de investimento não recebe receita nem despesa. Escolha outra conta.");
+        assertThat(cenario.recorrencias.listarNaoEncerradas(cenario.ana, MES_ATUAL))
+                .isEmpty();
+    }
 }

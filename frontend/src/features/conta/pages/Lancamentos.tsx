@@ -27,6 +27,8 @@ import { filtrarCompras, juntarPorData } from '@/features/conta/lib/comprasPagas
 import {
   AVISO_EXCLUIR_PAGAMENTO,
   contasDoItem,
+  podeEditar,
+  tipoDaConta,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
   pagamentosDeFatura,
@@ -374,7 +376,6 @@ function Linha({
 }: PropsLinha) {
   const titulo = tituloDoItemDoMes(item, contas);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
-  // O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo
   const ehPagamento = item.tipo === 'PAGAMENTO_FATURA';
   const semCategoria = ehTransferencia || ehPagamento;
   const somenteConsulta = itemSomenteConsulta(item);
@@ -428,7 +429,7 @@ function Linha({
       acoes={
         !somenteConsulta && (
           <>
-            {!ehPagamento && (
+            {podeEditar(item.tipo, tipoDaConta(contas, item.conta.id)) && (
               <Link
                 to={editarEm}
                 state={estadoVolta}

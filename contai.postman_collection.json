@@ -941,7 +941,7 @@
                 "lancamentos"
               ]
             },
-            "description": "incluidoNoSaldoInicial (opcional, padrão false) só importa quando a data é o dia da data de referência da conta. Guarda o id em lancamentoId.",
+            "description": "incluidoNoSaldoInicial (opcional, padrão false) só importa quando a data é o dia da data de referência da conta. Guarda o id em lancamentoId. Conta de investimento: 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"data\": \"2026-12-05\",\n  \"descricao\": \"Salário\"\n}",
@@ -996,7 +996,7 @@
                 }
               }
             },
-            "description": "categoriaId é opcional: precisa ser uma categoria de despesa, ativa e sua. Sem ela, o lançamento fica em \"Sem categoria\"."
+            "description": "categoriaId é opcional: precisa ser uma categoria de despesa, ativa e sua. Sem ela, o lançamento fica em \"Sem categoria\". Conta de investimento: 422."
           },
           "event": [
             {
@@ -1034,7 +1034,7 @@
                 "{{lancamentoId}}"
               ]
             },
-            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui. categoriaId ausente ou null tira a categoria. Manter uma categoria já arquivada é permitido; trocar para uma arquivada, não.",
+            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui. categoriaId ausente ou null tira a categoria. Manter uma categoria já arquivada é permitido; trocar para uma arquivada, não. De conta de investimento: 422; trocar a categoria e excluir continuam.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
@@ -1532,7 +1532,7 @@
                 "recorrencias"
               ]
             },
-            "description": "Receita mensal no 5º dia útil, na conta contaId e na categoria categoriaId (de receita; ou mande null). inicio é o mês atual ou um futuro, no formato yyyy-MM; fim é opcional e inclusivo. Valor com sinal: receita positiva, despesa negativa. Guarda o id em recorrenciaId.",
+            "description": "Receita mensal no 5º dia útil, na conta contaId e na categoria categoriaId (de receita; ou mande null). inicio é o mês atual ou um futuro, no formato yyyy-MM; fim é opcional e inclusivo. Valor com sinal: receita positiva, despesa negativa. Guarda o id em recorrenciaId. Conta de investimento: 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"frequencia\": \"MENSAL\",\n  \"regra\": {\n    \"tipo\": \"DIA_UTIL\",\n    \"numero\": 5\n  },\n  \"inicio\": \"{{mes}}\"\n}",
@@ -1671,7 +1671,7 @@
                 "{{recorrenciaId}}"
               ]
             },
-            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422. Para passar para um cartão, mande cartaoId no lugar de contaId.",
+            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422. Para passar para um cartão, mande cartaoId no lugar de contaId. Conta de investimento: 422, mesmo sendo a atual.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
@@ -1871,7 +1871,7 @@
                 "confirmar"
               ]
             },
-            "description": "Cria a receita ou despesa e responde 201 com {\"lancamento\": {...}, \"compra\": null}; o lancamento vem no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
+            "description": "Cria a receita ou despesa e responde 201 com {\"lancamento\": {...}, \"compra\": null}; o lancamento vem no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação. Conta de investimento: 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"4000.00\",\n  \"data\": \"2027-01-07\",\n  \"contaId\": \"{{contaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",

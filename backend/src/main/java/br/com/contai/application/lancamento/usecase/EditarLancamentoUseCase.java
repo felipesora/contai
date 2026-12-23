@@ -51,7 +51,7 @@ public class EditarLancamentoUseCase {
             UUID categoriaId,
             boolean incluidoNoSaldoInicial) {
         Lancamento lancamento = lancamentos.buscar(lancamentoId);
-        Conta conta = contas.buscarAtiva(lancamento.getContaId());
+        Conta conta = contas.buscarAtivaComum(lancamento.getContaId());
         Categoria categoria = categorias.buscarOpcional(categoriaId);
         lancamento.editar(valor, data, descricao, categoria, incluidoNoSaldoInicial, calendario.hoje());
 
