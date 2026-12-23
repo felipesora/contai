@@ -10,8 +10,12 @@ const esquemaSaldos = z.object({
   mes: esquemaMes,
   /** Hoje, sem as contas de investimento. Não depende do mês pedido. */
   saldoAtual: esquemaValor,
-  /** Hoje, só as contas de investimento. Não depende do mês pedido. */
+  /** O valor atual dos produtos ativos, igual ao da tela Investimentos. Não depende do mês pedido. */
   totalInvestido: esquemaValor,
+  /** Null se nenhum produto tem valor informado. */
+  rendimentoInvestido: esquemaValor.nullable(),
+  /** Total zero e rendimento null também acontecem com um produto: só este campo diz que não há nenhum. */
+  temInvestimentos: z.boolean(),
   /** No último dia do mês pedido. Null em mês passado. */
   previsto: z
     .object({

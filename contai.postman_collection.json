@@ -3117,7 +3117,7 @@
                 }
               ]
             },
-            "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: contas de investimento ativas, sempre hoje. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
+            "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: soma do valor atual dos produtos ativos, sempre hoje, igual ao total de /api/investimentos. rendimentoInvestido: o rendimento desse total, nulo se nenhum produto tem valor informado. temInvestimentos: se há produto ativo. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
           }
         },
         {

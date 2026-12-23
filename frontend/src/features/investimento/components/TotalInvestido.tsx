@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Valor } from '@/components/ui/Valor';
 import type { TotalInvestido as Total } from '@/api/investimentos';
-import { Rendimento } from '@/features/investimento/components/Rendimento';
+import { Rendimento } from '@/components/ui/Rendimento';
 import { paraCentavos } from '@/lib/dinheiro';
 
 /**

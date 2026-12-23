@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DialogoMovimentacao, type DadosDaPrevia } from '@/components/form/DialogoMovimentacao';
 import { Valor } from '@/components/ui/Valor';
 import type { InvestimentoDetalhado } from '@/features/investimento/api/investimentos';
-import { Rendimento } from '@/features/investimento/components/Rendimento';
+import { Rendimento } from '@/components/ui/Rendimento';
 import { useResgatar } from '@/features/investimento/hooks/useInvestimentos';
 import { previaDoResgate } from '@/features/investimento/lib/previas';
 import { useAviso } from '@/hooks/useAviso';

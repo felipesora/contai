@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.contai.application.conta.usecase.ArquivarContaUseCase;
 import br.com.contai.application.fatura.usecase.PagarFaturaUseCase;
+import br.com.contai.application.investimento.usecase.CalculadoraDeInvestimentos;
 import br.com.contai.application.painel.dto.SaldosDto;
 import br.com.contai.application.recorrencia.usecase.ConfirmarPrevistoNoCartaoUseCase;
 import br.com.contai.application.recorrencia.usecase.ConfirmarPrevistoUseCase;
@@ -16,6 +17,7 @@ import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.Compra;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.cartao.model.TipoCompra;
+import br.com.contai.domain.investimento.model.ValorInformado;
 import br.com.contai.domain.painel.model.SaldoPrevisto;
 import br.com.contai.domain.recorrencia.model.Frequencia;
 import br.com.contai.domain.recorrencia.model.Recorrencia;
@@ -49,6 +51,7 @@ class SaldosDoPainelUseCaseTest {
     private final SaldosDoPainelUseCase saldos = new SaldosDoPainelUseCase(
             cenario.contas,
             cenario.lancamentos,
+            new CalculadoraDeInvestimentos(cenario.lancamentos, cenario.valoresInformados),
             new CompromissosPendentes(
                     cenario.recorrencias,
                     cenario.ocorrencias,
@@ -261,6 +264,43 @@ class SaldosDoPainelUseCaseTest {
     }
 
     @Test
+    void totalInvestidoEOValorAtualEORendimentoSomaSoOsConhecidos() {
+        UUID ganhou = cenario.contaDeInvestimento("CDB", "1000.00");
+        UUID perdeu = cenario.contaDeInvestimento("Ações", "500.00");
+        cenario.contaDeInvestimento("Nunca atualizado", "200.00");
+        informar(ganhou, "1030.00");
+        informar(perdeu, "400.00");
+
+        SaldosDto dezembro = saldos.executar(DEZEMBRO);
+
+        assertThat(dezembro.totalInvestido()).isEqualByComparingTo("1630.00");
+        assertThat(dezembro.rendimentoInvestido()).isEqualByComparingTo("-70.00");
+        assertThat(dezembro.saldoAtual()).isEqualByComparingTo("3000.00");
+    }
+
+    @Test
+    void semValorInformadoNaoHaRendimento() {
+        cenario.contaDeInvestimento("CDB", "1000.00");
+
+        SaldosDto dezembro = saldos.executar(DEZEMBRO);
+
+        assertThat(dezembro.rendimentoInvestido()).isNull();
+        assertThat(dezembro.temInvestimentos()).isTrue();
+    }
+
+    @Test
+    void produtoValendoZeroNaoEOMesmoQueNaoTerProduto() {
+        assertThat(saldos.executar(DEZEMBRO).temInvestimentos()).isFalse();
+
+        cenario.contaDeInvestimento("CDB", "0.00");
+
+        SaldosDto dezembro = saldos.executar(DEZEMBRO);
+        assertThat(dezembro.totalInvestido()).isEqualByComparingTo("0.00");
+        assertThat(dezembro.rendimentoInvestido()).isNull();
+        assertThat(dezembro.temInvestimentos()).isTrue();
+    }
+
+    @Test
     void semNenhumaContaTudoZero() {
         cenario.entrarComo(cenario.bia);
 
@@ -290,6 +330,11 @@ class SaldosDoPainelUseCaseTest {
     }
 
     // ---------- auxiliares ----------
+
+    private void informar(UUID produto, String valor) {
+        cenario.valoresInformados.salvar(
+                ValorInformado.novo(cenario.ana, produto, new BigDecimal(valor), HOJE, cenario.clock));
+    }
 
     private static void previsto(
             SaldosDto saldosDoMes, String saldo, String receitas, String despesas, String faturas) {

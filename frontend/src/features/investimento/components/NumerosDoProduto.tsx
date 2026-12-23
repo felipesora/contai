@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Selo } from '@/components/ui/Selo';
 import { Valor } from '@/components/ui/Valor';
 import type { Investimento } from '@/api/investimentos';
-import { Rendimento } from '@/features/investimento/components/Rendimento';
+import { Rendimento } from '@/components/ui/Rendimento';
 import { estaDesatualizado, quandoAtualizou } from '@/features/investimento/lib/textosInvestimento';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 import { paraCentavos } from '@/lib/dinheiro';
