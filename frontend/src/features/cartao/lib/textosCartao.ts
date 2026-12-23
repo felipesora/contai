@@ -1,4 +1,5 @@
 import type { FaturaResumida } from '@/api/cartoes';
+import type { FaturaPrevista } from '@/api/faturasPrevistas';
 import type { FaturaEmAberto } from '@/features/cartao/api/cartoes';
 import { ehNegativo, negar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
@@ -11,6 +12,18 @@ export function textoDoTotal(total: ValorApi): string {
   if (valoresOcultos()) return formatarMoeda(total);
   if (ehNegativo(total) || total === '0.00') return formatarMoeda(negar(total));
   return `${formatarMoeda(total)} a seu favor`;
+}
+
+/** "Inclui R$ 110,00 de 2 recorrências ainda não confirmadas." */
+export function textoDasRecorrencias({
+  totalDasRecorrencias,
+  quantidadeDeRecorrencias: quantidade,
+}: Pick<FaturaPrevista, 'totalDasRecorrencias' | 'quantidadeDeRecorrencias'>): string {
+  const recorrencias =
+    quantidade === 1
+      ? '1 recorrência ainda não confirmada'
+      : `${quantidade} recorrências ainda não confirmadas`;
+  return `Inclui ${formatarMoeda(negar(totalDasRecorrencias))} de ${recorrencias}.`;
 }
 
 export function textoDoLimite(disponivel: ValorApi, limite: ValorApi): string {
@@ -35,6 +48,13 @@ export function descreverRegra({ tipo, numero }: RegraEscolhida): string {
   if (tipo === 'ULTIMO_DIA') return 'último dia do mês';
   const n = Number(numero.trim());
   return tipo === 'DIA_UTIL' ? `${n}º dia útil` : `dia ${n}`;
+}
+
+/** Para o desenho do cartão, onde o texto precisa ser curto: "dia 10", "4º dia útil", "último dia". */
+export function regraNoCartao(tipo: TipoRegra, numero: string | number | null): string {
+  if (tipo === 'ULTIMO_DIA') return 'último dia';
+  if (!numero) return '––';
+  return tipo === 'DIA_UTIL' ? `${numero}º dia útil` : `dia ${numero}`;
 }
 
 /**

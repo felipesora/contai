@@ -17,6 +17,17 @@ const abrir = (rota = '/cartoes') => renderComApp(<App />, { rota });
 const lista = () => screen.findByRole('list', { name: 'Cartões' });
 
 describe('Cartoes', () => {
+  it('cada cartão tem o desenho com a cor do banco', async () => {
+    backendCartoes({ ativos: [cartaoFalso(), cartaoFalso({ id: 'k-2', nome: 'Itaú da Maria' })] });
+    abrir();
+
+    const cartoes = await lista();
+    const desenho = (nome: string) =>
+      within(cartoes).getByText(nome, { selector: 'p' }).closest('[style]');
+    expect(desenho('Nubank')).toHaveStyle({ backgroundColor: '#820ad1' });
+    expect(desenho('Itaú da Maria')).toHaveStyle({ backgroundColor: '#ec7000' });
+  });
+
   it('cada cartão leva à nova compra e às faturas anteriores', async () => {
     backendCartoes({ ativos: [cartaoFalso()] });
     abrir();

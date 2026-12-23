@@ -92,6 +92,7 @@ describe('pagamento de fatura em Lançamentos', () => {
     const [linha] = await linhas();
     expect(linha).toHaveTextContent('Nubank');
     expect(linha).not.toHaveTextContent('categoria');
+    expect(within(linha).getByText('-R$ 130,00')).toHaveClass('text-erro');
     expect(within(linha).queryByRole('button', { name: /^Categoria de/ })).not.toBeInTheDocument();
     expect(within(linha).queryByRole('link', { name: /Editar/ })).not.toBeInTheDocument();
     expect(despesas()).toHaveTextContent('-R$ 230,00');
@@ -164,8 +165,8 @@ describe('compras do cartão no filtro por categoria', () => {
     // A data da compra é o título do dia
     expect(parcela.closest('ul')).toHaveAccessibleName('Segunda, 20 de janeiro de 2020');
     expect(parcela).toHaveTextContent('Roxo, fatura de janeiro · 2 de 3');
-    expect(parcela).toHaveTextContent('-R$ 100,00');
-    expect(estorno).toHaveTextContent('R$ 30,00');
+    expect(within(parcela).getByText('-R$ 100,00')).toHaveClass('text-erro');
+    expect(within(estorno).getByText('R$ 30,00')).not.toHaveClass('text-sucesso');
     expect(within(parcela).queryByRole('button')).not.toBeInTheDocument();
     expect(within(parcela).getByRole('link')).toHaveAttribute(
       'href',

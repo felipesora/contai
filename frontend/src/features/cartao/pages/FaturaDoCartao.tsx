@@ -15,6 +15,7 @@ import { DialogoExcluirCompra } from '@/features/cartao/components/DialogoExclui
 import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { LinhaDaFatura } from '@/features/cartao/components/LinhaDaFatura';
 import { LinhaDoCredito } from '@/features/cartao/components/LinhaDoCredito';
+import { PrevisaoDaFatura } from '@/features/cartao/components/PrevisaoDaFatura';
 import { useFatura, useFaturas } from '@/features/cartao/hooks/useFaturas';
 import { textoDoTotal } from '@/features/cartao/lib/textosCartao';
 import {
@@ -31,7 +32,7 @@ import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import { ehMes, formatarMes, somarMeses, type Mes } from '@/lib/mes';
-import { destinoDeVolta } from '@/lib/voltarPara';
+import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
 
 /** Rota: /cartoes/:cartaoId?fatura=AAAA-MM. Sem o mês, abre a fatura que recebe as compras de hoje. */
 export function FaturaDoCartao() {
@@ -69,18 +70,27 @@ function Tela({ cartao }: { cartao: Cartao }) {
       <CabecalhoTela
         comValores
         titulo={cartao.nome}
-        voltarPara={destinoDeVolta(estado, '/cartoes')}
+        voltarPara={destinoDeVolta(estado, '/cartoes', cartao.id)}
         acoes={
-          !cartao.arquivado && (
-            <>
+          <>
+            {!cartao.arquivado && (
               <Link to={`/cartoes/${cartao.id}/compras/nova`} className={LINK_PRIMARIO}>
                 Nova compra
               </Link>
+            )}
+            <Link
+              to={`/cartoes/${cartao.id}/parceladas`}
+              state={estadoDeVolta('fatura', `fatura=${mes}`)}
+              className={LINK_SECUNDARIO}
+            >
+              Compras parceladas
+            </Link>
+            {!cartao.arquivado && (
               <Link to={`/cartoes/${cartao.id}/editar`} className={LINK_SECUNDARIO}>
                 Editar cartão
               </Link>
-            </>
-          )
+            )}
+          </>
         }
       />
 
@@ -200,6 +210,9 @@ function Conteudo({
             {textoDoTotal(fatura.total)}
           </p>
           {aviso && <p className="text-sm font-medium">{aviso}</p>}
+          {!cartao.arquivado && (
+            <PrevisaoDaFatura cartaoId={cartao.id} mes={fatura.mesReferencia} />
+          )}
           <p className="text-sm text-texto-suave">
             Fechamento: {formatarData(fatura.fechamento)}
             {fatura.fechamentoAjustado && ' (ajustado)'}
@@ -209,7 +222,7 @@ function Conteudo({
           </p>
           {fatura.fechamentoAjustado && (
             <p className="text-sm text-texto-suave">
-              Fechamento ajustado: compras depois de {formatarData(fatura.fechamento)} vão para a
+              Fechamento ajustado: compras a partir de {formatarData(fatura.fechamento)} vão para a
               próxima fatura.
             </p>
           )}

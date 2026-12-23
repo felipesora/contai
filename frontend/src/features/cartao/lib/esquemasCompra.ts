@@ -73,7 +73,11 @@ const esquemaEstorno = z.object({
   categoriaId: z.string().nullable(),
   /** O total, negativo como na API, e as parcelas. É só uma dica: inválido, não derruba o resto do estorno. */
   compra: z
-    .object({ valor: esquemaValor, parcelas: z.number().int().positive() })
+    .object({
+      valor: esquemaValor,
+      parcelas: z.number().int().positive(),
+      parcelasAnteriores: z.number().int(),
+    })
     .optional()
     .catch(undefined),
 });

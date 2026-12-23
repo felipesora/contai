@@ -98,6 +98,8 @@ describe('PrevistosDoMes', () => {
 
     const atrasados = await lista('Atrasados');
     const doMes = await listaDoMes();
+    expect(within(atrasados).getByText('-R$ 1.500,00')).toHaveClass('text-erro');
+    expect(within(doMes).getByText('+R$ 4.000,00')).toHaveClass('text-sucesso');
     // Atrasados vêm antes do mês
     expect(
       atrasados.compareDocumentPosition(doMes) & Node.DOCUMENT_POSITION_FOLLOWING,

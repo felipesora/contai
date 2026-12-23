@@ -7,6 +7,7 @@ import br.com.contai.domain.cartao.repository.CompraRepository;
 import br.com.contai.domain.fatura.repository.FaturaRepository;
 import br.com.contai.domain.painel.model.CalculadoraDeCompromissos;
 import br.com.contai.domain.painel.model.Compromissos;
+import br.com.contai.domain.painel.model.FaturaAPagar;
 import br.com.contai.domain.recorrencia.repository.OcorrenciaRepository;
 import br.com.contai.domain.recorrencia.repository.RecorrenciaRepository;
 import java.time.LocalDate;
@@ -16,9 +17,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Os compromissos pendentes do usuário logado até uma data (ADR 0028), para os blocos do painel que olham o que ainda
- * vai entrar ou sair. Seis consultas, para qualquer número de contas, cartões ou meses: recorrências, ocorrências,
- * cartões ativos e arquivados, compras e faturas gravadas.
+ * Os compromissos pendentes do usuário logado (ADR 0028), para o que olha o que ainda vai entrar ou sair. Até uma data
+ * são seis consultas, para qualquer número de contas, cartões ou meses: recorrências, ocorrências, cartões ativos e
+ * arquivados, compras e faturas gravadas.
  */
 @Component
 public class CompromissosPendentes {
@@ -62,6 +63,23 @@ public class CompromissosPendentes {
                 compraRepository.listarPorCartoes(ids, userId),
                 faturaRepository.listarPorCartoes(ids, userId),
                 limite,
+                hoje);
+    }
+
+    /**
+     * A fatura atual de cada cartão ativo, com as recorrências que ainda devem cair nela. Cinco consultas: as de
+     * {@link #ate}, menos a dos cartões arquivados.
+     */
+    public List<FaturaAPagar> nasFaturasAtuais(LocalDate hoje) {
+        UUID userId = currentUser.id();
+        List<Cartao> cartoes = cartaoRepository.listarAtivos(userId);
+        List<UUID> ids = cartoes.stream().map(Cartao::getId).toList();
+        return CalculadoraDeCompromissos.nasFaturasAtuais(
+                recorrenciaRepository.listarTodas(userId),
+                ocorrenciaRepository.listarPorUsuario(userId),
+                cartoes,
+                compraRepository.listarPorCartoes(ids, userId),
+                faturaRepository.listarPorCartoes(ids, userId),
                 hoje);
     }
 }

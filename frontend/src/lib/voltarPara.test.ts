@@ -20,6 +20,17 @@ describe('destinoDeVolta', () => {
     ).toBe('/lancamentos?tipo=DESPESA&categoria=sem&busca=feira');
   });
 
+  it('origem de um cartão usa o cartão da tela, e só o mês da fatura', () => {
+    const daFatura = estadoDeVolta('fatura', 'fatura=2027-03&outro=1');
+    expect(destinoDeVolta(daFatura, padrao, 'k-1')).toBe('/cartoes/k-1?fatura=2027-03');
+    expect(destinoDeVolta(estadoDeVolta('parceladas'), padrao, 'k-1')).toBe(
+      '/cartoes/k-1/parceladas',
+    );
+    expect(destinoDeVolta(estadoDeVolta('cartoes'), padrao, 'k-1')).toBe('/cartoes');
+    expect(destinoDeVolta(daFatura, padrao)).toBe(padrao);
+    expect(destinoDeVolta({ ...daFatura, cartaoId: 'k-9' }, padrao)).toBe(padrao);
+  });
+
   it('descarta parâmetro desconhecido e nunca sai de /lancamentos', () => {
     expect(destinoDeVolta(estadoDeVolta('lancamentos', 'outro=1&conta=c-1'), padrao)).toBe(
       '/lancamentos?conta=c-1',

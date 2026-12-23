@@ -86,6 +86,18 @@ describe('Configurações: segurança', () => {
     expect(within(screen.getByRole('main')).queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('avisa quando o backend recusa a senha comum e mantém o que foi digitado', async () => {
+    const mensagem = 'Essa senha é muito comum e fácil de adivinhar. Escolha outra.';
+    backend(() => erroJson(422, mensagem));
+    await abrir();
+
+    await preencherEEnviar('senha-antiga-123', 'senha123');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensagem);
+    expect(screen.getByLabelText('Senha atual')).toHaveValue('senha-antiga-123');
+    expect(screen.getByLabelText('Nova senha')).toHaveValue('senha123');
+  });
+
   it('mostra o erro de muitas tentativas', async () => {
     backend(() => erroJson(422, 'Muitas tentativas erradas. Tente novamente em alguns minutos.'));
     await abrir();
@@ -133,6 +145,22 @@ describe('Configurações: aparência e perfil', () => {
     expect(grupo.getByRole('radio', { name: 'Escuro' })).toBeChecked();
     expect(document.documentElement).toHaveClass('escuro');
     expect(localStorage.getItem('contai.tema')).toBe('escuro');
+  });
+
+  it('tem as quatro opções de tema, e as setas do teclado passam por todas', async () => {
+    backend();
+    await abrir();
+    const grupo = screen.getByRole('group', { name: 'Tema' });
+    expect(grupo).toHaveAccessibleDescription(/claro das 6h às 18h/);
+    const opcoes = within(grupo).getAllByRole('radio');
+    const nomes = ['Claro', 'Escuro', 'Sistema', 'Horário'];
+    opcoes.forEach((opcao, i) => expect(opcao).toHaveAccessibleName(nomes[i]));
+
+    act(() => opcoes[2].focus());
+    for (const i of [3, 0, 1, 2]) {
+      await userEvent.keyboard('{ArrowRight}');
+      expect(opcoes[i]).toBeChecked();
+    }
   });
 
   it('mostra nome e e-mail só para ler', async () => {

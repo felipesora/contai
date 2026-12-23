@@ -93,7 +93,7 @@ describe('Lancamentos', () => {
     expect(
       within(despesa).getByRole('button', { name: /^Categoria de Despesa:/ }),
     ).toHaveTextContent('Sem categoria');
-    expect(despesa).toHaveTextContent('-R$ 120,50');
+    expect(within(despesa).getByText('-R$ 120,50')).toHaveClass('text-erro');
 
     expect(transferencia).toHaveTextContent('Reserva');
     expect(transferencia).toHaveTextContent('Nubank → Inter');
@@ -169,8 +169,20 @@ describe('Lancamentos', () => {
 
     await lista();
     expect(screen.getByTestId('total-receitas')).toHaveTextContent('R$ 4.000,00');
-    expect(screen.getByTestId('total-despesas')).toHaveTextContent('-R$ 130,50');
+    expect(within(screen.getByTestId('total-despesas')).getByText('-R$ 130,50')).toHaveClass(
+      'text-erro',
+    );
     expect(screen.getByTestId('total-diferenca')).toHaveTextContent('R$ 3.869,50');
+  });
+
+  it('sem despesa no mês, o total "Despesas" zerado não fica vermelho', async () => {
+    backendContas({ contas: [contaFalsa()], doMes: { [mes]: [salario] } });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    await lista();
+    expect(within(screen.getByTestId('total-despesas')).getByText('R$ 0,00')).not.toHaveClass(
+      'text-erro',
+    );
   });
 
   it('item de conta arquivada aparece com selo e sem editar nem excluir', async () => {

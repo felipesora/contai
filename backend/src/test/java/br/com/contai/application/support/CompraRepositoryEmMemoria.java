@@ -85,6 +85,7 @@ public class CompraRepositoryEmMemoria implements CompraRepository {
                 c.getTipo(),
                 c.getValor(),
                 c.getParcelas(),
+                c.getParcelasAnteriores(),
                 c.getData(),
                 c.getDescricao(),
                 c.getCategoriaId(),

@@ -2,6 +2,7 @@ package br.com.contai.application.cartao.usecase;
 
 import br.com.contai.application.cartao.dto.CartaoDto;
 import br.com.contai.application.cartao.dto.ParcelaEmAndamento;
+import br.com.contai.application.cartao.dto.ParceladaDoCadastro;
 import br.com.contai.application.cartao.dto.ValorInicial;
 import br.com.contai.application.conta.usecase.ContasDoUsuario;
 import br.com.contai.application.shared.Calendario;
@@ -64,14 +65,16 @@ public class CriarCartaoUseCase {
             UUID contaId,
             BigDecimal limite,
             List<ValorInicial> valoresIniciais,
-            List<ParcelaEmAndamento> parcelasEmAndamento) {
+            List<ParceladaDoCadastro> parceladas,
+            List<ParcelaEmAndamento> parcelasNoFormatoAntigo) {
         // Busca antes de validar: conta de outro usuário é 404, e não um erro de regra
         Conta conta = contas.buscar(contaId);
         LocalDate hoje = calendario.hoje();
         Cartao cartao = Cartao.criar(conta.getUserId(), nome, regras, conta, limite, hoje, clock);
         List<Compra> compras = new ArrayList<>();
         compras.addAll(valoresIniciais(cartao, valoresIniciais, hoje));
-        compras.addAll(parcelasEmAndamento(cartao, parcelasEmAndamento, hoje));
+        compras.addAll(parceladas(cartao, parceladas, hoje));
+        compras.addAll(parcelasNoFormatoAntigo(cartao, parcelasNoFormatoAntigo, hoje));
 
         cartaoRepository.salvar(cartao);
         compras.forEach(compraRepository::salvar);
@@ -96,8 +99,16 @@ public class CriarCartaoUseCase {
         return compras;
     }
 
+    private List<Compra> parceladas(Cartao cartao, List<ParceladaDoCadastro> parceladas, LocalDate hoje) {
+        YearMonth atual = CicloDoCartao.semAjustes(cartao.getRegras()).faturaDe(hoje);
+        return parceladas.stream()
+                .map(parcelada -> Compra.criarEmAndamento(
+                        cartao, parcelada.compra().oQueFalta(atual), parcelada.descricao(), null, hoje, clock))
+                .toList();
+    }
+
     /** A partir da fatura seguinte à aberta: a parcela da aberta já está no valor inicial dela. */
-    private List<Compra> parcelasEmAndamento(Cartao cartao, List<ParcelaEmAndamento> parcelas, LocalDate hoje) {
+    private List<Compra> parcelasNoFormatoAntigo(Cartao cartao, List<ParcelaEmAndamento> parcelas, LocalDate hoje) {
         YearMonth aberta = CicloDoCartao.semAjustes(cartao.getRegras()).faturaDe(hoje);
         List<Compra> compras = new ArrayList<>();
         for (ParcelaEmAndamento parcela : parcelas) {

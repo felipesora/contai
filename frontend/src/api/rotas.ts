@@ -63,11 +63,13 @@ export const ROTAS_CARTOES = {
   fatura: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}`,
   datasDaFatura: (cartaoId: string, mes: string) =>
     `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/datas`,
+  parceladas: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/parceladas`,
   faturaDaCompra: (cartaoId: string, data: string) =>
     `/api/cartoes/${id(cartaoId)}/fatura-da-compra?${new URLSearchParams({ data })}`,
   pagar: (cartaoId: string, mes: string) => `/api/cartoes/${id(cartaoId)}/faturas/${id(mes)}/pagar`,
   comprasPagas: (mes: string) => `/api/cartoes/compras-pagas?${new URLSearchParams({ mes })}`,
   compras: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/compras`,
+  comprasEmAndamento: (cartaoId: string) => `/api/cartoes/${id(cartaoId)}/compras/em-andamento`,
   compra: (compraId: string) => `/api/compras/${id(compraId)}`,
   categoriaDaCompra: (compraId: string) => `/api/compras/${id(compraId)}/categoria`,
 } as const;
@@ -78,6 +80,7 @@ export const ROTAS_PAINEL = {
   gastosPorCategoria: (mes: string) =>
     `/api/painel/gastos-por-categoria?${new URLSearchParams({ mes })}`,
   vencimentos: '/api/painel/vencimentos',
+  faturasPrevistas: '/api/painel/faturas-previstas',
 } as const;
 
 export const ROTAS_ADMIN = {

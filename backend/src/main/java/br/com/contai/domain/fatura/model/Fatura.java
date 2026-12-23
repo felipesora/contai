@@ -76,6 +76,14 @@ public record Fatura(
         return situacao != SituacaoFatura.PAGA && total.signum() < 0;
     }
 
+    /**
+     * Se as parcelas dela ainda faltam pagar. A que fechou sem cobrança também não falta: um estorno ou o crédito da
+     * anterior cobriu tudo, e não dá para pagá-la.
+     */
+    public boolean faltaPagar() {
+        return situacao != SituacaoFatura.PAGA && situacao != SituacaoFatura.SEM_COBRANCA && quitadaNa == null;
+    }
+
     private static SituacaoFatura situacao(
             CicloDoCartao ciclo, YearMonth mes, DatasDaFatura datas, BigDecimal total, boolean paga, LocalDate hoje) {
         if (paga) {

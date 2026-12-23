@@ -18,7 +18,7 @@ import java.util.UUID;
  */
 public class Compra {
 
-    private static final int MAXIMO_DE_PARCELAS = 48;
+    static final int MAXIMO_DE_PARCELAS = 48;
     private static final int TAMANHO_MAXIMO_DESCRICAO = 255;
 
     private UUID id;
@@ -27,6 +27,7 @@ public class Compra {
     private TipoCompra tipo;
     private BigDecimal valor;
     private int parcelas;
+    private int parcelasAnteriores;
     private LocalDate data;
     private String descricao;
     private UUID categoriaId;
@@ -88,6 +89,34 @@ public class Compra {
         return nova(cartao, tipo, valor, 1, data, descricao, categoria, emUso, fatura, false, hoje, clock);
     }
 
+    /**
+     * O que falta de uma compra parcelada feita antes de entrar no app. A fatura fica como escolhida pela pessoa, porque
+     * a data de hoje não diz nada sobre ela.
+     */
+    public static Compra criarEmAndamento(
+            Cartao cartao,
+            CompraEmAndamento falta,
+            String descricao,
+            Categoria categoria,
+            LocalDate hoje,
+            Clock clock) {
+        Compra c = nova(
+                cartao,
+                TipoCompra.COMPRA,
+                falta.valor(),
+                falta.parcelas(),
+                hoje,
+                descricao,
+                categoria,
+                null,
+                falta.primeiraFatura(),
+                true,
+                hoje,
+                clock);
+        c.parcelasAnteriores = falta.parcelasAnteriores();
+        return c;
+    }
+
     private static Compra nova(
             Cartao cartao,
             TipoCompra tipo,
@@ -127,6 +156,7 @@ public class Compra {
             TipoCompra tipo,
             BigDecimal valor,
             int parcelas,
+            int parcelasAnteriores,
             LocalDate data,
             String descricao,
             UUID categoriaId,
@@ -140,6 +170,7 @@ public class Compra {
         c.tipo = tipo;
         c.valor = valor;
         c.parcelas = parcelas;
+        c.parcelasAnteriores = parcelasAnteriores;
         c.data = data;
         c.descricao = descricao;
         c.categoriaId = categoriaId;
@@ -149,7 +180,10 @@ public class Compra {
         return c;
     }
 
-    /** O tipo não muda. {@code categoria} nula tira a categoria; a atual é aceita mesmo arquivada. */
+    /**
+     * O tipo e as parcelas anteriores não mudam. {@code categoria} nula tira a categoria; a atual é aceita mesmo
+     * arquivada.
+     */
     public void editar(
             BigDecimal valor,
             int parcelas,
@@ -161,6 +195,10 @@ public class Compra {
             LocalDate hoje) {
         BigDecimal novoValor = validarValor(tipo, valor);
         int novasParcelas = validarParcelas(tipo, parcelas, novoValor);
+        if (novasParcelas + parcelasAnteriores > MAXIMO_DE_PARCELAS) {
+            throw new RegraDeNegocioException("Contando as " + parcelasAnteriores
+                    + " anteriores, a compra pode ter no máximo " + MAXIMO_DE_PARCELAS + " parcelas.");
+        }
         LocalDate novaData = exigirDataAteHoje(data, hoje);
         String novaDescricao = normalizarDescricao(descricao);
         UUID novaCategoriaId = validarCategoria(categoria, categoriaId);
@@ -195,7 +233,7 @@ public class Compra {
         return !mes.isBefore(primeiraFatura) && !mes.isAfter(getUltimaFatura());
     }
 
-    /** O número da parcela que cai na fatura do mês, a partir de 1. */
+    /** O número da parcela que cai na fatura do mês, a partir de 1, sem contar as anteriores. */
     public int parcelaEm(YearMonth mes) {
         if (!temParcelaEm(mes)) {
             throw new IllegalArgumentException("A compra não tem parcela na fatura de " + mes + ".");
@@ -217,7 +255,7 @@ public class Compra {
     }
 
     /** Com sinal, como no lançamento (ADR 0022): a compra é negativa, o estorno é positivo. */
-    private static BigDecimal validarValor(TipoCompra tipo, BigDecimal valor) {
+    static BigDecimal validarValor(TipoCompra tipo, BigDecimal valor) {
         BigDecimal validado = Dinheiro.validar(valor);
         boolean sinalCerto = tipo == TipoCompra.COMPRA ? validado.signum() < 0 : validado.signum() > 0;
         if (!sinalCerto) {
@@ -234,10 +272,14 @@ public class Compra {
         if (tipo == TipoCompra.ESTORNO && parcelas != 1) {
             throw new RegraDeNegocioException("O estorno não pode ser parcelado.");
         }
+        exigirUmCentavoPorParcela(valor, parcelas);
+        return parcelas;
+    }
+
+    static void exigirUmCentavoPorParcela(BigDecimal valor, int parcelas) {
         if (Math.abs(emCentavos(valor)) < parcelas) {
             throw new RegraDeNegocioException("Cada parcela deve ter pelo menos R$ 0,01.");
         }
-        return parcelas;
     }
 
     /** A compra já aconteceu: o que ainda vai cair no cartão é previsto, e fica com as recorrências. */
@@ -286,7 +328,7 @@ public class Compra {
         return categoria.getId();
     }
 
-    private static long emCentavos(BigDecimal valor) {
+    static long emCentavos(BigDecimal valor) {
         return valor.movePointRight(2).longValueExact();
     }
 
@@ -310,8 +352,19 @@ public class Compra {
         return valor;
     }
 
+    /** Só as que estão no app, como o {@link #getValor}. */
     public int getParcelas() {
         return parcelas;
+    }
+
+    /** As da compra original que vieram antes da primeira do app. Só para mostrar: nenhum cálculo de fatura as usa. */
+    public int getParcelasAnteriores() {
+        return parcelasAnteriores;
+    }
+
+    /** Contando as anteriores: a última de "3 de 3" também é de uma compra parcelada. */
+    public boolean isParcelada() {
+        return parcelas + parcelasAnteriores > 1;
     }
 
     public LocalDate getData() {

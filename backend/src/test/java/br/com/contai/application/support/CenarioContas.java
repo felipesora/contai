@@ -115,7 +115,7 @@ public class CenarioContas {
     public UUID cartao(String nome, UUID contaId) {
         RegrasDoCartao regras = new RegrasDoCartao(RegraDeData.diaFixo(5), RegraDeData.diaFixo(10));
         return new CriarCartaoUseCase(contasDoUsuario, cartoes, compras, calendario, clock)
-                .executar(nome, regras, contaId, null, List.of(), List.of())
+                .executar(nome, regras, contaId, null, List.of(), List.of(), List.of())
                 .id();
     }
 

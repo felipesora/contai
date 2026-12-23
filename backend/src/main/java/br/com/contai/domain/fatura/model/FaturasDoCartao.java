@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * As faturas de um cartão e as regras entre elas (ADR 0027): em qual uma compra pode entrar, e até onde uma data pode
@@ -64,6 +66,18 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
             faturas.add(calcular(mes, compras, totais, quitadas, hoje));
         }
         return faturas;
+    }
+
+    /** As compras parceladas com alguma parcela que ainda falta pagar, sem ordem definida. Estorno não entra. */
+    public List<ParceladaEmAndamento> parceladas(List<Compra> compras, LocalDate hoje) {
+        Map<UUID, List<ItemDaFatura>> restantes = calcular(compras, hoje).stream()
+                .filter(Fatura::faltaPagar)
+                .flatMap(fatura -> fatura.itens().stream())
+                .collect(Collectors.groupingBy(item -> item.compra().getId()));
+        return compras.stream()
+                .filter(compra -> compra.isParcelada() && restantes.containsKey(compra.getId()))
+                .map(compra -> new ParceladaEmAndamento(compra, restantes.get(compra.getId())))
+                .toList();
     }
 
     public Fatura calcular(YearMonth mes, List<Compra> compras, LocalDate hoje) {

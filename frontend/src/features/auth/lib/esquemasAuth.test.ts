@@ -10,17 +10,17 @@ function erroDaSenha(senha: string) {
 }
 
 describe('esquemaSenhaNova', () => {
-  it('recusa menos de 10 caracteres', () => {
-    expect(erroDaSenha('123456789')).toBe('A senha precisa ter no mínimo 10 caracteres.');
+  it('recusa menos de 8 caracteres', () => {
+    expect(erroDaSenha('abc1234')).toBe('A senha precisa ter no mínimo 8 caracteres.');
   });
 
-  it('aceita 10 caracteres', () => {
-    expect(erroDaSenha('1234567890')).toBeUndefined();
+  it('aceita 8 caracteres', () => {
+    expect(erroDaSenha('gatoazul')).toBeUndefined();
   });
 
   it('conta emoji como um caractere, como o backend (code points)', () => {
-    expect(erroDaSenha('😀'.repeat(9))).toBeDefined();
-    expect(erroDaSenha('😀'.repeat(10))).toBeUndefined();
+    expect(erroDaSenha('😀'.repeat(7))).toBeDefined();
+    expect(erroDaSenha('😀'.repeat(8))).toBeUndefined();
   });
 
   it('limita em 72 bytes, não em 72 caracteres', () => {
@@ -67,7 +67,7 @@ describe('esquemaTrocarSenha', () => {
     });
     expect(resultado.error?.issues[0]).toMatchObject({
       path: ['novaSenha'],
-      message: 'A senha precisa ter no mínimo 10 caracteres.',
+      message: 'A senha precisa ter no mínimo 8 caracteres.',
     });
   });
 

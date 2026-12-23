@@ -74,7 +74,7 @@ class AdminInicialFalhaNaSubidaTest {
         assertThatThrownBy(() -> subirAplicacao("admin-" + UUID.randomUUID() + "@teste.local", "curta"))
                 // A IllegalStateException embrulha a RegraDeNegocioException, que vira a causa raiz
                 .hasStackTraceContaining("ADMIN_INITIAL_PASSWORD inválida")
-                .hasStackTraceContaining("no mínimo 10 caracteres");
+                .hasStackTraceContaining("no mínimo 8 caracteres");
     }
 
     // ---------- auxiliares ----------

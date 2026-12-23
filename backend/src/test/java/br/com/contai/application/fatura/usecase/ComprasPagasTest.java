@@ -219,6 +219,7 @@ class ComprasPagasTest {
                 tipo,
                 reais,
                 parcelas,
+                0,
                 DIA_20_DE_OUTUBRO,
                 null,
                 categoriaId,

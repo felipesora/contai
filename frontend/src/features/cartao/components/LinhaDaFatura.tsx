@@ -13,6 +13,7 @@ import { ehNegativo, negar } from '@/lib/dinheiro';
 import { ACAO_DA_LINHA } from '@/lib/estilos';
 import { formatarData } from '@/lib/formatadores';
 import type { Mes } from '@/lib/mes';
+import { numeroDaParcela } from '@/lib/parcela';
 
 type Props = {
   cartaoId: string;
@@ -44,7 +45,11 @@ export function LinhaDaFatura({
     estorno: {
       descricao: item.descricao,
       categoriaId: item.categoria?.id ?? null,
-      compra: { valor: item.valorDaCompra, parcelas: item.parcelas },
+      compra: {
+        valor: item.valorDaCompra,
+        parcelas: item.parcelas,
+        parcelasAnteriores: item.parcelasAnteriores,
+      },
     },
   };
 
@@ -58,7 +63,7 @@ export function LinhaDaFatura({
             {[
               formatarData(item.data),
               ehEstorno && 'Estorno',
-              item.parcelas > 1 && `${item.parcela}\u00a0de\u00a0${item.parcelas}`,
+              numeroDaParcela(item),
               !categorias && (item.categoria?.nome ?? 'Sem categoria'),
             ]
               .filter(Boolean)

@@ -6,20 +6,19 @@ import type {
   DadosNovoCartao,
   FaturaEmAberto,
 } from '@/features/cartao/api/cartoes';
-import { lerValorDigitado, negar, valorParaDigitar } from '@/lib/dinheiro';
-import { VALOR_INVALIDO, valorPositivo } from '@/lib/esquemasDeCampo';
-import type { Mes } from '@/lib/mes';
 import {
-  erroDoNumero,
-  numeroEntre,
-  regraDoFormulario,
-  TIPOS_REGRA,
-  type TipoRegra,
-} from '@/lib/regraDeData';
+  esquemaParceladaDoCadastro,
+  estaIncluida,
+  oQueFalta,
+  paraParcelada,
+  type FaturaAtual,
+} from '@/features/cartao/lib/esquemasParcelada';
+import { lerValorDigitado, negar, valorParaDigitar } from '@/lib/dinheiro';
+import { VALOR_INVALIDO } from '@/lib/esquemasDeCampo';
+import type { Mes } from '@/lib/mes';
+import { erroDoNumero, regraDoFormulario, TIPOS_REGRA, type TipoRegra } from '@/lib/regraDeData';
 
 const MAXIMO_NOME = 100;
-const MAXIMO_DESCRICAO = 255;
-const MAIOR_FALTAM = 48;
 
 const limiteOpcional = z
   .string()
@@ -29,25 +28,16 @@ const limiteOpcional = z
     error: 'O limite precisa ser maior que zero. Sem limite, deixe vazio.',
   });
 
-const parcela = z.object({
-  descricao: z
-    .string()
-    .trim()
-    .max(MAXIMO_DESCRICAO, { error: `Use no máximo ${MAXIMO_DESCRICAO} caracteres.` }),
-  valor: valorPositivo,
-  faltam: z
-    .string()
-    .trim()
-    .refine((texto) => numeroEntre(texto, MAIOR_FALTAM), {
-      error: `Informe de 1 a ${MAIOR_FALTAM} parcelas.`,
-    }),
-});
+type FaturaMostrada = Pick<FaturaEmAberto, 'mesReferencia' | 'situacao'>;
+
+export const PARCELADAS_SEM_DATAS =
+  'Sem as datas das faturas, não dá para salvar as compras parceladas. Acerte as datas ou remova as compras.';
 
 /**
  * Serve para criar e editar. `faturas` são as que a tela mostra agora: só elas são conferidas, porque o valor
  * digitado para um mês que sumiu ao trocar as datas não aparece mais e não é enviado.
  */
-export function esquemaCartaoForm(faturas: Pick<FaturaEmAberto, 'mesReferencia'>[]) {
+export function esquemaCartaoForm(faturas: FaturaMostrada[]) {
   return z
     .object({
       nome: z
@@ -63,7 +53,7 @@ export function esquemaCartaoForm(faturas: Pick<FaturaEmAberto, 'mesReferencia'>
       limite: limiteOpcional,
       /** Por mês da fatura. Vazio ou zero quer dizer que ainda não tem nada. */
       iniciais: z.record(z.string(), z.string()),
-      parcelas: z.array(parcela),
+      parcelas: z.array(esquemaParceladaDoCadastro),
     })
     .superRefine((form, ctx) => {
       const erro = (path: string[], message: string) =>
@@ -81,6 +71,17 @@ export function esquemaCartaoForm(faturas: Pick<FaturaEmAberto, 'mesReferencia'>
           erro(['iniciais', mesReferencia], VALOR_INVALIDO);
         }
       }
+      const atual = faturaAtualDoCadastro(faturas, form.iniciais);
+      if (!atual && form.parcelas.length > 0) erro(['parcelas'], PARCELADAS_SEM_DATAS);
+      form.parcelas.forEach((parcelada, indice) => {
+        if (atual && oQueFalta(parcelada, estaIncluida(atual, parcelada))?.faltam === 0) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['parcelas', indice, 'pagas'],
+            message: 'Confira quantas você já pagou, ou remova esta compra.',
+          });
+        }
+      });
     });
 }
 
@@ -103,6 +104,23 @@ function mesmoDia(form: CamposDasRegras): boolean {
 /** Null se o texto não é um valor; vazio vale zero. */
 function valorInicial(texto: string | undefined) {
   return texto?.trim() ? lerValorDigitado(texto) : '0.00';
+}
+
+/**
+ * A que está aberta. Com zero no valor dela, nada foi contado ainda, e não há o que perguntar. Null sem as datas.
+ */
+export function faturaAtualDoCadastro(
+  faturas: FaturaMostrada[],
+  iniciais: FormCartao['iniciais'],
+): FaturaAtual | null {
+  const aberta = faturas.find((f) => f.situacao === 'ABERTA');
+  if (!aberta) return null;
+  const temValor = valorInicial(iniciais[aberta.mesReferencia]) !== '0.00';
+  return {
+    mes: aberta.mesReferencia,
+    pergunta: temValor ? 'NO_VALOR_INFORMADO' : null,
+    incluidaSemPerguntar: false,
+  };
 }
 
 /**
@@ -158,10 +176,7 @@ export function paraEditar(form: FormCartao): DadosEditarCartao {
 }
 
 /** O formulário já validado, como a API recebe: a pessoa digita positivo, e as compras vão negativas. */
-export function paraCriar(
-  form: FormCartao,
-  faturas: Pick<FaturaEmAberto, 'mesReferencia'>[],
-): DadosNovoCartao {
+export function paraCriar(form: FormCartao, faturas: FaturaMostrada[]): DadosNovoCartao {
   const valoresIniciais = faturas
     .map(({ mesReferencia }: { mesReferencia: Mes }) => ({
       mesReferencia,
@@ -170,13 +185,10 @@ export function paraCriar(
     .filter(({ valor }) => valor !== '0.00')
     .map(({ mesReferencia, valor }) => ({ mesReferencia, valor: negar(valor) }));
 
+  const atual = faturaAtualDoCadastro(faturas, form.iniciais);
   return {
     ...paraEditar(form),
     valoresIniciais,
-    parcelasEmAndamento: form.parcelas.map((p) => ({
-      descricao: p.descricao || null,
-      valorDaParcela: negar(lerValorDigitado(p.valor)!),
-      faltam: Number(p.faltam),
-    })),
+    parcelasEmAndamento: atual ? form.parcelas.map((p) => paraParcelada(p, atual)) : [],
   };
 }

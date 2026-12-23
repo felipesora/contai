@@ -233,7 +233,7 @@ describe('ExtratoConta: título e cores', () => {
     expect(within(alimentacao).getByText('Alimentação', { selector: 'div' })).toBeInTheDocument();
     // A categoria já é o título: não se repete na linha de baixo
     expect(alimentacao).not.toHaveTextContent('Despesa · Alimentação');
-    expect(within(alimentacao).getByText(/-R\$\s40,00/)).not.toHaveClass('text-erro');
+    expect(within(alimentacao).getByText(/-R\$\s40,00/)).toHaveClass('text-erro');
     expect(within(freela).getByText(/^\+R\$\s300,00$/)).toHaveClass('text-sucesso');
     const valorTransferencia = within(transferencia).getByText(/-R\$\s30,00/);
     expect(valorTransferencia).not.toHaveClass('text-erro');
@@ -286,9 +286,9 @@ describe('ExtratoConta: saldo inicial', () => {
     expect(saldoInicial).not.toHaveTextContent(NEGATIVO);
   });
 
-  it('os outros valores negativos do extrato continuam em vermelho', async () => {
+  it('ao lado do saldo inicial negativo, a despesa continua em vermelho', async () => {
     const [feira] = await linhaDoSaldoInicial('-4000.00');
-    expect(within(feira).getByText(/-R\$\s50,00/)).not.toHaveClass('text-erro');
+    expect(within(feira).getByText(/-R\$\s50,00/)).toHaveClass('text-erro');
   });
 });
 

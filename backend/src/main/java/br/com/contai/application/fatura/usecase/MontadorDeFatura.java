@@ -109,6 +109,7 @@ public class MontadorDeFatura {
                 compra.getDescricao(),
                 item.parcela(),
                 compra.getParcelas(),
+                compra.getParcelasAnteriores(),
                 item.valor(),
                 compra.getValor(),
                 categoria == null ? null : new FaturaDto.Categoria(categoria.getId(), categoria.getNome()),

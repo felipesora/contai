@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AnelDaMarca, Logo } from '@/components/ui/Logo';
 import { TituloPagina } from '@/components/ui/TituloPagina';
+import { telaSempreClara } from '@/lib/tema';
 
 type Props = {
   titulo: string;
@@ -17,8 +19,10 @@ export function LayoutAuth({
   descricao = 'Registre receitas e despesas, acompanhe metas e receba insights sobre seus gastos.',
   children,
 }: Props) {
+  const sempreClara = telaSempreClara(useLocation().pathname);
+
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="min-h-dvh lg:flex">
       <TituloPagina titulo={titulo} />
 
       <aside className="relative hidden overflow-hidden bg-petroleo px-18 py-16 lg:flex lg:w-1/2 lg:flex-col">
@@ -35,9 +39,9 @@ export function LayoutAuth({
         </p>
       </aside>
 
-      <main className="flex min-h-screen flex-1 items-center justify-center px-6 py-12">
+      <main className="flex min-h-dvh flex-1 items-center justify-center pt-[max(3rem,env(safe-area-inset-top)+1rem)] pr-[max(1.5rem,env(safe-area-inset-right))] pb-12 pl-[max(1.5rem,env(safe-area-inset-left))]">
         <div className="w-full max-w-100 space-y-6">
-          <Logo className="mb-10 h-11 lg:hidden" />
+          <Logo variante={sempreClara ? 'escura' : undefined} className="mb-10 h-11 lg:hidden" />
           <header className="space-y-2">
             <h1 className="text-3xl font-extrabold tracking-tight">{titulo}</h1>
             <p className="text-texto-suave">{subtitulo}</p>

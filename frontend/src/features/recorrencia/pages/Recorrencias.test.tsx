@@ -50,9 +50,9 @@ describe('Recorrencias', () => {
     renderComApp(<App />, { rota: '/recorrencias' });
 
     await screen.findByRole('list', { name: 'Recorrências' });
-    expect(linha('Aluguel')).toHaveTextContent('-R$ 1.500,00');
+    expect(within(linha('Aluguel')).getByText('-R$ 1.500,00')).toHaveClass('text-erro');
     expect(linha('Aluguel')).toHaveTextContent('todo dia 10 · Nubank · Moradia');
-    expect(linha('Salário')).toHaveTextContent('R$ 4.000,00');
+    expect(within(linha('Salário')).getByText('+R$ 4.000,00')).toHaveClass('text-sucesso');
     expect(linha('Salário')).toHaveTextContent('5º dia útil · Conta antiga · Sem categoria');
     expect(linha('IPVA')).toHaveTextContent('todo ano, 15 de janeiro');
 

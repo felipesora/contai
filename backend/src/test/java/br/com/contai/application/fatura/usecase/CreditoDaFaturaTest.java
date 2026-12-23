@@ -513,6 +513,7 @@ class CreditoDaFaturaTest {
                 tipo,
                 reais,
                 parcelas,
+                0,
                 data,
                 null,
                 categoria,

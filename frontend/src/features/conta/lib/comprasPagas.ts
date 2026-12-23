@@ -2,6 +2,7 @@ import type { CompraPaga } from '@/features/conta/api/comprasPagas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { SEM_CATEGORIA, type Filtros } from '@/features/conta/lib/filtrosLancamentos';
 import { nomeDoMesDe } from '@/lib/mes';
+import { numeroDaParcela } from '@/lib/parcela';
 import { normalizarTexto } from '@/lib/texto';
 
 /**
@@ -32,7 +33,7 @@ export function detalhesDaCompra(compra: CompraPaga): string {
   return [
     `${compra.cartao.nome}, fatura de ${nomeDoMesDe(compra.mesFatura)}`,
     compra.tipo === 'ESTORNO' && 'Estorno',
-    compra.parcelas > 1 && `${compra.parcela}\u00a0de\u00a0${compra.parcelas}`,
+    numeroDaParcela(compra),
   ]
     .filter(Boolean)
     .join(' · ');

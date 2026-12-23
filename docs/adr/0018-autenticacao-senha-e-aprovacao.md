@@ -1,6 +1,6 @@
 # 0018 — Login com e-mail e senha, sessão com JWT + refresh token e aprovação no próprio usuário
 
-**Status:** Aceita · 2026-12-10 · Substitui a [0008](0008-login-google-jwt-em-cookie.md) e a [0009](0009-acesso-por-solicitacao-aprovada.md) · Nomes seguem a [0019](0019-nomes-em-portugues.md)
+**Status:** Aceita · 2026-12-10 · Substitui a [0008](0008-login-google-jwt-em-cookie.md) e a [0009](0009-acesso-por-solicitacao-aprovada.md) · Nomes seguem a [0019](0019-nomes-em-portugues.md) · Tamanho mínimo da senha alterado pela [0029](0029-senha-de-8-caracteres-e-lista-de-comuns.md)
 
 ## Contexto
 A 0008 previa só login com Google e nenhuma senha guardada; a 0009, uma tabela de solicitações separada,
