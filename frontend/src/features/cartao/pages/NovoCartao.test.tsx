@@ -43,7 +43,33 @@ const BASE = {
   parcelasEmAndamento: [],
 };
 
+// O campo guarda o nome em `value`: como texto na tela, ele só está no desenho
+const noDesenho = (texto: string) => screen.getByText(texto).closest('[style]');
+
 describe('NovoCartao', () => {
+  it('o desenho acompanha o nome e as datas, sem o leitor de tela ler', async () => {
+    backendCartoes();
+    abrir();
+
+    const nome = await screen.findByLabelText('Nome do cartão');
+    expect(screen.getByText('Nome do cartão', { selector: 'p' }).closest('[style]')).toHaveStyle({
+      backgroundColor: '#0f4c5c',
+    });
+
+    await userEvent.type(nome, 'Nubank');
+    expect(noDesenho('Nubank')).toHaveStyle({ backgroundColor: '#820ad1' });
+    expect(screen.getByText('Nubank').closest('[aria-hidden="true"]')).toBeInTheDocument();
+    await userEvent.clear(nome);
+    await userEvent.type(nome, 'Itaú');
+    expect(noDesenho('Itaú')).toHaveStyle({ backgroundColor: '#ec7000' });
+
+    await userEvent.type(screen.getByLabelText('Dia em que fecha'), '3');
+    expect(noDesenho('dia 3')).toBeInTheDocument();
+    const fecha = screen.getByRole('group', { name: 'Quando fecha' });
+    await userEvent.click(within(fecha).getByRole('radio', { name: 'Último dia do mês' }));
+    expect(noDesenho('último dia')).toBeInTheDocument();
+  });
+
   it('cria com uma fatura: mostra as datas e envia o valor negativo e o limite', async () => {
     const { corpos } = backendCartoes({ escritas: criado });
     abrir();
