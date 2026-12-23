@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { listarInvestimentos } from '@/api/investimentos';
 import {
   arquivarInvestimento,
   criarInvestimento,
@@ -10,7 +11,6 @@ import {
   excluirLancamentoAntigo,
   excluirValor,
   informarValor,
-  listarInvestimentos,
   resgatar,
   type DadosEditarInvestimento,
   type DadosResgatar,
@@ -19,13 +19,6 @@ import {
 } from '@/features/investimento/api/investimentos';
 import { CHAVES } from '@/lib/chavesConsulta';
 import { invalidarDependentesDeLancamentos } from '@/lib/recarregarAposLancamento';
-
-export function useInvestimentos() {
-  return useQuery({
-    queryKey: CHAVES.investimentos,
-    queryFn: () => listarInvestimentos({ arquivados: false }),
-  });
-}
 
 export function useInvestimentosArquivados() {
   return useQuery({

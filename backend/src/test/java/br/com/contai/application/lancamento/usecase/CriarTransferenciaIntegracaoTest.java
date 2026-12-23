@@ -114,10 +114,10 @@ class CriarTransferenciaIntegracaoTest {
             usuarioLogado.id = ana.getId();
         });
         nubank = criarConta
-                .executar("Nubank", TipoConta.CORRENTE, null, null, new BigDecimal("1000.00"))
+                .executar("Nubank", TipoConta.CORRENTE, null, new BigDecimal("1000.00"))
                 .id();
         inter = criarConta
-                .executar("Inter", TipoConta.CORRENTE, null, null, new BigDecimal("0.00"))
+                .executar("Inter", TipoConta.CORRENTE, null, new BigDecimal("0.00"))
                 .id();
         // Saldos informados três dias atrás: a transferência de hoje fica depois da referência e muda os saldos
         hoje = calendario.hoje();

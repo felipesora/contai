@@ -6,7 +6,6 @@ import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { FormularioTransferencia } from '@/features/conta/components/FormularioTransferencia';
 import { useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
-import { avisoDaTransferencia } from '@/features/conta/lib/regrasConta';
 import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
@@ -32,7 +31,7 @@ function Criar({ conta, contas }: { conta: Conta; contas: Conta[] }) {
   const cabecalho = (
     <CabecalhoTela
       titulo="Transferir"
-      subtitulo="Entre as suas contas. Aplicação e resgate de investimento também são transferências."
+      subtitulo="Entre as suas contas. Para aplicar ou resgatar, use a tela Investimentos."
       voltarPara={`/contas/${conta.id}`}
     />
   );
@@ -65,7 +64,7 @@ function Criar({ conta, contas }: { conta: Conta; contas: Conta[] }) {
           transferir.mutate(valores, {
             onSuccess: () => {
               setMes(mesDaData(valores.data));
-              avisar(avisoDaTransferencia(contas, valores));
+              avisar('Transferência salva.');
               navigate(`/contas/${conta.id}`);
             },
             onError: aoErro,

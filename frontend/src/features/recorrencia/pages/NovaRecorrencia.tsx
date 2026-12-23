@@ -7,7 +7,6 @@ import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useCriarRecorrencia } from '@/features/recorrencia/hooks/useRecorrencias';
 import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
-import { ehContaComum } from '@/lib/contaComum';
 import { mensagemErro } from '@/lib/errosApi';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
@@ -29,8 +28,8 @@ export function NovaRecorrencia() {
         />
       )}
       {contas.isSuccess &&
-        (!contas.data.some(ehContaComum) ? (
-          <SemConta soInvestimento={contas.data.length > 0} />
+        (contas.data.length === 0 ? (
+          <SemConta />
         ) : (
           <FormularioRecorrencia
             contas={contas.data}

@@ -8,7 +8,6 @@ export function contaFalsa(dados: Partial<Conta> = {}): Conta {
     nome: 'Nubank',
     tipo: 'CORRENTE',
     instituicao: 'Nubank',
-    produto: null,
     saldoInformado: '4100.00',
     dataReferencia: '2026-12-15',
     arquivada: false,
@@ -29,6 +28,8 @@ export function lancamentoFalso(dados: Partial<Lancamento> = {}): Lancamento {
     incluidoNoSaldoInicial: false,
     outraConta: null,
     categoria: null,
+    natureza: null,
+    produtoId: null,
     ...dados,
   };
 }
@@ -39,7 +40,8 @@ export function itemDoMesFalso(dados: Partial<LancamentoDoMes> = {}): Lancamento
     id: 'l-1',
     transferenciaId: null,
     tipo: 'RECEITA',
-    investimento: false,
+    natureza: null,
+    produtoId: null,
     valor: '4000.00',
     data: '2026-12-05',
     descricao: 'Salário',

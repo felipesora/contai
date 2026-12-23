@@ -1,6 +1,6 @@
 import type { Conta, TipoConta } from '@/api/contas';
+import type { Movimentacao } from '@/components/dialogos/DialogoEditarMovimentacao';
 import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
-import { ehContaComum } from '@/lib/contaComum';
 import { ehNegativo, negar, paraCentavos, somar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { valoresOcultos } from '@/lib/valoresOcultos';
@@ -9,32 +9,22 @@ export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
   CORRENTE: 'Conta corrente',
   POUPANCA: 'Poupança',
   DINHEIRO: 'Dinheiro',
-  INVESTIMENTO: 'Investimento',
 };
 
-/** Saldo disponível: soma das contas, sem investimento (o dinheiro aplicado não está à mão). */
+/** O dinheiro aplicado não está aqui: os investimentos não são contas. */
 export function saldoDisponivel(contas: Conta[]): ValorApi {
-  return somar(contas.filter(ehContaComum).map((c) => c.saldoAtual));
+  return somar(contas.map((c) => c.saldoAtual));
 }
-
-/**
- * Os tipos da conta do extrato e da outra conta da transferência. A linha do extrato não diz se a transferência é
- * investimento, então a tela descobre pelo tipo das contas; sem eles, fica "Transferência".
- */
-export type TiposDasContas = {
-  daConta: TipoConta;
-  daOutra: (contaId: string) => TipoConta | undefined;
-};
 
 /**
  * Título da linha no extrato: a descrição; sem ela, a categoria, que diferencia uma despesa da outra; sem as duas, o
  * que o lançamento é.
  */
-export function tituloDoLancamento(lancamento: Lancamento, tipos?: TiposDasContas): string {
+export function tituloDoLancamento(lancamento: Lancamento): string {
   if (lancamento.tipo === 'SALDO_INICIAL') return 'Saldo inicial';
   if (lancamento.descricao) return lancamento.descricao;
   if (lancamento.categoria) return lancamento.categoria.nome;
-  return rotuloDoTipo(lancamento, tipos);
+  return rotuloDoTipo(lancamento);
 }
 
 /**
@@ -49,34 +39,34 @@ export function ordenarExtrato(extrato: Lancamento[]): Lancamento[] {
   ];
 }
 
-type Natureza = 'Investimento' | 'Resgate';
+const NOMES_DA_NATUREZA = { INVESTIMENTO: 'Investimento', RESGATE: 'Resgate' } as const;
+
+/** Do extrato e da tela Lançamentos. Nula na transferência entre contas comuns e nos outros tipos. */
+export const naturezaDaTransferencia = (item: Pick<Lancamento, 'natureza'>) =>
+  item.natureza && NOMES_DA_NATUREZA[item.natureza];
 
 /**
- * Investimento é o dinheiro que vai de conta comum para conta de investimento; resgate é a volta. É a mesma regra do
- * painel (MesesDoPainelUseCase). Entre duas contas do mesmo grupo, ou sem saber um dos tipos, é transferência comum.
+ * A aplicação ou o resgate de um item, para os diálogos do produto. Nulo quando não envolve produto. A transferência
+ * antiga entre dois produtos vale como aplicação no de destino, que é o `produtoId` dela.
  */
-function naturezaEntre(
-  origem: TipoConta | undefined,
-  destino: TipoConta | undefined,
-): Natureza | null {
-  if (!origem || !destino) return null;
-  if ((origem === 'INVESTIMENTO') === (destino === 'INVESTIMENTO')) return null;
-  return destino === 'INVESTIMENTO' ? 'Investimento' : 'Resgate';
+export function movimentacaoDoItem(item: LancamentoDoMes): Movimentacao | null {
+  if (!item.transferenciaId || !item.produtoId) return null;
+  const { transferenciaId, valor, data, descricao } = item;
+  return item.natureza === 'RESGATE'
+    ? { tipo: 'RESGATE', transferenciaId, valor, data, descricao, conta: item.contaDestino }
+    : { tipo: 'APLICACAO', transferenciaId, valor, data, descricao, conta: item.conta };
 }
 
-export const tipoDaConta = (contas: Conta[], id: string | undefined) =>
-  contas.find((c) => c.id === id)?.tipo;
-
-/** A natureza da linha do extrato, que só mostra um lado: o sinal diz se a conta é a origem ou o destino. */
-export function naturezaDaTransferencia(
+/** No extrato, a conta comum é sempre a dele. */
+export function movimentacaoDoExtrato(
   lancamento: Lancamento,
-  tipos: TiposDasContas | undefined,
-): Natureza | null {
-  const outra = lancamento.outraConta && tipos?.daOutra(lancamento.outraConta.id);
-  if (!tipos || !outra) return null;
-  return ehNegativo(lancamento.valor)
-    ? naturezaEntre(tipos.daConta, outra)
-    : naturezaEntre(outra, tipos.daConta);
+  conta: Pick<Conta, 'id' | 'nome'>,
+): Movimentacao | null {
+  if (!lancamento.transferenciaId || !lancamento.produtoId) return null;
+  const { transferenciaId, valor, data, descricao } = lancamento;
+  return ehNegativo(valor)
+    ? { tipo: 'APLICACAO', transferenciaId, valor: negar(valor), data, descricao, conta }
+    : { tipo: 'RESGATE', transferenciaId, valor, data, descricao, conta };
 }
 
 /**
@@ -84,7 +74,7 @@ export function naturezaDaTransferencia(
  * origem, "Transferência de Nubank" na de destino. Sem o nome, fica só o sentido, pelo sinal. Investimento e
  * resgate usam o mesmo nome da tela Lançamentos, com a seta no sentido do dinheiro.
  */
-export function rotuloDoTipo(lancamento: Lancamento, tipos?: TiposDasContas): string {
+export function rotuloDoTipo(lancamento: Lancamento): string {
   switch (lancamento.tipo) {
     case 'RECEITA':
       return 'Receita';
@@ -98,7 +88,7 @@ export function rotuloDoTipo(lancamento: Lancamento, tipos?: TiposDasContas): st
       const saiu = ehNegativo(lancamento.valor);
       const outra = lancamento.outraConta?.nome;
       if (!outra) return saiu ? 'Transferência enviada' : 'Transferência recebida';
-      const natureza = naturezaDaTransferencia(lancamento, tipos);
+      const natureza = naturezaDaTransferencia(lancamento);
       if (natureza) return `${natureza} ${saiu ? '→' : '←'} ${outra}`;
       return saiu ? `Transferência para ${outra}` : `Transferência de ${outra}`;
     }
@@ -109,11 +99,11 @@ export function rotuloDoTipo(lancamento: Lancamento, tipos?: TiposDasContas): st
  * O tipo na linha de baixo do extrato. Se o título já é o selo ("Investimento → Tesouro"), repetir a direção embaixo
  * só polui: fica o nome curto ("Investimento", "Transferência"), ou nada quando o título já é o próprio tipo.
  */
-export function tipoNaLinhaDeBaixo(lancamento: Lancamento, tipos?: TiposDasContas): string | null {
-  const rotulo = rotuloDoTipo(lancamento, tipos);
-  if (tituloDoLancamento(lancamento, tipos) !== rotulo) return rotulo;
+export function tipoNaLinhaDeBaixo(lancamento: Lancamento): string | null {
+  const rotulo = rotuloDoTipo(lancamento);
+  if (tituloDoLancamento(lancamento) !== rotulo) return rotulo;
   if (lancamento.tipo !== 'TRANSFERENCIA') return null;
-  return naturezaDaTransferencia(lancamento, tipos) ?? 'Transferência';
+  return naturezaDaTransferencia(lancamento) ?? 'Transferência';
 }
 
 /**
@@ -188,21 +178,8 @@ export function pagamentosDeFatura(itens: LancamentoDoMes[]): ValorApi {
   return negar(somar(itens.filter((i) => i.tipo === 'PAGAMENTO_FATURA').map((i) => i.valor)));
 }
 
-/**
- * A natureza do item na tela Lançamentos. A API só marca o investimento; o resgate sai do tipo das contas, e com uma
- * delas arquivada, fora de `contas`, continua transferência.
- */
-export function naturezaDoItemDoMes(item: LancamentoDoMes, contas: Conta[]): Natureza | null {
-  if (item.tipo !== 'TRANSFERENCIA') return null;
-  if (item.investimento) return 'Investimento';
-  return naturezaEntre(
-    tipoDaConta(contas, item.conta.id),
-    tipoDaConta(contas, item.contaDestino?.id),
-  );
-}
-
 /** Título da linha na tela Lançamentos: a descrição, a categoria ou, sem as duas, o que o item é. */
-export function tituloDoItemDoMes(item: LancamentoDoMes, contas: Conta[]): string {
+export function tituloDoItemDoMes(item: LancamentoDoMes): string {
   if (item.descricao) return item.descricao;
   if (item.categoria) return item.categoria.nome;
   switch (item.tipo) {
@@ -213,7 +190,7 @@ export function tituloDoItemDoMes(item: LancamentoDoMes, contas: Conta[]): strin
     case 'PAGAMENTO_FATURA':
       return 'Pagamento de fatura';
     case 'TRANSFERENCIA':
-      return naturezaDoItemDoMes(item, contas) ?? 'Transferência';
+      return naturezaDaTransferencia(item) ?? 'Transferência';
   }
 }
 
@@ -228,75 +205,16 @@ export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
 }
 
 /**
- * Pagamento de fatura se exclui e paga de novo. Receita e despesa antigas em conta de investimento só se excluem ou
- * trocam de categoria (ADR 0030).
+ * Pagamento de fatura se exclui e paga de novo. Receita e despesa antigas de um produto só se excluem ou trocam de
+ * categoria (ADR 0030).
  */
-export function podeEditar(tipo: Lancamento['tipo'], daConta: TipoConta | undefined): boolean {
+export function podeEditar({ tipo, produtoId }: Pick<Lancamento, 'tipo' | 'produtoId'>): boolean {
   if (tipo === 'PAGAMENTO_FATURA') return false;
-  return tipo === 'TRANSFERENCIA' || daConta !== 'INVESTIMENTO';
-}
-
-/**
- * O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). Compra no
- * cartão não é lançamento de conta: vira um item da fatura (ADR 0027).
- */
-export type OQueLancar = 'DESPESA' | 'RECEITA' | 'TRANSFERENCIA' | 'INVESTIMENTO' | 'COMPRA_CARTAO';
-
-const O_QUE_LANCAR: OQueLancar[] = [
-  'DESPESA',
-  'RECEITA',
-  'TRANSFERENCIA',
-  'INVESTIMENTO',
-  'COMPRA_CARTAO',
-];
-
-/** O que estava sendo lançado, guardado no `state` ao sair para criar uma conta. Outra coisa qualquer vira undefined. */
-export function oQueLancarDoEstado(estado: unknown): OQueLancar | undefined {
-  if (typeof estado !== 'object' || estado === null || !('oQueLancar' in estado)) return undefined;
-  return O_QUE_LANCAR.find((o) => o === estado.oQueLancar);
-}
-
-export type ModoTransferencia = 'transferencia' | 'investimento';
-
-const ehInvestimento = (conta: Conta) => !ehContaComum(conta);
-
-/** Na transferência, qualquer ativa nos dois lados. No investimento, sai de conta comum e vai para investimento. */
-export function contasDaTransferencia(contas: Conta[], modo: ModoTransferencia) {
-  return modo === 'investimento'
-    ? { origem: contas.filter((c) => !ehInvestimento(c)), destino: contas.filter(ehInvestimento) }
-    : { origem: contas, destino: contas };
-}
-
-export function avisoDaTransferencia(
-  contas: Conta[],
-  { contaOrigemId, contaDestinoId }: { contaOrigemId: string; contaDestinoId: string },
-): string {
-  const natureza = naturezaEntre(
-    tipoDaConta(contas, contaOrigemId),
-    tipoDaConta(contas, contaDestinoId),
-  );
-  return natureza ? `${natureza} salvo.` : 'Transferência salva.';
+  return tipo === 'TRANSFERENCIA' || produtoId === null;
 }
 
 export const avisoDoLancamento = (tipo: 'RECEITA' | 'DESPESA') =>
   tipo === 'RECEITA' ? 'Receita salva.' : 'Despesa salva.';
-
-export type ContaQueFalta = 'nenhuma' | 'segunda' | 'investimento' | 'comum' | 'comumParaLancar';
-
-/** Qual conta falta para lançar, entre as ativas; null quando dá para lançar. */
-export function contaQueFalta(contas: Conta[], oQueLancar: OQueLancar): ContaQueFalta | null {
-  if (contas.length === 0) return 'nenhuma';
-  if ((oQueLancar === 'DESPESA' || oQueLancar === 'RECEITA') && !contas.some(ehContaComum)) {
-    return 'comumParaLancar';
-  }
-  if (oQueLancar === 'TRANSFERENCIA' && contas.length < 2) return 'segunda';
-  if (oQueLancar === 'INVESTIMENTO') {
-    const { origem, destino } = contasDaTransferencia(contas, 'investimento');
-    if (destino.length === 0) return 'investimento';
-    if (origem.length === 0) return 'comum';
-  }
-  return null;
-}
 
 /** O aviso ao excluir um pagamento de fatura. */
 export const AVISO_EXCLUIR_PAGAMENTO = 'A fatura volta a esperar o pagamento.';

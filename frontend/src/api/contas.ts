@@ -4,14 +4,14 @@ import { esquemaData, esquemaValor } from '@/api/esquemas';
 import { ROTAS_CONTAS } from '@/api/rotas';
 import { validarResposta } from '@/api/validarResposta';
 
-export const TIPOS_CONTA = ['CORRENTE', 'POUPANCA', 'DINHEIRO', 'INVESTIMENTO'] as const;
+/** Investimento não é um tipo daqui: os produtos ficam em `/api/investimentos` (ADR 0030). */
+export const TIPOS_CONTA = ['CORRENTE', 'POUPANCA', 'DINHEIRO'] as const;
 
 export const esquemaConta = z.object({
   id: z.string(),
   nome: z.string(),
   tipo: z.enum(TIPOS_CONTA),
   instituicao: z.string().nullable(),
-  produto: z.string().nullable(),
   saldoInformado: esquemaValor,
   dataReferencia: esquemaData,
   arquivada: z.boolean(),

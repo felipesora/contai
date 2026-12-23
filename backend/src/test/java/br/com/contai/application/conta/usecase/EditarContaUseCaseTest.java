@@ -18,7 +18,7 @@ class EditarContaUseCaseTest {
     void trocaONomeEDevolveOSaldo() {
         UUID conta = cenario.conta("Nubank", "250.00");
 
-        ContaDto editada = editar.executar(conta, "Nubank PJ", "Nubank", null);
+        ContaDto editada = editar.executar(conta, "Nubank PJ", "Nubank");
 
         assertThat(editada.nome()).isEqualTo("Nubank PJ");
         assertThat(editada.saldoAtual()).isEqualByComparingTo("250.00");
@@ -29,7 +29,7 @@ class EditarContaUseCaseTest {
     void contaDeOutroUsuarioE404() {
         UUID contaDaBia = contaDaBia();
 
-        assertThatThrownBy(() -> editar.executar(contaDaBia, "Minha", null, null))
+        assertThatThrownBy(() -> editar.executar(contaDaBia, "Minha", null))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
         assertThat(cenario.contas.guardada(contaDaBia).orElseThrow().getNome()).isEqualTo("Inter");
     }

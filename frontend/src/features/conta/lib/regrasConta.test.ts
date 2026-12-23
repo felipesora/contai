@@ -1,16 +1,15 @@
 import type { Conta } from '@/api/contas';
-import type { Lancamento } from '@/features/conta/api/contas';
+import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { formatarMoeda } from '@/lib/formatadores';
 import {
-  avisoDaTransferencia,
-  contaQueFalta,
-  contasDaTransferencia,
   contasDoItem,
   explicacaoDoSaldoAtual,
   explicacaoDoSaldoInicial,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
+  movimentacaoDoExtrato,
+  movimentacaoDoItem,
   ordenarExtrato,
   podeEditar,
   pagamentosDeFatura,
@@ -23,11 +22,10 @@ import {
 } from './regrasConta';
 
 describe('saldoDisponivel', () => {
-  it('soma as contas sem investimento e sem erro de ponto flutuante', () => {
+  it('soma as contas sem erro de ponto flutuante', () => {
     const contas: Conta[] = [
       contaFalsa({ saldoAtual: '0.10' }),
       contaFalsa({ tipo: 'POUPANCA', saldoAtual: '0.20' }),
-      contaFalsa({ tipo: 'INVESTIMENTO', produto: 'CDB', saldoAtual: '5000.00' }),
       contaFalsa({ tipo: 'DINHEIRO', saldoAtual: '-50.00' }),
     ];
     expect(saldoDisponivel(contas)).toBe('-49.70');
@@ -83,53 +81,50 @@ describe('transferência com a outra conta', () => {
 });
 
 describe('investimento e resgate no extrato', () => {
-  const transferencia = (valor: string) =>
+  const transferencia = (valor: string, natureza: Lancamento['natureza']) =>
     lancamentoFalso({
       tipo: 'TRANSFERENCIA',
       valor,
       descricao: null,
       transferenciaId: 't-1',
       outraConta: { id: 'c-2', nome: 'Reserva' },
+      natureza,
+      produtoId: natureza && 'c-2',
     });
-  const tipos = (daConta: Conta['tipo'], daOutra: Conta['tipo'] | undefined) => ({
-    daConta,
-    daOutra: () => daOutra,
+
+  it('a ida para o produto é investimento, e a volta é resgate', () => {
+    expect(rotuloDoTipo(transferencia('-300.00', 'INVESTIMENTO'))).toBe('Investimento → Reserva');
+    expect(rotuloDoTipo(transferencia('300.00', 'RESGATE'))).toBe('Resgate ← Reserva');
   });
 
-  it('na conta comum, a ida para o investimento é investimento e a volta é resgate', () => {
-    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
-      'Investimento → Reserva',
-    );
-    expect(rotuloDoTipo(transferencia('300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
-      'Resgate ← Reserva',
-    );
-  });
-
-  it('na conta de investimento, o mesmo dinheiro tem o mesmo nome', () => {
-    expect(rotuloDoTipo(transferencia('300.00'), tipos('INVESTIMENTO', 'CORRENTE'))).toBe(
-      'Investimento ← Reserva',
-    );
-    expect(rotuloDoTipo(transferencia('-300.00'), tipos('INVESTIMENTO', 'CORRENTE'))).toBe(
-      'Resgate → Reserva',
-    );
-  });
-
-  it('entre contas do mesmo grupo, ou sem saber o tipo da outra, é transferência comum', () => {
-    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', 'POUPANCA'))).toBe(
-      'Transferência para Reserva',
-    );
-    expect(rotuloDoTipo(transferencia('-300.00'), tipos('INVESTIMENTO', 'INVESTIMENTO'))).toBe(
-      'Transferência para Reserva',
-    );
-    expect(rotuloDoTipo(transferencia('-300.00'), tipos('CORRENTE', undefined))).toBe(
-      'Transferência para Reserva',
-    );
+  it('sem natureza, é transferência comum', () => {
+    expect(rotuloDoTipo(transferencia('-300.00', null))).toBe('Transferência para Reserva');
   });
 
   it('sem descrição, o título também diz investimento', () => {
-    expect(tituloDoLancamento(transferencia('-300.00'), tipos('CORRENTE', 'INVESTIMENTO'))).toBe(
+    expect(tituloDoLancamento(transferencia('-300.00', 'INVESTIMENTO'))).toBe(
       'Investimento → Reserva',
     );
+  });
+
+  it('os diálogos recebem o valor sem sinal e a conta do extrato', () => {
+    const conta = { id: 'c-1', nome: 'Nubank' };
+    const comum = {
+      transferenciaId: 't-1',
+      valor: '300.00',
+      data: '2026-12-05',
+      descricao: null,
+      conta,
+    };
+    expect(movimentacaoDoExtrato(transferencia('-300.00', 'INVESTIMENTO'), conta)).toEqual({
+      tipo: 'APLICACAO',
+      ...comum,
+    });
+    expect(movimentacaoDoExtrato(transferencia('300.00', 'RESGATE'), conta)).toEqual({
+      tipo: 'RESGATE',
+      ...comum,
+    });
+    expect(movimentacaoDoExtrato(transferencia('-300.00', null), conta)).toBeNull();
   });
 });
 
@@ -169,13 +164,11 @@ describe('título sem descrição', () => {
     expect(
       tituloDoLancamento(lancamentoFalso({ tipo: 'DESPESA', descricao: null, categoria: mercado })),
     ).toBe('Mercado');
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: mercado }), [])).toBe(
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: mercado }))).toBe(
       'Mercado',
     );
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: null }), [])).toBe(
-      'Receita',
-    );
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira', categoria: mercado }), [])).toBe(
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: null, categoria: null }))).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira', categoria: mercado }))).toBe(
       'Feira',
     );
   });
@@ -227,7 +220,7 @@ describe('totaisDoMes', () => {
       itemDoMesFalso({ tipo: 'TRANSFERENCIA', valor: '300.00', contaDestino: inter }),
       itemDoMesFalso({
         tipo: 'TRANSFERENCIA',
-        investimento: true,
+        natureza: 'INVESTIMENTO',
         valor: '500.00',
         contaDestino: tesouro,
       }),
@@ -243,59 +236,68 @@ describe('totaisDoMes', () => {
 
 describe('tituloDoItemDoMes', () => {
   it('usa a descrição quando tem', () => {
-    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira' }), [])).toBe('Feira');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ descricao: 'Feira' }))).toBe('Feira');
   });
 
   it('sem descrição, diz o que o item é', () => {
     const sem = { descricao: null };
-    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'RECEITA' }), [])).toBe('Receita');
-    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'DESPESA' }), [])).toBe('Despesa');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'RECEITA' }))).toBe('Receita');
+    expect(tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'DESPESA' }))).toBe('Despesa');
     expect(
-      tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'TRANSFERENCIA', contaDestino: inter }), []),
+      tituloDoItemDoMes(itemDoMesFalso({ ...sem, tipo: 'TRANSFERENCIA', contaDestino: inter })),
     ).toBe('Transferência');
     expect(
       tituloDoItemDoMes(
         itemDoMesFalso({
           ...sem,
           tipo: 'TRANSFERENCIA',
-          investimento: true,
+          natureza: 'INVESTIMENTO',
           contaDestino: tesouro,
         }),
-        [],
       ),
     ).toBe('Investimento');
   });
 });
 
-describe('resgate na tela Lançamentos', () => {
-  const contas = [
-    contaFalsa({ id: 'comum' }),
-    contaFalsa({ id: 'outra', tipo: 'POUPANCA' }),
-    contaFalsa({ id: 'cdb', tipo: 'INVESTIMENTO', produto: 'CDB' }),
-    contaFalsa({ id: 'lci', tipo: 'INVESTIMENTO', produto: 'LCI' }),
-  ];
-  const de = (origem: string, destino: string, descricao: string | null = null) =>
+describe('produto na tela Lançamentos', () => {
+  const de = (dados: Partial<LancamentoDoMes>) =>
     itemDoMesFalso({
       tipo: 'TRANSFERENCIA',
-      categoria: null,
-      descricao,
-      conta: { id: origem, nome: origem, arquivada: false },
-      contaDestino: { id: destino, nome: destino, arquivada: false },
+      transferenciaId: 't-1',
+      valor: '300.00',
+      descricao: null,
+      conta: nubank,
+      contaDestino: tesouro,
+      produtoId: 'c-3',
+      ...dados,
     });
+  const resgate = de({ natureza: 'RESGATE', conta: tesouro, contaDestino: nubank });
 
-  it.each([
-    ['cdb', 'comum', 'Resgate'],
-    ['comum', 'outra', 'Transferência'],
-    ['cdb', 'lci', 'Transferência'],
-    // Arquivada não vem entre as contas ativas, e o tipo dela não é conhecido
-    ['arquivada', 'comum', 'Transferência'],
-    ['cdb', 'arquivada', 'Transferência'],
-  ])('de %s para %s: %s', (origem, destino, titulo) => {
-    expect(tituloDoItemDoMes(de(origem, destino), contas)).toBe(titulo);
+  it('o título vem da natureza, também com o produto arquivado', () => {
+    expect(tituloDoItemDoMes(resgate)).toBe('Resgate');
+    expect(tituloDoItemDoMes({ ...resgate, conta: { ...tesouro, arquivada: true } })).toBe(
+      'Resgate',
+    );
+    expect(tituloDoItemDoMes({ ...resgate, descricao: 'Reforma' })).toBe('Reforma');
   });
 
-  it('a descrição continua sendo o título', () => {
-    expect(tituloDoItemDoMes(de('cdb', 'comum', 'Reforma'), contas)).toBe('Reforma');
+  it('os diálogos recebem a conta comum: origem na aplicação, destino no resgate', () => {
+    expect(movimentacaoDoItem(de({ natureza: 'INVESTIMENTO' }))).toMatchObject({
+      tipo: 'APLICACAO',
+      conta: nubank,
+    });
+    expect(movimentacaoDoItem(resgate)).toMatchObject({ tipo: 'RESGATE', conta: nubank });
+  });
+
+  it('a antiga entre dois produtos é "Transferência" e se edita pelo de destino', () => {
+    const entreProdutos = de({ conta: { ...inter, nome: 'LCI' } });
+    expect(tituloDoItemDoMes(entreProdutos)).toBe('Transferência');
+    expect(movimentacaoDoItem(entreProdutos)).toMatchObject({ tipo: 'APLICACAO' });
+  });
+
+  it('transferência comum e receita antiga de um produto não usam os diálogos', () => {
+    expect(movimentacaoDoItem(de({ produtoId: null }))).toBeNull();
+    expect(movimentacaoDoItem(itemDoMesFalso({ produtoId: 'c-3' }))).toBeNull();
   });
 });
 
@@ -326,43 +328,6 @@ describe('contasDoItem e itemSomenteConsulta', () => {
         itemDoMesFalso({ tipo: 'TRANSFERENCIA', conta: arquivada, contaDestino: nubank }),
       ),
     ).toBe(true);
-  });
-});
-
-// ---------- Novo lançamento pela tela Lançamentos (#139) ----------
-
-describe('contasDaTransferencia e contaQueFalta', () => {
-  const corrente = contaFalsa({ id: 'c-1', tipo: 'CORRENTE' });
-  const dinheiro = contaFalsa({ id: 'c-2', tipo: 'DINHEIRO' });
-  const cdb = contaFalsa({ id: 'c-3', tipo: 'INVESTIMENTO' });
-  const ids = (contas: Conta[]) => contas.map((c) => c.id);
-
-  it('transferência: qualquer ativa dos dois lados; investimento: de comum para investimento', () => {
-    const contas = [corrente, dinheiro, cdb];
-    const transferencia = contasDaTransferencia(contas, 'transferencia');
-    expect(ids(transferencia.origem)).toEqual(['c-1', 'c-2', 'c-3']);
-    expect(ids(transferencia.destino)).toEqual(['c-1', 'c-2', 'c-3']);
-
-    const investimento = contasDaTransferencia(contas, 'investimento');
-    expect(ids(investimento.origem)).toEqual(['c-1', 'c-2']);
-    expect(ids(investimento.destino)).toEqual(['c-3']);
-  });
-
-  it('diz qual conta falta para cada opção', () => {
-    expect(contaQueFalta([], 'DESPESA')).toBe('nenhuma');
-    expect(contaQueFalta([], 'INVESTIMENTO')).toBe('nenhuma');
-    expect(contaQueFalta([corrente], 'DESPESA')).toBeNull();
-    expect(contaQueFalta([cdb], 'RECEITA')).toBe('comumParaLancar');
-    expect(contaQueFalta([cdb], 'DESPESA')).toBe('comumParaLancar');
-    expect(contaQueFalta([corrente, cdb], 'DESPESA')).toBeNull();
-    expect(contaQueFalta([corrente], 'TRANSFERENCIA')).toBe('segunda');
-    expect(contaQueFalta([corrente, cdb], 'TRANSFERENCIA')).toBeNull();
-    expect(contaQueFalta([corrente, dinheiro], 'INVESTIMENTO')).toBe('investimento');
-    expect(contaQueFalta([cdb], 'INVESTIMENTO')).toBe('comum');
-    expect(
-      contaQueFalta([cdb, contaFalsa({ id: 'c-4', tipo: 'INVESTIMENTO' })], 'INVESTIMENTO'),
-    ).toBe('comum');
-    expect(contaQueFalta([corrente, cdb], 'INVESTIMENTO')).toBeNull();
   });
 });
 
@@ -407,23 +372,24 @@ describe('explicacaoDoSaldoInicial', () => {
 });
 
 describe('tipoNaLinhaDeBaixo', () => {
-  const investimento = { daConta: 'CORRENTE' as const, daOutra: () => 'INVESTIMENTO' as const };
   const aplicacao = lancamentoFalso({
     tipo: 'TRANSFERENCIA',
     descricao: null,
     categoria: null,
     valor: '-500.00',
     outraConta: { id: 'c-9', nome: 'Tesouro' },
+    natureza: 'INVESTIMENTO',
+    produtoId: 'c-9',
   });
 
   it('se o título já diz a direção, embaixo fica só o tipo', () => {
-    expect(tituloDoLancamento(aplicacao, investimento)).toBe('Investimento → Tesouro');
-    expect(tipoNaLinhaDeBaixo(aplicacao, investimento)).toBe('Investimento');
-    expect(tipoNaLinhaDeBaixo(aplicacao)).toBe('Transferência');
+    expect(tituloDoLancamento(aplicacao)).toBe('Investimento → Tesouro');
+    expect(tipoNaLinhaDeBaixo(aplicacao)).toBe('Investimento');
+    expect(tipoNaLinhaDeBaixo({ ...aplicacao, natureza: null })).toBe('Transferência');
   });
 
   it('com descrição, a direção vai para a linha de baixo', () => {
-    expect(tipoNaLinhaDeBaixo({ ...aplicacao, descricao: 'Reserva' }, investimento)).toBe(
+    expect(tipoNaLinhaDeBaixo({ ...aplicacao, descricao: 'Reserva' })).toBe(
       'Investimento → Tesouro',
     );
   });
@@ -435,35 +401,15 @@ describe('tipoNaLinhaDeBaixo', () => {
   });
 });
 
-describe('avisoDaTransferencia', () => {
-  const contas = [
-    contaFalsa({ id: 'comum' }),
-    contaFalsa({ id: 'outra', tipo: 'POUPANCA' }),
-    contaFalsa({ id: 'cdb', tipo: 'INVESTIMENTO', produto: 'CDB' }),
-    contaFalsa({ id: 'lci', tipo: 'INVESTIMENTO', produto: 'LCI' }),
-  ];
-
-  it.each([
-    ['comum', 'cdb', 'Investimento salvo.'],
-    ['comum', 'outra', 'Transferência salva.'],
-    ['cdb', 'comum', 'Resgate salvo.'],
-    ['cdb', 'lci', 'Transferência salva.'],
-  ])('de %s para %s: %s', (contaOrigemId, contaDestinoId, aviso) => {
-    expect(avisoDaTransferencia(contas, { contaOrigemId, contaDestinoId })).toBe(aviso);
-  });
-});
-
 describe('podeEditar', () => {
   it.each([
-    ['RECEITA', 'CORRENTE', true],
-    ['DESPESA', 'DINHEIRO', true],
-    ['RECEITA', 'INVESTIMENTO', false],
-    ['DESPESA', 'INVESTIMENTO', false],
-    ['TRANSFERENCIA', 'INVESTIMENTO', true],
-    ['PAGAMENTO_FATURA', 'CORRENTE', false],
-    // Conta arquivada ou lista ainda carregando
-    ['DESPESA', undefined, true],
-  ] as const)('%s em conta %s: %s', (tipo, conta, esperado) => {
-    expect(podeEditar(tipo, conta)).toBe(esperado);
+    ['RECEITA', null, true],
+    ['DESPESA', null, true],
+    ['RECEITA', 'c-3', false],
+    ['DESPESA', 'c-3', false],
+    ['TRANSFERENCIA', 'c-3', true],
+    ['PAGAMENTO_FATURA', null, false],
+  ] as const)('%s no produto %s: %s', (tipo, produtoId, esperado) => {
+    expect(podeEditar({ tipo, produtoId })).toBe(esperado);
   });
 });

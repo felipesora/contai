@@ -10,11 +10,13 @@ export type DadosMovimentacao = {
   contaId: string;
   valor: ValorApi;
   data: string;
+  /** Na edição, envie sempre: sem ela, a API apaga a que está gravada. */
+  descricao?: string | null;
   /** Só no dia do saldo informado da conta. Ausente: ao criar, vale não; ao editar, fica a resposta gravada. */
   incluidoNoSaldoDaConta?: boolean;
 };
 
-/** A conta não muda. Sem a descrição, a API apagaria a que está gravada: envie sempre a atual. */
+/** A conta não muda. */
 export type DadosEditarMovimentacao = Omit<DadosMovimentacao, 'contaId'> & {
   descricao: string | null;
 };

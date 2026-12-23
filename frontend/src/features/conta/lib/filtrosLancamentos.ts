@@ -2,7 +2,7 @@ import type { Categoria, TipoCategoria } from '@/api/categorias';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { normalizarTexto } from '@/lib/texto';
 
-/** Investimento é uma transferência para conta de investimento; aqui ele vira um tipo à parte. */
+/** Aplicar num produto é uma transferência; aqui ela vira um tipo à parte. */
 export const TIPOS_FILTRO = ['RECEITA', 'DESPESA', 'TRANSFERENCIA', 'INVESTIMENTO'] as const;
 export type TipoFiltro = (typeof TIPOS_FILTRO)[number];
 
@@ -31,7 +31,7 @@ export type CategoriaDoFiltro = {
 
 export function tipoDoFiltro(item: LancamentoDoMes): TipoFiltro {
   if (item.tipo === 'PAGAMENTO_FATURA') return 'DESPESA';
-  return item.tipo === 'TRANSFERENCIA' && item.investimento ? 'INVESTIMENTO' : item.tipo;
+  return item.natureza === 'INVESTIMENTO' ? 'INVESTIMENTO' : item.tipo;
 }
 
 /**
@@ -62,23 +62,27 @@ export function temFiltro(filtros: Filtros) {
   return Boolean(filtros.conta || filtros.tipo || filtros.categoria || filtros.busca.trim());
 }
 
-/** As contas ativas e, com "(arquivada)", as arquivadas que aparecem no mês. */
+/** As contas ativas e, com "(arquivada)", as arquivadas que aparecem no mês. Os produtos não são contas. */
 export function opcoesDeConta(
   ativas: { id: string; nome: string }[],
   itens: LancamentoDoMes[],
 ): Opcao[] {
   const ids = new Set(ativas.map((c) => c.id));
-  const arquivadas = new Map<string, string>();
+  const outras = new Map<string, string>();
   for (const item of itens) {
+    // Receita ou despesa antiga de um produto, ou transferência antiga entre dois: nenhuma conta comum
+    if (item.produtoId && !item.natureza) continue;
     for (const conta of [item.conta, item.contaDestino]) {
-      if (conta && !ids.has(conta.id)) arquivadas.set(conta.id, conta.nome);
+      if (!conta || ids.has(conta.id) || conta.id === item.produtoId) continue;
+      // Sem ser arquivada, só falta enquanto a lista de contas não chega
+      outras.set(conta.id, conta.arquivada ? `${conta.nome} (arquivada)` : conta.nome);
     }
   }
   return [
     ...ativas.map((c) => ({ valor: c.id, rotulo: c.nome })),
-    ...[...arquivadas]
+    ...[...outras]
       .sort(([, a], [, b]) => a.localeCompare(b, 'pt-BR'))
-      .map(([id, nome]) => ({ valor: id, rotulo: `${nome} (arquivada)` })),
+      .map(([valor, rotulo]) => ({ valor, rotulo })),
   ];
 }
 

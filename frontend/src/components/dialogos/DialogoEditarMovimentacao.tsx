@@ -40,9 +40,9 @@ export function DialogoEditarMovimentacao({
       gravada={movimentacao}
       confirmando={editar.isPending}
       erro={editar.isError ? mensagemErro(editar.error) : undefined}
-      aoConfirmar={({ valor, data, incluidoNoSaldoDaConta }) =>
+      aoConfirmar={({ valor, data, descricao = null, incluidoNoSaldoDaConta }) =>
         editar.mutate(
-          { valor, data, descricao: movimentacao.descricao, incluidoNoSaldoDaConta },
+          { valor, data, descricao, incluidoNoSaldoDaConta },
           {
             onSuccess: () => {
               avisar(aplicacao ? 'Aplicação alterada.' : 'Resgate alterado.');

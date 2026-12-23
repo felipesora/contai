@@ -2,7 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { DICA_CONFIRMAR_NO_CARTAO } from '@/lib/confirmarPrevisto';
-import { ROTAS_CARTOES, ROTAS_PAINEL, ROTAS_RECORRENCIAS } from '@/api/rotas';
+import { ROTAS_CARTOES, ROTAS_INVESTIMENTOS, ROTAS_PAINEL, ROTAS_RECORRENCIAS } from '@/api/rotas';
+import type { Investimento } from '@/api/investimentos';
+import { produtoFalso, TOTAL } from '@/features/investimento/test/backendInvestimentos';
 import type { Vencimento } from '@/features/painel/api/painel';
 import {
   backendPainel,
@@ -386,8 +388,33 @@ describe('Painel', () => {
     expect(await linha('Aluguel')).toBeInTheDocument();
   });
 
-  it('sem nenhuma conta, só o convite para criar a primeira', async () => {
-    const { fetchMock } = backendPainel({ contas: [] });
+  const produtos = (lista: Investimento[]) => () =>
+    Response.json({ total: TOTAL, produtos: lista });
+
+  it('só com investimentos, mostra os blocos, e não o convite', async () => {
+    backendPainel({
+      contas: [],
+      extras: { [ROTAS_INVESTIMENTOS.investimentos]: produtos([produtoFalso()]) },
+    });
+    renderComApp(<App />);
+
+    expect(await screen.findByRole('region', { name: 'Saldo atual' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Criar a primeira conta' })).not.toBeInTheDocument();
+  });
+
+  it('com conta, não busca os produtos', async () => {
+    const { fetchMock } = backendPainel();
+    renderComApp(<App />);
+
+    await screen.findByRole('region', { name: 'Saldo atual' });
+    expect(buscas(fetchMock, ROTAS_INVESTIMENTOS.investimentos)).toBe(0);
+  });
+
+  it('sem nenhuma conta nem produto, só o convite para criar a primeira', async () => {
+    const { fetchMock } = backendPainel({
+      contas: [],
+      extras: { [ROTAS_INVESTIMENTOS.investimentos]: produtos([]) },
+    });
     renderComApp(<App />);
 
     expect(await screen.findByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(

@@ -22,9 +22,7 @@ export function ListaDeContas({ contas, rotulo }: { contas: Conta[]; rotulo: str
               <div className="min-w-0">
                 <p className="font-semibold break-words">{conta.nome}</p>
                 <p className="text-sm break-words text-texto-suave">
-                  {[ROTULOS_TIPO_CONTA[conta.tipo], conta.produto, conta.instituicao]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  {[ROTULOS_TIPO_CONTA[conta.tipo], conta.instituicao].filter(Boolean).join(' · ')}
                 </p>
               </div>
             </div>

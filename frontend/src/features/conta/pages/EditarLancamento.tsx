@@ -2,7 +2,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conta } from '@/api/contas';
 import type { Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
-import { SoAplicacaoOuResgate } from '@/features/conta/components/SoAplicacaoOuResgate';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
 import { FormularioLancamento } from '@/features/conta/components/FormularioLancamento';
@@ -10,7 +9,6 @@ import { useEditarLancamento } from '@/features/conta/hooks/useContasEscrita';
 import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { destinoDeVolta } from '@/lib/voltarPara';
-import { ehContaComum } from '@/lib/contaComum';
 import { mesDaData } from '@/lib/datas';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
@@ -20,22 +18,18 @@ export function EditarLancamento() {
   return (
     <section className={COLUNA_CENTRAL}>
       <ComConta contaId={contaId}>
-        {(conta) =>
-          !ehContaComum(conta) ? (
-            <SoAplicacaoOuResgate conta={conta} />
-          ) : (
-            <ComItemDoExtrato
-              conta={conta}
-              // Transferência e saldo inicial não se editam por aqui
-              encontrar={(l) =>
-                l.id === lancamentoId && (l.tipo === 'RECEITA' || l.tipo === 'DESPESA')
-              }
-              naoEncontrado="Lançamento não encontrado. Ele pode ter sido excluído."
-            >
-              {(lancamento) => <Editar conta={conta} lancamento={lancamento} />}
-            </ComItemDoExtrato>
-          )
-        }
+        {(conta) => (
+          <ComItemDoExtrato
+            conta={conta}
+            // Transferência e saldo inicial não se editam por aqui
+            encontrar={(l) =>
+              l.id === lancamentoId && (l.tipo === 'RECEITA' || l.tipo === 'DESPESA')
+            }
+            naoEncontrado="Lançamento não encontrado. Ele pode ter sido excluído."
+          >
+            {(lancamento) => <Editar conta={conta} lancamento={lancamento} />}
+          </ComItemDoExtrato>
+        )}
       </ComConta>
     </section>
   );

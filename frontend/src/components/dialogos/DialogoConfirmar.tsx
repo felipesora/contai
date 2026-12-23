@@ -2,7 +2,6 @@ import { DialogoMovimento } from '@/components/form/DialogoMovimento';
 import type { PrevistoAConfirmar } from '@/api/previstos';
 import { useConfirmarPrevisto } from '@/hooks/useConfirmarPrevisto';
 import { textoConfirmar } from '@/lib/confirmarPrevisto';
-import { ehContaComum } from '@/lib/contaComum';
 import { mensagemErro } from '@/lib/errosApi';
 
 type Props = {
@@ -25,7 +24,6 @@ export function DialogoConfirmar({ previsto, dataSugerida, aoConcluir, aoCancela
       valor={previsto.valor}
       data={dataSugerida}
       conta={previsto.conta}
-      contaServe={ehContaComum}
       confirmando={confirmar.isPending}
       erro={confirmar.isError ? mensagemErro(confirmar.error) : undefined}
       aoConfirmar={(dados) => confirmar.mutate(dados, { onSuccess: () => aoConcluir(dados.data) })}

@@ -14,10 +14,9 @@ import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Nota } from '@/components/ui/Nota';
 import { useContas } from '@/hooks/useContas';
 import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
-import { ehContaComum } from '@/lib/contaComum';
 import { hojeIso } from '@/lib/datas';
 import { lerValorDigitado, valorParaDigitar, type ValorApi } from '@/lib/dinheiro';
-import { dataAteHoje, valorPositivo } from '@/lib/esquemasDeCampo';
+import { dataAteHoje, descricao, valorPositivo } from '@/lib/esquemasDeCampo';
 import { opcoesDeConta } from '@/lib/opcoesDeConta';
 import {
   AVISO_LANCAMENTO_ANTERIOR,
@@ -29,6 +28,7 @@ const esquema = z.object({
   contaId: z.string().min(1, { error: 'Escolha a conta.' }),
   valor: valorPositivo,
   data: dataAteHoje,
+  descricao,
   jaEstavaNoSaldo: z.enum(['sim', 'nao']),
 });
 
@@ -53,8 +53,13 @@ type Props = {
   ponta: 'origem' | 'destino';
   rotuloConta: string;
   rotuloValor: string;
-  /** Na edição: a conta não muda, e o valor e a data vêm preenchidos. */
-  gravada?: { conta: { id: string; nome: string } | null; valor: ValorApi; data: string };
+  /** Na edição: a conta não muda, e o resto vem preenchido. A descrição só se muda aqui: ao criar, não é pedida. */
+  gravada?: {
+    conta: { id: string; nome: string } | null;
+    valor: ValorApi;
+    data: string;
+    descricao: string | null;
+  };
   /** Entre o valor e a data. */
   opcaoExtra?: ReactNode;
   /** O que vai acontecer com o que está digitado. Some enquanto salva: a lista recarrega antes de o diálogo fechar. */
@@ -86,7 +91,7 @@ export function DialogoMovimentacao({
   aoCancelar,
 }: Props) {
   const consulta = useContas();
-  const contas = (consulta.data ?? []).filter(ehContaComum);
+  const contas = consulta.data ?? [];
   const {
     register,
     handleSubmit,
@@ -101,6 +106,7 @@ export function DialogoMovimentacao({
       contaId: gravada?.conta?.id ?? '',
       valor: gravada ? valorParaDigitar(gravada.valor) : '',
       data: gravada?.data ?? hojeIso(),
+      descricao: gravada?.descricao ?? '',
       jaEstavaNoSaldo: 'nao',
     },
   });
@@ -144,6 +150,7 @@ export function DialogoMovimentacao({
       contaId: form.contaId,
       valor: lerValorDigitado(form.valor)!,
       data: form.data,
+      descricao: gravada ? form.descricao || null : undefined,
       incluidoNoSaldoDaConta: perguntar ? form.jaEstavaNoSaldo === 'sim' : undefined,
     }),
   );
@@ -209,6 +216,13 @@ export function DialogoMovimentacao({
         )}
         {!confirmando && avisoSaldo && <AvisoReferencia>{avisoSaldo}</AvisoReferencia>}
         {!confirmando && !avisoSaldo && textoDaPrevia && <Nota>{textoDaPrevia}</Nota>}
+        {gravada && (
+          <Campo
+            rotulo="Descrição (opcional)"
+            erro={errors.descricao?.message}
+            {...register('descricao')}
+          />
+        )}
       </form>
     </DialogoConfirmacao>
   );

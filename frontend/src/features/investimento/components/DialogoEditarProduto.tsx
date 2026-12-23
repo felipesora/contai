@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { Campo } from '@/components/form/Campo';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
-import type { Investimento } from '@/features/investimento/api/investimentos';
+import type { Investimento } from '@/api/investimentos';
 import { CampoTipo } from '@/features/investimento/components/CampoTipo';
 import { useEditarInvestimento } from '@/features/investimento/hooks/useInvestimentos';
 import { esquemaEditarInvestimento } from '@/features/investimento/lib/esquemasInvestimento';

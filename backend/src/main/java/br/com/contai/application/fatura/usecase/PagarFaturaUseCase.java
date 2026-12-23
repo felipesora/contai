@@ -109,7 +109,7 @@ public class PagarFaturaUseCase {
         lancamentoRepository.salvar(pagamento);
         faturaRepository.salvar(gravada.comPagamento(pagamento.getId()));
         recalculador.recalcular(conta);
-        return LancamentoDto.de(pagamento, null, null);
+        return LancamentoDto.de(pagamento, null);
     }
 
     private static void exigirAPagar(Fatura fatura) {

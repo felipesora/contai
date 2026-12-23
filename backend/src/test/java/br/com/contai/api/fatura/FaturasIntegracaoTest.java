@@ -348,8 +348,8 @@ class FaturasIntegracaoTest {
                 SELECT user_id, id, 'COMPRA', -100, 3, CURRENT_DATE, ?, ? FROM cartao WHERE id = ?
                 """, fechada.atDay(1), fechada.plusMonths(2).atDay(1), outroCartao);
         jdbc.update("UPDATE cartao SET primeira_fatura = ? WHERE id = ?", fechada.atDay(1), outroCartao);
-        UUID reserva = api.contaDeInvestimento(usuario, "Reserva", "0.00");
-        api.transferencia(usuario, conta, reserva, "50.00", hoje);
+        UUID reserva = api.contaDeInvestimento(usuario, "Reserva", "1.00");
+        api.aplicar(usuario, conta, reserva, "50.00", hoje);
         api.lancamento(usuario, conta, "DESPESA", "-20.00", hoje, mercado);
         YearMonth mes = YearMonth.from(hoje);
 

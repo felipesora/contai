@@ -46,14 +46,6 @@ public class ApiFinanceira {
         return UUID.fromString(ler(resultado, "$.id"));
     }
 
-    /** Conta de investimento com o saldo de hoje informado; devolve o id. */
-    public UUID contaDeInvestimento(UsuarioLogado quem, String nome, String saldoDeHoje) {
-        MvcTestResult resultado = enviar(quem, mvc.post().uri("/api/contas"), """
-                {"nome":"%s","tipo":"INVESTIMENTO","instituicao":"Banco","produto":"CDB","saldoDeHoje":"%s"}""".formatted(nome, saldoDeHoje));
-        assertThat(resultado).hasStatus(201);
-        return UUID.fromString(ler(resultado, "$.id"));
-    }
-
     public MvcTestResult editarConta(UsuarioLogado quem, UUID contaId, String nome) {
         return enviar(quem, mvc.put().uri("/api/contas/{id}", contaId), """
                 {"nome":"%s","instituicao":"Outro banco"}""".formatted(nome));
@@ -130,6 +122,38 @@ public class ApiFinanceira {
     /** Uma escrita em {@code /api/investimentos} + caminho; {@code json} nulo vai sem corpo. */
     public MvcTestResult escreverInvestimento(UsuarioLogado quem, HttpMethod metodo, String caminho, String json) {
         return enviar(quem, mvc.method(metodo).uri("/api/investimentos" + caminho), json == null ? "" : json);
+    }
+
+    /** Produto que já tinha esse valor aplicado; devolve o id. */
+    public UUID contaDeInvestimento(UsuarioLogado quem, String nome, String aplicado) {
+        MvcTestResult resultado = escreverInvestimento(quem, HttpMethod.POST, "", """
+                {"nome":"%s","tipo":"CDB","instituicao":"Banco","jaAplicado":{"aplicado":"%s"}}""".formatted(nome, aplicado));
+        assertThat(resultado).hasStatus(201);
+        return UUID.fromString(ler(resultado, "$.id"));
+    }
+
+    /** Aplicação que precisa dar certo; devolve o {@code transferenciaId}. */
+    public UUID aplicar(UsuarioLogado quem, UUID contaId, UUID produtoId, String valor, LocalDate data) {
+        return movimentar(quem, produtoId, "aplicacoes", contaId, valor, data);
+    }
+
+    /** Resgate que precisa dar certo; devolve o {@code transferenciaId}. */
+    public UUID resgatar(UsuarioLogado quem, UUID produtoId, UUID contaId, String valor, LocalDate data) {
+        return movimentar(quem, produtoId, "resgates", contaId, valor, data);
+    }
+
+    private UUID movimentar(
+            UsuarioLogado quem, UUID produtoId, String rota, UUID contaId, String valor, LocalDate data) {
+        MvcTestResult resultado = escreverInvestimento(
+                quem, HttpMethod.POST, "/" + produtoId + "/" + rota, """
+                {"contaId":"%s","valor":"%s","data":"%s","descricao":"Reserva"}""".formatted(contaId, valor, data));
+        assertThat(resultado).hasStatus2xxSuccessful();
+        return UUID.fromString(ler(resultado, "$.historico[0].transferenciaId"));
+    }
+
+    public void arquivarInvestimento(UsuarioLogado quem, UUID produtoId) {
+        assertThat(escreverInvestimento(quem, HttpMethod.POST, "/" + produtoId + "/arquivar", null))
+                .hasStatus2xxSuccessful();
     }
 
     // ---------- lançamentos ----------

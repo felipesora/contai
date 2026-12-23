@@ -1,10 +1,9 @@
 import { ROTAS_AUTH, ROTAS_CONTAS, ROTAS_INVESTIMENTOS } from '@/api/rotas';
 import type { Conta } from '@/api/contas';
+import type { Investimento, TotalInvestido } from '@/api/investimentos';
 import type {
-  Investimento,
   InvestimentoDetalhado,
   ItemDoHistorico,
-  TotalInvestido,
 } from '@/features/investimento/api/investimentos';
 import { backendFalso } from '@/test/backendFalso';
 import { usuarioFalso } from '@/test/usuarios';
@@ -40,7 +39,7 @@ export const nuncaAtualizado = (dados: Partial<Investimento> = {}) =>
     ...dados,
   });
 
-const TOTAL: TotalInvestido = {
+export const TOTAL: TotalInvestido = {
   valorAtual: '2096.10',
   aplicado: '2000.00',
   resgatado: '0.00',

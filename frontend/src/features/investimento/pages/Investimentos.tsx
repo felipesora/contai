@@ -6,7 +6,7 @@ import { SkeletonDeCards } from '@/components/ui/SkeletonDeCards';
 import { Vazio } from '@/components/ui/Vazio';
 import { ListaDeProdutos } from '@/features/investimento/components/ListaDeProdutos';
 import { TotalInvestido } from '@/features/investimento/components/TotalInvestido';
-import { useInvestimentos } from '@/features/investimento/hooks/useInvestimentos';
+import { useInvestimentos } from '@/hooks/useInvestimentos';
 import { mensagemErro } from '@/lib/errosApi';
 import { LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 

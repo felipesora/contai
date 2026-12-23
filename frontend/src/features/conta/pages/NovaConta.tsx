@@ -1,11 +1,11 @@
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BotaoEnviar } from '@/components/form/BotaoEnviar';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { Alerta } from '@/components/ui/Alerta';
-import { TIPOS_CONTA, type TipoConta } from '@/api/contas';
+import { TIPOS_CONTA } from '@/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { useCriarConta } from '@/features/conta/hooks/useContasEscrita';
 import { esquemaNovaConta, type FormNovaConta } from '@/features/conta/lib/esquemasConta';
@@ -14,24 +14,18 @@ import { useAviso } from '@/hooks/useAviso';
 import { lerValorDigitado } from '@/lib/dinheiro';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { destinoDeVolta } from '@/lib/voltarPara';
-import { oQueLancarDoEstado } from '@/features/conta/lib/regrasConta';
+import { oQueLancarDoEstado } from '@/lib/oQueLancar';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
-const CAMPOS_DO_BACKEND = ['nome', 'tipo', 'instituicao', 'produto', 'saldoDeHoje'] as const;
+const CAMPOS_DO_BACKEND = ['nome', 'tipo', 'instituicao', 'saldoDeHoje'] as const;
 
 const OPCOES_TIPO = TIPOS_CONTA.map((tipo) => ({ valor: tipo, rotulo: ROTULOS_TIPO_CONTA[tipo] }));
 
 const opcional = (texto: string) => (texto.trim() ? texto.trim() : null);
 
-/** `?tipo=INVESTIMENTO` vem do "Criar conta de investimento" do Novo lançamento; outro valor qualquer é ignorado. */
-function tipoDaUrl(valor: string | null): TipoConta {
-  return TIPOS_CONTA.find((tipo) => tipo === valor) ?? 'CORRENTE';
-}
-
 export function NovaConta() {
   const navigate = useNavigate();
   const avisar = useAviso();
-  const [parametros] = useSearchParams();
   const estado = useLocation().state;
   // Quem veio do Novo lançamento volta para ele, com a conta nova já entre as opções
   const voltarPara = destinoDeVolta(estado, '');
@@ -40,19 +34,16 @@ export function NovaConta() {
     register,
     handleSubmit,
     setError,
-    control,
     formState: { errors },
   } = useForm<FormNovaConta>({
     resolver: zodResolver(esquemaNovaConta),
     defaultValues: {
       nome: '',
-      tipo: tipoDaUrl(parametros.get('tipo')),
+      tipo: 'CORRENTE',
       instituicao: '',
-      produto: '',
       saldoDeHoje: '',
     },
   });
-  const ehInvestimento = useWatch({ control, name: 'tipo' }) === 'INVESTIMENTO';
 
   const enviar = handleSubmit((form) =>
     criar.mutate(
@@ -60,7 +51,6 @@ export function NovaConta() {
         nome: form.nome.trim(),
         tipo: form.tipo,
         instituicao: opcional(form.instituicao),
-        produto: form.tipo === 'INVESTIMENTO' ? opcional(form.produto) : null,
         // O esquema já validou o texto: aqui ele sempre vira um valor.
         saldoDeHoje: lerValorDigitado(form.saldoDeHoje, { permitirNegativo: true })!,
       },
@@ -100,14 +90,6 @@ export function NovaConta() {
           erro={errors.tipo?.message}
           {...register('tipo')}
         />
-        {ehInvestimento && (
-          <Campo
-            rotulo="Produto"
-            placeholder="Ex.: CDB, Tesouro Selic, ações"
-            erro={errors.produto?.message}
-            {...register('produto')}
-          />
-        )}
         <Campo
           rotulo="Instituição (opcional)"
           placeholder="Ex.: Nubank, Itaú"

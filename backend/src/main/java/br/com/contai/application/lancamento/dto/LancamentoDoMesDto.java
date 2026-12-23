@@ -1,5 +1,6 @@
 package br.com.contai.application.lancamento.dto;
 
+import br.com.contai.domain.conta.model.NaturezaDaTransferencia;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,12 +10,16 @@ import java.util.UUID;
  * Um item dos lançamentos do mês de todas as contas. Receita e despesa têm o valor com sinal, como no extrato. A
  * transferência é um item só: {@code id} é o da linha de saída, {@code conta} é a origem, {@code contaDestino} é o
  * destino e {@code valor} é positivo.
+ *
+ * <p>{@code produtoId} é o produto envolvido: também numa receita ou despesa de antes da ADR 0030, porque a tela não
+ * oferece editar.
  */
 public record LancamentoDoMesDto(
         UUID id,
         UUID transferenciaId,
         TipoLancamento tipo,
-        boolean investimento,
+        NaturezaDaTransferencia natureza,
+        UUID produtoId,
         BigDecimal valor,
         LocalDate data,
         String descricao,

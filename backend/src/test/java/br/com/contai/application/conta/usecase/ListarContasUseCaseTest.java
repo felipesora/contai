@@ -49,6 +49,17 @@ class ListarContasUseCaseTest {
     }
 
     @Test
+    void investimentoNaoEntraEmNenhumaDasDuasListas() {
+        cenario.conta("Nubank", "100.00");
+        cenario.contaDeInvestimento("CDB", "500.00");
+        UUID antigo = cenario.contaDeInvestimento("Tesouro", "0.00");
+        new ArquivarContaUseCase(cenario.contasDoUsuario, cenario.contas).executar(antigo);
+
+        assertThat(listar.executar(false)).extracting(ContaDto::nome).containsExactly("Nubank");
+        assertThat(listar.executar(true)).isEmpty();
+    }
+
+    @Test
     void semContasDevolveListaVazia() {
         assertThat(listar.executar(false)).isEmpty();
         assertThat(listar.executar(true)).isEmpty();

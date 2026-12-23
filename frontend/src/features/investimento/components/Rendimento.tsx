@@ -1,5 +1,5 @@
 import { Valor } from '@/components/ui/Valor';
-import type { TotalInvestido } from '@/features/investimento/api/investimentos';
+import type { TotalInvestido } from '@/api/investimentos';
 import { useValoresOcultos } from '@/hooks/useValoresOcultos';
 import { ehNegativo, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 

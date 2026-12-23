@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BlocoDeIcone } from '@/components/ui/BlocoDeIcone';
 import { Card } from '@/components/ui/Card';
-import type { Investimento } from '@/features/investimento/api/investimentos';
+import type { Investimento } from '@/api/investimentos';
 import { NumerosDoProduto } from '@/features/investimento/components/NumerosDoProduto';
 import { tipoEInstituicao } from '@/features/investimento/lib/textosInvestimento';
 import { GRADE_DE_CARDS } from '@/lib/estilos';

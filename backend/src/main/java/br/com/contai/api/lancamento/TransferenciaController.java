@@ -7,22 +7,28 @@ import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.lancamento.usecase.CriarTransferenciaUseCase;
 import br.com.contai.application.lancamento.usecase.EditarTransferenciaUseCase;
 import br.com.contai.application.lancamento.usecase.ExcluirTransferenciaUseCase;
+import br.com.contai.application.lancamento.usecase.RecusarTransferenciaDeProdutoUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/** Uma transferência são duas linhas de lançamento ligadas pelo {@code transferenciaId} (ADR 0022). */
+/** Uma transferência são duas linhas de lançamento ligadas pelo {@code transferenciaId} (ADR 0022). A que envolve um produto é 422. */
 @RestController
 @RequestMapping("/api/transferencias")
 public class TransferenciaController {
 
+    private final RecusarTransferenciaDeProdutoUseCase recusarProduto;
     private final CriarTransferenciaUseCase criar;
     private final EditarTransferenciaUseCase editar;
     private final ExcluirTransferenciaUseCase excluir;
 
     public TransferenciaController(
-            CriarTransferenciaUseCase criar, EditarTransferenciaUseCase editar, ExcluirTransferenciaUseCase excluir) {
+            RecusarTransferenciaDeProdutoUseCase recusarProduto,
+            CriarTransferenciaUseCase criar,
+            EditarTransferenciaUseCase editar,
+            ExcluirTransferenciaUseCase excluir) {
+        this.recusarProduto = recusarProduto;
         this.criar = criar;
         this.editar = editar;
         this.excluir = excluir;
@@ -31,6 +37,7 @@ public class TransferenciaController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TransferenciaResponse criar(@Valid @RequestBody CriarTransferenciaRequest request) {
+        recusarProduto.executar(request.contaOrigemId(), request.contaDestinoId());
         return TransferenciaResponse.de(criar.executar(
                 request.contaOrigemId(),
                 request.contaDestinoId(),
@@ -44,6 +51,7 @@ public class TransferenciaController {
     @PutMapping("/{transferenciaId}")
     public TransferenciaResponse editar(
             @PathVariable UUID transferenciaId, @Valid @RequestBody EditarTransferenciaRequest request) {
+        recusarProduto.executar(transferenciaId);
         return TransferenciaResponse.de(editar.executar(
                 transferenciaId,
                 ValorMonetario.ler(request.valor()),
@@ -56,6 +64,7 @@ public class TransferenciaController {
     @DeleteMapping("/{transferenciaId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluir(@PathVariable UUID transferenciaId) {
+        recusarProduto.executar(transferenciaId);
         excluir.executar(transferenciaId);
     }
 }

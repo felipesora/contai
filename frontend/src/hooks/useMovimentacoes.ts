@@ -17,8 +17,11 @@ function useEscrita<TDados>(acao: (dados: TDados) => Promise<void>) {
   });
 }
 
-export function useAplicar(produtoId: string) {
-  return useEscrita((dados: DadosMovimentacao) => aplicar(produtoId, dados));
+/** O produto vai junto dos dados: no Novo lançamento, ele só é escolhido no formulário. */
+export function useAplicar() {
+  return useEscrita(({ produtoId, ...dados }: DadosMovimentacao & { produtoId: string }) =>
+    aplicar(produtoId, dados),
+  );
 }
 
 export function useEditarMovimentacao(produtoId: string, transferenciaId: string) {

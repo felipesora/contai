@@ -300,14 +300,4 @@ describe('Recorrencias', () => {
     expect(await screen.findByRole('list', { name: 'Recorrências' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
-
-  it('sem recorrências e só com investimento, convida a criar outra conta', async () => {
-    backendRecorrencias({ contas: [contaFalsa({ nome: 'CDB', tipo: 'INVESTIMENTO' })] });
-    renderComApp(<App />, { rota: '/recorrencias' });
-
-    expect(await screen.findByText(/Conta de investimento não serve/)).toBeInTheDocument();
-    expect(
-      screen.queryByRole('link', { name: 'Criar a primeira recorrência' }),
-    ).not.toBeInTheDocument();
-  });
 });

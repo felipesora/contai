@@ -114,13 +114,17 @@ class PainelMesesIntegracaoTest {
         UUID corrente = api.conta(quem, "3000.00");
         UUID poupanca = api.conta(quem, "1000.00");
         UUID reserva = api.contaDeInvestimento(quem, "Reserva", "10000.00");
-        UUID tesouro = api.contaDeInvestimento(quem, "Tesouro", "0.00");
+        UUID umProduto = api.conta(quem, "200.00");
+        UUID outroProduto = api.conta(quem, "0.00");
         api.lancamento(quem, corrente, "RECEITA", "5000.00", hoje, null);
         api.lancamento(quem, corrente, "DESPESA", "-1200.00", hoje, null);
-        api.transferencia(quem, corrente, reserva, "500.00", hoje);
-        api.transferencia(quem, reserva, corrente, "800.00", hoje);
+        api.aplicar(quem, corrente, reserva, "500.00", hoje);
+        api.resgatar(quem, reserva, corrente, "800.00", hoje);
         api.transferencia(quem, corrente, poupanca, "100.00", hoje);
-        api.transferencia(quem, reserva, tesouro, "200.00", hoje);
+        // Entre dois produtos: a API não cria mais, então as contas viram investimento depois
+        api.transferencia(quem, umProduto, outroProduto, "200.00", hoje);
+        jdbc.update(
+                "UPDATE conta SET tipo = 'INVESTIMENTO', produto = 'CDB' WHERE id IN (?, ?)", umProduto, outroProduto);
     }
 
     @Test
@@ -148,12 +152,12 @@ class PainelMesesIntegracaoTest {
     @Test
     void contaArquivadaConta() {
         UUID conta = api.conta(a, "0.00");
-        UUID reserva = api.contaDeInvestimento(a, "Reserva", "0.00");
+        UUID reserva = api.contaDeInvestimento(a, "Reserva", "1.00");
         api.lancamento(a, conta, "RECEITA", "100.00", hoje, null);
         api.lancamento(a, conta, "DESPESA", "-40.00", hoje, null);
-        api.transferencia(a, conta, reserva, "60.00", hoje);
+        api.aplicar(a, conta, reserva, "60.00", hoje);
         assertThat(api.arquivarConta(a, conta)).hasStatus(204);
-        assertThat(api.arquivarConta(a, reserva)).hasStatus(204);
+        api.arquivarInvestimento(a, reserva);
 
         assertThat(doMesAtual(a)).isEqualTo(mes("100.00", "40.00", "60.00"));
     }

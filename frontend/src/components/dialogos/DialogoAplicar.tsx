@@ -14,7 +14,7 @@ type Props = {
 /** Tira o dinheiro de uma conta comum e põe no produto. */
 export function DialogoAplicar({ produto, aoConcluir, aoCancelar }: Props) {
   const avisar = useAviso();
-  const aplicar = useAplicar(produto.id);
+  const aplicar = useAplicar();
   return (
     <DialogoMovimentacao
       titulo={`Aplicar em ${produto.nome}`}
@@ -26,12 +26,15 @@ export function DialogoAplicar({ produto, aoConcluir, aoCancelar }: Props) {
       confirmando={aplicar.isPending}
       erro={aplicar.isError ? mensagemErro(aplicar.error) : undefined}
       aoConfirmar={(dados) =>
-        aplicar.mutate(dados, {
-          onSuccess: () => {
-            avisar('Aplicação registrada.');
-            aoConcluir();
+        aplicar.mutate(
+          { produtoId: produto.id, ...dados },
+          {
+            onSuccess: () => {
+              avisar('Aplicação registrada.');
+              aoConcluir();
+            },
           },
-        })
+        )
       }
       aoCancelar={aoCancelar}
     />

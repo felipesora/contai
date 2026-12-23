@@ -7,7 +7,6 @@ import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { ComCartao } from '@/features/cartao/components/ComCartao';
 import { FormularioCartao } from '@/features/cartao/components/FormularioCartao';
 import { useEditarCartao } from '@/features/cartao/hooks/useCartoesEscrita';
-import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { paraEditar } from '@/features/cartao/lib/esquemasCartao';
 import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
@@ -46,7 +45,7 @@ function Editar({ cartao, contas }: { cartao: Cartao; contas: Conta[] }) {
     <>
       <CabecalhoTela titulo="Editar cartão" subtitulo={cartao.nome} voltarPara="/cartoes" />
       <FormularioCartao
-        contas={contasQuePagam(contas)}
+        contas={contas}
         cartao={cartao}
         enviando={editar.isPending}
         erro={editar.error}

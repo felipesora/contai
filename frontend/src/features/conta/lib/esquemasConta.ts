@@ -4,12 +4,12 @@ import { lerValorDigitado } from '@/lib/dinheiro';
 import {
   dataAteHoje,
   dataDoLancamento,
+  descricao,
   VALOR_INVALIDO,
   valorPositivo,
 } from '@/lib/esquemasDeCampo';
 
 const MAXIMO_TEXTO = 100;
-const MAXIMO_DESCRICAO = 255;
 
 /** Saldo pode ser zero ou negativo (cheque especial). */
 const saldo = z
@@ -34,38 +34,19 @@ const textoOpcional = z
   .trim()
   .max(MAXIMO_TEXTO, { error: `Use no máximo ${MAXIMO_TEXTO} caracteres.` });
 
-const descricao = z
-  .string()
-  .trim()
-  .max(MAXIMO_DESCRICAO, { error: `Use no máximo ${MAXIMO_DESCRICAO} caracteres.` });
-
-export const esquemaNovaConta = z
-  .object({
-    nome: textoOpcional.min(1, { error: 'Informe o nome da conta.' }),
-    tipo: z.enum(TIPOS_CONTA, { error: 'Escolha o tipo da conta.' }),
-    instituicao: textoOpcional,
-    produto: textoOpcional,
-    saldoDeHoje: saldoDaContaNova,
-  })
-  .refine((dados) => dados.tipo !== 'INVESTIMENTO' || dados.produto.length > 0, {
-    error: 'Informe o produto do investimento (CDB, Tesouro, ações...).',
-    path: ['produto'],
-  });
+export const esquemaNovaConta = z.object({
+  nome: textoOpcional.min(1, { error: 'Informe o nome da conta.' }),
+  tipo: z.enum(TIPOS_CONTA, { error: 'Escolha o tipo da conta.' }),
+  instituicao: textoOpcional,
+  saldoDeHoje: saldoDaContaNova,
+});
 
 export const esquemaCorrigirSaldo = z.object({ saldoDeHoje: saldo });
 
-/** O tipo vem da conta, só para a regra do produto: ele não muda e não é enviado. */
-export const esquemaEditarConta = z
-  .object({
-    nome: textoOpcional.min(1, { error: 'Informe o nome da conta.' }),
-    tipo: z.enum(TIPOS_CONTA),
-    instituicao: textoOpcional,
-    produto: textoOpcional,
-  })
-  .refine((dados) => dados.tipo !== 'INVESTIMENTO' || dados.produto.length > 0, {
-    error: 'Informe o produto do investimento (CDB, Tesouro, ações...).',
-    path: ['produto'],
-  });
+export const esquemaEditarConta = z.object({
+  nome: textoOpcional.min(1, { error: 'Informe o nome da conta.' }),
+  instituicao: textoOpcional,
+});
 
 export const esquemaNovoLancamento = z.object({
   // Vem preenchido quando o lançamento é de uma conta só; na tela Lançamentos, a pessoa escolhe.

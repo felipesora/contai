@@ -1,7 +1,6 @@
 import type { Cartao, FaturaResumida } from '@/api/cartoes';
 import { DialogoMovimento } from '@/components/form/DialogoMovimento';
 import { usePagarFatura } from '@/hooks/usePagarFatura';
-import { ehContaComum } from '@/lib/contaComum';
 import { hojeIso } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
@@ -39,7 +38,6 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoConcluir = aoFe
           : undefined
       }
       conta={cartao.conta}
-      contaServe={ehContaComum}
       confirmando={pagar.isPending}
       erro={pagar.isError ? mensagemErro(pagar.error) : undefined}
       // O total que a pessoa está vendo vai junto: se ele mudou, a API recusa

@@ -15,7 +15,7 @@ import { useAviso } from '@/hooks/useAviso';
 import { aplicarErrosDoBackend, errosDeCampo, mensagemErro } from '@/lib/errosApi';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 
-const CAMPOS_DO_BACKEND = ['nome', 'instituicao', 'produto'] as const;
+const CAMPOS_DO_BACKEND = ['nome', 'instituicao'] as const;
 
 const opcional = (texto: string) => (texto.trim() ? texto.trim() : null);
 
@@ -32,7 +32,6 @@ function Formulario({ conta }: { conta: Conta }) {
   const navigate = useNavigate();
   const avisar = useAviso();
   const editar = useEditarConta(conta.id);
-  const ehInvestimento = conta.tipo === 'INVESTIMENTO';
   const {
     register,
     handleSubmit,
@@ -42,9 +41,7 @@ function Formulario({ conta }: { conta: Conta }) {
     resolver: zodResolver(esquemaEditarConta),
     defaultValues: {
       nome: conta.nome,
-      tipo: conta.tipo,
       instituicao: conta.instituicao ?? '',
-      produto: conta.produto ?? '',
     },
   });
 
@@ -53,7 +50,6 @@ function Formulario({ conta }: { conta: Conta }) {
       {
         nome: form.nome.trim(),
         instituicao: opcional(form.instituicao),
-        produto: ehInvestimento ? opcional(form.produto) : null,
       },
       {
         onSuccess: () => {
@@ -89,14 +85,6 @@ function Formulario({ conta }: { conta: Conta }) {
         <DadoFixo rotulo="Tipo" dica="O tipo da conta não muda.">
           {ROTULOS_TIPO_CONTA[conta.tipo]}
         </DadoFixo>
-        {ehInvestimento && (
-          <Campo
-            rotulo="Produto"
-            placeholder="Ex.: CDB, Tesouro Selic, ações"
-            erro={errors.produto?.message}
-            {...register('produto')}
-          />
-        )}
         <Campo
           rotulo="Instituição (opcional)"
           placeholder="Ex.: Nubank, Itaú"

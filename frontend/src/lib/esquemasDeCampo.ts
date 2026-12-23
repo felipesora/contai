@@ -14,6 +14,13 @@ export const valorPositivo = z
     error: 'O valor precisa ser maior que zero.',
   });
 
+const MAXIMO_DESCRICAO = 255;
+
+export const descricao = z
+  .string()
+  .trim()
+  .max(MAXIMO_DESCRICAO, { error: `Use no máximo ${MAXIMO_DESCRICAO} caracteres.` });
+
 export const DATA_FUTURA = 'A data não pode ser depois de hoje.';
 
 /** Em despesa e receita, quem põe data futura costuma querer uma conta que se repete: o erro diz aonde ir. */

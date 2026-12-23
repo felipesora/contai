@@ -608,7 +608,7 @@
     },
     {
       "name": "Contas",
-      "description": "Contas do usuário logado. O saldo é calculado a partir dos lançamentos.",
+      "description": "Contas do usuário logado, sem os investimentos: o id de um produto responde 404 em todas as rotas daqui. O saldo é calculado a partir dos lançamentos.",
       "item": [
         {
           "name": "Listar contas",
@@ -625,7 +625,7 @@
                 "contas"
               ]
             },
-            "description": "Só as contas ativas, cada uma com saldoAtual."
+            "description": "Só as contas ativas, cada uma com saldoAtual. Investimentos não vêm aqui: use /api/investimentos (ADR 0030)."
           }
         },
         {
@@ -649,7 +649,7 @@
                 }
               ]
             },
-            "description": "Só as contas arquivadas, cada uma com saldoAtual. Sem o parâmetro, a lista é só das ativas."
+            "description": "Só as contas arquivadas, cada uma com saldoAtual, sem os investimentos. Sem o parâmetro, a lista é só das ativas."
           }
         },
         {
@@ -672,7 +672,7 @@
                 "contas"
               ]
             },
-            "description": "tipo: CORRENTE, POUPANCA, DINHEIRO ou INVESTIMENTO (este exige produto). saldoDeHoje é quanto você tem na conta hoje (ADR 0022). Guarda o id em contaId.",
+            "description": "tipo: CORRENTE, POUPANCA ou DINHEIRO. INVESTIMENTO: 422, use \"Criar investimento\". saldoDeHoje é quanto você tem na conta hoje (ADR 0022). Guarda o id em contaId.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Nubank\",\n  \"tipo\": \"CORRENTE\",\n  \"instituicao\": \"Nubank\",\n  \"saldoDeHoje\": \"4100.00\"\n}",
@@ -699,7 +699,7 @@
           ]
         },
         {
-          "name": "Criar conta de destino (investimento)",
+          "name": "Criar conta de destino",
           "request": {
             "method": "POST",
             "header": [
@@ -721,7 +721,7 @@
             "description": "Segunda conta, para testar transferência. Guarda o id em contaDestinoId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Reserva\",\n  \"tipo\": \"INVESTIMENTO\",\n  \"instituicao\": \"Nubank\",\n  \"produto\": \"CDB\",\n  \"saldoDeHoje\": \"0.00\"\n}",
+              "raw": "{\n  \"nome\": \"Reserva\",\n  \"tipo\": \"POUPANCA\",\n  \"instituicao\": \"Nubank\",\n  \"saldoDeHoje\": \"0.00\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -765,7 +765,7 @@
                 "{{contaId}}"
               ]
             },
-            "description": "O tipo não muda. Conta de investimento precisa mandar produto.",
+            "description": "O tipo não muda.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Nubank PF\",\n  \"instituicao\": \"Nubank\"\n}",
@@ -901,7 +901,7 @@
                 }
               ]
             },
-            "description": "mes no formato yyyy-MM."
+            "description": "mes no formato yyyy-MM. natureza (INVESTIMENTO, RESGATE ou null) e produtoId dizem se a transferência é de um produto, ativo ou arquivado."
           }
         },
         {
@@ -926,7 +926,7 @@
                 }
               ]
             },
-            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo e investimento = true quando sai de uma conta comum para uma de investimento. O saldo inicial não vem."
+            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo. natureza (INVESTIMENTO, RESGATE ou null) e produtoId dizem se a transferência é de um produto, ativo ou arquivado; produtoId vem também em receita e despesa antigas de um produto e, entre dois produtos, é o de destino. O saldo inicial não vem."
           }
         },
         {
@@ -1133,10 +1133,10 @@
                 "transferencias"
               ]
             },
-            "description": "valor é positivo. Guarda o id em transferenciaId.",
+            "description": "Só entre contas comuns: com um produto, 422 (use as rotas de Investimentos). valor é positivo. Guarda o id em transferenciaId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"contaOrigemId\": \"{{contaId}}\",\n  \"contaDestinoId\": \"{{contaDestinoId}}\",\n  \"valor\": \"300.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Aplicação na reserva\"\n}",
+              "raw": "{\n  \"contaOrigemId\": \"{{contaId}}\",\n  \"contaDestinoId\": \"{{contaDestinoId}}\",\n  \"valor\": \"300.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Reserva do mês\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1180,10 +1180,10 @@
                 "{{transferenciaId}}"
               ]
             },
-            "description": "Edita as duas linhas juntas. As contas não mudam.",
+            "description": "Edita as duas linhas juntas. As contas não mudam. Aplicação e resgate: 422, use \"Editar movimentação\" e \"Excluir movimentação\".",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"valor\": \"250.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Aplicação na reserva\"\n}",
+              "raw": "{\n  \"valor\": \"250.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Reserva do mês\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2636,17 +2636,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/investimentos/{{contaDestinoId}}",
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "investimentos",
-                "{{contaDestinoId}}"
+                "{{investimentoId}}"
               ]
             },
-            "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar conta de destino (investimento)\". Conta de outro tipo ou de outro usuário: 404."
+            "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar investimento\". Conta de outro tipo ou de outro usuário: 404."
           }
         },
         {

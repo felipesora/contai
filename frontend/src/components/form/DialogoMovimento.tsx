@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Conta } from '@/api/contas';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { DadoFixo } from '@/components/form/DadoFixo';
@@ -12,6 +11,7 @@ import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Valor } from '@/components/ui/Valor';
 import { useContas } from '@/hooks/useContas';
 import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
+import { ehContaDeInvestimento } from '@/lib/contaDeInvestimento';
 import { hojeIso } from '@/lib/datas';
 import {
   ehNegativo,
@@ -59,8 +59,6 @@ type Props = {
   dataMinima?: DataMinima;
   /** Vem escolhida, a não ser que esteja arquivada ou não sirva. Null: a pessoa escolhe. */
   conta: ContaInicial | null;
-  /** Sem ela, todas as ativas servem. */
-  contaServe?: (conta: Conta) => boolean;
   confirmando: boolean;
   erro?: string;
   aoConfirmar: (dados: DadosMovimento) => void;
@@ -82,17 +80,15 @@ export function DialogoMovimento({
   data: dataInicial,
   dataMinima,
   conta,
-  contaServe = () => true,
   confirmando,
   erro,
   aoConfirmar,
   aoCancelar,
 }: Props) {
   const consulta = useContas();
-  const contas = consulta.data?.filter(contaServe);
+  const contas = consulta.data;
   const contaArquivada = conta?.arquivada ?? false;
-  // Só dá para saber com a lista carregada: a conta inicial não traz o tipo
-  const contaNaoServe = consulta.data?.some((c) => c.id === conta?.id && !contaServe(c)) ?? false;
+  const contaNaoServe = contas !== undefined && ehContaDeInvestimento(conta, contas);
   const semConta = contas?.length === 0;
   const referenciaDa = (id: string) => contas?.find((c) => c.id === id)?.dataReferencia;
   // A data de antes do "Não", para devolver se a pessoa voltar para "Sim" ou trocar a conta
