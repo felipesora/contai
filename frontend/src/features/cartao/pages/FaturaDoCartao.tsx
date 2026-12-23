@@ -222,7 +222,7 @@ function Conteudo({
           </p>
           {fatura.fechamentoAjustado && (
             <p className="text-sm text-texto-suave">
-              Fechamento ajustado: compras depois de {formatarData(fatura.fechamento)} vão para a
+              Fechamento ajustado: compras a partir de {formatarData(fatura.fechamento)} vão para a
               próxima fatura.
             </p>
           )}

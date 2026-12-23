@@ -53,13 +53,13 @@ describe('FaturaDoCartao', () => {
     expect(screen.queryByRole('button', { name: 'Próximo mês' })).not.toBeInTheDocument();
   });
 
-  it('com o fechamento ajustado, diz para onde vão as compras de depois dele', async () => {
+  it('com o fechamento ajustado, diz para onde vão as compras a partir dele', async () => {
     backendFatura({ faturas: [faturaCompleta({ fechamentoAjustado: true })] });
     renderComApp(<App />, { rota: '/cartoes/k-1?fatura=2027-01' });
 
     expect(
       await screen.findByText(
-        'Fechamento ajustado: compras depois de 11/01/2027 vão para a próxima fatura.',
+        'Fechamento ajustado: compras a partir de 11/01/2027 vão para a próxima fatura.',
       ),
     ).toBeInTheDocument();
   });
