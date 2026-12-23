@@ -107,6 +107,10 @@ export function IconeCartoes() {
   return <IconeDeTraco d="M3 6h18v12H3zM3 10h18M7 15h3" />;
 }
 
+export function IconeInvestimentos() {
+  return <IconeDeTraco d="M4 17l5-5 4 3 7-8M15 7h5v5" />;
+}
+
 export function IconeCategorias() {
   return <IconeDeTraco d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />;
 }

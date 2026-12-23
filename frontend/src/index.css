@@ -17,6 +17,8 @@
   --color-marca-suave: #9fc2ca;
   /* O saldo negativo no card petróleo: o vermelho normal não tem contraste nele. */
   --color-erro-no-petroleo: #ff9f92;
+  /* O rendimento positivo, pelo mesmo motivo. */
+  --color-sucesso-no-petroleo: #7fe3c0;
   --color-destaque: #ff6b4a;
   --color-destaque-claro: #ff8466;
   --color-destaque-texto: #2b0f08;
