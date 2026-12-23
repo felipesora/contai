@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>ContAI - Protótipo de Investimentos</title>
+<meta name="claude:search" content="Protótipo clicável da tela de Investimentos do ContAI, app de controle financeiro. Mostra lista de produtos, detalhe com histórico, cadastro, aplicar, resgatar e atualizar valor, com cálculo de rendimento. Usa menu lateral petróleo e dados de exemplo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--marca:#0f4c5c;--marca-f:#e1edef;--botao:#0f4c5c;--botao-e:#0b3944;--menu:#0b3944;--fundo:#f1f5f4;--sup:#fff;--tx:#1b2428;--suave:#55626a;--borda:#dfe6e4;--trilho:#e8eeec;--erro:#b42318;--erro-f:#fdecea;--ok:#1d6b4f;--ok-f:#e7f4ee;--al:#8a5300;--al-f:#fdf1dc;--sombra:0 1px 2px rgb(15 60 72/.05),0 6px 20px rgb(15 60 72/.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--marca:#82cbd9;--marca-f:#1b3942;--botao:#1b687c;--botao-e:#155467;--menu:#081b21;--fundo:#0c1518;--sup:#142227;--tx:#e8eeee;--suave:#9fb2b7;--borda:#25383e;--trilho:#20333a;--erro:#ff9f92;--erro-f:#3b1f1d;--ok:#54d3a8;--ok-f:#15352b;--al:#f2bd6b;--al-f:#3a2c14;--sombra:none}}
+:root[data-theme=dark]{color-scheme:dark;--marca:#82cbd9;--marca-f:#1b3942;--botao:#1b687c;--botao-e:#155467;--menu:#081b21;--fundo:#0c1518;--sup:#142227;--tx:#e8eeee;--suave:#9fb2b7;--borda:#25383e;--trilho:#20333a;--erro:#ff9f92;--erro-f:#3b1f1d;--ok:#54d3a8;--ok-f:#15352b;--al:#f2bd6b;--al-f:#3a2c14;--sombra:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--tx);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--marca);outline-offset:2px;border-radius:4px}
+.app{display:flex;height:100dvh}
+main{flex:1;overflow-y:auto;padding:28px 32px 48px}.tela{max-width:1120px;margin:auto;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}.estreita{max-width:672px}
+@media(max-width:767px){main{padding:18px 16px 28px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+nav.lado{width:244px;flex:none;background:var(--menu);color:#bdd6dc;padding:16px 14px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:9px;height:40px;padding:0 4px;color:#fff;font-weight:800;font-size:23px;letter-spacing:-.03em}.logo svg{width:32px}.logo b{color:#ff6b4a}
+.lado .it,.lado .novo{display:flex;width:100%;align-items:center;gap:12px;min-height:44px;border-radius:12px;padding:0 12px;font-size:14px;font-weight:500;text-align:left}
+.lado .it:hover,.lado .it.on{background:rgb(255 255 255/.13);color:#fff}.lado .novo{background:#ff6b4a;color:#2b0f08;font-weight:700;flex:none}
+.lado p{font-size:12px;font-weight:600;padding:0 12px 4px}.lado small{margin-top:auto;border-top:1px solid rgb(255 255 255/.14);padding:12px;font-size:13px}
+nav.baixo{display:none}
+@media(max-width:767px){.app{flex-direction:column}nav.lado{display:none}nav.baixo{order:2;display:grid;grid-template-columns:repeat(2,1fr) 60px repeat(2,1fr);align-items:center;background:var(--sup);border-top:1px solid var(--borda);padding:6px 6px 8px}
+.baixo .it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font-size:11px;font-weight:600;color:var(--suave)}.baixo .on{color:var(--marca)}.baixo .novo{width:48px;height:48px;border-radius:16px;background:#ff6b4a;color:#2b0f08;display:grid;place-items:center;margin:auto}}
+</style>
+<div class="app"><nav class="lado" aria-label="Menu principal" id="lado"></nav><nav class="baixo" aria-label="Menu do celular" id="baixo"></nav>
+<main id="main"><div class="tela" id="tela"></div></main></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog><div id="aviso" role="status"></div>
+<style>
+.cab{display:grid;gap:12px}.cab>div{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}.cab h1{font-size:24px;line-height:1.3;overflow-wrap:anywhere}
+.suave{color:var(--suave)}.p{font-size:14px}.link{color:var(--marca);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.bt{display:inline-flex;align-items:center;justify-content:center;height:44px;border-radius:11px;padding:0 16px;font-size:14px;font-weight:600;background:var(--marca-f);color:var(--marca)}.bt:hover{background:var(--borda)}
+.bt.pri{background:var(--botao);color:#fff}.bt.pri:hover{background:var(--botao-e)}.bt.per{background:#b42318;color:#fff}
+.ic{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:11px;color:var(--suave)}.ic:hover{background:var(--trilho);color:var(--tx)}
+.card{background:var(--sup);border:1px solid var(--borda);border-radius:18px;box-shadow:var(--sombra)}
+.grade{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+.bl{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.n{font-variant-numeric:tabular-nums}.pos{color:var(--ok)}.neg{color:var(--erro)}
+.topo{background:#0f4c5c;color:#fff;border-radius:18px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end}.topo .g{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.2}.topo span{font-size:14px;color:#b9d3d9;display:block}.topo .m{font-size:19px;font-weight:600}.topo .pos{color:#7fe3c0}.topo .neg{color:#ff9f92}
+.prod{display:flex;flex-direction:column;gap:18px;padding:20px;height:100%}.prod:hover{border-color:var(--marca)}.ln{display:flex;align-items:center;gap:12px}.ln b{font-weight:600;overflow-wrap:anywhere}
+.val{font-size:24px;font-weight:700;letter-spacing:-.01em}.dl{display:grid;gap:4px;font-size:14px;border-top:1px solid var(--borda);padding-top:12px;margin-top:auto}.dl div{display:flex;justify-content:space-between;gap:8px}.dl dt{color:var(--suave)}.dl dd{font-weight:600}
+.selo{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--al-f);color:var(--al)}
+.resumo{padding:20px;display:grid;gap:18px}.resumo>div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}.resumo .val{font-size:32px}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;border-top:1px solid var(--borda);padding-top:16px}.tres dt{font-size:14px;color:var(--suave)}.tres dd{font-weight:600;font-size:18px}
+.lista li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:12px 16px}.lista li+li{border-top:1px solid var(--borda)}.lista .t{flex:1;min-width:120px}.lista .t b{font-weight:600;overflow-wrap:anywhere}.lista .v{font-weight:600}
+h2{font-size:18px;font-weight:600}h3{font-size:14px;font-weight:600;color:var(--suave);margin-bottom:8px}
+.nota{border-radius:11px;padding:12px;font-size:14px;background:var(--al-f);color:var(--al)}.nota.neutra{background:var(--trilho);color:var(--tx)}.nota.ruim{background:var(--erro-f);color:var(--erro)}
+form{display:grid;gap:18px}label.c,.c{display:grid;gap:8px;font-size:14px;font-weight:600}.c small{font-weight:400;font-size:14px;color:var(--suave)}
+input:not([type=radio],[type=checkbox]),select{width:100%;height:46px;border-radius:11px;border:1px solid var(--borda);background:var(--sup);color:var(--tx);padding:0 14px;font:400 16px Inter,sans-serif}input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--marca) 25%,transparent);border-color:var(--marca)}
+fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}.ops{display:flex;flex-wrap:wrap;gap:8px}.ops label{flex:1 1 180px;min-height:44px;display:grid;place-items:center;text-align:center;border:1px solid var(--borda);border-radius:11px;font-size:14px;font-weight:600;background:var(--sup);cursor:pointer;padding:6px 10px}.ops input{position:absolute;opacity:0}.ops label:has(:checked){background:var(--botao);border-color:var(--botao);color:#fff}.ops label:has(:focus-visible){outline:2px solid var(--marca);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;font-weight:600}.chk input{width:20px;height:20px;accent-color:var(--botao)}
+dialog{border:0;border-radius:18px;background:var(--sup);color:var(--tx);padding:24px;width:calc(100% - 32px);max-width:448px;max-height:92dvh;overflow:auto}dialog::backdrop{background:rgb(4 18 22/.6)}dialog h2{font-size:20px;font-weight:700;margin-bottom:12px}.pe{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+#aviso{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1b2428;color:#fff;border:1px solid #3a4b52;border-radius:12px;padding:12px 18px;font-size:14px;width:max-content;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}#aviso.on{opacity:1}
+@media(max-width:767px){.topo .g{font-size:30px}}
+</style>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},hoje=()=>D(0);
+const br=s=>s.split('-').reverse().join('/');
+const dias=s=>Math.round((new Date(hoje()+'T12:00')-new Date(s+'T12:00'))/864e5);
+const ha=s=>{const n=dias(s);return n<=0?'hoje':n===1?'ontem':`há ${n} dias`};
+let S={seq:20,oculto:false,
+ contas:[{id:'c1',nome:'Nubank',tipo:'Conta corrente',base:444000},{id:'c2',nome:'Itaú',tipo:'Conta corrente',base:98000},{id:'c3',nome:'Carteira',tipo:'Dinheiro',base:15000}],
+ prods:[{id:'p1',nome:'CDB Reserva',tipo:'CDB',inst:'Nubank',ini:500000},{id:'p2',nome:'CDB 2028',tipo:'CDB',inst:'Nubank',ini:200000},{id:'p3',nome:'Tesouro Selic 2029',tipo:'Tesouro',inst:'Tesouro Direto',ini:300000},{id:'p4',nome:'Ações',tipo:'Ações',inst:'Itaú',ini:0}],
+ movs:[{id:'m1',p:'p1',c:'c1',k:'A',v:50000,d:D(-40),s:2},{id:'m2',p:'p1',c:'c1',k:'A',v:50000,d:D(-8),s:6},{id:'m3',p:'p3',c:'c1',k:'R',v:80000,d:D(-15),s:5},{id:'m4',p:'p4',c:'c1',k:'A',v:100000,d:D(-12),s:4}],
+ vals:[{id:'v1',p:'p1',v:512000,d:D(-60),s:1},{id:'v2',p:'p1',v:566840,d:D(-30),s:3},{id:'v3',p:'p1',v:623175,d:D(-3),s:8},{id:'v4',p:'p2',v:209610,d:D(-45),s:2},{id:'v5',p:'p3',v:318420,d:D(-20),s:4},{id:'v6',p:'p4',v:94650,d:D(-5),s:7}]};
+const nf=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const R=v=>S.oculto?'R$ ••••':nf.format(v/100),SR=v=>S.oculto?'R$ ••••':(v>0?'+':'')+nf.format(v/100);
+const cor=v=>S.oculto||!v?'':v>0?'pos':'neg';
+const ler=t=>{t=t.trim().replace(/R\$|\s/g,'');if(!t)return null;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return /^\d+(\.\d{1,2})?$/.test(t)?Math.round(t*100):NaN};
+const dig=v=>(v/100).toFixed(2).replace('.',',');
+const depois=(a,b)=>a.d>b.d||(a.d===b.d&&a.s>b.s),ord=(a,b)=>depois(a,b)?1:-1,sg=m=>m.k==='A'?m.v:-m.v;
+// Regra central: valor atual = último valor informado + aplicações - resgates feitos depois dele
+function calc(p,ate){const f=x=>x.p===p.id&&(!ate||depois(ate,x)),ms=S.movs.filter(f),vs=S.vals.filter(f).sort(ord),u=vs.at(-1);
+ const ap=p.ini+ms.filter(m=>m.k==='A').reduce((t,m)=>t+m.v,0),re=ms.filter(m=>m.k==='R').reduce((t,m)=>t+m.v,0);
+ const at=u?u.v+ms.filter(m=>depois(m,u)).reduce((t,m)=>t+sg(m),0):ap-re;return{ap,re,at,u,rend:at+re-ap}}
+const saldo=c=>c.base-S.movs.filter(m=>m.c===c.id).reduce((t,m)=>t+sg(m),0);
+const ativos=()=>S.prods.filter(p=>!p.arq),tot=()=>ativos().map(p=>calc(p)).reduce((t,x)=>({ap:t.ap+x.ap,re:t.re+x.re,at:t.at+x.at,rend:t.rend+x.rend}),{ap:0,re:0,at:0,rend:0});
+const pct=x=>x.ap&&!S.oculto?` (${(x.rend/x.ap*100).toFixed(1).replace('.',',')}%)`:'';
+const svg=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={painel:'M4 4h7v8H4zM13 4h7v5h-7zM13 12h7v8h-7zM4 15h7v5H4z',lancamentos:'M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4',recorrencias:'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',contas:'M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',cartoes:'M3 6h18v12H3zM3 10h18M7 15h3',categorias:'M4 4h8l8 8-8 8-8-8zM8 8h.01',investimentos:'M4 17l5-5 4 3 7-8M15 7h5v5',mais:'M5 12h.01M12 12h.01M19 12h.01',add:'M12 5v14M5 12h14',olho:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',ed:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',ex:'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',A:'M12 4v13M6 12l6 6 6-6M4 21h16',R:'M12 18V5M6 10l6-6 6 6M4 21h16',V:'M4 20h16M7 16v-4M12 16V8M17 16V4'};
+const bl=(i,c)=>`<span class="bl" style="background:${c}">${svg(I[i])}</span>`,AZ='#256bbd';
+const N={painel:'Painel',lancamentos:'Lançamentos',recorrencias:'Recorrências',contas:'Contas',cartoes:'Cartões',investimentos:'Investimentos',categorias:'Categorias',mais:'Mais'};
+const FEITAS=['painel','lancamentos','contas','investimentos','mais'];
+const item=(k,at)=>FEITAS.includes(k)?`<a class="it ${at===k?'on':''}" ${at===k?'aria-current="page"':''} href="#${k}">${svg(I[k])}${N[k]}</a>`:`<button class="it" data-a="fora">${svg(I[k])}${N[k]}</button>`;
+function menus(at){$('lado').innerHTML=`<div class="logo"><svg viewBox="0 0 64 64" fill="none" stroke-width="12.8" aria-hidden="true"><circle cx="32" cy="32" r="24" stroke="#fff" stroke-dasharray="86.7 151" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="24" stroke="#ff6b4a" stroke-dasharray="23.9 151" stroke-dashoffset="-89.2" transform="rotate(45 32 32)"/></svg><span>Cont<b>AI</b></span></div><button class="novo" data-a="aplicar">${svg(I.add)}Novo lançamento</button>`+[['Dia a dia',['painel','lancamentos','recorrencias']],['Meu dinheiro',['contas','cartoes','investimentos']],['Organização',['categorias']]].map(([n,l])=>`<div><p>${n}</p>${l.map(k=>item(k,at)).join('')}</div>`).join('')+'<small>Protótipo com dados de exemplo. Nada é salvo.</small>';
+ const m=['contas','investimentos'].includes(at)?'mais':at;$('baixo').innerHTML=item('painel',m)+item('lancamentos',m)+`<button class="novo" data-a="aplicar" aria-label="Novo lançamento">${svg(I.add)}</button>`+item('cartoes',m)+item('mais',m)}
+const cab=(t,s,ac='',volta='',olho=true)=>`<header class="cab">${volta?`<a class="link p" style="justify-self:start" href="#${volta}">← Voltar</a>`:''}<div><div><h1>${E(t)}</h1><p class="suave">${E(s)}</p></div><div class="acoes">${olho?`<button class="ic" data-a="olho" aria-label="${S.oculto?'Mostrar':'Ocultar'} valores">${svg(I.olho)}</button>`:''}${ac}</div></div></header>`;
+const b=(a,t,c='',x='')=>`<button class="bt ${c}" data-a="${a}" ${x}>${t}</button>`;
+const quando=x=>!x.u?'<span class="suave p">Valor ainda não atualizado</span>':`<span class="suave p">Atualizado em ${br(x.u.d)}, ${ha(x.u.d)}</span>`;
+const velho=x=>x.u&&dias(x.u.d)>30&&x.at>0;
+const rend=x=>x.u?`<span class="n ${cor(x.rend)}">${SR(x.rend)}${pct(x)}</span>`:'<span class="suave">Atualize para ver</span>';
+const T={
+investimentos(){const t=tot(),l=ativos(),aq=S.prods.length-l.length;return cab('Investimentos','O que você aplicou e quanto vale hoje.',`<a class="bt pri" href="#novo-produto">Novo produto</a>${aq?b('arquivados',`Arquivados (${aq})`):''}`)+(l.length?`
+<section class="topo" aria-label="Total investido"><div><span>Total investido</span><p class="g n">${R(t.at)}</p></div><div><span>Aplicado</span><p class="m n">${R(t.ap)}</p></div>${t.re?`<div><span>Resgatado</span><p class="m n">${R(t.re)}</p></div>`:''}<div><span>Rendimento</span><p class="m n ${cor(t.rend)}">${SR(t.rend)}${pct(t)}</p></div></section>
+<ul class="grade">${l.map(p=>{const x=calc(p);return`<li><a class="card prod" href="#produto-${p.id}"><div class="ln">${bl('investimentos',AZ)}<div><b>${E(p.nome)}</b><p class="p suave">${E([p.tipo,p.inst].filter(Boolean).join(' · '))}</p></div></div><div><p class="val n">${R(x.at)}</p>${quando(x)} ${velho(x)?'<span class="selo">Desatualizado</span>':''}</div><dl class="dl"><div><dt>Aplicado</dt><dd class="n">${R(x.ap)}</dd></div>${x.re?`<div><dt>Resgatado</dt><dd class="n">${R(x.re)}</dd></div>`:''}<div><dt>Rendimento</dt><dd>${rend(x)}</dd></div></dl></a></li>`}).join('')}</ul>`:'<div class="card" style="padding:28px;text-align:center"><p>Você ainda não tem produtos.</p><a class="link" href="#novo-produto">Cadastrar o primeiro</a></div>')},
+produto(id){const p=S.prods.find(q=>q.id===id);if(!p)return T.investimentos();const x=calc(p);
+ const h=[...S.movs.filter(m=>m.p===id).map(m=>({...m})),...S.vals.filter(v=>v.p===id).map(v=>({...v,k:'V'}))].sort((a,c)=>ord(c,a)),g={};h.forEach(i=>(g[i.d]??=[]).push(i));
+ return cab(p.nome,[p.tipo,p.inst].filter(Boolean).join(' · '),p.arq?b('desarquivar','Desarquivar','pri',`data-p="${id}"`):b('aplicar','Aplicar','pri',`data-p="${id}"`)+b('resgatar','Resgatar','',`data-p="${id}"`)+b('editar','Editar','',`data-p="${id}"`)+b('arquivar','Arquivar','',`data-p="${id}"`)+b('excluir','Excluir','',`data-p="${id}"`),'investimentos')+
+ (p.arq?'<p class="nota neutra">Produto arquivado: só para consulta. Não entra no total investido.</p>':'')+
+ `<section class="card resumo"><div><div><p class="p suave">Valor atual</p><p class="val n">${R(x.at)}</p>${quando(x)} ${velho(x)?'<span class="selo">Desatualizado</span>':''}</div>${p.arq?'':b('atualizar','Atualizar valor','pri',`data-p="${id}"`)}</div><dl class="tres"><div><dt>Aplicado</dt><dd class="n">${R(x.ap)}</dd></div><div><dt>Resgatado</dt><dd class="n">${R(x.re)}</dd></div><div><dt>Rendimento</dt><dd>${rend(x)}</dd></div></dl></section>
+ ${x.at===0&&x.ap&&!p.arq?`<p class="nota neutra">Este produto está zerado. Se não vai mais usar, você pode arquivar: o histórico continua guardado.</p>`:''}
+ <div style="display:grid;gap:16px"><h2>Histórico</h2>${Object.entries(g).map(([d,l])=>`<div><h3>${dias(d)<2?ha(d)[0].toUpperCase()+ha(d).slice(1)+', ':''}${br(d)}</h3><ul class="card lista">${l.map(i=>{const c=S.contas.find(q=>q.id===i.c),nm=i.k==='A'?'Aplicação':i.k==='R'?'Resgate':'Valor atualizado',df=i.k==='V'?i.v-calc(p,i).at:0;
+ return`<li>${bl(i.k,i.k==='V'?'#5a6b72':i.k==='A'?AZ:'#1d7a5a')}<div class="t"><b>${nm}</b><p class="p suave">${i.k==='A'?'Saiu de '+E(c.nome):i.k==='R'?'Entrou em '+E(c.nome):`<span class="${cor(df)}">${df?SR(df):'Sem mudança'}</span> desde a informação anterior`}</p></div><span class="v n">${i.k==='V'?R(i.v):SR(sg(i))}</span>${p.arq?'':`<span style="margin-right:-8px"><button class="ic" data-a="editarItem" data-i="${i.id}" aria-label="Editar ${nm} de ${br(i.d)}">${svg(I.ed)}</button><button class="ic" data-a="excluirItem" data-i="${i.id}" aria-label="Excluir ${nm} de ${br(i.d)}">${svg(I.ex)}</button></span>`}</li>`}).join('')}</ul></div>`).join('')}
+ ${p.ini?`<ul class="card lista"><li>${bl('investimentos','#5a6b72')}<div class="t"><b>Já estava aplicado</b><p class="p suave">Informado no cadastro. Não saiu de nenhuma conta do ContAI.</p></div><span class="v n">${R(p.ini)}</span></li></ul>`:!h.length?'<p class="suave">Nenhuma movimentação ainda.</p>':''}</div>`},
+novo(){return cab('Novo produto','Um produto para cada investimento. Dois CDBs com vencimentos diferentes são dois produtos.','','investimentos',false)+`<form id="fnovo" novalidate>
+ <label class="c">Nome do produto<input id="n-nome" placeholder="Ex.: CDB 2028" autocomplete="off"></label>
+ <label class="c">Tipo<input id="n-tipo" list="tipos" placeholder="Ex.: CDB, Tesouro, ações" autocomplete="off"><datalist id="tipos"><option>CDB<option>LCI ou LCA<option>Tesouro<option>Fundo<option>Ações<option>Cripto</datalist></label>
+ <label class="c">Instituição (opcional)<input id="n-inst" placeholder="Ex.: Nubank, Itaú" autocomplete="off"></label>
+ <fieldset><legend>Esse dinheiro já está aplicado?</legend><div class="ops"><label><input type="radio" name="n-m" value="ja" checked>Sim, já está aplicado</label><label><input type="radio" name="n-m" value="agora">Não, vou aplicar agora</label></div></fieldset>
+ <div id="n-ja" style="display:grid;gap:18px"><label class="c">Quanto você aplicou até agora?<input id="n-ap" inputmode="decimal" placeholder="0,00" autocomplete="off"><small>Só o que saiu do seu bolso. Não mexe no saldo de nenhuma conta.</small></label><label class="c">Quanto vale hoje? (opcional)<input id="n-at" inputmode="decimal" placeholder="0,00" autocomplete="off"><small>O valor que o app do banco mostra agora.</small></label></div>
+ <div id="n-ag" hidden><div style="display:grid;gap:18px">${selC('n-c','De qual conta sai o dinheiro?')}<label class="c">Quanto vai aplicar?<input id="n-v" inputmode="decimal" placeholder="0,00" autocomplete="off"></label><label class="c">Data da aplicação<input id="n-d" type="date" max="${hoje()}" value="${hoje()}"></label></div></div>
+ <p class="nota ruim" id="n-e" role="alert" hidden></p><button class="bt pri">Criar produto</button></form>`},
+contas(){return cab('Contas','Onde está o seu dinheiro hoje.')+`<section class="topo"><div><span>Saldo disponível</span><p class="g n">${R(S.contas.reduce((t,c)=>t+saldo(c),0))}</p><span>Soma das contas. Investimentos ficam na tela deles.</span></div></section><ul class="grade">${S.contas.map(c=>`<li class="card prod"><div class="ln">${bl('contas',c.id==='c3'?'#3f7d4e':'#2f7285')}<div><b>${c.nome}</b><p class="p suave">${c.tipo}</p></div></div><p class="val n">${R(saldo(c))}</p></li>`).join('')}</ul>`},
+painel(){const t=tot();return cab('Painel','Só os cards do topo mudam. Os gráficos continuam como estão hoje.')+`<div class="grade"><section class="topo"><div><span>Saldo atual</span><p class="g n">${R(S.contas.reduce((a,c)=>a+saldo(c),0))}</p><span>Hoje, sem contar investimentos</span></div></section><section class="card prod"><div><p class="p suave">Total investido</p><p class="val n">${R(t.at)}</p><p class="p"><span class="${cor(t.rend)}">${SR(t.rend)}</span> <span class="suave">de rendimento</span></p></div><a class="link p" href="#investimentos">Ver investimentos</a></section></div>`},
+lancamentos(){const m=[...S.movs].sort((a,c)=>ord(c,a));return cab('Lançamentos','Aplicações e resgates continuam aqui. Atualizar valor não aparece: não é dinheiro entrando nem saindo.')+`<ul class="card lista">${m.map(i=>{const c=S.contas.find(q=>q.id===i.c).nome,p=S.prods.find(q=>q.id===i.p).nome;return`<li>${bl('V',AZ)}<div class="t"><b>${i.k==='A'?'Investimento':'Resgate'}</b><p class="p suave">${br(i.d)} · ${E(i.k==='A'?c+' → '+p:p+' → '+c)}</p></div><span class="v n">${R(i.v)}</span></li>`}).join('')}</ul>`},
+mais(){return cab('Mais','','','',false)+`<ul class="card lista">${['contas','investimentos','recorrencias','categorias'].map(k=>`<li>${FEITAS.includes(k)?`<a class="ln" style="min-height:44px;width:100%" href="#${k}">${svg(I[k])}<b>${N[k]}</b></a>`:`<button class="ln" style="min-height:44px;width:100%;padding:0" data-a="fora">${svg(I[k])}<b>${N[k]}</b></button>`}</li>`).join('')}</ul>`}};
+const selC=(id,r)=>`<label class="c">${r}<select id="${id}">${S.contas.map(c=>`<option value="${c.id}">${c.nome} (${R(saldo(c))})</option>`).join('')}</select></label>`;
+let ult='';
+function ver(){const h=location.hash.slice(1)||'investimentos',pr=h.startsWith('produto-'),k=pr||h==='novo-produto'?'investimentos':T[h]&&h!=='produto'&&h!=='novo'?h:'investimentos';menus(k);
+ $('tela').className='tela'+(h==='novo-produto'?' estreita':'');$('tela').innerHTML=pr?T.produto(h.slice(8)):h==='novo-produto'?T.novo():T[k]();if(ult!==h)$('main').scrollTop=0;ult=h}
+let tm;const av=t=>{$('aviso').textContent=t;$('aviso').classList.add('on');clearTimeout(tm);tm=setTimeout(()=>$('aviso').classList.remove('on'),3500)};
+const sq=()=>++S.seq,novoId=x=>x+sq();
+function abrir(t,corpo,bot,ok,per){$('dlg').innerHTML=`<h2 id="dt">${E(t)}</h2><form novalidate>${corpo}<p class="nota ruim" id="d-e" role="alert" hidden></p><div class="pe"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt ${per?'per':'pri'}">${bot}</button></div></form>`;
+ $('dlg').querySelector('form').onsubmit=e=>{e.preventDefault();const r=ok();if(r){$('d-e').textContent=r;$('d-e').hidden=false}else{$('dlg').close();ver()}};$('dlg').showModal()}
+const cv=(r,v='',s='')=>`<label class="c">${r}<input id="d-v" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${v}">${s?`<small>${s}</small>`:''}</label>`,cd=(v=hoje())=>`<label class="c">Data<input id="d-d" type="date" max="${hoje()}" value="${v}"></label>`,previa='<p class="nota neutra" id="d-p" hidden></p>';
+const vd=z=>{const v=ler($('d-v').value);if(v===null)return'Informe o valor.';if(Number.isNaN(v))return'Use um valor como 1.234,56.';if(!z&&v<=0)return'O valor precisa ser maior que zero.';if(!$('d-d').value||$('d-d').value>hoje())return'A data não pode ser no futuro.'};
+const antes=(p,d)=>P(p).ref&&d<P(p).ref?`Este produto foi cadastrado com a data de ${br(P(p).ref)}. Use essa data ou uma depois dela: o que veio antes já está no valor aplicado.`:'';
+const mostra=f=>{const g=()=>{const v=ler($('d-v').value),t=v===null||Number.isNaN(v)?'':f(v);$('d-p').innerHTML=t;$('d-p').hidden=!t};$('dlg').oninput=g;g()};
+const P=id=>S.prods.find(p=>p.id===id);
+const X={
+fora(){av('Esta tela não muda, então ficou fora do protótipo.')},fechar(){$('dlg').close()},olho(){S.oculto=!S.oculto;ver()},
+aplicar({p}){if(!ativos().length){location.hash='novo-produto';return}
+ abrir(p?`Aplicar em ${P(p).nome}`:'Novo lançamento: Investimento',(p?'':`<p class="p suave">No app, é a opção “Investimento” do Novo lançamento.</p><label class="c">Produto<select id="d-q">${ativos().map(q=>`<option value="${q.id}">${E(q.nome)}</option>`).join('')}</select></label>`)+selC('d-c','De qual conta sai o dinheiro?')+cv('Valor')+cd()+previa,'Aplicar',()=>{const e=vd();if(e)return e;const q=p||$('d-q').value,a=antes(q,$('d-d').value);if(a)return a;S.movs.push({id:novoId('m'),p:q,c:$('d-c').value,k:'A',v:ler($('d-v').value),d:$('d-d').value,s:sq()});av('Aplicação registrada.')});
+ mostra(v=>{const c=S.contas.find(q=>q.id===$('d-c').value),s=saldo(c)-v;return`${c.nome}: ${R(saldo(c))} → <b>${R(s)}</b>.${s<0?' O saldo vai ficar negativo.':''} Não conta como despesa.`})},
+resgatar({p}){const q=P(p),x=calc(q);abrir(`Resgatar de ${q.nome}`,`<p class="p suave">Valor atual no ContAI: <b>${R(x.at)}</b></p>`+selC('d-c','Em qual conta o dinheiro entra?')+cv('Quanto caiu na conta?')+`<label class="chk"><input type="checkbox" id="d-t">Resgatei tudo</label>`+cd()+previa,'Resgatar',()=>{const e=vd();if(e)return e;const v=ler($('d-v').value),d=$('d-d').value,t=$('d-t').checked,a=antes(p,d);if(a)return a;
+  if(!t&&v>x.at)return`Este produto vale ${R(x.at)} no ContAI. Atualize o valor antes ou marque “Resgatei tudo”.`;
+  if(t&&[...S.movs,...S.vals].some(i=>i.p===p&&i.d>d))return'Há movimentações depois desta data. Para resgatar tudo, use uma data mais recente.';
+  if(t){S.vals=S.vals.filter(i=>!(i.p===p&&i.d===d));S.vals.push({id:novoId('v'),p,v,d,s:sq()})}
+  S.movs.push({id:novoId('m'),p,c:$('d-c').value,k:'R',v,d,s:sq()});av(t?'Resgate total registrado.':'Resgate registrado.')});
+ mostra(v=>{const t=$('d-t').checked;if(!t&&v>x.at)return'';const r=v+x.re-x.ap;return t?`O produto fica zerado. Rendimento final: <b>${SR(r)}</b>.`:`O produto passa a valer <b>${R(x.at-v)}</b>. O rendimento não muda.`})},
+atualizar({p}){const q=P(p),x=calc(q);abrir('Atualizar valor',`<p class="p suave">Abra o app do banco e copie quanto <b>${E(q.nome)}</b> vale. De preferência o valor líquido, já sem o imposto.</p>`+cv('Quanto vale agora?','','No ContAI: '+R(x.at))+cd()+previa,'Salvar valor',()=>{const e=vd(true);if(e)return e;const v=ler($('d-v').value),d=$('d-d').value,a=antes(p,d);if(a)return a;S.vals=S.vals.filter(i=>!(i.p===p&&i.d===d));S.vals.push({id:novoId('v'),p,v,d,s:sq()});av('Valor atualizado.')});
+ mostra(v=>{if(x.u&&$('d-d').value<x.u.d)return'Já existe um valor mais recente. Este entra só no histórico.';const f=v-x.at;return f?`<b>${SR(f)}</b> desde a última informação. Não mexe no saldo das contas.`:'Mesmo valor de antes. A data de atualização muda.'})},
+editar({p}){const q=P(p);abrir('Editar produto',[['nome','Nome do produto'],['tipo','Tipo'],['inst','Instituição (opcional)']].map(([k,r])=>`<label class="c">${r}<input id="e-${k}" value="${E(q[k])}" autocomplete="off"></label>`).join('')+(q.ini?`<label class="c">Já estava aplicado no cadastro<input id="e-ini" inputmode="decimal" value="${dig(q.ini)}"></label>`:''),'Salvar',()=>{const n=$('e-nome').value.trim(),t=$('e-tipo').value.trim(),i=$('e-ini')?ler($('e-ini').value):q.ini;if(!n||!t)return'Informe o nome e o tipo.';if(i===null||Number.isNaN(i))return'Use um valor como 1.234,56.';Object.assign(q,{nome:n,tipo:t,inst:$('e-inst').value.trim(),ini:i});av('Produto atualizado.')})},
+arquivar({p}){const q=P(p);abrir('Arquivar produto',`<p class="suave">${E(q.nome)} sai da lista e do total investido. O histórico continua, e dá para desarquivar.</p>`,'Arquivar',()=>{q.arq=true;location.hash='investimentos';av('Produto arquivado.')},true)},
+excluir({p}){const q=P(p);if(S.movs.some(m=>m.p===p))return abrir('Arquivar produto',`<p class="suave">${E(q.nome)} tem aplicações ou resgates e não pode ser excluído. Você pode arquivar: o histórico continua.</p>`,'Arquivar',()=>{q.arq=true;location.hash='investimentos';av('Produto arquivado.')},true);abrir('Excluir produto',`<p class="suave">${E(q.nome)} será excluído, com os valores informados. Isso não dá para desfazer.</p>`,'Excluir',()=>{S.prods=S.prods.filter(x=>x!==q);S.vals=S.vals.filter(x=>x.p!==p);location.hash='investimentos';av('Produto excluído.')},true)},
+desarquivar({p}){P(p).arq=false;ver();av('Produto desarquivado.')},
+arquivados(){abrir('Produtos arquivados',`<ul class="lista">${S.prods.filter(q=>q.arq).map(q=>`<li><a class="link" data-a="fechar" href="#produto-${q.id}">${E(q.nome)}</a></li>`).join('')}</ul>`,'Fechar',()=>{})},
+editarItem({i}){const m=S.movs.find(q=>q.id===i),v=S.vals.find(q=>q.id===i),o=m||v;abrir(m?(m.k==='A'?'Editar aplicação':'Editar resgate'):'Editar valor informado',cv('Valor',dig(o.v))+cd(o.d),'Salvar',()=>{const e=vd(!!v);if(e)return e;const d=$('d-d').value,a=antes(o.p,d);if(a)return a;if(v&&S.vals.some(q=>q!==v&&q.p===v.p&&q.d===d))return'Já existe um valor informado nesse dia.';const b4={v:o.v,d:o.d};o.v=ler($('d-v').value);o.d=d;if(calc(P(o.p)).at<0){Object.assign(o,b4);return'Com essa mudança o produto ficaria com valor negativo.'}av('Alteração salva.')})},
+excluirItem({i}){const m=S.movs.find(q=>q.id===i);abrir(m?'Excluir movimentação':'Excluir valor informado',`<p class="suave">${m?'O dinheiro volta como era antes, na conta e no produto.':'O produto volta a usar o valor informado antes deste.'}</p>`,'Excluir',()=>{const M=S.movs,V=S.vals,pr=(m||V.find(q=>q.id===i)).p;S.movs=M.filter(q=>q.id!==i);S.vals=V.filter(q=>q.id!==i);if(calc(P(pr)).at<0){S.movs=M;S.vals=V;return'Sem este item o produto ficaria com valor negativo.'}av('Excluído.')},true)}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)X[t.dataset.a]({...t.dataset})});
+document.addEventListener('change',e=>{if(e.target.name==='n-m'){const a=e.target.value==='agora';$('n-ja').style.display=a?'none':'grid';$('n-ag').hidden=!a}});
+document.addEventListener('submit',e=>{if(e.target.id!=='fnovo')return;e.preventDefault();const g=i=>$(i).value.trim(),er=t=>{$('n-e').textContent=t;$('n-e').hidden=false},ag=document.querySelector('[name=n-m]:checked').value==='agora';
+ if(!g('n-nome')||!g('n-tipo'))return er('Informe o nome e o tipo.');const v=ler(g(ag?'n-v':'n-ap')),w=ag?null:ler(g('n-at'));if(!v||Number.isNaN(w))return er('Informe quanto foi aplicado, como 1.234,56.');
+ if(ag&&(!g('n-d')||g('n-d')>hoje()))return er('A data não pode ser no futuro.');const id=novoId('p');S.prods.push({id,nome:g('n-nome'),tipo:g('n-tipo'),inst:g('n-inst'),ini:ag?0:v,ref:ag?$('n-d').value:hoje()});if(ag)S.movs.push({id:novoId('m'),p:id,c:$('n-c').value,k:'A',v,d:$('n-d').value,s:sq()});else if(w!==null)S.vals.push({id:novoId('v'),p:id,v:w,d:hoje(),s:sq()});location.hash='produto-'+id;av('Produto criado.')});
+addEventListener('hashchange',ver);
+const ini=d=>{if(d?.S)S=d.S;ver()};window.claude?.hot?.snapshot?.(()=>({S}));window.claude?.hot?.ready?window.claude.hot.ready(ini):ini(window.claude?.hot?.data);
+}</script></body></html>
