@@ -266,6 +266,12 @@ describe('NovoCartao', () => {
 
     await userEvent.type(screen.getByLabelText('Dia em que fecha'), '4');
     expect(screen.queryByText(/mudou junto/)).not.toBeInTheDocument();
+
+    // Esta troca não mexe no fechamento: o aviso da anterior não pode voltar
+    await userEvent.click(vence.getByRole('radio', { name: /Todo dia/ }));
+    expect(screen.getByLabelText('Dia em que vence')).toHaveValue('');
+    expect(screen.getByLabelText('Dia em que fecha')).toHaveValue('4');
+    expect(screen.queryByText(/mudou junto/)).not.toBeInTheDocument();
   });
 
   it('trocar para dia útil muda os dois campos e limpa os números', async () => {
