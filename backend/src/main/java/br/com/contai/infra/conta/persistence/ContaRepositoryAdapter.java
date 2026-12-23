@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class ContaRepositoryAdapter implements ContaRepository {
@@ -20,6 +22,13 @@ public class ContaRepositoryAdapter implements ContaRepository {
     @Override
     public Optional<Conta> buscarPorId(UUID id, UUID userId) {
         return jpa.findByIdAndUserId(id, userId).map(ContaEntity::paraDominio);
+    }
+
+    // Fora de uma transação, a trava seria solta logo depois do SELECT
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Conta> buscarInvestimentoTravando(UUID id, UUID userId) {
+        return jpa.buscarInvestimentoTravando(id, userId).map(ContaEntity::paraDominio);
     }
 
     @Override

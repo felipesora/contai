@@ -148,6 +148,20 @@ public class Conta {
         this.dataReferencia = hoje;
     }
 
+    /**
+     * Corrige quanto já estava aplicado no cadastro de um investimento (ADR 0030): muda o saldo informado só pela
+     * diferença, e a data de referência fica. Movê-la para hoje faria as transferências já registradas contarem como
+     * incluídas nesse valor.
+     */
+    public void corrigirAplicadoInicial(BigDecimal atual, BigDecimal novo) {
+        exigirAtiva();
+        if (tipo != TipoConta.INVESTIMENTO) {
+            throw new IllegalStateException("Só investimento tem aplicado inicial.");
+        }
+        this.saldoInformado =
+                Dinheiro.validar(saldoInformado.add(Dinheiro.validar(novo)).subtract(atual));
+    }
+
     public void arquivar() {
         exigirAtiva();
         this.arquivada = true;

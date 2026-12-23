@@ -36,6 +36,17 @@ public class ValorProdutoEntity {
     /** Só para o Hibernate. */
     protected ValorProdutoEntity() {}
 
+    static ValorProdutoEntity de(ValorInformado valor) {
+        ValorProdutoEntity e = new ValorProdutoEntity();
+        e.id = valor.id();
+        e.userId = valor.userId();
+        e.contaId = valor.contaId();
+        e.valor = valor.valor();
+        e.data = valor.data();
+        e.informadoEm = valor.informadoEm();
+        return e;
+    }
+
     ValorInformado paraDominio() {
         return new ValorInformado(id, userId, contaId, valor, data, informadoEm);
     }

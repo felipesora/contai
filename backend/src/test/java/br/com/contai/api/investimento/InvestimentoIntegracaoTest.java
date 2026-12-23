@@ -29,7 +29,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** {@code /api/investimentos}. As escritas vêm na #291: até lá, o valor informado entra direto no banco. */
+/** As consultas de {@code /api/investimentos}. O valor informado entra direto no banco. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

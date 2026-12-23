@@ -2,6 +2,9 @@ package br.com.contai.domain.shared.model;
 
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 
 public final class Dinheiro {
 
@@ -9,6 +12,14 @@ public final class Dinheiro {
     private static final BigDecimal LIMITE = new BigDecimal("10000000000");
 
     private Dinheiro() {}
+
+    /** Para mensagens: {@code R$ 1.234,56}. */
+    public static String formatar(BigDecimal valor) {
+        DecimalFormatSymbols simbolos = new DecimalFormatSymbols(Locale.ROOT);
+        simbolos.setDecimalSeparator(',');
+        simbolos.setGroupingSeparator('.');
+        return (valor.signum() < 0 ? "-R$ " : "R$ ") + new DecimalFormat("#,##0.00", simbolos).format(valor.abs());
+    }
 
     /**
      * Devolve o valor com 2 casas. Recusa mais de 2 casas porque o Postgres arredondaria o valor em silêncio

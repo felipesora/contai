@@ -113,6 +113,14 @@
       "value": ""
     },
     {
+      "key": "investimentoId",
+      "value": ""
+    },
+    {
+      "key": "valorId",
+      "value": ""
+    },
+    {
       "key": "lancamentoId",
       "value": ""
     },
@@ -2639,6 +2647,446 @@
               ]
             },
             "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar conta de destino (investimento)\". Conta de outro tipo ou de outro usuário: 404."
+          }
+        },
+        {
+          "name": "Criar investimento (já aplicado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ]
+            },
+            "description": "Um produto que já existia. aplicado vira o saldo inicial, com data de hoje, e nenhuma outra conta muda. valorHoje é opcional e vira um valor informado. Mande jaAplicado ou aplicacao, e só um dos dois: senão, 400. Guarda o id em investimentoId. Esta e as outras escritas devolvem o produto recalculado, com o historico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"CDB 2028\",\n  \"tipo\": \"CDB\",\n  \"instituicao\": \"Nubank\",\n  \"jaAplicado\": {\n    \"aplicado\": \"2000.00\",\n    \"valorHoje\": \"2096.10\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('investimentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar investimento (com aplicação)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ]
+            },
+            "description": "Cria com saldo inicial zero e faz a transferência da conta, na mesma transação. O produto começa na data da aplicação, que pode ser passada. Guarda o id em investimentoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"CDB 2028\",\n  \"tipo\": \"CDB\",\n  \"instituicao\": null,\n  \"aplicacao\": {\n    \"contaId\": \"{{contaId}}\",\n    \"valor\": \"1000.00\",\n    \"data\": \"2026-12-23\",\n    \"incluidoNoSaldoDaConta\": false\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('investimentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar investimento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}"
+              ]
+            },
+            "description": "aplicadoInicial é quanto já estava aplicado no cadastro: mudá-lo não mexe nas transferências nem na dataReferencia.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"CDB 2029\",\n  \"tipo\": \"CDB\",\n  \"instituicao\": \"Nubank\",\n  \"aplicadoInicial\": \"0.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Aplicar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/aplicacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "aplicacoes"
+              ]
+            },
+            "description": "Transferência da conta comum para o produto. A data não pode ser futura nem anterior à dataReferencia. Outro produto em contaId: 422. Guarda o id em transferenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"valor\": \"500.00\",\n  \"data\": \"2026-12-23\",\n  \"descricao\": null,\n  \"incluidoNoSaldoDaConta\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = (pm.response.json().historico.find((i) => i.tipo === 'APLICACAO') || {}).transferenciaId;",
+                  "    if (valor) pm.collectionVariables.set('transferenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resgatar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/resgates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "resgates"
+              ]
+            },
+            "description": "valor é quanto caiu na conta. Mais do que o produto vale, hoje ou no dia do resgate: 422. Com total true, o valor também é gravado como valor informado e o produto fica em zero; se houver registro depois da data, 422. Guarda o id em transferenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"valor\": \"800.00\",\n  \"data\": \"2026-12-23\",\n  \"descricao\": null,\n  \"incluidoNoSaldoDaConta\": false,\n  \"total\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = (pm.response.json().historico.find((i) => i.tipo === 'RESGATE') || {}).transferenciaId;",
+                  "    if (valor) pm.collectionVariables.set('transferenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar movimentação",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/movimentacoes/{{transferenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "movimentacoes",
+                "{{transferenciaId}}"
+              ]
+            },
+            "description": "As contas não mudam. Sem incluidoNoSaldoDaConta, a resposta gravada continua. Se o produto ficar negativo: 422. Editar um resgate total não muda o valor informado que ele gravou.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"700.00\",\n  \"data\": \"2026-12-23\",\n  \"descricao\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir movimentação",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/movimentacoes/{{transferenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "movimentacoes",
+                "{{transferenciaId}}"
+              ]
+            },
+            "description": "Se o produto ficar negativo: 422. Transferência que não é deste produto: 404."
+          }
+        },
+        {
+          "name": "Informar valor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/valores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "valores"
+              ]
+            },
+            "description": "Quanto o produto vale no dia, já sem imposto. Pode ser zero. Se já existe um naquele dia, substitui. Guarda o id em valorId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"1050.00\",\n  \"data\": \"2026-12-23\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = (pm.response.json().historico.find((i) => i.tipo === 'VALOR') || {}).id;",
+                  "    if (valor) pm.collectionVariables.set('valorId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar valor informado",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/valores/{{valorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "valores",
+                "{{valorId}}"
+              ]
+            },
+            "description": "Uma data que já tem outro valor: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"1040.00\",\n  \"data\": \"2026-12-23\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir valor informado",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/valores/{{valorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "valores",
+                "{{valorId}}"
+              ]
+            },
+            "description": "O produto volta a usar o valor informado anterior."
+          }
+        },
+        {
+          "name": "Arquivar investimento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/arquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "arquivar"
+              ]
+            },
+            "description": "Sai da lista e do total. Produto arquivado recusa toda escrita, menos desarquivar."
+          }
+        },
+        {
+          "name": "Desarquivar investimento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/desarquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "desarquivar"
+              ]
+            },
+            "description": "A única escrita que um produto arquivado aceita."
+          }
+        },
+        {
+          "name": "Excluir investimento",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}"
+              ]
+            },
+            "description": "Só sem movimentações; com elas, 422: arquive. Apaga os valores informados junto."
           }
         }
       ]

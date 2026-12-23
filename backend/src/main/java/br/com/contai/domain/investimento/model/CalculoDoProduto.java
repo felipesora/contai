@@ -7,6 +7,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -65,6 +67,49 @@ public class CalculoDoProduto {
             antes = anterior.valor().add(somar(l -> veioDepois(l, anterior) && !veioDepois(l, valor)));
         }
         return valor.valor().subtract(antes);
+    }
+
+    /** O valor atual é negativo e piorou. Um produto que já era negativo aceita o que não o piora. */
+    public boolean ficouNegativo(CalculoDoProduto antes) {
+        BigDecimal valorAtual = valorAtual();
+        return valorAtual.signum() < 0 && valorAtual.compareTo(antes.valorAtual()) < 0;
+    }
+
+    /** A linha deste produto na transferência, se ela for dele. */
+    public Optional<Lancamento> movimentacao(UUID transferenciaId) {
+        return lancamentos.stream()
+                .filter(l -> transferenciaId.equals(l.getTransferenciaId()))
+                .findFirst();
+    }
+
+    /**
+     * Quanto o produto valia no dia de um lançamento, logo depois dele. O valor atual não basta para conferir um resgate:
+     * o que vem antes do último valor informado não o muda, e qualquer resgate atrasado passaria.
+     */
+    public BigDecimal valorLogoApos(Lancamento lancamento) {
+        Predicate<Lancamento> ateEle = l -> l.getTipo() == TipoLancamento.SALDO_INICIAL || !eDepoisDe(l, lancamento);
+        return valores.stream()
+                .filter(v -> veioDepois(lancamento, v))
+                .reduce((anterior, seguinte) -> seguinte)
+                .map(base -> base.valor().add(somar(ateEle.and(l -> veioDepois(l, base)))))
+                .orElseGet(() -> somar(ateEle));
+    }
+
+    public boolean temRegistroDepoisDe(LocalDate data) {
+        return historico().stream().anyMatch(evento -> evento.data().isAfter(data));
+    }
+
+    public Optional<ValorInformado> valorDoDia(LocalDate data) {
+        return valores.stream().filter(v -> v.data().isEqual(data)).findFirst();
+    }
+
+    public Optional<ValorInformado> valorInformado(UUID valorId) {
+        return valores.stream().filter(v -> v.id().equals(valorId)).findFirst();
+    }
+
+    private static boolean eDepoisDe(Lancamento lancamento, Lancamento outro) {
+        int dias = lancamento.getData().compareTo(outro.getData());
+        return dias > 0 || (dias == 0 && lancamento.getCriadoEm().isAfter(outro.getCriadoEm()));
     }
 
     /** Um item do histórico: ou um lançamento ou um valor informado; o outro é nulo. */

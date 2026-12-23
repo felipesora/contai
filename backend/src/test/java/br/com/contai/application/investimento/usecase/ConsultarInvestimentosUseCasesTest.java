@@ -32,7 +32,7 @@ class ConsultarInvestimentosUseCasesTest {
 
     private void informar(UUID produto, String valor, LocalDate data) {
         UUID dono = cenario.usuarioLogado.id();
-        cenario.valoresInformados.guardar(
+        cenario.valoresInformados.salvar(
                 new ValorInformado(UUID.randomUUID(), dono, produto, new BigDecimal(valor), data, CenarioContas.AGORA));
     }
 

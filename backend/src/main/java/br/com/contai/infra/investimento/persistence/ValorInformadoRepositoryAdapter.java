@@ -25,4 +25,14 @@ public class ValorInformadoRepositoryAdapter implements ValorInformadoRepository
                 .map(ValorProdutoEntity::paraDominio)
                 .toList();
     }
+
+    @Override
+    public void salvar(ValorInformado valor) {
+        jpa.save(ValorProdutoEntity.de(valor));
+    }
+
+    @Override
+    public void excluir(ValorInformado valor) {
+        jpa.deleteById(valor.id());
+    }
 }
