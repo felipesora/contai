@@ -46,6 +46,7 @@ const TEXTO_E_FUNDOS: Record<string, string[]> = {
   'marca-clara': ['petroleo'],
   'marca-suave': ['petroleo'],
   'erro-no-petroleo': ['petroleo'],
+  'sucesso-no-petroleo': ['petroleo'],
 };
 const PARES = Object.entries(TEXTO_E_FUNDOS).flatMap(([texto, fundos]) =>
   fundos.map((fundo) => [texto, fundo] as const),

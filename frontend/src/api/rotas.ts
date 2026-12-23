@@ -74,6 +74,12 @@ export const ROTAS_CARTOES = {
   categoriaDaCompra: (compraId: string) => `/api/compras/${id(compraId)}/categoria`,
 } as const;
 
+export const ROTAS_INVESTIMENTOS = {
+  investimentos: '/api/investimentos',
+  arquivados: '/api/investimentos?arquivados=true',
+  investimento: (produtoId: string) => `/api/investimentos/${id(produtoId)}`,
+} as const;
+
 export const ROTAS_PAINEL = {
   saldos: (mes: string) => `/api/painel/saldos?${new URLSearchParams({ mes })}`,
   meses: (ano: number) => `/api/painel/meses?${new URLSearchParams({ ano: String(ano) })}`,

@@ -3,6 +3,7 @@ import {
   IconeCartoes,
   IconeCategorias,
   IconeContas,
+  IconeInvestimentos,
   IconeLancamentos,
   IconePainel,
   IconeRecorrencias,
@@ -26,6 +27,11 @@ const RECORRENCIAS: ItemMenu = {
   Icone: IconeRecorrencias,
 };
 const CONTAS: ItemMenu = { para: '/contas', rotulo: 'Contas', Icone: IconeContas };
+const INVESTIMENTOS: ItemMenu = {
+  para: '/investimentos',
+  rotulo: 'Investimentos',
+  Icone: IconeInvestimentos,
+};
 const CATEGORIAS: ItemMenu = {
   para: '/categorias',
   rotulo: 'Categorias',
@@ -34,9 +40,9 @@ const CATEGORIAS: ItemMenu = {
 
 export const GRUPOS_DO_MENU: { nome: string; itens: ItemMenu[] }[] = [
   { nome: 'Dia a dia', itens: [PAINEL, LANCAMENTOS, RECORRENCIAS] },
-  { nome: 'Meu dinheiro', itens: [CONTAS, CARTOES] },
+  { nome: 'Meu dinheiro', itens: [CONTAS, CARTOES, INVESTIMENTOS] },
   { nome: 'Organização', itens: [CATEGORIAS] },
 ];
 
 /** O que não cabe na barra do celular e fica na tela "Mais". */
-export const ITENS_DO_MAIS: ItemMenu[] = [CONTAS, RECORRENCIAS, CATEGORIAS];
+export const ITENS_DO_MAIS: ItemMenu[] = [CONTAS, INVESTIMENTOS, RECORRENCIAS, CATEGORIAS];
