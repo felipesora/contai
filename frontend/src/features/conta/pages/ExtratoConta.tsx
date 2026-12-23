@@ -14,7 +14,7 @@ import type { Lancamento } from '@/features/conta/api/contas';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
-import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
+import { ListaPorDia } from '@/components/ui/ListaPorDia';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeEditar, IconeExcluir } from '@/components/ui/Icones';
 import { SkeletonDeLista } from '@/components/ui/Skeleton';

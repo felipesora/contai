@@ -259,7 +259,7 @@ describe('Detalhe do produto', () => {
   it('abre o arquivado e volta para os arquivados', async () => {
     backendInvestimentos({ arquivados: [produtoFalso({ arquivado: true })] });
     abrir('/investimentos/p-1');
-    expect(await screen.findByText('CDB · Nubank · Arquivado')).toBeInTheDocument();
+    expect(await screen.findByText(/Produto arquivado: só para consulta/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
       'href',
       '/investimentos/arquivados',

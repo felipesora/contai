@@ -21,7 +21,7 @@ import { LinhaDaCompra } from '@/features/conta/components/LinhaDaCompra';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
 import type { Conta } from '@/api/contas';
 import { useContas } from '@/hooks/useContas';
-import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
+import { ListaPorDia } from '@/components/ui/ListaPorDia';
 import { useComprasPagas, useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
 import { filtrarCompras, juntarPorData } from '@/features/conta/lib/comprasPagas';
 import {

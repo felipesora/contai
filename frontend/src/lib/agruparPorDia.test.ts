@@ -1,4 +1,4 @@
-import { agruparPorDia, tituloDoDia } from '@/features/conta/lib/agruparPorDia';
+import { agruparPorDia, tituloDoDia } from '@/lib/agruparPorDia';
 
 describe('agruparPorDia', () => {
   it('junta os do mesmo dia sem mudar a ordem', () => {

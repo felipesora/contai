@@ -7,20 +7,36 @@ import { estaDesatualizado, quandoAtualizou } from '@/features/investimento/lib/
 import { hojeEmSaoPaulo } from '@/lib/datas';
 import { paraCentavos } from '@/lib/dinheiro';
 
-/** Quanto vale, de quando é esse valor e de onde ele vem. No card da lista e no detalhe. */
-export function NumerosDoProduto({ produto }: { produto: Investimento }) {
+/** Quanto vale e de quando é esse valor. */
+export function ValorDoProduto({ produto }: { produto: Investimento }) {
   const hoje = hojeEmSaoPaulo();
   return (
+    <div className="min-w-0">
+      <p className="text-2xl font-bold tracking-tight break-words">
+        <Valor valor={produto.valorAtual} />
+      </p>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
+        {quandoAtualizou(produto.atualizadoEm, hoje)}
+        {estaDesatualizado(produto, hoje) && <Selo tom="alerta">Desatualizado</Selo>}
+      </p>
+    </div>
+  );
+}
+
+export function RendimentoDoProduto({ produto }: { produto: Investimento }) {
+  return (
+    <Rendimento
+      {...produto}
+      semValor={produto.arquivado ? 'Sem valor informado' : 'Atualize para ver'}
+    />
+  );
+}
+
+/** Os números no card da lista. */
+export function NumerosDoProduto({ produto }: { produto: Investimento }) {
+  return (
     <div className="space-y-4">
-      <div>
-        <p className="text-2xl font-bold tracking-tight break-words">
-          <Valor valor={produto.valorAtual} />
-        </p>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
-          {quandoAtualizou(produto.atualizadoEm, hoje)}
-          {estaDesatualizado(produto, hoje) && <Selo tom="alerta">Desatualizado</Selo>}
-        </p>
-      </div>
+      <ValorDoProduto produto={produto} />
       <dl className="space-y-1.5 border-t border-borda pt-3 text-sm">
         <Linha rotulo="Aplicado">
           <Valor valor={produto.aplicado} />
@@ -31,10 +47,7 @@ export function NumerosDoProduto({ produto }: { produto: Investimento }) {
           </Linha>
         )}
         <Linha rotulo="Rendimento">
-          <Rendimento
-            {...produto}
-            semValor={produto.arquivado ? 'Sem valor informado' : 'Atualize para ver'}
-          />
+          <RendimentoDoProduto produto={produto} />
         </Linha>
       </dl>
     </div>

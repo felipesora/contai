@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Conta } from '@/api/contas';
@@ -9,6 +8,7 @@ import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { Alerta } from '@/components/ui/Alerta';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import type { DadosNovoInvestimento } from '@/features/investimento/api/investimentos';
+import { CampoTipo } from '@/features/investimento/components/CampoTipo';
 import { SemContaDeOrigem } from '@/features/investimento/components/SemContaDeOrigem';
 import {
   esquemaNovoInvestimento,
@@ -38,8 +38,6 @@ const CAMPOS_DO_BACKEND = [
   'aplicacao.data',
 ] as const;
 
-const TIPOS_SUGERIDOS = ['CDB', 'LCI ou LCA', 'Tesouro', 'Fundo', 'Ações', 'Cripto'];
-
 const OPCOES_JA_APLICADO = [
   { valor: 'sim', rotulo: 'Sim, já está aplicado' },
   { valor: 'nao', rotulo: 'Não, vou aplicar agora' },
@@ -59,7 +57,6 @@ type Props = {
 };
 
 export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Props) {
-  const idTipos = useId();
   const origens = contas.filter(ehContaComum);
   const {
     register,
@@ -128,18 +125,7 @@ export function FormularioInvestimento({ contas, enviando, erro, aoEnviar }: Pro
         erro={errors.nome?.message}
         {...register('nome')}
       />
-      <Campo
-        rotulo="Tipo"
-        placeholder="Ex.: CDB, Tesouro, ações"
-        list={idTipos}
-        erro={errors.tipo?.message}
-        {...register('tipo')}
-      />
-      <datalist id={idTipos}>
-        {TIPOS_SUGERIDOS.map((tipo) => (
-          <option key={tipo} value={tipo} />
-        ))}
-      </datalist>
+      <CampoTipo erro={errors.tipo?.message} {...register('tipo')} />
       <Campo
         rotulo="Instituição (opcional)"
         placeholder="Ex.: Nubank, Itaú"

@@ -78,6 +78,15 @@ export const ROTAS_INVESTIMENTOS = {
   investimentos: '/api/investimentos',
   arquivados: '/api/investimentos?arquivados=true',
   investimento: (produtoId: string) => `/api/investimentos/${id(produtoId)}`,
+  arquivar: (produtoId: string) => `/api/investimentos/${id(produtoId)}/arquivar`,
+  desarquivar: (produtoId: string) => `/api/investimentos/${id(produtoId)}/desarquivar`,
+  aplicacoes: (produtoId: string) => `/api/investimentos/${id(produtoId)}/aplicacoes`,
+  resgates: (produtoId: string) => `/api/investimentos/${id(produtoId)}/resgates`,
+  movimentacao: (produtoId: string, transferenciaId: string) =>
+    `/api/investimentos/${id(produtoId)}/movimentacoes/${id(transferenciaId)}`,
+  valores: (produtoId: string) => `/api/investimentos/${id(produtoId)}/valores`,
+  valor: (produtoId: string, valorId: string) =>
+    `/api/investimentos/${id(produtoId)}/valores/${id(valorId)}`,
 } as const;
 
 export const ROTAS_PAINEL = {
