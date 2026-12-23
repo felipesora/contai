@@ -49,7 +49,9 @@ receita, despesa e transferência com data depois de hoje são recusadas, ao cri
 **Transferência em duas linhas.** Uma transferência são dois lançamentos `TRANSFERENCIA` ligados pelo
 mesmo `transferencia_id`: um negativo na conta de origem e um positivo na de destino, de mesmo valor
 absoluto. As duas linhas são criadas, editadas e apagadas juntas, na mesma transação. Origem e destino
-são contas diferentes do mesmo usuário. Aplicação e resgate de investimento são transferências.
+são contas diferentes do mesmo usuário. Aplicação e resgate de investimento são
+transferências, e o valor de um investimento e o rendimento dele seguem a [0030](0030-investimento-como-conta-com-valor-informado.md),
+que também traz as exceções a esta ADR para conta de investimento.
 
 ## Alternativas consideradas
 - Saldo inicial de uma data escolhida pela pessoa: o cálculo é mais simples, mas ela teria de saber o

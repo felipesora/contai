@@ -26,7 +26,8 @@ fatura aberta, onde a confirmação a colocaria.
 
 **Os cards do topo** (`GET /api/painel/saldos`)
 - Saldo atual: contas ativas, menos as de investimento. É sempre o de hoje.
-- Total investido: contas de investimento ativas. É sempre o de hoje.
+- Total investido: contas de investimento ativas. É sempre o de hoje. Passa a ser a soma do valor atual dos produtos,
+  com o rendimento, e não mais a dos lançamentos ([0030](0030-investimento-como-conta-com-valor-informado.md)).
 - Saldo previsto: como o saldo deve estar no último dia do mês escolhido. Nulo em mês passado, e o mês vai até 24
   meses à frente.
 - Saldo previsto = saldo atual + receitas previstas − despesas previstas − faturas a pagar.

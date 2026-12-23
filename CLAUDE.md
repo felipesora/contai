@@ -51,7 +51,7 @@ cd frontend && npm run lint && npm run build                       # checagem fr
 ## Código
 
 - Pacotes do backend: `br.com.contai.<camada>.<modulo>` (ADR 0015). Camadas: `domain`, `application`, `infra`, `api`; dependências apontam para dentro (`api` não acessa `infra`; `domain` é Java puro).
-- Módulos: `conta`, `categoria`, `lancamento`, `cartao`, `fatura`, `recorrencia`, `painel`, `usuario`, `shared`.
+- Módulos: `conta`, `categoria`, `lancamento`, `cartao`, `fatura`, `recorrencia`, `investimento`, `painel`, `usuario`, `shared`.
 - Erros da API passam pelo `GlobalExceptionHandler` (`@RestControllerAdvice`), com resposta JSON padrão.
 - Frontend: TanStack Query para requisições, React Hook Form + Zod para formulários.
 - Toda tela trata os estados de carregando, vazio e erro.
