@@ -2,6 +2,7 @@ package br.com.contai.application.conta.usecase;
 
 import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.repository.LancamentoRepository;
 import br.com.contai.domain.shared.exception.RecursoNaoEncontradoException;
@@ -37,6 +38,16 @@ public class ContasDoUsuario {
         Conta conta = buscar(contaId);
         if (conta.isArquivada()) {
             throw new RegraDeNegocioException("A conta está arquivada.");
+        }
+        return conta;
+    }
+
+    /** Para receita e despesa: numa conta de investimento, o dinheiro só entra ou sai por transferência (ADR 0030). */
+    public Conta buscarAtivaComum(UUID contaId) {
+        Conta conta = buscarAtiva(contaId);
+        if (conta.getTipo() == TipoConta.INVESTIMENTO) {
+            throw new RegraDeNegocioException(
+                    "Conta de investimento não recebe receita nem despesa. Use aplicação ou resgate.");
         }
         return conta;
     }

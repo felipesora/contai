@@ -259,4 +259,15 @@ class ConfirmarPrevistoUseCaseTest {
         assertThat(cenario.lancamentosDaConta(nubank)).hasSize(1);
         assertThat(cenario.ocorrencias.todas()).isEmpty();
     }
+
+    @Test
+    void confirmarEmContaDeInvestimentoE422ENaoLancaNada() {
+        UUID cdb = cenario.contaDeInvestimento("CDB", "0.00");
+        int antes = cenario.lancamentos.todos().size();
+
+        assertThatThrownBy(() -> confirmar(MES_ATUAL, "4000.00", HOJE, cdb, false))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Conta de investimento não recebe receita nem despesa. Use aplicação ou resgate.");
+        assertThat(cenario.lancamentos.todos()).hasSize(antes);
+    }
 }

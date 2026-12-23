@@ -203,4 +203,46 @@ describe('DialogoConfirmar', () => {
     await userEvent.selectOptions(within(dialogo).getByLabelText('Conta'), 'c-2');
     expect(within(dialogo).queryByRole('group')).not.toBeInTheDocument();
   });
+
+  describe('conta de investimento', () => {
+    const cdb = contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' });
+    const noCdb = { ...salario, conta: { id: 'c-3', nome: 'CDB', arquivada: false } };
+
+    it('não é oferecida', async () => {
+      const { dialogo } = await abrir(salario, [cdb, nubank]);
+      expect(within(dialogo).getByLabelText('Conta')).toHaveValue('c-1');
+      expect(within(dialogo).queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
+    });
+
+    it('sendo a da recorrência, o campo vem vazio, com a dica, e só confirma com outra', async () => {
+      const { dialogo, corpos, aoConcluir } = await abrir(noCdb, [cdb, itau]);
+      const conta = within(dialogo).getByLabelText('Conta');
+      await waitFor(() => expect(conta).toHaveValue(''));
+      expect(conta).toHaveAccessibleDescription(
+        'A conta CDB não recebe receita nem despesa. Escolha outra.',
+      );
+      await enviar(dialogo);
+      expect(await within(dialogo).findByText('Escolha a conta.')).toBeInTheDocument();
+      expect(corpos[urlConfirmar]).toBeUndefined();
+
+      await userEvent.selectOptions(conta, 'Itaú');
+      await enviar(dialogo);
+      await waitFor(() => expect(aoConcluir).toHaveBeenCalled());
+      expect(corpos[urlConfirmar]).toMatchObject({ contaId: 'c-2' });
+    });
+
+    it('sem conta comum, mostra o convite no lugar do campo', async () => {
+      backendRecorrencias({ contas: [cdb] });
+      renderComApp(
+        <DialogoConfirmar
+          previsto={noCdb}
+          dataSugerida="2020-06-04"
+          aoConcluir={vi.fn()}
+          aoCancelar={vi.fn()}
+        />,
+      );
+      expect(await screen.findByRole('link', { name: 'Criar conta comum' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('Conta')).not.toBeInTheDocument();
+    });
+  });
 });

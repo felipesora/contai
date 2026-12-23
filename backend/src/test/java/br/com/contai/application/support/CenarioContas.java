@@ -17,6 +17,7 @@ import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.categoria.model.TipoCategoria;
+import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.fatura.model.FaturaGravada;
 import br.com.contai.domain.lancamento.model.Lancamento;
@@ -90,6 +91,25 @@ public class CenarioContas {
         return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
                 .executar(nome, TipoConta.INVESTIMENTO, null, "CDB", new BigDecimal(saldoDeHoje))
                 .id();
+    }
+
+    /**
+     * Transforma uma conta em investimento, direto no repositório: é como ficam a receita, a despesa e a recorrência
+     * de antes da ADR 0030, que hoje os casos de uso recusam.
+     */
+    public void virarInvestimento(UUID contaId) {
+        Conta c = contas.guardada(contaId).orElseThrow();
+        contas.salvar(Conta.reconstituir(
+                c.getId(),
+                c.getUserId(),
+                c.getNome(),
+                TipoConta.INVESTIMENTO,
+                c.getInstituicao(),
+                "CDB",
+                c.getSaldoInformado(),
+                c.getDataReferencia(),
+                c.isArquivada(),
+                c.getCriadoEm()));
     }
 
     /**

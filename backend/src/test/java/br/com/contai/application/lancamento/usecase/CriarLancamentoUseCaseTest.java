@@ -189,4 +189,28 @@ class CriarLancamentoUseCaseTest {
                 .hasMessage("A categoria Antiga está arquivada. Desarquive-a para usar de novo.");
         assertThat(cenario.lancamentosDaConta(conta)).hasSize(1);
     }
+
+    @Test
+    void contaDeInvestimentoNaoRecebeReceitaNemDespesa() {
+        UUID cdb = cenario.contaDeInvestimento("CDB", "1000.00");
+
+        assertThatThrownBy(() -> criar.executar(cdb, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE, null, null, false))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Conta de investimento não recebe receita nem despesa. Use aplicação ou resgate.");
+        assertThatThrownBy(() ->
+                        criar.executar(cdb, TipoLancamento.DESPESA, BigDecimal.TEN.negate(), HOJE, null, null, false))
+                .isInstanceOf(RegraDeNegocioException.class);
+        assertThat(cenario.lancamentosDaConta(cdb)).hasSize(1);
+    }
+
+    @Test
+    void contaDeInvestimentoDeOutroUsuarioE404() {
+        cenario.entrarComo(cenario.bia);
+        UUID cdbDaBia = cenario.contaDeInvestimento("CDB", "1000.00");
+        cenario.entrarComo(cenario.ana);
+
+        assertThatThrownBy(
+                        () -> criar.executar(cdbDaBia, TipoLancamento.RECEITA, BigDecimal.TEN, HOJE, null, null, false))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
 }

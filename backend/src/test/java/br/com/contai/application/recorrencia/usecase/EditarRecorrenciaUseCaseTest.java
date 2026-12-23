@@ -196,4 +196,32 @@ class EditarRecorrenciaUseCaseTest {
                         RegraDeData.diaUtil(5)))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
+
+    private RecorrenciaDto editarValorNaConta(UUID contaId) {
+        return editar.executar(
+                recorrencia, "Salário", new BigDecimal("4100.00"), contaId, null, salario, RegraDeData.diaUtil(5));
+    }
+
+    @Test
+    void trocarParaContaDeInvestimentoE422() {
+        UUID cdb = cenario.contaDeInvestimento("CDB", "0.00");
+
+        assertThatThrownBy(() -> editarValorNaConta(cdb))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Conta de investimento não recebe receita nem despesa. Escolha outra conta.");
+        assertThat(cenario.recorrencias.guardada(recorrencia).orElseThrow().getContaId())
+                .isEqualTo(nubank);
+    }
+
+    @Test
+    void recorrenciaAntigaEmInvestimentoSoEEditadaTrocandoAConta() {
+        UUID inter = cenario.conta("Inter", "0.00");
+        cenario.virarInvestimento(nubank);
+
+        assertThatThrownBy(() -> editarValorNaConta(nubank)).isInstanceOf(RegraDeNegocioException.class);
+        assertThat(cenario.recorrencias.guardada(recorrencia).orElseThrow().getValor())
+                .isEqualByComparingTo("4000.00");
+
+        assertThat(editarValorNaConta(inter).conta().id()).isEqualTo(inter);
+    }
 }

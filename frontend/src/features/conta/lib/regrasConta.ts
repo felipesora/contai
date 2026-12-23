@@ -1,5 +1,6 @@
 import type { Conta, TipoConta } from '@/api/contas';
 import type { Lancamento, LancamentoDoMes } from '@/features/conta/api/contas';
+import { ehContaComum } from '@/lib/contaComum';
 import { ehNegativo, negar, paraCentavos, somar, type ValorApi } from '@/lib/dinheiro';
 import { formatarData, formatarMoeda } from '@/lib/formatadores';
 import { valoresOcultos } from '@/lib/valoresOcultos';
@@ -13,7 +14,7 @@ export const ROTULOS_TIPO_CONTA: Record<TipoConta, string> = {
 
 /** Saldo disponível: soma das contas, sem investimento (o dinheiro aplicado não está à mão). */
 export function saldoDisponivel(contas: Conta[]): ValorApi {
-  return somar(contas.filter((c) => c.tipo !== 'INVESTIMENTO').map((c) => c.saldoAtual));
+  return somar(contas.filter(ehContaComum).map((c) => c.saldoAtual));
 }
 
 /**
@@ -63,7 +64,7 @@ function naturezaEntre(
   return destino === 'INVESTIMENTO' ? 'Investimento' : 'Resgate';
 }
 
-const tipoDaConta = (contas: Conta[], id: string | undefined) =>
+export const tipoDaConta = (contas: Conta[], id: string | undefined) =>
   contas.find((c) => c.id === id)?.tipo;
 
 /** A natureza da linha do extrato, que só mostra um lado: o sinal diz se a conta é a origem ou o destino. */
@@ -227,6 +228,15 @@ export function itemSomenteConsulta(item: LancamentoDoMes): boolean {
 }
 
 /**
+ * Pagamento de fatura se exclui e paga de novo. Receita e despesa antigas em conta de investimento só se excluem ou
+ * trocam de categoria (ADR 0030).
+ */
+export function podeEditar(tipo: Lancamento['tipo'], daConta: TipoConta | undefined): boolean {
+  if (tipo === 'PAGAMENTO_FATURA') return false;
+  return tipo === 'TRANSFERENCIA' || daConta !== 'INVESTIMENTO';
+}
+
+/**
  * O que a tela Novo lançamento cria. Investimento é uma transferência para conta de investimento (ADR 0022). Compra no
  * cartão não é lançamento de conta: vira um item da fatura (ADR 0027).
  */
@@ -248,7 +258,7 @@ export function oQueLancarDoEstado(estado: unknown): OQueLancar | undefined {
 
 export type ModoTransferencia = 'transferencia' | 'investimento';
 
-const ehInvestimento = (conta: Conta) => conta.tipo === 'INVESTIMENTO';
+const ehInvestimento = (conta: Conta) => !ehContaComum(conta);
 
 /** Na transferência, qualquer ativa nos dois lados. No investimento, sai de conta comum e vai para investimento. */
 export function contasDaTransferencia(contas: Conta[], modo: ModoTransferencia) {
@@ -271,11 +281,14 @@ export function avisoDaTransferencia(
 export const avisoDoLancamento = (tipo: 'RECEITA' | 'DESPESA') =>
   tipo === 'RECEITA' ? 'Receita salva.' : 'Despesa salva.';
 
-export type ContaQueFalta = 'nenhuma' | 'segunda' | 'investimento' | 'comum';
+export type ContaQueFalta = 'nenhuma' | 'segunda' | 'investimento' | 'comum' | 'comumParaLancar';
 
 /** Qual conta falta para lançar, entre as ativas; null quando dá para lançar. */
 export function contaQueFalta(contas: Conta[], oQueLancar: OQueLancar): ContaQueFalta | null {
   if (contas.length === 0) return 'nenhuma';
+  if ((oQueLancar === 'DESPESA' || oQueLancar === 'RECEITA') && !contas.some(ehContaComum)) {
+    return 'comumParaLancar';
+  }
   if (oQueLancar === 'TRANSFERENCIA' && contas.length < 2) return 'segunda';
   if (oQueLancar === 'INVESTIMENTO') {
     const { origem, destino } = contasDaTransferencia(contas, 'investimento');

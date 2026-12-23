@@ -3,6 +3,7 @@ package br.com.contai.domain.recorrencia.model;
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.shared.exception.RegraDeNegocioException;
 import br.com.contai.domain.shared.model.Dinheiro;
 import br.com.contai.domain.shared.model.RegraDeData;
@@ -157,7 +158,7 @@ public class Recorrencia {
 
     /**
      * Só os campos que podem mudar. Pode trocar a conta por um cartão e o contrário. Conta, cartão e categoria atuais
-     * são aceitos mesmo arquivados; um novo precisa estar ativo. {@code categoria} nula tira a categoria.
+     * são aceitos mesmo arquivados; um novo precisa estar ativo. Conta de investimento não é aceita nem sendo a atual. {@code categoria} nula tira a categoria.
      */
     public void editar(
             String nome,
@@ -301,6 +302,11 @@ public class Recorrencia {
     private static UUID validarConta(Conta conta, UUID contaAtual) {
         if (conta == null) {
             return null;
+        }
+        // Vale também para a conta atual: a recorrência antiga em investimento precisa mudar de conta (ADR 0030)
+        if (conta.getTipo() == TipoConta.INVESTIMENTO) {
+            throw new RegraDeNegocioException(
+                    "Conta de investimento não recebe receita nem despesa. Escolha outra conta.");
         }
         // Arquivar a conta não apaga a recorrência que já a usa; só impede escolhê-la de novo
         if (conta.isArquivada() && !conta.getId().equals(contaAtual)) {

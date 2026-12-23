@@ -201,4 +201,14 @@ class PularEAjustarPrevistoUseCasesTest {
         cenario.recorrencias.salvar(r);
         return r.getId();
     }
+
+    @Test
+    void recorrenciaAntigaEmContaDeInvestimentoPodeSerPulada() {
+        cenario.virarInvestimento(conta);
+
+        pular.executar(salario, JANEIRO);
+
+        assertThat(cenario.ocorrencias.buscar(salario, JANEIRO, cenario.ana))
+                .hasValueSatisfying(o -> assertThat(o.isPulada()).isTrue());
+    }
 }

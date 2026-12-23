@@ -18,6 +18,7 @@ import { SemConta } from '@/features/recorrencia/components/SemConta';
 import { useRecorrencias } from '@/features/recorrencia/hooks/useRecorrencias';
 import { useContas } from '@/hooks/useContas';
 import { useDialogoDaLista } from '@/hooks/useDialogoDaLista';
+import { ehContaComum } from '@/lib/contaComum';
 import { mensagemErro } from '@/lib/errosApi';
 import { ACAO_DA_LINHA, LINK_PRIMARIO, LINK_SECUNDARIO } from '@/lib/estilos';
 import { formatarMes } from '@/lib/mes';
@@ -34,6 +35,7 @@ export function Recorrencias() {
     : vazia && contas.isError
       ? contas
       : null;
+  const semContaComum = contas.isSuccess && !contas.data.some(ehContaComum);
   const carregando = !consultaComErro && (recorrencias.isPending || (vazia && contas.isPending));
 
   return (
@@ -78,8 +80,8 @@ export function Recorrencias() {
           Cadastradas
         </h2>
       )}
-      {vazia && contas.isSuccess && contas.data.length === 0 && <SemConta />}
-      {vazia && contas.isSuccess && contas.data.length > 0 && (
+      {vazia && semContaComum && <SemConta soInvestimento={contas.data.length > 0} />}
+      {vazia && contas.isSuccess && !semContaComum && (
         <Vazio>
           <p>Você ainda não tem recorrências.</p>
           <LinkTexto to="/recorrencias/nova" className="mt-2 inline-block">

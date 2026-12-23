@@ -27,6 +27,7 @@ import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
 import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
+import { ehContaComum } from '@/lib/contaComum';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 
@@ -46,6 +47,11 @@ const FALTA: Record<Exclude<ContaQueFalta, 'nenhuma'>, { texto: string; link: st
   investimento: {
     texto: 'Para investir, você precisa de uma conta de investimento, para onde o dinheiro vai.',
     link: 'Criar conta de investimento',
+  },
+  comumParaLancar: {
+    texto:
+      'Para lançar receita ou despesa, você precisa de uma conta comum (corrente, poupança ou dinheiro).',
+    link: 'Criar conta comum',
   },
   comum: {
     texto:
@@ -151,7 +157,7 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
         // Um formulário só para despesa e receita: trocar entre elas mantém o que foi digitado
         <FormularioLancamento
           key="lancamento"
-          contas={contas}
+          contas={contas.filter(ehContaComum)}
           tipo={oQueLancar}
           enviando={criar.isPending}
           erro={criar.error}

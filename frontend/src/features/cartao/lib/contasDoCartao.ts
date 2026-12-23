@@ -1,6 +1,6 @@
 import type { Conta } from '@/api/contas';
-import { contaPaga } from '@/lib/pagarFatura';
+import { ehContaComum } from '@/lib/contaComum';
 
 export function contasQuePagam(contas: Conta[]): Conta[] {
-  return contas.filter(contaPaga);
+  return contas.filter(ehContaComum);
 }
