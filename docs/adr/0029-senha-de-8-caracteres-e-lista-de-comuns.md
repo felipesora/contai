@@ -1,6 +1,6 @@
 # 0029 — Senha de 8 caracteres e bloqueio das mais comuns
 
-**Status:** Proposta · 2026-12-22 · Altera o tamanho mínimo da senha definido na [0018](0018-autenticacao-senha-e-aprovacao.md)
+**Status:** Aceita · 2026-12-22 · Altera o tamanho mínimo da senha definido na [0018](0018-autenticacao-senha-e-aprovacao.md)
 
 ## Contexto
 A 0018 exige senha de no mínimo 10 caracteres. É muito para parte do público do app, que inclui pessoas leigas.

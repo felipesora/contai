@@ -1,6 +1,6 @@
 # 0025 — Dias úteis por tipo de movimento e feriados nacionais calculados no código
 
-**Status:** Proposta · 2026-12-18 · Pacotes pela [0015](0015-clean-architecture-pacotes-por-camada.md)
+**Status:** Aceita · 2026-12-18 · Pacotes pela [0015](0015-clean-architecture-pacotes-por-camada.md)
 
 ## Contexto
 Recorrências (salário, aluguel, assinaturas) e cartões precisam saber em que dia algo cai em cada mês, como

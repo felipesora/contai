@@ -14,9 +14,11 @@ Clean Architecture, no padrão `br.com.contai.<camada>.<modulo>`
 | `infra` | Spring Data JPA e outros detalhes técnicos | `application`, `domain` |
 | `api` | Controllers, DTOs e tratamento de erros (`GlobalExceptionHandler`) | `application`, `domain` |
 
-Módulos: `conta`, `categoria`, `lancamento`, `cartao`, `fatura`, `recorrencia`, `usuario`, `shared`.
+Módulos: `conta`, `categoria`, `lancamento`, `cartao`, `fatura`, `recorrencia`, `investimento`, `painel`, `usuario`, `shared`.
 
-`CurrentUser` retorna um usuário fixo nos perfis `dev` e `test` (`CurrentUserFixo`, com `@Profile`). Não há implementação em produção até o login existir.
+`CurrentUser` devolve o id de quem está logado, lido do access token já validado (`JwtCurrentUser`), em todos os perfis. Toda consulta de dados filtra por ele.
+
+O login usa e-mail e senha, com a sessão em cookies `HttpOnly` (veja o [ADR 0018](../docs/adr/0018-autenticacao-senha-e-aprovacao.md)).
 
 ## Erros
 
@@ -24,7 +26,9 @@ Formato: `{ "status", "erro", "mensagem", "campos" }`
 
 | Situação | Status |
 |---|---|
-| Validação | 400 |
+| Validação ou requisição malformada | 400 |
+| Sem sessão válida, ou e-mail ou senha inválidos | 401 |
+| Usuário bloqueado ou sem permissão | 403 |
 | `RecursoNaoEncontradoException` (inclui recurso de outro usuário) | 404 |
 | `RegraDeNegocioException` | 422 |
 | Erro inesperado (detalhe só no log) | 500 |
@@ -38,15 +42,15 @@ Formato: `{ "status", "erro", "mensagem", "campos" }`
 
 ## Perfis
 
-O perfil decide qual `application-<perfil>.properties` é carregado por cima do `application.properties` e quais beans existem (o `CurrentUserFixo` só existe em `dev` e `test`).
+O perfil decide qual `application-<perfil>.properties` é carregado por cima do `application.properties`. Todos precisam de `JWT_SECRET` e, enquanto o banco não tem nenhum ADMIN, de `ADMIN_EMAIL` e `ADMIN_INITIAL_PASSWORD`; o `test` já traz valores falsos.
 
 | Perfil | Quando fica ativo | Banco |
 |---|---|---|
-| `dev` | `./mvnw spring-boot:run` (o `spring-boot-maven-plugin` ativa o `dev`) ou IDE configurada como abaixo | Postgres do compose, lido do `.env.develop` da raiz; roda também `db/dev` |
+| `dev` | `./mvnw spring-boot:run` (o `spring-boot-maven-plugin` ativa o `dev`) ou IDE configurada como abaixo | Postgres do compose, lido do `.env.develop` da raiz; roda também `db/dev`, que cria o usuário `dev@contai.local` |
 | `test` | `./mvnw verify` (`@ActiveProfiles("test")` nos testes) | Container descartável `pgvector/pgvector:pg17` via Testcontainers (precisa de Docker) |
-| `prod` (padrão) | Quando nenhum perfil é informado (`spring.profiles.default=prod`), como no `java -jar` da imagem | `DB_URL`, `DB_APP_USER`, `DB_APP_PASSWORD` do ambiente |
+| `prod` (padrão) | Quando nenhum perfil é informado (`spring.profiles.default=prod`), como no `java -jar` da imagem | `DB_URL`, `DB_APP_USER`, `DB_APP_PASSWORD` do ambiente; não cria o usuário de dev |
 
-O padrão é `prod` de propósito (falha fechada): se a aplicação subir sem perfil informado, ela não ativa o usuário fixo nem os dados de dev. Para forçar um perfil, use `SPRING_PROFILES_ACTIVE=<perfil>` ou `--spring.profiles.active=<perfil>`. A primeira linha do log mostra qual perfil está ativo.
+O padrão é `prod` de propósito (falha fechada): se a aplicação subir sem perfil informado, ela não cria o usuário nem os dados de dev. Para forçar um perfil, use `SPRING_PROFILES_ACTIVE=<perfil>` ou `--spring.profiles.active=<perfil>`. A primeira linha do log mostra qual perfil está ativo.
 
 ### Rodando pela IDE
 

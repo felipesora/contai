@@ -16,7 +16,7 @@ export function LayoutAuth({
   titulo,
   subtitulo,
   chamada = 'Suas finanças, com inteligência.',
-  descricao = 'Registre receitas e despesas, acompanhe metas e receba insights sobre seus gastos.',
+  descricao = 'Contas, cartões e investimentos num lugar só, com o saldo previsto para o fim do mês.',
   children,
 }: Props) {
   const sempreClara = telaSempreClara(useLocation().pathname);

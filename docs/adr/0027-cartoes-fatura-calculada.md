@@ -1,6 +1,6 @@
 # 0027 — Cartões com fatura calculada e pagamento como lançamento próprio
 
-**Status:** Proposta · 2026-12-20 · Usa a [0025](0025-dias-uteis-e-feriados-nacionais.md), segue a ideia da
+**Status:** Aceita · 2026-12-20 · Usa a [0025](0025-dias-uteis-e-feriados-nacionais.md), segue a ideia da
 [0026](0026-recorrencias-previsto-calculado.md) e complementa a
 [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md)
 

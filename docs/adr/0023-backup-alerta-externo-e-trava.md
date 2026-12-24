@@ -1,6 +1,6 @@
 # 0023 — Alerta de backup fora da VPS e trava contra exclusão
 
-**Status:** Proposta · 2026-12-16 · Complementa a [0013](0013-backup-pg-dump-criptografado.md)
+**Status:** Aceita · 2026-12-16 · Complementa a [0013](0013-backup-pg-dump-criptografado.md)
 
 ## Contexto
 A 0013 prevê o alerta pelo Uptime Kuma, que rodaria na mesma VPS do backup: se ela cair, o alerta cai junto.
