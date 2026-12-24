@@ -1,6 +1,6 @@
 # 0024 — Categorias por usuário, opcionais e com tipo fixo
 
-**Status:** Proposta · 2026-12-17 · Isolamento pela [0010](0010-isolamento-por-user-id.md), aprovação pela [0018](0018-autenticacao-senha-e-aprovacao.md)
+**Status:** Aceita · 2026-12-17 · Isolamento pela [0010](0010-isolamento-por-user-id.md), aprovação pela [0018](0018-autenticacao-senha-e-aprovacao.md)
 
 ## Contexto
 Receitas e despesas ainda não têm categoria, e sem ela não dá para saber para onde o dinheiro vai.

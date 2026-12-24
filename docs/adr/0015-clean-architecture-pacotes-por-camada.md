@@ -1,6 +1,6 @@
 # 0015 — Clean Architecture com pacotes por camada
 
-**Status:** Proposta · 2026-12-01
+**Status:** Aceita · 2026-12-01
 
 ## Contexto
 O ADR 0002 define um monólito modular, mas não detalha as camadas internas. As regras financeiras

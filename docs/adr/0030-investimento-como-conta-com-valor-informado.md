@@ -1,6 +1,6 @@
 # 0030 — Investimento como conta, com valor informado e rendimento calculado
 
-**Status:** Proposta · 2026-12-23 · Complementa a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md) e abre
+**Status:** Aceita · 2026-12-23 · Complementa a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md) e abre
 exceções à [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md) para contas de investimento
 
 ## Contexto

@@ -27,19 +27,19 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0012](0012-ci-cd-github-actions-ghcr.md) | CI/CD com GitHub Actions, GHCR e deploy via Tailscale | Aceita |
 | [0013](0013-backup-pg-dump-criptografado.md) | Backup com `pg_dump` criptografado fora da VPS | Aceita |
 | [0014](0014-fluxo-git-develop-main.md) | Fluxo Git com `develop` padrão e `main` em produção | Aceita |
-| [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Proposta |
+| [0015](0015-clean-architecture-pacotes-por-camada.md) | Clean Architecture com pacotes por camada | Aceita |
 | [0016](0016-cloudflare-tunnel-na-borda.md) | Cloudflare Tunnel na borda, sem portas públicas na VPS | Aceita |
 | [0017](0017-spring-boot-na-jvm.md) | Backend em Spring Boot na JVM | Aceita |
 | [0018](0018-autenticacao-senha-e-aprovacao.md) | Login com e-mail e senha, JWT + refresh token e aprovação no usuário | Aceita |
-| [0019](0019-nomes-em-portugues.md) | Nomes em português no banco e no domínio | Proposta |
-| [0020](0020-frontend-organizado-por-funcionalidade.md) | Frontend organizado por funcionalidade | Proposta |
-| [0021](0021-promocao-a-admin-e-admin-inicial-descartavel.md) | Promoção a ADMIN e ADMIN inicial descartável | Proposta |
-| [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md) | Saldo inicial pelo saldo de hoje e transferência em duas linhas | Proposta |
-| [0023](0023-backup-alerta-externo-e-trava.md) | Alerta de backup fora da VPS e trava contra exclusão | Proposta |
-| [0024](0024-categorias-por-usuario.md) | Categorias por usuário, opcionais e com tipo fixo | Proposta |
-| [0025](0025-dias-uteis-e-feriados-nacionais.md) | Dias úteis por tipo de movimento e feriados nacionais calculados no código | Proposta |
-| [0026](0026-recorrencias-previsto-calculado.md) | Recorrências com previsto calculado e ocorrência gravada só quando algo acontece | Proposta |
-| [0027](0027-cartoes-fatura-calculada.md) | Cartões com fatura calculada e pagamento como lançamento próprio | Proposta |
-| [0028](0028-painel-calculado-na-hora.md) | Painel calculado na hora, num módulo que só lê os outros | Proposta |
-| [0029](0029-senha-de-8-caracteres-e-lista-de-comuns.md) | Senha de 8 caracteres e bloqueio das mais comuns | Proposta |
-| [0030](0030-investimento-como-conta-com-valor-informado.md) | Investimento como conta, com valor informado e rendimento calculado | Proposta |
+| [0019](0019-nomes-em-portugues.md) | Nomes em português no banco e no domínio | Aceita |
+| [0020](0020-frontend-organizado-por-funcionalidade.md) | Frontend organizado por funcionalidade | Aceita |
+| [0021](0021-promocao-a-admin-e-admin-inicial-descartavel.md) | Promoção a ADMIN e ADMIN inicial descartável | Aceita |
+| [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md) | Saldo inicial pelo saldo de hoje e transferência em duas linhas | Aceita |
+| [0023](0023-backup-alerta-externo-e-trava.md) | Alerta de backup fora da VPS e trava contra exclusão | Aceita |
+| [0024](0024-categorias-por-usuario.md) | Categorias por usuário, opcionais e com tipo fixo | Aceita |
+| [0025](0025-dias-uteis-e-feriados-nacionais.md) | Dias úteis por tipo de movimento e feriados nacionais calculados no código | Aceita |
+| [0026](0026-recorrencias-previsto-calculado.md) | Recorrências com previsto calculado e ocorrência gravada só quando algo acontece | Aceita |
+| [0027](0027-cartoes-fatura-calculada.md) | Cartões com fatura calculada e pagamento como lançamento próprio | Aceita |
+| [0028](0028-painel-calculado-na-hora.md) | Painel calculado na hora, num módulo que só lê os outros | Aceita |
+| [0029](0029-senha-de-8-caracteres-e-lista-de-comuns.md) | Senha de 8 caracteres e bloqueio das mais comuns | Aceita |
+| [0030](0030-investimento-como-conta-com-valor-informado.md) | Investimento como conta, com valor informado e rendimento calculado | Aceita |

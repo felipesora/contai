@@ -1,6 +1,6 @@
 # 0020 — Frontend organizado por funcionalidade
 
-**Status:** Proposta · 2026-12-14
+**Status:** Aceita · 2026-12-14
 
 ## Contexto
 O frontend começou organizado por tipo de arquivo (`api/`, `hooks/`, `lib/`, `pages/`, `components/`).

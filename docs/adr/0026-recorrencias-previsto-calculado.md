@@ -1,6 +1,6 @@
 # 0026 — Recorrências com previsto calculado e ocorrência gravada só quando algo acontece
 
-**Status:** Proposta · 2026-12-18 · Usa a [0025](0025-dias-uteis-e-feriados-nacionais.md) e mantém a
+**Status:** Aceita · 2026-12-18 · Usa a [0025](0025-dias-uteis-e-feriados-nacionais.md) e mantém a
 [0022](0022-saldo-inicial-e-transferencia-em-duas-linhas.md)
 
 ## Contexto

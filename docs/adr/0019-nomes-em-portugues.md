@@ -1,6 +1,6 @@
 # 0019 — Nomes em português no banco e no domínio
 
-**Status:** Proposta · 2026-12-09 · A [0018](0018-autenticacao-senha-e-aprovacao.md) já usa estes nomes
+**Status:** Aceita · 2026-12-09 · A [0018](0018-autenticacao-senha-e-aprovacao.md) já usa estes nomes
 
 ## Contexto
 O CLAUDE.md pede nomes de domínio em português e termos técnicos em inglês, mas não diz onde fica a
