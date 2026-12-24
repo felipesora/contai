@@ -1,6 +1,6 @@
 # 0028 — Painel calculado na hora, num módulo que só lê os outros
 
-**Status:** Proposta · 2026-12-20 · Segue a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md), a
+**Status:** Aceita · 2026-12-20 · Segue a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md), a
 [0026](0026-recorrencias-previsto-calculado.md) e a [0027](0027-cartoes-fatura-calculada.md)
 
 ## Contexto

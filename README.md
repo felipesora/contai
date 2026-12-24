@@ -443,7 +443,7 @@ cd backend
 
 ```bash
 cd frontend
-npm install
+npm ci          # instala as versões exatas do package-lock.json
 npm run dev     # http://localhost:5173
 ```
 

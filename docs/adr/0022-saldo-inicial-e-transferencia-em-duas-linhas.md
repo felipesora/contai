@@ -1,6 +1,6 @@
 # 0022 — Saldo inicial pelo saldo de hoje e transferência em duas linhas
 
-**Status:** Proposta · 2026-12-15 · Complementa a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md)
+**Status:** Aceita · 2026-12-15 · Complementa a [0011](0011-dinheiro-bigdecimal-e-saldo-calculado.md)
 
 ## Contexto
 A 0011 diz que o saldo é calculado como "saldo inicial + lançamentos pagos", mas não define de onde vem

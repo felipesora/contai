@@ -1,6 +1,6 @@
 # 0021 — Promoção a ADMIN e ADMIN inicial descartável
 
-**Status:** Proposta · 2026-12-15 · Complementa a [0018](0018-autenticacao-senha-e-aprovacao.md)
+**Status:** Aceita · 2026-12-15 · Complementa a [0018](0018-autenticacao-senha-e-aprovacao.md)
 
 ## Contexto
 Pela 0018, o único ADMIN possível é o criado na inicialização com `ADMIN_EMAIL` e `ADMIN_INITIAL_PASSWORD`,
