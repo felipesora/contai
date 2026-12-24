@@ -48,7 +48,7 @@ export function Cadastro() {
       titulo="Criar conta"
       subtitulo="Preencha seus dados para começar."
       chamada="Comece a organizar seu dinheiro hoje."
-      descricao="Crie sua conta e acompanhe receitas, despesas e metas em um só lugar."
+      descricao="Crie sua conta e acompanhe receitas, despesas e cartões em um só lugar."
     >
       <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
         {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(cadastrar.error)}</Alerta>}
