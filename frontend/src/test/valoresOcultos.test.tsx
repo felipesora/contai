@@ -22,6 +22,10 @@ import {
   backendRecorrencias,
   recorrenciaFalsa,
 } from '@/features/recorrencia/test/backendRecorrencias';
+import {
+  backendInvestimentos,
+  produtoFalso,
+} from '@/features/investimento/test/backendInvestimentos';
 import { mesAtual } from '@/lib/mes';
 import { ocultarValores } from '@/lib/valoresOcultos';
 import { dadoFixo } from '@/test/dadoFixo';
@@ -147,6 +151,22 @@ const TELAS: { tela: string; rota: string; backend: () => void; pronta: () => Pr
           ],
         }),
       pronta: () => screen.findByText('Troca'),
+    },
+    {
+      tela: 'Investimentos',
+      rota: '/investimentos',
+      backend: () =>
+        backendInvestimentos({
+          produtos: [produtoFalso({ rendimento: '-53.50', rendimentoPercentual: '-5.4' })],
+          total: { resgatado: '80.00' },
+        }),
+      pronta: () => screen.findByText('CDB 2028'),
+    },
+    {
+      tela: 'Detalhe do produto',
+      rota: '/investimentos/p-1',
+      backend: () => backendInvestimentos({ produtos: [produtoFalso()] }),
+      pronta: () => screen.findByRole('heading', { name: 'CDB 2028' }),
     },
     {
       tela: 'Recorrências',

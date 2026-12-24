@@ -46,6 +46,11 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
     }
 
     @Override
+    public List<Lancamento> listarPorContas(Collection<UUID> contaIds, UUID userId) {
+        return doUsuario(userId).filter(l -> contaIds.contains(l.getContaId())).toList();
+    }
+
+    @Override
     public List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId) {
         return doUsuario(userId)
                 .filter(l -> l.getContaId().equals(contaId))
@@ -82,7 +87,13 @@ public class LancamentoRepositoryEmMemoria implements LancamentoRepository {
                 .filter(l -> l.getTransferenciaId() != null && transferenciaIds.contains(l.getTransferenciaId()))
                 .filter(l -> !l.getContaId().equals(contaId))
                 .flatMap(l -> contas.buscarPorId(l.getContaId(), userId).stream()
-                        .map(c -> new OutraConta(l.getTransferenciaId(), c.getId(), c.getNome())))
+                        .map(c -> new OutraConta(
+                                l.getTransferenciaId(),
+                                c.getId(),
+                                c.getNome(),
+                                c.getTipo(),
+                                c.isArquivada(),
+                                l.isIncluidoNoSaldoInicial())))
                 .toList();
     }
 

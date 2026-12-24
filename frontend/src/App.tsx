@@ -155,6 +155,24 @@ const Parceladas = lazy(() =>
 const EditarCompra = lazy(() =>
   import('@/features/cartao/pages/EditarCompra').then((m) => ({ default: m.EditarCompra })),
 );
+const Investimentos = lazy(() =>
+  import('@/features/investimento/pages/Investimentos').then((m) => ({ default: m.Investimentos })),
+);
+const InvestimentosArquivados = lazy(() =>
+  import('@/features/investimento/pages/InvestimentosArquivados').then((m) => ({
+    default: m.InvestimentosArquivados,
+  })),
+);
+const NovoInvestimento = lazy(() =>
+  import('@/features/investimento/pages/NovoInvestimento').then((m) => ({
+    default: m.NovoInvestimento,
+  })),
+);
+const DetalheDoInvestimento = lazy(() =>
+  import('@/features/investimento/pages/DetalheDoInvestimento').then((m) => ({
+    default: m.DetalheDoInvestimento,
+  })),
+);
 const Configuracoes = lazy(() =>
   import('@/features/auth/pages/Configuracoes').then((m) => ({ default: m.Configuracoes })),
 );
@@ -250,6 +268,10 @@ function App() {
                   path="cartoes/:cartaoId/compras/:compraId/editar"
                   element={<EditarCompra />}
                 />
+                <Route path="investimentos" element={<Investimentos />} />
+                <Route path="investimentos/novo" element={<NovoInvestimento />} />
+                <Route path="investimentos/arquivados" element={<InvestimentosArquivados />} />
+                <Route path="investimentos/:produtoId" element={<DetalheDoInvestimento />} />
                 <Route path="categorias" element={<Categorias />} />
                 <Route path="categorias/nova" element={<NovaCategoria />} />
                 <Route path="categorias/arquivadas" element={<CategoriasArquivadas />} />

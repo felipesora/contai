@@ -203,4 +203,40 @@ describe('DialogoConfirmar', () => {
     await userEvent.selectOptions(within(dialogo).getByLabelText('Conta'), 'c-2');
     expect(within(dialogo).queryByRole('group')).not.toBeInTheDocument();
   });
+
+  describe('recorrência antiga em conta de investimento', () => {
+    // Não está arquivada nem entre as contas ativas
+    const noCdb = { ...salario, conta: { id: 'c-3', nome: 'CDB', arquivada: false } };
+
+    it('o campo vem vazio, com a dica, e só confirma com outra', async () => {
+      const { dialogo, corpos, aoConcluir } = await abrir(noCdb, [itau]);
+      const conta = within(dialogo).getByLabelText('Conta');
+      await waitFor(() => expect(conta).toHaveValue(''));
+      expect(conta).toHaveAccessibleDescription(
+        'A conta CDB não recebe receita nem despesa. Escolha outra.',
+      );
+      await enviar(dialogo);
+      expect(await within(dialogo).findByText('Escolha a conta.')).toBeInTheDocument();
+      expect(corpos[urlConfirmar]).toBeUndefined();
+
+      await userEvent.selectOptions(conta, 'Itaú');
+      await enviar(dialogo);
+      await waitFor(() => expect(aoConcluir).toHaveBeenCalled());
+      expect(corpos[urlConfirmar]).toMatchObject({ contaId: 'c-2' });
+    });
+
+    it('sem conta comum, mostra o convite no lugar do campo', async () => {
+      backendRecorrencias({ contas: [] });
+      renderComApp(
+        <DialogoConfirmar
+          previsto={noCdb}
+          dataSugerida="2020-06-04"
+          aoConcluir={vi.fn()}
+          aoCancelar={vi.fn()}
+        />,
+      );
+      expect(await screen.findByRole('link', { name: 'Criar conta comum' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('Conta')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -1,7 +1,7 @@
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Vazio } from '@/components/ui/Vazio';
 
-/** Toda recorrência é de uma conta (ADR 0026): sem nenhuma, o convite é criar a primeira. */
+/** Toda recorrência é de uma conta comum (ADR 0030). */
 export function SemConta() {
   return (
     <Vazio>

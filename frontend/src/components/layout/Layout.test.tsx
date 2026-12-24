@@ -28,6 +28,7 @@ const TELAS_DO_APP = [
   '/categorias',
   '/configuracoes',
   '/contas',
+  '/investimentos',
   '/lancamentos',
   '/lancamentos/novo',
   '/recorrencias',
@@ -47,7 +48,7 @@ describe('menu lateral', () => {
         .getAllByRole('link')
         .map((link) => link.textContent);
     expect(nomes('Dia a dia')).toEqual(['Painel', 'Lançamentos', 'Recorrências']);
-    expect(nomes('Meu dinheiro')).toEqual(['Contas', 'Cartões']);
+    expect(nomes('Meu dinheiro')).toEqual(['Contas', 'Cartões', 'Investimentos']);
     expect(nomes('Organização')).toEqual(['Categorias']);
   });
 

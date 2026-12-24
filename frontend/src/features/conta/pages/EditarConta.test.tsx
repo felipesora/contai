@@ -50,31 +50,6 @@ describe('EditarConta', () => {
     expect(corpos[ROTAS_CONTAS.conta('c-1')]).toEqual({
       nome: 'Nubank PF',
       instituicao: null,
-      produto: null,
-    });
-  });
-
-  it('investimento edita o produto', async () => {
-    const tesouro = contaFalsa({
-      id: 'c-3',
-      nome: 'Tesouro',
-      tipo: 'INVESTIMENTO',
-      produto: 'Selic',
-      instituicao: null,
-    });
-    const { corpos } = backend(tesouro);
-    await abrir('c-3');
-    const produto = screen.getByLabelText('Produto');
-    expect(produto).toHaveValue('Selic');
-    await userEvent.clear(produto);
-    await userEvent.type(produto, 'IPCA+');
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-
-    await screen.findByRole('heading', { name: 'Tesouro' });
-    expect(corpos[ROTAS_CONTAS.conta('c-3')]).toEqual({
-      nome: 'Tesouro',
-      instituicao: null,
-      produto: 'IPCA+',
     });
   });
 

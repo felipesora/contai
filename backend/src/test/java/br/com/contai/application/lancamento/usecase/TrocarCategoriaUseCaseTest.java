@@ -244,4 +244,16 @@ class TrocarCategoriaUseCaseTest {
         assertThatThrownBy(() -> trocar.executar(despesa, null)).isInstanceOf(RegraDeNegocioException.class);
         assertThat(guardado(despesa).getCategoriaId()).isNull();
     }
+
+    @Test
+    void despesaAntigaEmContaDeInvestimentoTrocaDeCategoria() {
+        UUID conta = cenario.conta("CDB", "1000.00");
+        UUID lazer = cenario.categoria("Lazer", TipoCategoria.DESPESA);
+        UUID despesa = despesaCom(conta, null);
+        cenario.virarInvestimento(conta);
+
+        trocar.executar(despesa, lazer);
+
+        assertThat(guardado(despesa).getCategoriaId()).isEqualTo(lazer);
+    }
 }

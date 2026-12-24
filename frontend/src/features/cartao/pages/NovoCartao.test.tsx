@@ -367,28 +367,23 @@ describe('NovoCartao', () => {
     expect(screen.getByLabelText('Nome do cartão')).toHaveValue('Nubank');
   });
 
-  it('com mais de uma conta, pede a escolha e não oferece a de investimento', async () => {
+  it('com mais de uma conta, pede a escolha', async () => {
     backendCartoes({
-      contas: [
-        contaFalsa(),
-        contaFalsa({ id: 'c-2', nome: 'Itaú' }),
-        contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' }),
-      ],
+      contas: [contaFalsa(), contaFalsa({ id: 'c-2', nome: 'Itaú' })],
     });
     abrir();
 
     const conta = await screen.findByLabelText('Conta que paga a fatura');
     expect(conta).toHaveValue('');
     expect(within(conta).getByRole('option', { name: 'Itaú' })).toBeInTheDocument();
-    expect(within(conta).queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
   });
 
   it('sem conta que pague a fatura, convida a criar uma', async () => {
-    backendCartoes({ contas: [contaFalsa({ tipo: 'INVESTIMENTO' })] });
+    backendCartoes({ contas: [] });
     abrir();
 
-    expect(await screen.findByText(/Conta de investimento não serve/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Criar outra conta' })).toHaveAttribute(
+    expect(await screen.findByText(/precisa de uma conta que pague a fatura/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
       'href',
       '/contas/nova',
     );

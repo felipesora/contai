@@ -1,6 +1,8 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conta } from '@/api/contas';
 import type { Lancamento } from '@/features/conta/api/contas';
+import { LinkTexto } from '@/components/ui/LinkTexto';
+import { Vazio } from '@/components/ui/Vazio';
 import { CabecalhoTela } from '@/components/ui/CabecalhoTela';
 import { ComConta } from '@/features/conta/components/ComConta';
 import { ComItemDoExtrato } from '@/features/conta/components/ComItemDoExtrato';
@@ -26,11 +28,29 @@ export function EditarTransferencia() {
             encontrar={(l) => l.tipo === 'TRANSFERENCIA' && l.transferenciaId === transferenciaId}
             naoEncontrado={NAO_ENCONTRADA}
           >
-            {(linha) => <ComOutraLinha conta={conta} contas={contas} linha={linha} />}
+            {(linha) =>
+              linha.produtoId ? (
+                <SoNoProduto produtoId={linha.produtoId} />
+              ) : (
+                <ComOutraLinha conta={conta} contas={contas} linha={linha} />
+              )
+            }
           </ComItemDoExtrato>
         )}
       </ComConta>
     </section>
+  );
+}
+
+/** Para quem abre pelo endereço antigo: a API só edita aplicação e resgate pelo produto (ADR 0030). */
+function SoNoProduto({ produtoId }: { produtoId: string }) {
+  return (
+    <Vazio>
+      <p>Aplicação e resgate se editam no histórico do produto.</p>
+      <LinkTexto to={`/investimentos/${produtoId}`} className="mt-2 inline-block">
+        Ver o produto
+      </LinkTexto>
+    </Vazio>
   );
 }
 

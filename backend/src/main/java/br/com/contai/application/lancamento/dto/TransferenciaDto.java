@@ -10,7 +10,7 @@ public record TransferenciaDto(UUID transferenciaId, LancamentoDto saida, Lancam
     public static TransferenciaDto de(Transferencia transferencia, Conta origem, Conta destino) {
         return new TransferenciaDto(
                 transferencia.transferenciaId(),
-                LancamentoDto.de(transferencia.saida(), OutraContaDto.de(destino)),
-                LancamentoDto.de(transferencia.entrada(), OutraContaDto.de(origem)));
+                LancamentoDto.de(transferencia.saida(), origem.getTipo(), OutraContaDto.de(destino)),
+                LancamentoDto.de(transferencia.entrada(), destino.getTipo(), OutraContaDto.de(origem)));
     }
 }

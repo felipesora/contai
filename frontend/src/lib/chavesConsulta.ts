@@ -22,6 +22,9 @@ export const CHAVES = {
   cartoesArquivados: ['cartoes', 'arquivados'],
   /** As compras que contam no mês, pelo pagamento da fatura. */
   comprasPagas: (mes: Mes) => ['cartoes', 'compras-pagas', mes],
+  /** O detalhe de um produto começa com esta chave. */
+  investimentos: ['investimentos'],
+  investimentosArquivados: ['investimentos', 'arquivados'],
   /**
    * Tudo da tela inicial. Ela soma contas, lançamentos, recorrências e faturas, e mostra os nomes de contas, cartões e
    * categorias: toda escrita desses módulos invalida esta chave.

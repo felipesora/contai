@@ -580,4 +580,25 @@ class RecorrenciaTest {
                     clock);
         }
     }
+
+    /** Arquivada ou não: desarquivar não resolveria. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void recusaContaDeInvestimento(boolean arquivada) {
+        Conta cdb = Conta.reconstituir(
+                UUID.randomUUID(),
+                ana,
+                "CDB",
+                TipoConta.INVESTIMENTO,
+                null,
+                "CDB",
+                new BigDecimal("100.00"),
+                LocalDate.of(2026, 12, 14),
+                arquivada,
+                Instant.now(clock));
+
+        assertThatThrownBy(() -> salario().conta(cdb).criar())
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Conta de investimento não recebe receita nem despesa. Escolha outra conta.");
+    }
 }

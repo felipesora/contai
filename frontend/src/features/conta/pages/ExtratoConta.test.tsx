@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CONTAS, ROTAS_INVESTIMENTOS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { backendContas, porMetodo, urlExtrato } from '@/features/conta/test/backendContas';
 import { contaFalsa, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { erroJson } from '@/test/backendFalso';
@@ -640,5 +640,82 @@ describe('CorrigirSaldo', () => {
 
     expect(await screen.findByRole('heading', { name: 'Nubank' })).toBeInTheDocument();
     expect(corpos[ROTAS_CONTAS.saldoHoje('c-1')]).toEqual({ saldoDeHoje: '4250.75' });
+  });
+});
+
+describe('aplicação e resgate no extrato', () => {
+  const linha = (dados: Partial<ReturnType<typeof lancamentoFalso>>) =>
+    lancamentoFalso({
+      tipo: 'TRANSFERENCIA',
+      transferenciaId: 't-1',
+      data: `${mes}-01`,
+      descricao: null,
+      outraConta: { id: 'p-1', nome: 'CDB' },
+      produtoId: 'p-1',
+      ...dados,
+    });
+  const aplicacao = linha({ valor: '-500.00', natureza: 'INVESTIMENTO', descricao: 'Bônus' });
+  const resgate = linha({ valor: '200.00', natureza: 'RESGATE' });
+
+  async function abrir(lancamento: typeof aplicacao, extras = {}) {
+    const backend = backendContas({
+      contas: [nubank],
+      extratos: { [urlExtrato('c-1', mes)]: [lancamento] },
+      extras,
+    });
+    renderComApp(<App />, { rota: '/contas/c-1' });
+    await screen.findByRole('group', { name: 'Lançamentos do mês' });
+    return backend;
+  }
+
+  it('edita a aplicação ali mesmo, com a descrição, pela rota do produto', async () => {
+    const rota = ROTAS_INVESTIMENTOS.movimentacao('p-1', 't-1');
+    const { corpos } = await abrir(aplicacao, { [rota]: () => Response.json({}) });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Editar Bônus' }));
+    const dialogo = within(screen.getByRole('dialog', { name: 'Editar aplicação' }));
+    expect(dialogo.getByLabelText('Valor')).toHaveValue('500,00');
+    const descricao = dialogo.getByLabelText('Descrição (opcional)');
+    await userEvent.clear(descricao);
+    await userEvent.type(descricao, 'Décimo terceiro');
+    await userEvent.click(dialogo.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(corpos[rota]).toMatchObject({
+      valor: '500.00',
+      data: `${mes}-01`,
+      descricao: 'Décimo terceiro',
+    });
+  });
+
+  it('exclui o resgate pela rota do produto', async () => {
+    const rota = ROTAS_INVESTIMENTOS.movimentacao('p-1', 't-1');
+    const { fetchMock } = await abrir(resgate, {
+      [rota]: () => new Response(null, { status: 204 }),
+    });
+
+    expect(screen.getByText('Resgate ← CDB')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir Resgate ← CDB' }));
+    const dialogo = within(screen.getByRole('dialog', { name: 'Excluir resgate' }));
+    await userEvent.click(dialogo.getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => url === rota && init?.method === 'DELETE'),
+    ).toBe(true);
+  });
+
+  it('o endereço antigo de editar leva ao produto', async () => {
+    backendContas({
+      contas: [nubank],
+      extratos: { [urlExtrato('c-1', mes)]: [aplicacao] },
+    });
+    renderComApp(<App />, { rota: `/contas/c-1/transferencias/t-1/editar?mes=${mes}` });
+
+    expect(await screen.findByRole('link', { name: 'Ver o produto' })).toHaveAttribute(
+      'href',
+      '/investimentos/p-1',
+    );
+    expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
   });
 });

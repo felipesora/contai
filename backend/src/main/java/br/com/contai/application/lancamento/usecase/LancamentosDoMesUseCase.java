@@ -2,10 +2,12 @@ package br.com.contai.application.lancamento.usecase;
 
 import br.com.contai.application.lancamento.dto.CategoriaDoLancamentoDto;
 import br.com.contai.application.lancamento.dto.LancamentoDoMesDto;
+import br.com.contai.application.lancamento.dto.ProdutoDaTransferenciaDto;
 import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.categoria.model.Categoria;
 import br.com.contai.domain.categoria.repository.CategoriaRepository;
 import br.com.contai.domain.conta.model.Conta;
+import br.com.contai.domain.conta.model.NaturezaDaTransferencia;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.conta.repository.ContaRepository;
 import br.com.contai.domain.lancamento.model.Lancamento;
@@ -87,15 +89,18 @@ public class LancamentosDoMesUseCase {
 
     private static LancamentoDoMesDto receitaOuDespesa(
             Lancamento linha, Map<UUID, Conta> contaPorId, Map<UUID, CategoriaDoLancamentoDto> categoriaPorId) {
+        Conta conta = conta(contaPorId, linha);
         return new LancamentoDoMesDto(
                 linha.getId(),
                 null,
                 linha.getTipo(),
-                false,
+                null,
+                conta.getTipo() == TipoConta.INVESTIMENTO ? conta.getId() : null,
+                null,
                 linha.getValor(),
                 linha.getData(),
                 linha.getDescricao(),
-                LancamentoDoMesDto.Conta.de(conta(contaPorId, linha)),
+                LancamentoDoMesDto.Conta.de(conta),
                 null,
                 linha.getCategoriaId() == null ? null : categoriaPorId.get(linha.getCategoriaId()));
     }
@@ -104,17 +109,30 @@ public class LancamentosDoMesUseCase {
         Lancamento saida = transferencia.saida();
         Conta origem = conta(contaPorId, saida);
         Conta destino = conta(contaPorId, transferencia.entrada());
+        ProdutoDaTransferenciaDto produto =
+                ProdutoDaTransferenciaDto.entre(origem.getId(), origem.getTipo(), destino.getId(), destino.getTipo());
         return new LancamentoDoMesDto(
                 saida.getId(),
                 transferencia.transferenciaId(),
                 TipoLancamento.TRANSFERENCIA,
-                TipoConta.eInvestimento(origem.getTipo(), destino.getTipo()),
+                produto.natureza(),
+                produto.produtoId(),
+                incluidoNoSaldoDaConta(transferencia, produto.natureza()),
                 transferencia.entrada().getValor(),
                 saida.getData(),
                 saida.getDescricao(),
                 LancamentoDoMesDto.Conta.de(origem),
                 LancamentoDoMesDto.Conta.de(destino),
                 null);
+    }
+
+    /** A conta comum é a origem no investimento e o destino no resgate. */
+    private static Boolean incluidoNoSaldoDaConta(Transferencia transferencia, NaturezaDaTransferencia natureza) {
+        return switch (natureza) {
+            case null -> null;
+            case INVESTIMENTO -> transferencia.saida().isIncluidoNoSaldoInicial();
+            case RESGATE -> transferencia.entrada().isIncluidoNoSaldoInicial();
+        };
     }
 
     private static Conta conta(Map<UUID, Conta> contaPorId, Lancamento linha) {

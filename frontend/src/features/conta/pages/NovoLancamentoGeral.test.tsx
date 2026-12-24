@@ -2,14 +2,16 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNavigate } from 'react-router-dom';
 import App from '@/App';
-import { ROTAS_CARTOES, ROTAS_CONTAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CARTOES, ROTAS_CONTAS, ROTAS_INVESTIMENTOS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import { cartaoFalso } from '@/features/cartao/test/backendCartoes';
 import type { Conta } from '@/api/contas';
+import type { Investimento } from '@/api/investimentos';
 import { backendContas, porMetodo } from '@/features/conta/test/backendContas';
 import { contaFalsa, itemDoMesFalso, lancamentoFalso } from '@/features/conta/test/dadosFalsos';
 import { AVISO_LANCAMENTO_ANTERIOR } from '@/lib/referenciaDaConta';
 import { hojeIso } from '@/lib/datas';
 import { mesAtual } from '@/lib/mes';
+import { produtoFalso, TOTAL } from '@/features/investimento/test/backendInvestimentos';
 import { erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
 
@@ -20,18 +22,14 @@ const mes = mesAtual();
 // A Nubank foi criada hoje; as outras, em 2020
 const nubank = contaFalsa({ id: 'c-1', nome: 'Nubank', dataReferencia: hoje });
 const inter = contaFalsa({ id: 'c-2', nome: 'Inter', dataReferencia: '2020-01-01' });
-const cdb = contaFalsa({
-  id: 'c-3',
-  nome: 'CDB',
-  tipo: 'INVESTIMENTO',
-  dataReferencia: '2020-01-01',
-});
+const cdb = produtoFalso({ id: 'p-1', nome: 'CDB' });
+const lci = produtoFalso({ id: 'p-2', nome: 'LCI' });
 const categorias = [
   { id: 'cat-m', nome: 'Mercado', tipo: 'DESPESA' as const, arquivada: false },
   { id: 'cat-s', nome: 'Salário', tipo: 'RECEITA' as const, arquivada: false },
 ];
 
-function backend(contas: Conta[] = [nubank, inter, cdb]) {
+function backend(contas: Conta[] = [nubank, inter], produtos: Investimento[] = [cdb]) {
   return backendContas({
     contas,
     categorias,
@@ -40,6 +38,8 @@ function backend(contas: Conta[] = [nubank, inter, cdb]) {
       '2020-01': [itemDoMesFalso({ descricao: 'Lançado em 2020', data: '2020-01-10' })],
     },
     extras: {
+      [ROTAS_INVESTIMENTOS.investimentos]: () => Response.json({ total: TOTAL, produtos }),
+      [ROTAS_INVESTIMENTOS.aplicacoes('p-1')]: () => Response.json({}, { status: 201 }),
       [ROTAS_LANCAMENTOS.lancamentos]: porMetodo({
         POST: () => Response.json(lancamentoFalso(), { status: 201 }),
       }),
@@ -187,14 +187,15 @@ describe('NovoLancamentoGeral', () => {
     expect(screen.getByRole('group', { name: /já estava no saldo/ })).toBeInTheDocument();
   });
 
-  it('investimento: sai só de conta comum, vai só para investimento, e envia como transferência', async () => {
+  it('investimento: sai de uma conta, vai para um produto, e envia como aplicação', async () => {
     const { corpos } = backend();
     await abrir();
     await escolher('Investimento');
 
     expect(opcoes('Sai de')).toEqual(['Escolha a conta', 'Nubank', 'Inter']);
+    // Um produto só já vem escolhido
     expect(opcoes('Vai para')).toEqual(['CDB']);
-    expect(screen.getByLabelText('Vai para')).toHaveValue('c-3');
+    expect(screen.getByLabelText('Vai para')).toHaveValue('p-1');
     expect(screen.queryByLabelText('Categoria')).not.toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Nubank');
@@ -207,41 +208,67 @@ describe('NovoLancamentoGeral', () => {
 
     await screen.findByRole('heading', { name: 'Lançamentos' });
     expect(screen.getAllByText('Investimento salvo.')).toHaveLength(1);
-    expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toEqual({
-      contaOrigemId: 'c-1',
-      contaDestinoId: 'c-3',
+    expect(corpos[ROTAS_INVESTIMENTOS.aplicacoes('p-1')]).toEqual({
+      contaId: 'c-1',
       valor: '100.00',
       data: hoje,
       descricao: null,
-      incluidoNoSaldoDaOrigem: true,
+      incluidoNoSaldoDaConta: true,
     });
   });
 
-  it('trocar de transferência para investimento não envia uma conta que saiu das opções', async () => {
-    const { corpos, fetchMock } = backend();
+  it('trocar de transferência para investimento mantém o digitado, menos o destino', async () => {
+    const { fetchMock } = backend(undefined, [cdb, lci]);
     await abrir();
     await escolher('Transferência');
-    expect(opcoes('Sai de')).toEqual(['Escolha a conta', 'Nubank', 'Inter', 'CDB']);
-    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'CDB');
+    expect(opcoes('Vai para')).toEqual(['Escolha a conta', 'Nubank', 'Inter']);
+    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Nubank');
     await userEvent.selectOptions(screen.getByLabelText('Vai para'), 'Inter');
     await userEvent.type(screen.getByLabelText('Valor'), '30');
 
     await escolher('Investimento');
-    expect(screen.getByLabelText('Sai de')).toHaveValue('');
-    expect(screen.getByLabelText('Vai para')).toHaveValue('c-3');
+    expect(opcoes('Vai para')).toEqual(['Escolha o produto', 'CDB', 'LCI']);
+    expect(screen.getByLabelText('Vai para')).toHaveValue('');
+    expect(screen.getByLabelText('Sai de')).toHaveValue('c-1');
     expect(screen.getByLabelText('Valor')).toHaveValue('30');
 
     await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
-    expect(await screen.findByText('Escolha a conta de origem.')).toBeInTheDocument();
+    expect(await screen.findByText('Escolha o produto.')).toBeInTheDocument();
     expect(posts(fetchMock)).toHaveLength(0);
+  });
 
-    await userEvent.selectOptions(screen.getByLabelText('Sai de'), 'Inter');
-    await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
-    await screen.findByRole('heading', { name: 'Lançamentos' });
-    expect(corpos[ROTAS_LANCAMENTOS.transferencias]).toMatchObject({
-      contaOrigemId: 'c-2',
-      contaDestinoId: 'c-3',
+  it('a recusa da aplicação aparece no formulário', async () => {
+    const recusa = 'Este produto foi cadastrado com a data de 01/12/2026.';
+    backendContas({
+      contas: [inter],
+      extras: {
+        [ROTAS_INVESTIMENTOS.investimentos]: () => Response.json({ total: TOTAL, produtos: [cdb] }),
+        [ROTAS_INVESTIMENTOS.aplicacoes('p-1')]: () => erroJson(422, recusa),
+      },
     });
+    await abrir();
+    await escolher('Investimento');
+    await userEvent.type(await screen.findByLabelText('Valor'), '30');
+    await userEvent.click(screen.getByRole('button', { name: 'Investir' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(recusa);
+    expect(screen.getByLabelText('Valor')).toHaveValue('30');
+
+    await userEvent.type(screen.getByLabelText('Valor'), '0');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('se os produtos não carregam, só o investimento mostra o erro', async () => {
+    backendContas({
+      contas: [inter],
+      extras: { [ROTAS_INVESTIMENTOS.investimentos]: () => erroJson(500, 'Erro interno') },
+    });
+    await abrir();
+    expect(screen.getByLabelText('Valor')).toBeInTheDocument();
+    await escolher('Investimento');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os produtos',
+    );
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
   });
 
   it('depois de salvar, Lançamentos abre no mês da data lançada', async () => {
@@ -256,7 +283,7 @@ describe('NovoLancamentoGeral', () => {
   });
 
   describe('quando falta conta', () => {
-    it('sem nenhuma conta ativa, convida a criar a primeira', async () => {
+    it('sem nenhuma conta ativa, mesmo com produtos, convida a criar a primeira', async () => {
       backend([]);
       renderComApp(<App />, { rota: '/lancamentos/novo' });
 
@@ -279,58 +306,49 @@ describe('NovoLancamentoGeral', () => {
       expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
     });
 
-    it('investimento sem conta de investimento diz que ela falta', async () => {
-      backend([nubank, inter]);
+    it('investimento sem produto convida a cadastrar um', async () => {
+      backend(undefined, []);
       await abrir();
       await escolher('Investimento');
 
-      expect(screen.getByText(/precisa de uma conta de investimento/)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Criar conta de investimento' })).toHaveAttribute(
+      expect(await screen.findByText('Para investir, cadastre um produto.')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Cadastrar produto' })).toHaveAttribute(
         'href',
-        '/contas/nova?tipo=INVESTIMENTO',
+        '/investimentos/novo',
       );
+      expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
     });
 
-    it('cria a conta de investimento e volta para o investimento, com ela já escolhida', async () => {
-      let contas = [nubank, inter];
+    it('cadastra o produto e volta para o investimento, com ele já escolhido', async () => {
+      let produtos: Investimento[] = [];
       backendContas({
-        categorias,
-        doMes: { [mes]: [] },
+        contas: [nubank, inter],
         extras: {
-          [ROTAS_CONTAS.contas]: porMetodo({
-            GET: () => Response.json(contas),
+          [ROTAS_INVESTIMENTOS.investimentos]: porMetodo({
+            GET: () => Response.json({ total: TOTAL, produtos }),
             POST: () => {
-              contas = [nubank, inter, cdb];
-              return Response.json(cdb, { status: 201 });
+              produtos = [cdb];
+              return Response.json({ ...cdb, historico: [] }, { status: 201 });
             },
           }),
         },
       });
       await abrir();
       await escolher('Investimento');
-      await userEvent.click(screen.getByRole('link', { name: 'Criar conta de investimento' }));
+      await userEvent.click(await screen.findByRole('link', { name: 'Cadastrar produto' }));
 
-      expect(await screen.findByLabelText('Tipo')).toHaveValue('INVESTIMENTO');
+      await userEvent.type(await screen.findByLabelText('Nome do produto'), 'CDB');
       expect(screen.getByRole('link', { name: '← Voltar' })).toHaveAttribute(
         'href',
         '/lancamentos/novo',
       );
-      await userEvent.type(screen.getByLabelText('Nome da conta'), 'CDB');
-      await userEvent.type(screen.getByLabelText('Produto'), 'CDB');
-      await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+      await userEvent.type(screen.getByLabelText('Tipo'), 'CDB');
+      await userEvent.type(screen.getByLabelText('Quanto você aplicou até agora?'), '100');
+      await userEvent.click(screen.getByRole('button', { name: 'Criar produto' }));
 
       expect(await screen.findByRole('heading', { name: 'Novo lançamento' })).toBeInTheDocument();
       expect(await screen.findByRole('radio', { name: 'Investimento' })).toBeChecked();
-      expect(await screen.findByLabelText('Vai para')).toHaveValue('c-3');
-    });
-
-    it('investimento sem conta comum diz que ela falta', async () => {
-      backend([cdb]);
-      await abrir();
-      await escolher('Investimento');
-
-      expect(screen.getByText(/precisa de uma conta comum/)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Criar conta comum' })).toBeInTheDocument();
+      expect(await screen.findByLabelText('Vai para')).toHaveValue('p-1');
     });
   });
 
@@ -450,7 +468,7 @@ describe('NovoLancamentoGeral: compra no cartão', () => {
 
 describe('NovoLancamentoGeral: aviso de saldo', () => {
   it('investimento maior que o saldo avisa, e ainda dá para investir', async () => {
-    backend([{ ...inter, saldoAtual: '1500.00' }, cdb]);
+    backend([{ ...inter, saldoAtual: '1500.00' }]);
     await abrir();
     await escolher('Investimento');
     await userEvent.type(screen.getByLabelText('Valor'), '2000');

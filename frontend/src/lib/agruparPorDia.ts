@@ -12,14 +12,6 @@ export function agruparPorDia<T>(itens: T[], dataDe: (item: T) => string): Grupo
   return grupos;
 }
 
-// sv-SE escreve a data como a API: "2026-12-22"
-const diaEmSaoPaulo = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
-
-/** O dia de hoje para o backend (Calendario.java), que pode não ser o do navegador de quem está em outro fuso. */
-export function hojeEmSaoPaulo(agora = new Date()): string {
-  return diaEmSaoPaulo.format(agora);
-}
-
 // UTC porque a data não tem hora: em outro fuso, viraria o dia anterior
 const diaDaSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' });
 const diaEMes = new Intl.DateTimeFormat('pt-BR', {

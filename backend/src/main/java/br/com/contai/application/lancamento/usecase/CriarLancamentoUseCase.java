@@ -53,7 +53,7 @@ public class CriarLancamentoUseCase {
             String descricao,
             UUID categoriaId,
             boolean incluidoNoSaldoInicial) {
-        Conta conta = contas.buscarAtiva(contaId);
+        Conta conta = contas.buscarAtivaComum(contaId);
         Categoria categoria = categorias.buscarOpcional(categoriaId);
         Lancamento lancamento = Lancamento.criar(
                 conta.getUserId(),

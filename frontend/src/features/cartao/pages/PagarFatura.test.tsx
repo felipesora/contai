@@ -22,7 +22,6 @@ const inter = contaFalsa({
   saldoAtual: '1000.00',
 });
 const itau = contaFalsa({ id: 'c-2', nome: 'Itaú', dataReferencia: '2020-01-01' });
-const cdb = contaFalsa({ id: 'c-3', nome: 'CDB', tipo: 'INVESTIMENTO' });
 
 const fechada = (dados: Partial<Fatura> = {}) =>
   faturaCompleta({
@@ -44,7 +43,7 @@ const pago = {
   },
 };
 
-function backend({ contas = [inter, itau, cdb] as Conta[], recusa = '', fatura = fechada() } = {}) {
+function backend({ contas = [inter, itau] as Conta[], recusa = '', fatura = fechada() } = {}) {
   return backendFatura({
     faturas: [fatura],
     extras: { [ROTAS_CONTAS.contas]: () => Response.json(contas) },
@@ -90,7 +89,6 @@ describe('pagar a fatura', () => {
     expect(dialogo.getByLabelText('Conta')).toHaveValue('c-1');
     expect(dialogo.getByLabelText('Data')).toHaveValue(hojeIso());
     expect(dialogo.getByLabelText('Data')).toHaveAttribute('min', '2020-06-10');
-    expect(dialogo.queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
     expect(dialogo.getByText(/corrija as compras antes de pagar/)).toBeInTheDocument();
     await confirmar(dialogo);
 

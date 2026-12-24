@@ -15,22 +15,24 @@ import type { Categoria } from '@/api/categorias';
 import type { CompraPaga } from '@/features/conta/api/comprasPagas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { CategoriaDaLinha } from '@/features/conta/components/CategoriaDaLinha';
+import { DialogosDaMovimentacao } from '@/features/conta/components/DialogosDaMovimentacao';
 import { DialogoExcluirLancamento } from '@/features/conta/components/DialogoExcluirLancamento';
 import { IconeDoLancamento } from '@/features/conta/components/IconeDoLancamento';
 import { LinhaDaCompra } from '@/features/conta/components/LinhaDaCompra';
 import { FiltrosLancamentos } from '@/features/conta/components/FiltrosLancamentos';
-import type { Conta } from '@/api/contas';
 import { useContas } from '@/hooks/useContas';
-import { ListaPorDia } from '@/features/conta/components/ListaPorDia';
+import { ListaPorDia } from '@/components/ui/ListaPorDia';
 import { useComprasPagas, useLancamentosDoMes } from '@/features/conta/hooks/useContasEscrita';
 import { filtrarCompras, juntarPorData } from '@/features/conta/lib/comprasPagas';
 import {
   AVISO_EXCLUIR_PAGAMENTO,
   contasDoItem,
+  podeEditar,
   idDoCampoDeCategoria,
   itemSomenteConsulta,
   pagamentosDeFatura,
-  naturezaDoItemDoMes,
+  movimentacaoDoItem,
+  naturezaDaTransferencia,
   tituloDoItemDoMes,
   totaisDoMes,
 } from '@/features/conta/lib/regrasConta';
@@ -69,13 +71,14 @@ export function Lancamentos() {
   const contas = useContas();
   const categoriasAtivas = useCategorias();
   const compras = useComprasPagas(mes);
-  const {
-    dialogo: aExcluir,
-    abrir: pedirParaExcluir,
-    fechar,
-    concluir,
-    tituloDaLista,
-  } = useDialogoDaLista<LancamentoDoMes>();
+  const { dialogo, abrir, fechar, concluir, tituloDaLista } = useDialogoDaLista<{
+    acao: 'editar' | 'excluir';
+    item: LancamentoDoMes;
+  }>();
+
+  const movimentacao = dialogo && movimentacaoDoItem(dialogo.item);
+  // Editar o resto é em outra tela
+  const aExcluir = dialogo && !movimentacao ? dialogo.item : null;
 
   // Filtros na URL: depois de editar um lançamento, a pessoa volta para a lista como deixou
   const [parametros, setParametros] = useSearchParams();
@@ -146,7 +149,7 @@ export function Lancamentos() {
     }
   }
 
-  // Também com a lista vazia: é para onde vai o foco depois de excluir o último lançamento
+  // Sempre na tela, também sem lançamentos ou carregando outro mês: é para onde vai o foco depois de excluir
   const titulo = (
     <h2 id="titulo-da-lista" ref={tituloDaLista} tabIndex={-1} className="sr-only">
       Lançamentos do mês
@@ -171,6 +174,8 @@ export function Lancamentos() {
         }
       />
 
+      {titulo}
+
       {lancamentos.isPending && <SkeletonDeLista texto="Carregando lançamentos…" />}
 
       {lancamentos.isError && (
@@ -181,21 +186,18 @@ export function Lancamentos() {
       )}
 
       {lancamentos.isSuccess && lancamentos.data.length === 0 && (
-        <>
-          {titulo}
-          <Vazio>
-            {contas.isSuccess && contas.data.length === 0 ? (
-              <>
-                <p>Você ainda não tem contas. Crie uma para começar a lançar.</p>
-                <LinkTexto to="/contas/nova" className="mt-2 inline-block">
-                  Criar a primeira conta
-                </LinkTexto>
-              </>
-            ) : (
-              <p>Nenhum lançamento em {formatarMes(mes)}.</p>
-            )}
-          </Vazio>
-        </>
+        <Vazio>
+          {contas.isSuccess && contas.data.length === 0 ? (
+            <>
+              <p>Você ainda não tem contas. Crie uma para começar a lançar.</p>
+              <LinkTexto to="/contas/nova" className="mt-2 inline-block">
+                Criar a primeira conta
+              </LinkTexto>
+            </>
+          ) : (
+            <p>Nenhum lançamento em {formatarMes(mes)}.</p>
+          )}
+        </Vazio>
       )}
 
       {lancamentos.isSuccess && lancamentos.data.length > 0 && (
@@ -237,7 +239,6 @@ export function Lancamentos() {
               {/* Os totais seguem os filtros: filtrando por Mercado, mostram só o gasto com Mercado */}
               <Totais itens={visiveis} compras={comprasVisiveis} />
 
-              {titulo}
               {linhas.length === 0 ? (
                 <Vazio>
                   <p>Nenhum lançamento com esses filtros.</p>
@@ -270,12 +271,12 @@ export function Lancamentos() {
                         <Linha
                           key={item.id}
                           item={item}
-                          contas={contas.data ?? []}
                           estadoVolta={estadoVolta}
                           categorias={categoriasAtivas.data}
                           aoEscolherCategoria={() => marcarClassificando(item.id)}
                           aoTerminarCategoria={() => terminouDeClassificar(item.id)}
-                          aoExcluir={() => pedirParaExcluir(item)}
+                          aoEditar={() => abrir({ acao: 'editar', item })}
+                          aoExcluir={() => abrir({ acao: 'excluir', item })}
                         />
                       );
                     }}
@@ -287,9 +288,18 @@ export function Lancamentos() {
         </>
       )}
 
+      {dialogo && movimentacao && (
+        <DialogosDaMovimentacao
+          acao={dialogo.acao}
+          produtoId={dialogo.item.produtoId!}
+          movimentacao={movimentacao}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+        />
+      )}
       {aExcluir && (
         <DialogoExcluirLancamento
-          titulo={tituloDoItemDoMes(aExcluir, contas.data ?? [])}
+          titulo={tituloDoItemDoMes(aExcluir)}
           valor={aExcluir.valor}
           data={aExcluir.data}
           exclusao={
@@ -353,28 +363,27 @@ function Totais({ itens, compras }: { itens: LancamentoDoMes[]; compras: CompraP
 
 type PropsLinha = {
   item: LancamentoDoMes;
-  /** Ativas: o tipo delas diz se a transferência é resgate. */
-  contas: Conta[];
   estadoVolta: EstadoDeVolta;
   /** Ativas; sem a lista (carregando ou com erro), a categoria aparece só como texto. */
   categorias: Categoria[] | undefined;
   aoEscolherCategoria: () => void;
   aoTerminarCategoria: () => void;
+  /** Só aplicação e resgate: o resto se edita em outra tela. */
+  aoEditar: () => void;
   aoExcluir: () => void;
 };
 
 function Linha({
   item,
-  contas,
   estadoVolta,
   categorias,
   aoEscolherCategoria,
   aoTerminarCategoria,
+  aoEditar,
   aoExcluir,
 }: PropsLinha) {
-  const titulo = tituloDoItemDoMes(item, contas);
+  const titulo = tituloDoItemDoMes(item);
   const ehTransferencia = item.tipo === 'TRANSFERENCIA';
-  // O valor do pagamento é o total da fatura: para mudar, exclui e paga de novo
   const ehPagamento = item.tipo === 'PAGAMENTO_FATURA';
   const semCategoria = ehTransferencia || ehPagamento;
   const somenteConsulta = itemSomenteConsulta(item);
@@ -393,7 +402,7 @@ function Linha({
       icone={
         <IconeDoLancamento
           tipo={item.tipo}
-          investimento={naturezaDoItemDoMes(item, contas) !== null}
+          investimento={naturezaDaTransferencia(item) !== null}
           categoria={item.categoria}
         />
       }
@@ -428,7 +437,16 @@ function Linha({
       acoes={
         !somenteConsulta && (
           <>
-            {!ehPagamento && (
+            {movimentacaoDoItem(item) ? (
+              <button
+                type="button"
+                aria-label={`Editar ${titulo}`}
+                className={ACAO_DA_LINHA}
+                onClick={aoEditar}
+              >
+                <IconeEditar />
+              </button>
+            ) : podeEditar(item) ? (
               <Link
                 to={editarEm}
                 state={estadoVolta}
@@ -437,7 +455,7 @@ function Linha({
               >
                 <IconeEditar />
               </Link>
-            )}
+            ) : null}
             <button
               type="button"
               aria-label={`Excluir ${titulo}`}

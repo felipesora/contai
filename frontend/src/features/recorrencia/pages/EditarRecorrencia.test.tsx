@@ -140,4 +140,39 @@ describe('EditarRecorrencia', () => {
     );
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
   });
+
+  describe('recorrência antiga em conta de investimento', () => {
+    // Não está arquivada nem entre as contas ativas
+    const antiga = recorrenciaFalsa({ conta: { id: 'c-3', nome: 'CDB', arquivada: false } });
+    const abrir = (contas: (typeof nubank)[]) => {
+      const backend = backendRecorrencias({ contas, ativas: [antiga] });
+      renderComApp(<App />, { rota: '/recorrencias/r-1/editar' });
+      return backend;
+    };
+
+    it('abre sem conta escolhida, explica e exige outra', async () => {
+      const { corpos } = abrir([nubank, itau]);
+
+      const conta = await screen.findByLabelText('Conta');
+      expect(conta).toHaveValue('');
+      expect(conta).toHaveAccessibleDescription(
+        'A conta CDB é de investimento e não recebe receita nem despesa.',
+      );
+      expect(screen.queryByRole('option', { name: 'CDB' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar recorrência' }));
+      expect(await screen.findByText('Escolha a conta.')).toBeInTheDocument();
+      expect(corpos).toEqual({});
+    });
+
+    it('com uma conta comum só, ela já vem escolhida', async () => {
+      abrir([nubank]);
+      expect(await screen.findByLabelText('Conta')).toHaveValue('c-1');
+    });
+
+    it('sem conta comum, mostra o convite no lugar do campo', async () => {
+      abrir([]);
+      expect(await screen.findByRole('link', { name: 'Criar conta comum' })).toBeInTheDocument();
+      expect(screen.queryByLabelText('Conta')).not.toBeInTheDocument();
+    });
+  });
 });

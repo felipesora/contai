@@ -1,4 +1,4 @@
-import { agruparPorDia, hojeEmSaoPaulo, tituloDoDia } from '@/features/conta/lib/agruparPorDia';
+import { agruparPorDia, tituloDoDia } from '@/lib/agruparPorDia';
 
 describe('agruparPorDia', () => {
   it('junta os do mesmo dia sem mudar a ordem', () => {
@@ -32,14 +32,5 @@ describe('tituloDoDia', () => {
     { data: '2027-01-05', hoje: '2026-12-22', titulo: 'Terça, 5 de janeiro de 2027' },
   ])('$data, em $hoje: $titulo', ({ data, hoje, titulo }) => {
     expect(tituloDoDia(data, hoje)).toBe(titulo);
-  });
-});
-
-describe('hojeEmSaoPaulo', () => {
-  it.each([
-    { agora: '2027-01-01T02:59:00Z', hoje: '2026-12-31' },
-    { agora: '2027-01-01T03:00:00Z', hoje: '2027-01-01' },
-  ])('$agora é $hoje', ({ agora, hoje }) => {
-    expect(hojeEmSaoPaulo(new Date(agora))).toBe(hoje);
   });
 });

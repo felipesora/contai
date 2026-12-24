@@ -74,6 +74,21 @@ export const ROTAS_CARTOES = {
   categoriaDaCompra: (compraId: string) => `/api/compras/${id(compraId)}/categoria`,
 } as const;
 
+export const ROTAS_INVESTIMENTOS = {
+  investimentos: '/api/investimentos',
+  arquivados: '/api/investimentos?arquivados=true',
+  investimento: (produtoId: string) => `/api/investimentos/${id(produtoId)}`,
+  arquivar: (produtoId: string) => `/api/investimentos/${id(produtoId)}/arquivar`,
+  desarquivar: (produtoId: string) => `/api/investimentos/${id(produtoId)}/desarquivar`,
+  aplicacoes: (produtoId: string) => `/api/investimentos/${id(produtoId)}/aplicacoes`,
+  resgates: (produtoId: string) => `/api/investimentos/${id(produtoId)}/resgates`,
+  movimentacao: (produtoId: string, transferenciaId: string) =>
+    `/api/investimentos/${id(produtoId)}/movimentacoes/${id(transferenciaId)}`,
+  valores: (produtoId: string) => `/api/investimentos/${id(produtoId)}/valores`,
+  valor: (produtoId: string, valorId: string) =>
+    `/api/investimentos/${id(produtoId)}/valores/${id(valorId)}`,
+} as const;
+
 export const ROTAS_PAINEL = {
   saldos: (mes: string) => `/api/painel/saldos?${new URLSearchParams({ mes })}`,
   meses: (ano: number) => `/api/painel/meses?${new URLSearchParams({ ano: String(ano) })}`,

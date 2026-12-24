@@ -36,6 +36,14 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
     }
 
     @Override
+    public List<Lancamento> listarPorContas(Collection<UUID> contaIds, UUID userId) {
+        if (contaIds.isEmpty()) {
+            return List.of(); // "in ()" vazio não é SQL válido
+        }
+        return paraDominio(jpa.findByContaIdInAndUserId(contaIds, userId));
+    }
+
+    @Override
     public List<Lancamento> listarPorContaEPeriodo(UUID contaId, LocalDate inicio, LocalDate fim, UUID userId) {
         return paraDominio(
                 jpa.findByContaIdAndUserIdAndDataBetweenOrderByDataAscCriadoEmAsc(contaId, userId, inicio, fim));
@@ -59,7 +67,13 @@ public class LancamentoRepositoryAdapter implements LancamentoRepository {
             return List.of(); // "in ()" vazio não é SQL válido
         }
         return jpa.buscarOutrasContas(transferenciaIds, contaId, userId).stream()
-                .map(o -> new OutraConta(o.getTransferenciaId(), o.getContaId(), o.getNome()))
+                .map(o -> new OutraConta(
+                        o.getTransferenciaId(),
+                        o.getContaId(),
+                        o.getNome(),
+                        o.getTipo(),
+                        o.isArquivada(),
+                        o.isIncluidoNoSaldoInicial()))
                 .toList();
     }
 

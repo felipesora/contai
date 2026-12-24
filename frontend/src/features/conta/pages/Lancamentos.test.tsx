@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_CATEGORIAS, ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_CATEGORIAS, ROTAS_INVESTIMENTOS, ROTAS_LANCAMENTOS } from '@/api/rotas';
 import type { LancamentoDoMes } from '@/features/conta/api/contas';
 import { backendContas, porMetodo } from '@/features/conta/test/backendContas';
 import { urlExtrato } from '@/features/conta/test/backendContas';
@@ -46,7 +46,8 @@ const aporte = itemDoMesFalso({
   id: 'l-4',
   transferenciaId: 't-2',
   tipo: 'TRANSFERENCIA',
-  investimento: true,
+  natureza: 'INVESTIMENTO',
+  produtoId: tesouro.id,
   data: dataDoMes,
   descricao: null,
   valor: '500.00',
@@ -109,9 +110,9 @@ describe('Lancamentos', () => {
 
   it('a volta do investimento é resgate na linha, no ícone e no diálogo de excluir', async () => {
     backendContas({
-      contas: [contaFalsa(), contaFalsa({ id: tesouro.id, nome: 'Tesouro', tipo: 'INVESTIMENTO' })],
+      contas: [contaFalsa()],
       doMes: {
-        [mes]: [{ ...aporte, investimento: false, conta: tesouro, contaDestino: aporte.conta }],
+        [mes]: [{ ...aporte, natureza: 'RESGATE', conta: tesouro, contaDestino: aporte.conta }],
       },
     });
     renderComApp(<App />, { rota: '/lancamentos' });
@@ -123,8 +124,32 @@ describe('Lancamentos', () => {
     expect(linha.querySelector('.bg-cat-rendimentos')).toBeInTheDocument();
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Excluir Resgate' }));
-    expect(screen.getByRole('dialog', { name: 'Excluir transferência' })).toHaveTextContent(
-      'Resgate',
+    expect(screen.getByRole('dialog', { name: 'Excluir resgate' })).toHaveTextContent(
+      `O resgate sai de ${tesouro.nome} e da conta ${aporte.conta.nome}`,
+    );
+  });
+
+  it('edita a aplicação ali mesmo, e a tela vai para o mês da data nova', async () => {
+    const rota = ROTAS_INVESTIMENTOS.movimentacao(tesouro.id, 't-2');
+    const anterior = somarMeses(mes, -1);
+    const { corpos } = backendContas({
+      contas: [contaFalsa({ dataReferencia: '2020-01-01' })],
+      doMes: { [mes]: [aporte], [anterior]: [{ ...aporte, data: `${anterior}-10` }] },
+      extras: { [rota]: () => Response.json({}) },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    await userEvent.click(
+      within(await lista()).getByRole('button', { name: 'Editar Investimento' }),
+    );
+    const dialogo = within(screen.getByRole('dialog', { name: 'Editar aplicação' }));
+    fireEvent.change(dialogo.getByLabelText('Data'), { target: { value: `${anterior}-10` } });
+    await userEvent.click(dialogo.getByRole('button', { name: 'Salvar' }));
+
+    expect((await screen.findAllByText(formatarMes(anterior))).length).toBeGreaterThan(0);
+    expect(corpos[rota]).toMatchObject({ valor: '500.00', data: `${anterior}-10` });
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Lançamentos do mês' })).toHaveFocus(),
     );
   });
 
@@ -815,5 +840,20 @@ describe('Lancamentos: trocar a categoria na lista', () => {
     expect(screen.queryByRole('button', { name: /^Categoria de/ })).not.toBeInTheDocument();
     expect(linhas[0]).toHaveTextContent('Sem categoria');
     expect(within(linhas[0]).getByRole('link', { name: 'Editar Feira' })).toBeInTheDocument();
+  });
+
+  it('receita e despesa antigas em investimento não se editam, mas se excluem e trocam de categoria', async () => {
+    backendContas({
+      contas: [contaFalsa()],
+      categorias: [{ id: 'cat-1', nome: 'Trabalho', tipo: 'RECEITA', arquivada: false }],
+      doMes: { [mes]: [{ ...salario, conta: tesouro, produtoId: tesouro.id }, mercado] },
+    });
+    renderComApp(<App />, { rota: '/lancamentos' });
+
+    const linhas = within(await lista());
+    expect(await linhas.findByRole('button', { name: /^Categoria de Salário:/ })).toBeEnabled();
+    expect(linhas.getByRole('button', { name: 'Excluir Salário' })).toBeInTheDocument();
+    expect(linhas.queryByRole('link', { name: 'Editar Salário' })).not.toBeInTheDocument();
+    expect(linhas.getByRole('link', { name: 'Editar Despesa' })).toBeInTheDocument();
   });
 });

@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -55,6 +56,9 @@ class LancamentosDoMesIntegracaoTest {
     @Autowired
     Calendario calendario;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     ApiFinanceira api;
     UsuarioLogado usuario;
     LocalDate hoje;
@@ -75,20 +79,23 @@ class LancamentosDoMesIntegracaoTest {
         return UUID.fromString(ler(resultado, "$.id"));
     }
 
+    private UUID linhaDeSaida(UUID transferenciaId) {
+        return jdbc.queryForObject(
+                "SELECT id FROM lancamento WHERE transferencia_id = ? AND valor < 0", UUID.class, transferenciaId);
+    }
+
     @Test
     void mesComTodosOsTipos() {
         UUID nubank = conta("Nubank", "1000.00");
         UUID antiga = conta("Antiga", "500.00");
-        UUID tesouro = api.contaDeInvestimento(usuario, "Tesouro", "0.00");
+        UUID tesouro = api.contaDeInvestimento(usuario, "Tesouro", "1.00");
         UUID mercado = api.categoriaChamada(usuario, "Mercado", "DESPESA");
         UUID salario = api.categoriaChamada(usuario, "Salário", "RECEITA");
 
         UUID receita = api.lancamento(usuario, nubank, "RECEITA", "4000.00", hoje, salario);
         UUID despesa = api.lancamento(usuario, nubank, "DESPESA", "-50.00", hoje, mercado);
-        MvcTestResult transferencia = api.criarTransferencia(usuario, nubank, tesouro, "500.00", hoje);
-        assertThat(transferencia).hasStatus(201);
-        UUID saida = UUID.fromString(ler(transferencia, "$.saida.id"));
-        UUID transferenciaId = UUID.fromString(ler(transferencia, "$.transferenciaId"));
+        UUID transferenciaId = api.aplicar(usuario, nubank, tesouro, "500.00", hoje);
+        UUID saida = linhaDeSaida(transferenciaId);
         UUID daAntiga = api.lancamento(usuario, antiga, "DESPESA", "-25.00", hoje, null);
         assertThat(api.arquivarConta(usuario, antiga)).hasStatus(204);
         api.lancamento(usuario, nubank, "DESPESA", "-99.00", mes.minusMonths(1).atDay(1), mercado);
@@ -107,7 +114,9 @@ class LancamentosDoMesIntegracaoTest {
         esperada.put("id", saida.toString());
         esperada.put("transferenciaId", transferenciaId.toString());
         esperada.put("tipo", "TRANSFERENCIA");
-        esperada.put("investimento", true);
+        esperada.put("natureza", "INVESTIMENTO");
+        esperada.put("produtoId", tesouro.toString());
+        esperada.put("incluidoNoSaldoDaConta", false);
         esperada.put("valor", "500.00");
         esperada.put("data", hoje.toString());
         esperada.put("descricao", "Reserva");
@@ -120,7 +129,7 @@ class LancamentosDoMesIntegracaoTest {
         assertThat(resultado).bodyJson().extractingPath("$[2].categoria.nome").isEqualTo("Mercado");
         assertThat(resultado).bodyJson().extractingPath("$[2].contaDestino").isNull();
         assertThat(resultado).bodyJson().extractingPath("$[2].transferenciaId").isNull();
-        assertThat(resultado).bodyJson().extractingPath("$[2].investimento").isEqualTo(false);
+        assertThat(resultado).bodyJson().extractingPath("$[2].natureza").isNull();
         assertThat(resultado).bodyJson().extractingPath("$[3].valor").isEqualTo("4000.00");
         assertThat(resultado).bodyJson().extractingPath("$[3].categoria.nome").isEqualTo("Salário");
         assertThat(resultado).bodyJson().extractingPath("$[0].conta.arquivada").isEqualTo(true);

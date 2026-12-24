@@ -1,16 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Conta } from '@/api/contas';
 import { Campo } from '@/components/form/Campo';
 import { CampoSelecao } from '@/components/form/CampoSelecao';
 import { DadoFixo } from '@/components/form/DadoFixo';
 import { GrupoOpcoes } from '@/components/form/GrupoOpcoes';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { DialogoConfirmacao } from '@/components/ui/DialogoConfirmacao';
+import { LinkTexto } from '@/components/ui/LinkTexto';
 import { Valor } from '@/components/ui/Valor';
 import { useContas } from '@/hooks/useContas';
 import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
+import { ehContaDeInvestimento } from '@/lib/contaDeInvestimento';
 import { hojeIso } from '@/lib/datas';
 import {
   ehNegativo,
@@ -56,10 +57,8 @@ type Props = {
   valorFixo?: boolean;
   data: string;
   dataMinima?: DataMinima;
-  /** Vem escolhida, a não ser que esteja arquivada. Null: a pessoa escolhe. */
+  /** Vem escolhida, a não ser que esteja arquivada ou não sirva. Null: a pessoa escolhe. */
   conta: ContaInicial | null;
-  /** Sem ela, todas as ativas servem. */
-  contaServe?: (conta: Conta) => boolean;
   confirmando: boolean;
   erro?: string;
   aoConfirmar: (dados: DadosMovimento) => void;
@@ -81,15 +80,16 @@ export function DialogoMovimento({
   data: dataInicial,
   dataMinima,
   conta,
-  contaServe = () => true,
   confirmando,
   erro,
   aoConfirmar,
   aoCancelar,
 }: Props) {
   const consulta = useContas();
-  const contas = consulta.data?.filter(contaServe);
+  const contas = consulta.data;
   const contaArquivada = conta?.arquivada ?? false;
+  const contaNaoServe = contas !== undefined && ehContaDeInvestimento(conta, contas);
+  const semConta = contas?.length === 0;
   const referenciaDa = (id: string) => contas?.find((c) => c.id === id)?.dataReferencia;
   // A data de antes do "Não", para devolver se a pessoa voltar para "Sim" ou trocar a conta
   const [dataAntesDoNao, setDataAntesDoNao] = useState<string | null>(null);
@@ -119,6 +119,12 @@ export function DialogoMovimento({
       jaEstavaNoSaldo: 'nao',
     },
   });
+
+  // A lista pode chegar depois de o diálogo abrir, com a conta inicial já escolhida
+  const contaInicialId = conta?.id;
+  useEffect(() => {
+    if (contaNaoServe && getValues('contaId') === contaInicialId) setValue('contaId', '');
+  }, [contaNaoServe, contaInicialId, getValues, setValue]);
 
   const trocarData = (data: string) => setValue('data', data, { shouldValidate: isSubmitted });
 
@@ -182,11 +188,18 @@ export function DialogoMovimento({
   });
 
   const opcoesConta = [
-    ...(!conta || contaArquivada ? [{ valor: '', rotulo: 'Escolha a conta' }] : []),
+    ...(!conta || contaArquivada || contaNaoServe
+      ? [{ valor: '', rotulo: 'Escolha a conta' }]
+      : []),
     ...(contas ?? []).map((c) => ({ valor: c.id, rotulo: c.nome })),
   ];
   // Antes de a lista chegar, a conta inicial já precisa estar nas opções para vir escolhida
-  if (conta && !contaArquivada && !opcoesConta.some((o) => o.valor === conta.id)) {
+  if (
+    conta &&
+    !contaArquivada &&
+    !contaNaoServe &&
+    !opcoesConta.some((o) => o.valor === conta.id)
+  ) {
     opcoesConta.push({ valor: conta.id, rotulo: conta.nome });
   }
 
@@ -213,19 +226,30 @@ export function DialogoMovimento({
             {...register('valor')}
           />
         )}
-        <CampoSelecao
-          rotulo="Conta"
-          opcoes={opcoesConta}
-          dica={
-            contaArquivada
-              ? `A conta ${conta?.nome} está arquivada. Escolha outra.`
-              : consulta.isError
-                ? 'Não foi possível carregar as outras contas.'
-                : undefined
-          }
-          erro={errors.contaId?.message}
-          {...register('contaId', { onChange: aoTrocarConta })}
-        />
+        {semConta ? (
+          <div className="space-y-1 text-sm">
+            <p className={errors.contaId ? 'text-erro' : 'text-texto-suave'}>
+              Você precisa de uma conta corrente, poupança ou dinheiro.
+            </p>
+            <LinkTexto to="/contas/nova">Criar conta comum</LinkTexto>
+          </div>
+        ) : (
+          <CampoSelecao
+            rotulo="Conta"
+            opcoes={opcoesConta}
+            dica={
+              contaArquivada
+                ? `A conta ${conta?.nome} está arquivada. Escolha outra.`
+                : contaNaoServe
+                  ? `A conta ${conta?.nome} não recebe receita nem despesa. Escolha outra.`
+                  : consulta.isError
+                    ? 'Não foi possível carregar as outras contas.'
+                    : undefined
+            }
+            erro={errors.contaId?.message}
+            {...register('contaId', { onChange: aoTrocarConta })}
+          />
+        )}
 
         {mostrarPerguntaAnterior && (
           <GrupoOpcoes

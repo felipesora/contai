@@ -113,6 +113,14 @@
       "value": ""
     },
     {
+      "key": "investimentoId",
+      "value": ""
+    },
+    {
+      "key": "valorId",
+      "value": ""
+    },
+    {
       "key": "lancamentoId",
       "value": ""
     },
@@ -600,7 +608,7 @@
     },
     {
       "name": "Contas",
-      "description": "Contas do usuário logado. O saldo é calculado a partir dos lançamentos.",
+      "description": "Contas do usuário logado, sem os investimentos: o id de um produto responde 404 em todas as rotas daqui. O saldo é calculado a partir dos lançamentos.",
       "item": [
         {
           "name": "Listar contas",
@@ -617,7 +625,7 @@
                 "contas"
               ]
             },
-            "description": "Só as contas ativas, cada uma com saldoAtual."
+            "description": "Só as contas ativas, cada uma com saldoAtual. Investimentos não vêm aqui: use /api/investimentos (ADR 0030)."
           }
         },
         {
@@ -641,7 +649,7 @@
                 }
               ]
             },
-            "description": "Só as contas arquivadas, cada uma com saldoAtual. Sem o parâmetro, a lista é só das ativas."
+            "description": "Só as contas arquivadas, cada uma com saldoAtual, sem os investimentos. Sem o parâmetro, a lista é só das ativas."
           }
         },
         {
@@ -664,7 +672,7 @@
                 "contas"
               ]
             },
-            "description": "tipo: CORRENTE, POUPANCA, DINHEIRO ou INVESTIMENTO (este exige produto). saldoDeHoje é quanto você tem na conta hoje (ADR 0022). Guarda o id em contaId.",
+            "description": "tipo: CORRENTE, POUPANCA ou DINHEIRO. INVESTIMENTO: 422, use \"Criar investimento\". saldoDeHoje é quanto você tem na conta hoje (ADR 0022). Guarda o id em contaId.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Nubank\",\n  \"tipo\": \"CORRENTE\",\n  \"instituicao\": \"Nubank\",\n  \"saldoDeHoje\": \"4100.00\"\n}",
@@ -691,7 +699,7 @@
           ]
         },
         {
-          "name": "Criar conta de destino (investimento)",
+          "name": "Criar conta de destino",
           "request": {
             "method": "POST",
             "header": [
@@ -713,7 +721,7 @@
             "description": "Segunda conta, para testar transferência. Guarda o id em contaDestinoId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Reserva\",\n  \"tipo\": \"INVESTIMENTO\",\n  \"instituicao\": \"Nubank\",\n  \"produto\": \"CDB\",\n  \"saldoDeHoje\": \"0.00\"\n}",
+              "raw": "{\n  \"nome\": \"Reserva\",\n  \"tipo\": \"POUPANCA\",\n  \"instituicao\": \"Nubank\",\n  \"saldoDeHoje\": \"0.00\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -757,7 +765,7 @@
                 "{{contaId}}"
               ]
             },
-            "description": "O tipo não muda. Conta de investimento precisa mandar produto.",
+            "description": "O tipo não muda.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Nubank PF\",\n  \"instituicao\": \"Nubank\"\n}",
@@ -893,7 +901,7 @@
                 }
               ]
             },
-            "description": "mes no formato yyyy-MM."
+            "description": "mes no formato yyyy-MM. natureza (INVESTIMENTO, RESGATE ou null) e produtoId dizem se a transferência é de um produto, ativo ou arquivado."
           }
         },
         {
@@ -918,7 +926,7 @@
                 }
               ]
             },
-            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo e investimento = true quando sai de uma conta comum para uma de investimento. O saldo inicial não vem."
+            "description": "mes no formato yyyy-MM. Receitas, despesas e transferências do mês de todas as contas, arquivadas também, do mais novo para o mais antigo. A transferência vem como um item só: id da linha de saída, conta = origem, contaDestino = destino, valor positivo. natureza (INVESTIMENTO, RESGATE ou null) e produtoId dizem se a transferência é de um produto, ativo ou arquivado; produtoId vem também em receita e despesa antigas de um produto e, entre dois produtos, é o de destino. incluidoNoSaldoDaConta só vem com a natureza: a resposta gravada de \"já estava no saldo informado da conta?\". O saldo inicial não vem."
           }
         },
         {
@@ -941,7 +949,7 @@
                 "lancamentos"
               ]
             },
-            "description": "incluidoNoSaldoInicial (opcional, padrão false) só importa quando a data é o dia da data de referência da conta. Guarda o id em lancamentoId.",
+            "description": "incluidoNoSaldoInicial (opcional, padrão false) só importa quando a data é o dia da data de referência da conta. Guarda o id em lancamentoId. Conta de investimento: 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"data\": \"2026-12-05\",\n  \"descricao\": \"Salário\"\n}",
@@ -996,7 +1004,7 @@
                 }
               }
             },
-            "description": "categoriaId é opcional: precisa ser uma categoria de despesa, ativa e sua. Sem ela, o lançamento fica em \"Sem categoria\"."
+            "description": "categoriaId é opcional: precisa ser uma categoria de despesa, ativa e sua. Sem ela, o lançamento fica em \"Sem categoria\". Conta de investimento: 422."
           },
           "event": [
             {
@@ -1034,7 +1042,7 @@
                 "{{lancamentoId}}"
               ]
             },
-            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui. categoriaId ausente ou null tira a categoria. Manter uma categoria já arquivada é permitido; trocar para uma arquivada, não.",
+            "description": "Conta e tipo não mudam. Saldo inicial e linhas de transferência não são editados por aqui. categoriaId ausente ou null tira a categoria. Manter uma categoria já arquivada é permitido; trocar para uma arquivada, não. De conta de investimento: 422; trocar a categoria e excluir continuam.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"-130.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Conta de luz\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
@@ -1125,10 +1133,10 @@
                 "transferencias"
               ]
             },
-            "description": "valor é positivo. Guarda o id em transferenciaId.",
+            "description": "Só entre contas comuns: com um produto, 422 (use as rotas de Investimentos). valor é positivo. Guarda o id em transferenciaId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"contaOrigemId\": \"{{contaId}}\",\n  \"contaDestinoId\": \"{{contaDestinoId}}\",\n  \"valor\": \"300.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Aplicação na reserva\"\n}",
+              "raw": "{\n  \"contaOrigemId\": \"{{contaId}}\",\n  \"contaDestinoId\": \"{{contaDestinoId}}\",\n  \"valor\": \"300.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Reserva do mês\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1172,10 +1180,10 @@
                 "{{transferenciaId}}"
               ]
             },
-            "description": "Edita as duas linhas juntas. As contas não mudam.",
+            "description": "Edita as duas linhas juntas. As contas não mudam. Aplicação e resgate: 422, use \"Editar movimentação\" e \"Excluir movimentação\".",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"valor\": \"250.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Aplicação na reserva\"\n}",
+              "raw": "{\n  \"valor\": \"250.00\",\n  \"data\": \"2026-12-16\",\n  \"descricao\": \"Reserva do mês\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1532,7 +1540,7 @@
                 "recorrencias"
               ]
             },
-            "description": "Receita mensal no 5º dia útil, na conta contaId e na categoria categoriaId (de receita; ou mande null). inicio é o mês atual ou um futuro, no formato yyyy-MM; fim é opcional e inclusivo. Valor com sinal: receita positiva, despesa negativa. Guarda o id em recorrenciaId.",
+            "description": "Receita mensal no 5º dia útil, na conta contaId e na categoria categoriaId (de receita; ou mande null). inicio é o mês atual ou um futuro, no formato yyyy-MM; fim é opcional e inclusivo. Valor com sinal: receita positiva, despesa negativa. Guarda o id em recorrenciaId. Conta de investimento: 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"tipo\": \"RECEITA\",\n  \"valor\": \"4000.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"frequencia\": \"MENSAL\",\n  \"regra\": {\n    \"tipo\": \"DIA_UTIL\",\n    \"numero\": 5\n  },\n  \"inicio\": \"{{mes}}\"\n}",
@@ -1671,7 +1679,7 @@
                 "{{recorrenciaId}}"
               ]
             },
-            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422. Para passar para um cartão, mande cartaoId no lugar de contaId.",
+            "description": "Só nome, valor, conta, categoria e regra mudam; tipo, frequência, mês do ano e início são ignorados se vierem. categoriaId null tira a categoria. A conta e a categoria atuais valem mesmo arquivadas; uma nova precisa estar ativa. Recorrência encerrada responde 422. Para passar para um cartão, mande cartaoId no lugar de contaId. Conta de investimento: 422, mesmo sendo a atual.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"Salário\",\n  \"valor\": \"4500.00\",\n  \"contaId\": \"{{contaId}}\",\n  \"categoriaId\": null,\n  \"regra\": {\n    \"tipo\": \"ULTIMO_DIA\",\n    \"numero\": null\n  }\n}",
@@ -1871,7 +1879,7 @@
                 "confirmar"
               ]
             },
-            "description": "Cria a receita ou despesa e responde 201 com {\"lancamento\": {...}, \"compra\": null}; o lancamento vem no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação.",
+            "description": "Cria a receita ou despesa e responde 201 com {\"lancamento\": {...}, \"compra\": null}; o lancamento vem no formato do POST /api/lancamentos. A descrição é o nome da recorrência e a categoria é a dela, mesmo arquivada. Valor, data e conta podem ser corrigidos sem mudar o cadastro. A data nunca é futura, mas pode ser antes da prevista. incluidoNoSaldoInicial true quando o saldo informado da conta já contava com esse dinheiro (ADR 0022). Já confirmado ou pulado, sinal errado ou conta arquivada: 422. Excluir o lançamento faz o previsto voltar a esperar confirmação. Conta de investimento: 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"valor\": \"4000.00\",\n  \"data\": \"2027-01-07\",\n  \"contaId\": \"{{contaId}}\",\n  \"incluidoNoSaldoInicial\": false\n}",
@@ -2577,6 +2585,513 @@
       ]
     },
     {
+      "name": "Investimentos",
+      "description": "Produtos de investimento, que são contas do tipo INVESTIMENTO, com o rendimento calculado (ADR 0030). tipo é o texto livre (CDB, Tesouro), e não o tipo da conta.",
+      "item": [
+        {
+          "name": "Listar investimentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ]
+            },
+            "description": "Só os produtos ativos, com o total deles. rendimento, rendimentoPercentual e atualizadoEm são null enquanto nenhum valor foi informado. No total, o rendimento soma só os produtos que têm um, e é null se nenhum tiver."
+          }
+        },
+        {
+          "name": "Listar investimentos arquivados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos?arquivados=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ],
+              "query": [
+                {
+                  "key": "arquivados",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Só os produtos arquivados, e o total só deles."
+          }
+        },
+        {
+          "name": "Detalhar investimento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}"
+              ]
+            },
+            "description": "Os mesmos campos da lista e o historico, do mais novo para o mais antigo. tipo: VALOR, APLICACAO, RESGATE e, em dados antigos, RECEITA e DESPESA. valor nunca é negativo. variacao só vem em VALOR: o valor informado menos o que o produto valia logo antes. incluidoNoSaldoDaConta só vem em APLICACAO e RESGATE: a resposta gravada de \"já estava no saldo informado da conta?\". O saldo inicial não entra: é o aplicadoInicial. Usa o id de \"Criar investimento\". Conta de outro tipo ou de outro usuário: 404."
+          }
+        },
+        {
+          "name": "Criar investimento (já aplicado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ]
+            },
+            "description": "Um produto que já existia. aplicado vira o saldo inicial, com data de hoje, e nenhuma outra conta muda. valorHoje é opcional e vira um valor informado. Mande jaAplicado ou aplicacao, e só um dos dois: senão, 400. Guarda o id em investimentoId. Esta e as outras escritas devolvem o produto recalculado, com o historico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"CDB 2028\",\n  \"tipo\": \"CDB\",\n  \"instituicao\": \"Nubank\",\n  \"jaAplicado\": {\n    \"aplicado\": \"2000.00\",\n    \"valorHoje\": \"2096.10\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('investimentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar investimento (com aplicação)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos"
+              ]
+            },
+            "description": "Cria com saldo inicial zero e faz a transferência da conta, na mesma transação. O produto começa na data da aplicação, que pode ser passada. Guarda o id em investimentoId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"CDB 2028\",\n  \"tipo\": \"CDB\",\n  \"instituicao\": null,\n  \"aplicacao\": {\n    \"contaId\": \"{{contaId}}\",\n    \"valor\": \"1000.00\",\n    \"data\": \"2026-12-23\",\n    \"incluidoNoSaldoDaConta\": false\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = pm.response.json().id;",
+                  "    if (valor) pm.collectionVariables.set('investimentoId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar investimento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}"
+              ]
+            },
+            "description": "aplicadoInicial é quanto já estava aplicado no cadastro: mudá-lo não mexe nas transferências nem na dataReferencia.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"CDB 2029\",\n  \"tipo\": \"CDB\",\n  \"instituicao\": \"Nubank\",\n  \"aplicadoInicial\": \"0.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Aplicar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/aplicacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "aplicacoes"
+              ]
+            },
+            "description": "Transferência da conta comum para o produto. A data não pode ser futura nem anterior à dataReferencia. Outro produto em contaId: 422. Guarda o id em transferenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"valor\": \"500.00\",\n  \"data\": \"2026-12-23\",\n  \"descricao\": null,\n  \"incluidoNoSaldoDaConta\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = (pm.response.json().historico.find((i) => i.tipo === 'APLICACAO') || {}).transferenciaId;",
+                  "    if (valor) pm.collectionVariables.set('transferenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resgatar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/resgates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "resgates"
+              ]
+            },
+            "description": "valor é quanto caiu na conta. Mais do que o produto vale, hoje ou no dia do resgate: 422. Com total true, o valor também é gravado como valor informado e o produto fica em zero; se houver registro depois da data, 422. Guarda o id em transferenciaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contaId\": \"{{contaId}}\",\n  \"valor\": \"800.00\",\n  \"data\": \"2026-12-23\",\n  \"descricao\": null,\n  \"incluidoNoSaldoDaConta\": false,\n  \"total\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = (pm.response.json().historico.find((i) => i.tipo === 'RESGATE') || {}).transferenciaId;",
+                  "    if (valor) pm.collectionVariables.set('transferenciaId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar movimentação",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/movimentacoes/{{transferenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "movimentacoes",
+                "{{transferenciaId}}"
+              ]
+            },
+            "description": "As contas não mudam. Sem incluidoNoSaldoDaConta, a resposta gravada continua. Se o produto ficar negativo: 422. Editar um resgate total não muda o valor informado que ele gravou.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"700.00\",\n  \"data\": \"2026-12-23\",\n  \"descricao\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir movimentação",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/movimentacoes/{{transferenciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "movimentacoes",
+                "{{transferenciaId}}"
+              ]
+            },
+            "description": "Se o produto ficar negativo: 422. Transferência que não é deste produto: 404."
+          }
+        },
+        {
+          "name": "Informar valor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/valores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "valores"
+              ]
+            },
+            "description": "Quanto o produto vale no dia, já sem imposto. Pode ser zero. Se já existe um naquele dia, substitui. Guarda o id em valorId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"1050.00\",\n  \"data\": \"2026-12-23\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const valor = (pm.response.json().historico.find((i) => i.tipo === 'VALOR') || {}).id;",
+                  "    if (valor) pm.collectionVariables.set('valorId', valor);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar valor informado",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/valores/{{valorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "valores",
+                "{{valorId}}"
+              ]
+            },
+            "description": "Uma data que já tem outro valor: 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"1040.00\",\n  \"data\": \"2026-12-23\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Excluir valor informado",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/valores/{{valorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "valores",
+                "{{valorId}}"
+              ]
+            },
+            "description": "O produto volta a usar o valor informado anterior."
+          }
+        },
+        {
+          "name": "Arquivar investimento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/arquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "arquivar"
+              ]
+            },
+            "description": "Sai da lista e do total. Produto arquivado recusa toda escrita, menos desarquivar."
+          }
+        },
+        {
+          "name": "Desarquivar investimento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}/desarquivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}",
+                "desarquivar"
+              ]
+            },
+            "description": "A única escrita que um produto arquivado aceita."
+          }
+        },
+        {
+          "name": "Excluir investimento",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/investimentos/{{investimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "investimentos",
+                "{{investimentoId}}"
+              ]
+            },
+            "description": "Só sem movimentações; com elas, 422: arquive. Apaga os valores informados junto."
+          }
+        }
+      ]
+    },
+    {
       "name": "Painel",
       "description": "Painel, a tela inicial (ADR 0028). Só lê e soma o que as outras rotas guardam, sem gravar nada. Uma rota por bloco da tela. Valores com sinal, como no resto da API: despesas e faturas negativas.",
       "item": [
@@ -2602,7 +3117,7 @@
                 }
               ]
             },
-            "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: contas de investimento ativas, sempre hoje. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
+            "description": "Os três cards do topo. saldoAtual: contas ativas, menos as de investimento, sempre hoje. totalInvestido: soma do valor atual dos produtos ativos, sempre hoje, igual ao total de /api/investimentos. rendimentoInvestido: o rendimento desse total, nulo se nenhum produto tem valor informado. temInvestimentos: se há produto ativo. previsto: o saldo no último dia do mês = saldoAtual + receitas + despesas + faturas, com tudo que não foi confirmado nem pago até esse dia, inclusive os atrasados. As faturas somam compras e recorrências de cartão pendentes, pelo vencimento, e uma fatura com crédito conta zero. previsto é nulo em mês passado. Mês inválido: 400. Mais de 24 meses à frente: 422."
           }
         },
         {

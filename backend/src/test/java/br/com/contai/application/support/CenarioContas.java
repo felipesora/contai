@@ -17,6 +17,7 @@ import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.cartao.model.Cartao;
 import br.com.contai.domain.cartao.model.RegrasDoCartao;
 import br.com.contai.domain.categoria.model.TipoCategoria;
+import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.conta.model.TipoConta;
 import br.com.contai.domain.fatura.model.FaturaGravada;
 import br.com.contai.domain.lancamento.model.Lancamento;
@@ -58,6 +59,7 @@ public class CenarioContas {
     public final CartaoRepositoryEmMemoria cartoes = new CartaoRepositoryEmMemoria();
     public final CompraRepositoryEmMemoria compras = new CompraRepositoryEmMemoria();
     public final FaturaRepositoryEmMemoria faturas = new FaturaRepositoryEmMemoria();
+    public final ValorInformadoRepositoryEmMemoria valoresInformados = new ValorInformadoRepositoryEmMemoria();
 
     private UUID logado = ana;
 
@@ -81,15 +83,34 @@ public class CenarioContas {
     /** Conta corrente criada pelo caso de uso, como o usuário logado, já com o SALDO_INICIAL. */
     public UUID conta(String nome, String saldoDeHoje) {
         return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
-                .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoDeHoje))
+                .executar(nome, TipoConta.CORRENTE, null, new BigDecimal(saldoDeHoje))
                 .id();
     }
 
-    /** Conta de investimento criada pelo caso de uso, como o usuário logado, já com o SALDO_INICIAL. */
+    /** Produto do usuário logado, já com o SALDO_INICIAL, direto no repositório. */
     public UUID contaDeInvestimento(String nome, String saldoDeHoje) {
-        return new CriarContaUseCase(contas, lancamentos, usuarioLogado, calendario, clock)
-                .executar(nome, TipoConta.INVESTIMENTO, null, "CDB", new BigDecimal(saldoDeHoje))
-                .id();
+        UUID id = conta(nome, saldoDeHoje);
+        virarInvestimento(id);
+        return id;
+    }
+
+    /**
+     * Transforma uma conta em investimento, direto no repositório: é como ficam a receita, a despesa e a recorrência
+     * de antes da ADR 0030, que hoje os casos de uso recusam.
+     */
+    public void virarInvestimento(UUID contaId) {
+        Conta c = contas.guardada(contaId).orElseThrow();
+        contas.salvar(Conta.reconstituir(
+                c.getId(),
+                c.getUserId(),
+                c.getNome(),
+                TipoConta.INVESTIMENTO,
+                c.getInstituicao(),
+                "CDB",
+                c.getSaldoInformado(),
+                c.getDataReferencia(),
+                c.isArquivada(),
+                c.getCriadoEm()));
     }
 
     /**
@@ -100,7 +121,7 @@ public class CenarioContas {
         Clock naqueleDia =
                 Clock.fixed(dataReferencia.atTime(12, 0).atZone(Calendario.FUSO).toInstant(), ZoneOffset.UTC);
         return new CriarContaUseCase(contas, lancamentos, usuarioLogado, new Calendario(naqueleDia), naqueleDia)
-                .executar(nome, TipoConta.CORRENTE, null, null, new BigDecimal(saldoInformado))
+                .executar(nome, TipoConta.CORRENTE, null, new BigDecimal(saldoInformado))
                 .id();
     }
 

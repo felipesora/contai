@@ -18,7 +18,6 @@ import {
   perguntaDaTransferencia,
   posicaoNaReferencia,
 } from '@/lib/referenciaDaConta';
-import { contasDaTransferencia, type ModoTransferencia } from '@/features/conta/lib/regrasConta';
 import { avisoDeSaldo } from '@/lib/avisoDeSaldo';
 import { hojeIso } from '@/lib/datas';
 import { ehNegativo, lerValorDigitado, negar, valorParaDigitar } from '@/lib/dinheiro';
@@ -39,6 +38,8 @@ const OPCOES_SIM_NAO = [
   { valor: 'sim', rotulo: 'Sim' },
 ];
 
+type Opcao = { id: string; nome: string };
+
 type Props = {
   /**
    * A conta de onde se abriu a tela: vem como origem, e o destino, como a primeira outra. Sem ela (tela
@@ -46,8 +47,8 @@ type Props = {
    */
   conta?: Conta;
   contas: Conta[];
-  /** Investimento: sai de conta comum e vai para conta de investimento. */
-  modo?: ModoTransferencia;
+  /** Investimento: para onde o dinheiro vai, no lugar das contas. O produto não tem pergunta nem aviso de saldo. */
+  produtos?: Opcao[];
   /** Na edição, a linha desta conta; origem e destino ficam só para leitura. */
   linha?: Lancamento;
   /** Na edição, a linha da outra conta, com a resposta gravada nela. Falta se a conta está arquivada. */
@@ -56,6 +57,8 @@ type Props = {
   erro: Error | null;
   textoBotao: string;
   textoEnviando: string;
+  /** A cada mudança no formulário, para a recusa anterior sair da tela. */
+  aoMudar?: () => void;
   aoEnviar: (valores: ValoresTransferencia, aoErro: (erro: Error) => void) => void;
 };
 
@@ -76,19 +79,20 @@ function pontas(conta: Conta, linha: Lancamento) {
 export function FormularioTransferencia({
   conta,
   contas,
-  modo = 'transferencia',
+  produtos,
   linha,
   outraLinha,
   enviando,
   erro,
   textoBotao,
   textoEnviando,
+  aoMudar,
   aoEnviar,
 }: Props) {
   const naEdicao = conta && linha ? pontas(conta, linha) : null;
   const [saida, entrada] =
     linha && ehNegativo(linha.valor) ? [linha, outraLinha] : [outraLinha, linha];
-  const { origem, destino } = contasDaTransferencia(contas, modo);
+  const destinos: Opcao[] = produtos ?? contas;
   const {
     register,
     handleSubmit,
@@ -100,10 +104,10 @@ export function FormularioTransferencia({
   } = useForm<FormNovaTransferencia>({
     resolver: zodResolver(esquemaNovaTransferencia),
     defaultValues: {
-      contaOrigemId: naEdicao?.origem.id ?? conta?.id ?? unicaOuNenhuma(origem),
+      contaOrigemId: naEdicao?.origem.id ?? conta?.id ?? unicaOuNenhuma(contas),
       contaDestinoId:
         naEdicao?.destino.id ??
-        (conta ? (contas.find((c) => c.id !== conta.id)?.id ?? '') : unicaOuNenhuma(destino)),
+        (conta ? (contas.find((c) => c.id !== conta.id)?.id ?? '') : unicaOuNenhuma(destinos)),
       valor: linha ? valorParaDigitar(linha.valor) : '',
       data: linha?.data ?? hojeIso(),
       descricao: linha?.descricao ?? '',
@@ -112,10 +116,10 @@ export function FormularioTransferencia({
     },
   });
 
-  // Trocar entre transferência e investimento muda as opções: a conta que saiu delas não pode continuar
+  // Trocar entre transferência e investimento muda as opções: o que saiu delas não pode continuar
   // escolhida por baixo do select. Valor, data e descrição ficam.
-  const idsOrigem = origem.map((c) => c.id).join();
-  const idsDestino = destino.map((c) => c.id).join();
+  const idsOrigem = contas.map((c) => c.id).join();
+  const idsDestino = destinos.map((c) => c.id).join();
   const editando = naEdicao !== null;
   useEffect(() => {
     if (editando) return;
@@ -189,13 +193,13 @@ export function FormularioTransferencia({
   );
 
   const mostrarErroGeral = erro !== null && errosDeCampo(erro, CAMPOS_DO_BACKEND).length === 0;
-  const opcoes = (lista: Conta[]) => [
-    ...(conta || lista.length === 1 ? [] : [{ valor: '', rotulo: 'Escolha a conta' }]),
+  const opcoes = (lista: Opcao[], escolha: string) => [
+    ...(conta || lista.length === 1 ? [] : [{ valor: '', rotulo: escolha }]),
     ...lista.map((c) => ({ valor: c.id, rotulo: c.nome })),
   ];
 
   return (
-    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar}>
+    <form noValidate className="flex flex-col gap-4.5" onSubmit={enviar} onChange={aoMudar}>
       {mostrarErroGeral && <Alerta tipo="erro">{mensagemErro(erro)}</Alerta>}
 
       {naEdicao ? (
@@ -216,14 +220,18 @@ export function FormularioTransferencia({
         <>
           <CampoSelecao
             rotulo="Sai de"
-            opcoes={opcoes(origem)}
+            opcoes={opcoes(contas, 'Escolha a conta')}
             erro={errors.contaOrigemId?.message}
             {...register('contaOrigemId', { onChange: () => setValue('jaSaiuDaOrigem', 'nao') })}
           />
           <CampoSelecao
             rotulo="Vai para"
-            opcoes={opcoes(destino)}
-            erro={errors.contaDestinoId?.message}
+            opcoes={opcoes(destinos, produtos ? 'Escolha o produto' : 'Escolha a conta')}
+            erro={
+              produtos && errors.contaDestinoId
+                ? 'Escolha o produto.'
+                : errors.contaDestinoId?.message
+            }
             {...register('contaDestinoId', {
               onChange: () => setValue('jaEntrouNoDestino', 'nao'),
             })}
@@ -262,7 +270,7 @@ export function FormularioTransferencia({
       {avisoSaldo && !enviando && <AvisoReferencia>{avisoSaldo}</AvisoReferencia>}
       <Campo
         rotulo="Descrição (opcional)"
-        placeholder="Ex.: Aplicação na reserva"
+        placeholder="Ex.: Reserva do mês"
         erro={errors.descricao?.message}
         {...register('descricao')}
       />
@@ -289,6 +297,6 @@ function respostaParaEnviar(resposta: Resposta, data: string, gravada: Lancament
     : resposta === 'sim';
 }
 
-function unicaOuNenhuma(opcoes: Conta[]) {
+function unicaOuNenhuma(opcoes: Opcao[]) {
   return opcoes.length === 1 ? opcoes[0].id : '';
 }

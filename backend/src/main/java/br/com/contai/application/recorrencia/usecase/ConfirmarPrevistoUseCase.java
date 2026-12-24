@@ -69,7 +69,7 @@ public class ConfirmarPrevistoUseCase {
         // A trava vem antes de ler a ocorrência: a segunda confirmação do mesmo mês espera a primeira terminar e
         // já a encontra confirmada (422), em vez de esbarrar na UNIQUE do banco (500)
         Recorrencia recorrencia = ocorrencias.travarComOMes(recorrenciaId, mesReferencia);
-        Conta conta = contas.buscarAtiva(contaId);
+        Conta conta = contas.buscarAtivaComum(contaId);
         Ocorrencia ocorrencia = ocorrencias.buscarOuCriar(recorrencia, mesReferencia);
         Categoria categoria = categorias.buscarOpcional(recorrencia.getCategoriaId());
 

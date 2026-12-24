@@ -2,10 +2,12 @@ package br.com.contai.api.lancamento.dto;
 
 import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.lancamento.dto.LancamentoDto;
+import br.com.contai.domain.conta.model.NaturezaDaTransferencia;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
 import java.time.LocalDate;
 import java.util.UUID;
 
+/** {@code natureza} e {@code produtoId} são só da transferência que envolve um produto. */
 public record LancamentoResponse(
         UUID id,
         UUID contaId,
@@ -16,7 +18,9 @@ public record LancamentoResponse(
         UUID transferenciaId,
         boolean incluidoNoSaldoInicial,
         OutraConta outraConta,
-        Categoria categoria) {
+        Categoria categoria,
+        NaturezaDaTransferencia natureza,
+        UUID produtoId) {
 
     /** Só em transferência: a conta da outra linha. Nos outros tipos vem null. */
     public record OutraConta(UUID id, String nome) {}
@@ -43,6 +47,8 @@ public record LancamentoResponse(
                         ? null
                         : new Categoria(
                                 lancamento.categoria().id(),
-                                lancamento.categoria().nome()));
+                                lancamento.categoria().nome()),
+                lancamento.natureza(),
+                lancamento.produtoId());
     }
 }

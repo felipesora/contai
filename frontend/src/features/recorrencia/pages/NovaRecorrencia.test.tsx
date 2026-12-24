@@ -297,4 +297,16 @@ describe('NovaRecorrencia: primeira data', () => {
     expect(corpos[ROTAS_RECORRENCIAS.recorrencias]).toMatchObject({ inicio: mes });
     expect(screen.queryByText(/A primeira/)).not.toBeInTheDocument();
   });
+
+  it('sem conta, mesmo com produtos, convida a criar a primeira', async () => {
+    backendQueCria([]);
+    renderComApp(<App />, { rota: '/recorrencias/nova' });
+
+    expect(await screen.findByText(/precisa de uma conta/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar a primeira conta' })).toHaveAttribute(
+      'href',
+      '/contas/nova',
+    );
+    expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument();
+  });
 });

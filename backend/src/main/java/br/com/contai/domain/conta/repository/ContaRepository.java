@@ -11,6 +11,12 @@ public interface ContaRepository {
 
     Optional<Conta> buscarPorId(UUID id, UUID userId);
 
+    /**
+     * Só conta do tipo INVESTIMENTO, com a linha travada até o fim da transação de quem chamou. Chame antes de
+     * qualquer outra leitura da conta na mesma transação, ou o que se lê pode ser de antes da trava.
+     */
+    Optional<Conta> buscarInvestimentoTravando(UUID id, UUID userId);
+
     /** Contas não arquivadas, em ordem de nome. */
     List<Conta> listarAtivas(UUID userId);
 

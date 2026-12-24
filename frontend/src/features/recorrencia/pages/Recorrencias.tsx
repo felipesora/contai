@@ -34,6 +34,7 @@ export function Recorrencias() {
     : vazia && contas.isError
       ? contas
       : null;
+  const semConta = contas.isSuccess && contas.data.length === 0;
   const carregando = !consultaComErro && (recorrencias.isPending || (vazia && contas.isPending));
 
   return (
@@ -78,8 +79,8 @@ export function Recorrencias() {
           Cadastradas
         </h2>
       )}
-      {vazia && contas.isSuccess && contas.data.length === 0 && <SemConta />}
-      {vazia && contas.isSuccess && contas.data.length > 0 && (
+      {vazia && semConta && <SemConta />}
+      {vazia && contas.isSuccess && !semConta && (
         <Vazio>
           <p>Você ainda não tem recorrências.</p>
           <LinkTexto to="/recorrencias/nova" className="mt-2 inline-block">

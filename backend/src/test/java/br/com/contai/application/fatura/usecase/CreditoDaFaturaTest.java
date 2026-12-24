@@ -15,6 +15,7 @@ import br.com.contai.application.cartao.usecase.ListarCartoesUseCase;
 import br.com.contai.application.categoria.dto.TotalDoMesDto;
 import br.com.contai.application.categoria.usecase.TotaisDoMesUseCase;
 import br.com.contai.application.fatura.dto.FaturaDto;
+import br.com.contai.application.investimento.usecase.CalculadoraDeInvestimentos;
 import br.com.contai.application.painel.dto.GastoDaCategoriaDto;
 import br.com.contai.application.painel.usecase.CompromissosPendentes;
 import br.com.contai.application.painel.usecase.GastosPorCategoriaUseCase;
@@ -136,7 +137,12 @@ class CreditoDaFaturaTest {
     private final GastosPorCategoriaUseCase gastos = new GastosPorCategoriaUseCase(
             totais, compromissos, cenario.categorias, cenario.usuarioLogado, cenario.calendario);
     private final SaldosDoPainelUseCase saldos = new SaldosDoPainelUseCase(
-            cenario.contas, cenario.lancamentos, compromissos, cenario.usuarioLogado, cenario.calendario);
+            cenario.contas,
+            cenario.lancamentos,
+            new CalculadoraDeInvestimentos(cenario.lancamentos, cenario.valoresInformados),
+            compromissos,
+            cenario.usuarioLogado,
+            cenario.calendario);
 
     // ---------- o total ----------
 

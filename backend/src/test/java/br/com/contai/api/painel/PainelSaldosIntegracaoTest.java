@@ -12,6 +12,7 @@ import br.com.contai.domain.usuario.repository.UsuarioRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -96,6 +98,7 @@ class PainelSaldosIntegracaoTest {
                 .bodyJson()
                 .isStrictlyEqualTo("""
                 {"mes":"%s","saldoAtual":"3000.00","totalInvestido":"10000.00",
+                 "rendimentoInvestido":null,"temInvestimentos":true,
                  "previsto":{"saldo":"2400.00","receitas":"500.00","despesas":"-800.00","faturas":"-300.00"}}""".formatted(proximo));
     }
 
@@ -107,7 +110,8 @@ class PainelSaldosIntegracaoTest {
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                {"mes":"%s","saldoAtual":"3000.00","totalInvestido":"10000.00","previsto":null}""".formatted(mesAtual.minusMonths(1)));
+                {"mes":"%s","saldoAtual":"3000.00","totalInvestido":"10000.00",
+                 "rendimentoInvestido":null,"temInvestimentos":true,"previsto":null}""".formatted(mesAtual.minusMonths(1)));
     }
 
     @Test
@@ -140,15 +144,69 @@ class PainelSaldosIntegracaoTest {
                 .hasStatus(401);
     }
 
+    // ---------- total investido (issue #295) ----------
+
+    @Test
+    void totalInvestidoIgualAoDaTelaInvestimentosEmQualquerMes() {
+        informar(a, api.contaDeInvestimento(a, "Subiu", "1000.00"), "1030.00");
+        informar(a, api.contaDeInvestimento(a, "Caiu", "500.00"), "400.00");
+        api.contaDeInvestimento(a, "Nunca atualizado", "200.00");
+        UUID arquivado = api.contaDeInvestimento(a, "Arquivado", "900.00");
+        informar(a, arquivado, "950.00");
+        api.arquivarInvestimento(a, arquivado);
+
+        MvcTestResult investimentos = api.listarInvestimentos(a, false);
+        String total = ApiFinanceira.ler(investimentos, "$.total.valorAtual");
+        String rendimento = ApiFinanceira.ler(investimentos, "$.total.rendimento");
+
+        assertThat(total).isEqualTo("1630.00");
+        assertThat(rendimento).isEqualTo("-70.00");
+        for (YearMonth mes : List.of(mesAtual.minusMonths(1), mesAtual, proximo)) {
+            MvcTestResult painel = api.saldosDoPainel(a, mes.toString());
+            assertThat(ApiFinanceira.ler(painel, "$.totalInvestido")).isEqualTo(total);
+            assertThat(ApiFinanceira.ler(painel, "$.rendimentoInvestido")).isEqualTo(rendimento);
+        }
+    }
+
+    @Test
+    void informarValorNaoMudaSaldoAtualPrevistoNemGraficos() {
+        montarMesDe(a);
+        UUID produto = api.contaDeInvestimento(a, "CDB", "1000.00");
+        api.aplicar(a, api.conta(a, "800.00"), produto, "300.00", hoje);
+        String ano = String.valueOf(hoje.getYear());
+        MvcTestResult antes = api.saldosDoPainel(a, proximo.toString());
+        String meses = ApiFinanceira.corpo(api.mesesDoPainel(a, ano));
+
+        informar(a, produto, "1500.00");
+
+        MvcTestResult depois = api.saldosDoPainel(a, proximo.toString());
+        for (String campo :
+                List.of("saldoAtual", "previsto.saldo", "previsto.receitas", "previsto.despesas", "previsto.faturas")) {
+            assertThat(ApiFinanceira.ler(depois, "$." + campo)).isEqualTo(ApiFinanceira.ler(antes, "$." + campo));
+        }
+        assertThat(ApiFinanceira.corpo(api.mesesDoPainel(a, ano))).isEqualTo(meses);
+        assertThat(ApiFinanceira.ler(depois, "$.totalInvestido")).isEqualTo("11500.00");
+        assertThat(ApiFinanceira.ler(depois, "$.rendimentoInvestido")).isEqualTo("200.00");
+    }
+
+    private void informar(UsuarioLogado quem, UUID produto, String valor) {
+        assertThat(api.escreverInvestimento(
+                        quem, HttpMethod.POST, "/" + produto + "/valores", """
+                {"valor":"%s","data":"%s"}""".formatted(valor, hoje)))
+                .hasStatus2xxSuccessful();
+    }
+
     @Test
     void nadaDeBEntraNaSomaDeA() {
         montarMesDe(b);
+        informar(b, api.contaDeInvestimento(b, "CDB de B", "100.00"), "130.00");
 
         assertThat(api.saldosDoPainel(a, proximo.toString()))
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo("""
                 {"mes":"%s","saldoAtual":"0.00","totalInvestido":"0.00",
+                 "rendimentoInvestido":null,"temInvestimentos":false,
                  "previsto":{"saldo":"0.00","receitas":"0.00","despesas":"0.00","faturas":"0.00"}}""".formatted(proximo));
     }
 }

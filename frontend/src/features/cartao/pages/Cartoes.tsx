@@ -9,7 +9,6 @@ import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { DialogosDoCartao, type Dialogo } from '@/features/cartao/components/DialogosDoCartao';
 import { ItemCartao } from '@/features/cartao/components/ItemCartao';
 import { SemConta } from '@/features/cartao/components/SemConta';
-import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { useAviso } from '@/hooks/useAviso';
 import { useCartoes } from '@/hooks/useCartoes';
 import { useContas } from '@/hooks/useContas';
@@ -32,7 +31,7 @@ export function Cartoes() {
   const vazia = cartoes.isSuccess && cartoes.data.length === 0;
   const consultaComErro = cartoes.isError ? cartoes : vazia && contas.isError ? contas : null;
   const carregando = !consultaComErro && (cartoes.isPending || (vazia && contas.isPending));
-  const semConta = contas.isSuccess && contasQuePagam(contas.data).length === 0;
+  const semConta = contas.isSuccess && contas.data.length === 0;
 
   return (
     <section className="space-y-6">
@@ -67,7 +66,7 @@ export function Cartoes() {
           Seus cartões
         </h2>
       )}
-      {vazia && semConta && <SemConta soInvestimento={contas.data.length > 0} />}
+      {vazia && semConta && <SemConta />}
       {vazia && contas.isSuccess && !semConta && (
         <Vazio>
           <p>Você ainda não tem cartões.</p>

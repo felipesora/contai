@@ -5,7 +5,6 @@ import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { FormularioCartao } from '@/features/cartao/components/FormularioCartao';
 import { SemConta } from '@/features/cartao/components/SemConta';
 import { useCriarCartao } from '@/features/cartao/hooks/useCartoesEscrita';
-import { contasQuePagam } from '@/features/cartao/lib/contasDoCartao';
 import { paraCriar } from '@/features/cartao/lib/esquemasCartao';
 import { useAviso } from '@/hooks/useAviso';
 import { useContas } from '@/hooks/useContas';
@@ -17,7 +16,6 @@ export function NovoCartao() {
   const avisar = useAviso();
   const contas = useContas();
   const criar = useCriarCartao();
-  const quePagam = contasQuePagam(contas.data ?? []);
 
   return (
     <section className={COLUNA_COM_LATERAL}>
@@ -31,11 +29,11 @@ export function NovoCartao() {
         />
       )}
       {contas.isSuccess &&
-        (quePagam.length === 0 ? (
-          <SemConta soInvestimento={contas.data.length > 0} />
+        (contas.data.length === 0 ? (
+          <SemConta />
         ) : (
           <FormularioCartao
-            contas={quePagam}
+            contas={contas.data}
             enviando={criar.isPending}
             erro={criar.error}
             textoBotao="Cadastrar cartão"

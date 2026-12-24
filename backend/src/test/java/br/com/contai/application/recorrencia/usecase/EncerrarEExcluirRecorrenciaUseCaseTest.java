@@ -193,4 +193,14 @@ class EncerrarEExcluirRecorrenciaUseCaseTest {
                 r.getFim(),
                 r.getCriadoEm());
     }
+
+    @Test
+    void recorrenciaAntigaEmContaDeInvestimentoEncerraEExclui() {
+        cenario.virarInvestimento(nubank);
+
+        assertThat(encerrar.executar(salario, MARCO).fim()).isEqualTo(MARCO);
+        excluir.executar(salario);
+
+        assertThat(cenario.recorrencias.guardada(salario)).isEmpty();
+    }
 }

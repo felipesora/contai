@@ -19,9 +19,9 @@ public class EditarContaUseCase {
         this.contaRepository = contaRepository;
     }
 
-    public ContaDto executar(UUID contaId, String nome, String instituicao, String produto) {
+    public ContaDto executar(UUID contaId, String nome, String instituicao) {
         Conta conta = contas.buscar(contaId);
-        conta.editar(nome, instituicao, produto);
+        conta.editar(nome, instituicao, null);
         contaRepository.salvar(conta);
         return ContaDto.de(conta, contas.saldo(conta));
     }

@@ -5,7 +5,6 @@ import { hojeIso } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
 import { formatarData } from '@/lib/formatadores';
 import { formatarMes } from '@/lib/mes';
-import { contaPaga } from '@/lib/pagarFatura';
 
 type Props = {
   /** `conta` é a que costuma pagar. Null: a pessoa escolhe. */
@@ -39,7 +38,6 @@ export function DialogoPagarFatura({ cartao, fatura, aoFechar, aoConcluir = aoFe
           : undefined
       }
       conta={cartao.conta}
-      contaServe={contaPaga}
       confirmando={pagar.isPending}
       erro={pagar.isError ? mensagemErro(pagar.error) : undefined}
       // O total que a pessoa está vendo vai junto: se ele mudou, a API recusa

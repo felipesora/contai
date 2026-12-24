@@ -15,20 +15,17 @@ import { useCartoes } from '@/hooks/useCartoes';
 import { opcoesDeCartao } from '@/lib/opcoesDeCartao';
 import { useContas } from '@/hooks/useContas';
 import { useCriarLancamento, useCriarTransferencia } from '@/features/conta/hooks/useContasEscrita';
-import {
-  avisoDaTransferencia,
-  avisoDoLancamento,
-  contaQueFalta,
-  oQueLancarDoEstado,
-  type ContaQueFalta,
-  type OQueLancar,
-} from '@/features/conta/lib/regrasConta';
+import { avisoDoLancamento } from '@/features/conta/lib/regrasConta';
 import { destinoDeVolta, estadoDeVolta } from '@/lib/voltarPara';
 import { COLUNA_CENTRAL } from '@/lib/estilos';
+import { useAplicar } from '@/hooks/useMovimentacoes';
+import { useInvestimentos } from '@/hooks/useInvestimentos';
+import { oQueLancarDoEstado, type OQueLancar } from '@/lib/oQueLancar';
 import { useAviso } from '@/hooks/useAviso';
 import { useMes } from '@/hooks/useMes';
 import { mesDaData } from '@/lib/datas';
 import { mensagemErro } from '@/lib/errosApi';
+import { limparErro } from '@/lib/limparErro';
 
 const OPCOES: { valor: OQueLancar; rotulo: string }[] = [
   { valor: 'DESPESA', rotulo: 'Despesa' },
@@ -37,22 +34,6 @@ const OPCOES: { valor: OQueLancar; rotulo: string }[] = [
   { valor: 'INVESTIMENTO', rotulo: 'Investimento' },
   { valor: 'COMPRA_CARTAO', rotulo: 'Compra no cartão' },
 ];
-
-const FALTA: Record<Exclude<ContaQueFalta, 'nenhuma'>, { texto: string; link: string }> = {
-  segunda: {
-    texto: 'Para transferir, você precisa de pelo menos duas contas.',
-    link: 'Criar outra conta',
-  },
-  investimento: {
-    texto: 'Para investir, você precisa de uma conta de investimento, para onde o dinheiro vai.',
-    link: 'Criar conta de investimento',
-  },
-  comum: {
-    texto:
-      'Para investir, você precisa de uma conta comum (corrente, poupança ou dinheiro), de onde o dinheiro sai.',
-    link: 'Criar conta comum',
-  },
-};
 
 /** Lançar sem entrar numa conta: a conta se escolhe no formulário. */
 export function NovoLancamentoGeral() {
@@ -92,12 +73,16 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
   const { setMes } = useMes();
   const criar = useCriarLancamento();
   const transferir = useCriarTransferencia();
+  const aplicar = useAplicar();
+  // Já busca aqui, e não só ao escolher Investimento: trocar entre ele e Transferência mantém o que foi digitado
+  const investimentos = useInvestimentos();
   const estado = useLocation().state;
-  // Quem saiu para criar uma conta volta para o que estava lançando
+  // Quem saiu para criar uma conta ou um produto volta para o que estava lançando
   const [oQueLancar, setOQueLancar] = useState<OQueLancar>(
     () => oQueLancarDoEstado(estado) ?? 'DESPESA',
   );
-  const falta = contaQueFalta(contas, oQueLancar);
+  const investindo = oQueLancar === 'INVESTIMENTO';
+  const estadoDaVolta = { ...estadoDeVolta('novoLancamento'), oQueLancar };
 
   // Com um cartão só, a etapa de escolher o cartão não pergunta nada: o clique vai direto para a compra. Pelo teclado
   // não: as setas já marcam a opção de quem só está passando por ela. Quem navega é o clique, e não a opção marcada,
@@ -127,22 +112,32 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
       >
         <GrupoOpcoes legenda="O que lançar" opcoes={OPCOES} valor={oQueLancar} aoMudar={escolher} />
       </div>
-      {oQueLancar === 'INVESTIMENTO' && (
+      {investindo && (
         <p className="text-sm text-texto-suave">
-          O dinheiro sai de uma conta comum e entra numa conta de investimento. Diminui o saldo
-          disponível, mas não conta como despesa.
+          O dinheiro sai da conta e entra no produto. Diminui o saldo disponível, mas não conta como
+          despesa.
         </p>
       )}
 
-      {falta && falta !== 'nenhuma' ? (
+      {oQueLancar === 'TRANSFERENCIA' && contas.length < 2 ? (
         <Vazio>
-          <p>{FALTA[falta].texto}</p>
-          <LinkTexto
-            to={falta === 'investimento' ? '/contas/nova?tipo=INVESTIMENTO' : '/contas/nova'}
-            state={{ ...estadoDeVolta('novoLancamento'), oQueLancar }}
-            className="mt-2 inline-block"
-          >
-            {FALTA[falta].link}
+          <p>Para transferir, você precisa de pelo menos duas contas.</p>
+          <LinkTexto to="/contas/nova" state={estadoDaVolta} className="mt-2 inline-block">
+            Criar outra conta
+          </LinkTexto>
+        </Vazio>
+      ) : investindo && investimentos.isPending ? (
+        <Carregando texto="Carregando produtos…" />
+      ) : investindo && investimentos.isError ? (
+        <ErroAoCarregar
+          mensagem={`Não foi possível carregar os produtos: ${mensagemErro(investimentos.error)}`}
+          aoTentarDeNovo={() => investimentos.refetch()}
+        />
+      ) : investindo && investimentos.data?.produtos.length === 0 ? (
+        <Vazio>
+          <p>Para investir, cadastre um produto.</p>
+          <LinkTexto to="/investimentos/novo" state={estadoDaVolta} className="mt-2 inline-block">
+            Cadastrar produto
           </LinkTexto>
         </Vazio>
       ) : oQueLancar === 'COMPRA_CARTAO' ? (
@@ -170,17 +165,35 @@ function Lancar({ contas, voltarPara }: { contas: Conta[]; voltarPara: string })
         <FormularioTransferencia
           key="transferencia"
           contas={contas}
-          modo={oQueLancar === 'INVESTIMENTO' ? 'investimento' : 'transferencia'}
-          enviando={transferir.isPending}
-          erro={transferir.error}
-          textoBotao={oQueLancar === 'INVESTIMENTO' ? 'Investir' : 'Transferir'}
-          textoEnviando={oQueLancar === 'INVESTIMENTO' ? 'Investindo…' : 'Transferindo…'}
-          aoEnviar={(valores, aoErro) =>
-            transferir.mutate(valores, {
-              onSuccess: () => concluir(valores.data, avisoDaTransferencia(contas, valores)),
-              onError: aoErro,
-            })
-          }
+          produtos={investindo ? investimentos.data?.produtos : undefined}
+          enviando={transferir.isPending || aplicar.isPending}
+          erro={investindo ? aplicar.error : transferir.error}
+          textoBotao={investindo ? 'Investir' : 'Transferir'}
+          textoEnviando={investindo ? 'Investindo…' : 'Transferindo…'}
+          aoMudar={limparErro(transferir, aplicar)}
+          aoEnviar={(valores, aoErro) => {
+            if (!investindo) {
+              transferir.mutate(valores, {
+                onSuccess: () => concluir(valores.data, 'Transferência salva.'),
+                onError: aoErro,
+              });
+              return;
+            }
+            aplicar.mutate(
+              {
+                produtoId: valores.contaDestinoId,
+                contaId: valores.contaOrigemId,
+                valor: valores.valor,
+                data: valores.data,
+                descricao: valores.descricao,
+                incluidoNoSaldoDaConta: valores.incluidoNoSaldoDaOrigem,
+              },
+              {
+                onSuccess: () => concluir(valores.data, 'Investimento salvo.'),
+                onError: aoErro,
+              },
+            );
+          }}
         />
       )}
     </>
