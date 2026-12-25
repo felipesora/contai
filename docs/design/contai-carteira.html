@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>ContAI - Protótipo da carteira do painel</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  Protótipo do card da carteira, no topo do Painel. Abra no navegador: não tem build nem dependência.
+
+  É referência de desenho, textos e comportamento, e não código para copiar. Os dados são fictícios e "hoje" é sempre
+  sexta, 25/12/2026. A faixa branca de cima só troca a situação para testar: ela não existe no app.
+
+  Onde está cada coisa:
+  - Desenho da carteira ............ <template id="desenho">
+  - Cores e animações .............. <style id="carteira">
+  - Qual situação mostrar .......... função situacaoDaCarteira
+  - Textos e botão ................. função conteudoDaCarteira
+  - Clique, fechar e pagar ......... objeto acoes
+-->
+<style>
+:root{color-scheme:light;--marca:#0f4c5c;--marca-fundo:#e1edef;--botao:#0f4c5c;--menu:#0b3944;--fundo:#f1f5f4;--superficie:#fff;--texto:#1b2428;--suave:#55626a;--borda:#dfe6e4;--trilho:#e8eeec;--erro:#b42318;--erro-fundo:#fdecea;--sucesso:#1d6b4f;--sombra:0 1px 2px rgb(15 60 72/.05),0 6px 20px rgb(15 60 72/.06)}
+:root.escuro{color-scheme:dark;--marca:#82cbd9;--marca-fundo:#1b3942;--botao:#1b687c;--menu:#081b21;--fundo:#0c1518;--superficie:#142227;--texto:#e8eeee;--suave:#9fb2b7;--borda:#25383e;--trilho:#20333a;--erro:#ff9f92;--erro-fundo:#3b1f1d;--sucesso:#54d3a8;--sombra:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--texto);font:14px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+.suave{color:var(--suave)}.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt{min-height:44px;padding:0 16px;border-radius:11px;font-weight:600;background:var(--marca-fundo);color:var(--marca);white-space:nowrap}
+.bt.pri{background:var(--botao);color:#fff}
+
+/* Faixa de teste: não existe no app */
+.teste{display:flex;flex-wrap:wrap;gap:12px 28px;padding:14px 24px;background:var(--superficie);border-bottom:1px solid var(--borda)}
+.teste fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.teste legend{padding:0 0 5px;font-size:13px;font-weight:600;color:var(--suave)}
+.teste button{min-height:40px;padding:0 13px;border:1px solid var(--borda);border-radius:11px;font-weight:600}
+.teste button[aria-pressed=true]{background:#ff6b4a;border-color:#ff6b4a;color:#2b0f08}
+
+/* Painel simplificado, só para mostrar o lugar do card */
+.app{display:flex}.lado{width:220px;flex:none;padding:20px 16px;background:var(--menu);color:#bdd6dc;font-weight:500;line-height:2.9}
+.lado b{display:block;color:#fff;font-size:22px;font-weight:800;line-height:1.6}.lado b span{color:#ff8466}
+main{flex:1;max-width:1180px;margin:0 auto;padding:24px 32px 48px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-content:start}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.cab h1{font-size:24px;letter-spacing:-.4px}.cab span{padding:10px 16px;border:1px solid var(--borda);border-radius:13px;background:var(--superficie);font-weight:600}
+.card{background:var(--superficie);border:1px solid var(--borda);border-radius:18px;box-shadow:var(--sombra);padding:20px}.card h2{font-size:18px}
+.saldos{display:grid;gap:20px;grid-template-columns:minmax(0,1.5fr) minmax(0,1.25fr) minmax(0,1fr)}.saldos h2{font-size:14px;font-weight:500;color:var(--suave)}.saldos .v{font-size:24px;font-weight:700}
+.saldos .hoje{background:#0f4c5c;border-color:#0f4c5c;color:#fff}.saldos .hoje :is(h2,.suave){color:#b9d3d9}.saldos .hoje .v{font-size:36px}
+.neg{color:var(--erro)}
+.lista li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--borda)}.lista li:first-child{border-top:0}.lista .q{flex:1}
+.selo{padding:1px 8px;border-radius:99px;background:var(--erro-fundo);color:var(--erro);font-size:12px;font-weight:600}
+@media(max-width:900px){.lado{display:none}.saldos{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){main{padding:18px 16px 32px}}
+</style>
+
+<style id="carteira">
+/* As cores que faltam no index.css do app. Os outros valores já são tokens: ver a tabela da issue */
+:root{--carteira:#0f4c5c;--carteira-tras:#0b3944}
+:root.escuro{--carteira:#2f8398;--carteira-tras:#1f6174}
+
+.carteira-card{display:flex;align-items:center;gap:20px;min-height:80px;padding:8px 6px 8px 20px;border-radius:18px;background:var(--marca-fundo)}
+.carteira-card .conteudo{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.carteira-card .conteudo p{flex:1 1 170px;font-size:16px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+.carteira-card .fechar{flex:none;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;color:var(--suave)}
+.carteira-card .fechar:hover{background:var(--borda);color:var(--texto)}
+@media(max-width:640px){.carteira-card{gap:12px;padding-left:12px}.carteira-card .conteudo p{font-size:15px}.carteira-card .fechar{align-self:flex-start}}
+
+.carteira{flex:none;width:64px;height:64px;padding:0;border-radius:14px;transition:transform .2s;-webkit-tap-highlight-color:transparent}
+.carteira:hover{transform:translateY(-2px)}
+.carteira svg{display:block;width:100%;height:100%;overflow:visible}
+/* Só aparece o grupo da aparência atual */
+.carteira [data-so]{display:none}
+.carteira[data-aparencia=cheia] [data-so~=cheia],.carteira[data-aparencia=paga] [data-so~=paga],.carteira[data-aparencia=conta] [data-so~=conta],.carteira[data-aparencia=vazia] [data-so~=vazia]{display:inline}
+
+/* Entrada: uma vez, quando o card aparece ou a aparência muda. Não fica repetindo */
+.carteira .sai{animation:entra .7s cubic-bezier(.3,0,.3,1) both}.carteira .sai.depois{animation-delay:.12s}
+.carteira .selo-c{transform-box:fill-box;transform-origin:center;animation:selo .4s cubic-bezier(.3,1.3,.5,1) .35s both}
+@keyframes entra{from{transform:translateY(34px)}}
+@keyframes selo{from{transform:scale(0)}}
+
+/* Clique: a carteira balança e o que está dentro dá um pulo. Recomeça a cada clique */
+.carteira.balanca svg{transform-origin:50% 86%;animation:balanca .75s cubic-bezier(.35,0,.3,1)}
+.carteira.balanca .sai{animation:pula .75s cubic-bezier(.3,0,.3,1)}.carteira.balanca .sai.depois{animation-delay:.07s}
+.carteira.balanca .selo-c{animation:none}
+@keyframes balanca{0%,100%{transform:none}14%{transform:rotate(-11deg)}32%{transform:rotate(9deg)}50%{transform:rotate(-6deg)}68%{transform:rotate(3.5deg)}84%{transform:rotate(-1.5deg)}}
+@keyframes pula{0%,82%,100%{transform:none}22%{transform:translateY(-15px)}45%{transform:translateY(3px)}64%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.carteira,.carteira *{animation:none!important;transition:none!important}}
+</style>
+</head><body>
+
+<!-- A ordem importa: o que vem antes fica atrás -->
+<template id="desenho">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+  <!-- parte de trás -->
+  <rect x="26" y="50" width="136" height="60" rx="18" fill="var(--carteira-tras)"/>
+  <!-- notas -->
+  <g data-so="cheia paga">
+    <g class="sai depois"><rect x="66" y="24" width="84" height="60" rx="8" fill="#57ad8c"/></g>
+    <g class="sai"><rect x="52" y="34" width="92" height="60" rx="8" fill="#1d7a5a"/><circle cx="98" cy="54" r="10" fill="none" stroke="#fff" stroke-width="4" opacity=".75"/></g>
+  </g>
+  <!-- a conta para fora -->
+  <g data-so="conta"><g class="sai">
+    <path d="M56 16H132V96H56Z" fill="#fff" stroke="#cfdcdf" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M68 32H98M68 46H120" stroke="#9fb6bc" stroke-width="6" stroke-linecap="round"/>
+  </g></g>
+  <!-- o lugar das notas, vazio -->
+  <rect data-so="vazia" x="52" y="30" width="92" height="50" rx="8" fill="none" stroke="var(--carteira)" stroke-width="4.5" stroke-dasharray="9 9" stroke-linecap="round" opacity=".7"/>
+  <!-- frente, costura e fecho -->
+  <rect x="26" y="66" width="148" height="102" rx="20" fill="var(--carteira)"/>
+  <path d="M44 82H156" stroke="#fff" stroke-width="3.5" stroke-dasharray="8 8" stroke-linecap="round" opacity=".35"/>
+  <path d="M174 98H140a19 19 0 0 0 0 38H174Z" fill="#ff6b4a"/>
+  <circle cx="143" cy="117" r="6.5" fill="#fff"/>
+  <!-- selos: a borda tem a cor do fundo do card -->
+  <g data-so="paga"><g class="selo-c"><circle cx="164" cy="54" r="24" fill="#1d7a5a" stroke="var(--marca-fundo)" stroke-width="6"/><path d="M154.6 54L161.4 60.8L174.2 46.4" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+  <g data-so="conta"><g class="selo-c"><circle cx="164" cy="48" r="24" fill="#ff6b4a" stroke="var(--marca-fundo)" stroke-width="6"/><path d="M164 37v12M164 58v.1" stroke="#2b0f08" stroke-width="6.5" stroke-linecap="round"/></g></g>
+</svg>
+</template>
+
+<div class="teste" id="teste"></div>
+<div class="app">
+  <div class="lado" aria-hidden="true"><b>Cont<span>AI</span></b>Painel<br>Lançamentos<br>Recorrências<br>Contas<br>Cartões<br>Investimentos<br>Categorias</div>
+  <main id="painel"></main>
+</div>
+
+<script>
+const HOJE='2026-12-25',FIM_DO_MES='2026-12-31',MES='dezembro',NOME='Marina',DIAS_DE_AVISO=3;
+
+/* Os mesmos campos de GET /api/painel/vencimentos que a carteira usa. No protótipo o valor é number; no app é string */
+const v=(nome,data,valor,extra={})=>({tipo:'RECORRENCIA',movimento:'DESPESA',nome,data,valor,cartao:null,acao:'CONFIRMAR',atrasado:data<HOJE,...extra});
+const luz=v('Conta de luz','2026-12-18',-164.2),agua=v('Água','2026-12-21',-88.4),academia=v('Academia','2026-12-28',-119.9),
+ fatura=v('Fatura Nubank','2026-12-28',-397.2,{tipo:'FATURA',cartao:'Nubank',acao:'PAGAR'}),
+ aberta=v('Fatura Nubank','2026-12-28',-397.2,{tipo:'FATURA',cartao:'Nubank',acao:null}),
+ condominio=v('Condomínio','2026-12-31',-420),aluguel=v('Aluguel','2027-01-11',-1650),
+ salario=v('Trabalho extra','2026-12-28',900,{movimento:'RECEITA'}),netflix=v('Netflix','2026-12-27',-44.9,{cartao:'Nubank'});
+const CENARIOS={
+ 'Em dia':{saldo:15748.27,lista:[salario,netflix,condominio,aluguel]},
+ 'Boas-vindas':{saldo:15748.27,lista:[condominio,aluguel],primeiraVez:true},
+ 'Uma vencendo':{saldo:15748.27,lista:[academia,condominio,aluguel]},
+ 'Várias vencendo':{saldo:15748.27,lista:[academia,fatura,condominio,aluguel]},
+ 'Fatura ainda aberta':{saldo:15748.27,lista:[aberta,condominio,aluguel]},
+ 'Uma atrasada':{saldo:15748.27,lista:[luz,academia,condominio]},
+ 'Várias atrasadas':{saldo:15748.27,lista:[agua,luz,academia,condominio]},
+ 'Vai faltar dinheiro':{saldo:208,lista:[condominio,aluguel]},
+ 'Nada para pagar':{saldo:15748.27,lista:[salario]}
+};
+let S;const iniciar=c=>{S={cenario:c,saldo:CENARIOS[c].saldo,lista:[...CENARIOS[c].lista],primeiraVez:!!CENARIOS[c].primeiraVez,pago:null,fechada:null,vez:0,oculto:S?.oculto??false,escuro:S?.escuro??false}};
+
+const moeda=x=>S.oculto?'R$ ••••':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(x);
+const dia=iso=>iso.slice(8)+'/'+iso.slice(5,7);
+const emDias=n=>new Date(Date.parse(HOJE)+n*864e5).toISOString().slice(0,10);
+const quando=iso=>iso===HOJE?'hoje':iso===emDias(1)?'amanhã':new Date(iso).toLocaleDateString('pt-BR',{weekday:'long',timeZone:'UTC'});
+const soma=l=>l.reduce((t,x)=>t+Math.abs(x.valor),0);
+const previsto=()=>S.saldo+S.lista.filter(x=>x.data<=FIM_DO_MES).reduce((t,x)=>t+x.valor,0);
+
+/* Só o que a pessoa paga: receita não é conta, e recorrência no cartão é paga dentro da fatura */
+const contasAPagar=l=>l.filter(x=>x.movimento==='DESPESA'&&(x.tipo==='FATURA'||!x.cartao));
+
+/* A primeira que valer, nesta ordem */
+function situacaoDaCarteira(){
+ const contas=contasAPagar(S.lista);
+ if(S.pago)return'PAGA';
+ if(contas.some(x=>x.atrasado))return'ATRASADA';
+ if(contas.some(x=>x.data<=emDias(DIAS_DE_AVISO)))return'VENCENDO';
+ // Com os valores ocultos, avisar que vai faltar contaria o que a pessoa escondeu
+ if(!S.oculto&&previsto()<0)return'FALTANDO';
+ if(S.primeiraVez)return'BOAS_VINDAS';
+ return'EM_DIA';
+}
+const ORDEM=['PAGA','ATRASADA','VENCENDO','FALTANDO','BOAS_VINDAS','EM_DIA'];
+const APARENCIA={PAGA:'paga',ATRASADA:'conta',VENCENDO:'conta',FALTANDO:'vazia',BOAS_VINDAS:'cheia',EM_DIA:'cheia'};
+
+function conteudoDaCarteira(sit){
+ const contas=contasAPagar(S.lista),noMes=contas.filter(x=>x.data<=FIM_DO_MES).length;
+ const umDe=l=>l[S.vez%l.length];
+ const comBotao=x=>({acao:x.acao&&(x.acao==='PAGAR'?'Pagar fatura':'Paguei'),alvo:x,pergunta:x.acao?' Já foi paga?':''});
+ if(sit==='PAGA'){const resto=noMes>1?`Faltam ${noMes} contas em ${MES}.`:noMes===1?`Falta 1 conta em ${MES}.`:`Nenhuma conta a pagar até o fim de ${MES}.`;return{texto:`${S.pago.nome}: pagamento confirmado. ${resto}`}}
+ if(sit==='ATRASADA'){const l=contas.filter(x=>x.atrasado);if(l.length>1)return{texto:`${l.length} contas atrasadas: ${moeda(soma(l))} no total.`};const b=comBotao(l[0]);return{texto:`${l[0].nome} venceu em ${dia(l[0].data)}, ${moeda(soma(l))}.${b.pergunta}`,...b}}
+ if(sit==='VENCENDO'){const l=contas.filter(x=>x.data<=emDias(DIAS_DE_AVISO));if(l.length>1)return{texto:`${l.length} contas vencem até ${quando(l.at(-1).data)}: ${moeda(soma(l))} no total.`};const b=comBotao(l[0]);return{texto:`${l[0].nome} vence ${quando(l[0].data)}, ${moeda(soma(l))}.${b.pergunta}`,...b}}
+ if(sit==='FALTANDO'){const f=moeda(-previsto());return{texto:umDe([`Com o que está previsto, vão faltar ${f} até ${dia(FIM_DO_MES)}.`,`O saldo não cobre ${MES}: faltam ${f}.`])}}
+ if(sit==='BOAS_VINDAS')return{texto:`Olá, ${NOME}. ${noMes>1?`Faltam ${noMes} contas para fechar ${MES}.`:noMes===1?`Falta 1 conta para fechar ${MES}.`:`Nenhuma conta para pagar em ${MES}.`}`};
+ if(!contas.length)return{texto:'Nenhuma conta para pagar nos próximos 30 dias.'};
+ const p=dia(contas[0].data);return{texto:umDe([`Próxima conta em ${p}. Nada vence até lá.`,`Contas em dia. A próxima vence em ${p}.`])};
+}
+
+/* Fechada, só volta no mesmo dia se aparecer algo mais urgente. O pagamento não reabre */
+const visivel=sit=>!S.fechada||(sit!=='PAGA'&&ORDEM.indexOf(sit)<ORDEM.indexOf(S.fechada));
+
+const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const X='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function desenhar(){
+ document.documentElement.classList.toggle('escuro',S.escuro);
+ const sit=situacaoDaCarteira(),c=conteudoDaCarteira(sit),p=previsto();
+ const op=(t,on,a)=>`<button type="button" aria-pressed="${on}" data-a="${a}">${t}</button>`;
+ document.getElementById('teste').innerHTML=`<fieldset><legend>Situação (só no protótipo)</legend>${Object.keys(CENARIOS).map(k=>op(k,k===S.cenario,'cenario:'+k)).join('')}</fieldset><fieldset><legend>Testar</legend>${op('Tema escuro',S.escuro,'escuro')}${op('Ocultar valores',S.oculto,'oculto')}<button type="button" data-a="fala">Outra fala</button><button type="button" data-a="reabrir">Reabrir</button></fieldset>`;
+ document.getElementById('painel').innerHTML=`<header class="cab"><h1>Painel</h1><span>Dezembro de 2026</span></header>
+${visivel(sit)?`<section class="carteira-card" aria-label="Resumo das contas" data-situacao="${sit}">
+ <button type="button" class="carteira" data-aparencia="${APARENCIA[sit]}" data-a="balancar" aria-label="Balançar a carteira">${document.getElementById('desenho').innerHTML}</button>
+ <div class="conteudo"><p>${E(c.texto)}</p>${c.acao?`<button type="button" class="bt pri" data-a="pagar:${S.lista.indexOf(c.alvo)}">${c.acao}</button>`:''}</div>
+ <button type="button" class="fechar" data-a="fechar" aria-label="Fechar por hoje">${X}</button></section>`:''}
+<div class="saldos"><section class="card hoje"><h2>Saldo atual</h2><p class="v n">${moeda(S.saldo)}</p><p class="suave">Hoje, sem contar investimentos</p></section>
+<section class="card"><h2>Saldo previsto</h2><p class="v n ${p<0&&!S.oculto?'neg':''}">${moeda(p)}</p><p class="suave">Em 31/12/2026</p></section>
+<section class="card"><h2>Total investido</h2><p class="v n">${moeda(13734.05)}</p><p class="suave">Hoje, pelo valor atual dos produtos</p></section></div>
+<section class="card"><h2>Próximos vencimentos</h2><p class="suave">Atrasados e os próximos 30 dias, a contar de hoje</p><ul class="lista">${S.lista.map((x,i)=>`<li><div class="q"><b>${E(x.nome)}</b><p class="suave">${x.atrasado?'<span class="selo">Atrasado</span> ':''}${dia(x.data)}${x.cartao?' · Nubank':''}</p></div><span class="n">${moeda(x.valor)}</span>${x.acao?`<button type="button" class="bt" data-a="pagar:${i}">${x.acao==='PAGAR'?'Pagar fatura':x.movimento==='RECEITA'?'Recebi':x.cartao?'Confirmar na fatura':'Paguei'}</button>`:''}</li>`).join('')}</ul></section>`;
+}
+
+const acoes={
+ cenario(k){iniciar(k)},escuro(){S.escuro=!S.escuro},oculto(){S.oculto=!S.oculto},fala(){S.vez++},reabrir(){S.fechada=null},
+ fechar(){S.fechada=situacaoDaCarteira()},
+ /* No app, este botão abre o mesmo diálogo de "Próximos vencimentos". Aqui ele paga direto */
+ pagar(i){const x=S.lista[i];S.lista.splice(i,1);if(!(x.tipo==='RECORRENCIA'&&x.cartao))S.saldo+=x.valor;S.pago=contasAPagar([x]).length?x:null}
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const [a,arg]=b.dataset.a.split(':');
+ if(a==='balancar'){b.classList.remove('balanca');void b.offsetWidth;b.classList.add('balanca');return}
+ acoes[a](arg);desenhar();
+});
+iniciar('Uma vencendo');desenhar();
+</script>
+</body></html>
