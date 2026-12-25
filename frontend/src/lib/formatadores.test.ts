@@ -1,4 +1,4 @@
-import { formatarData, formatarMoeda } from './formatadores';
+import { formatarData, formatarDiaDaSemana, formatarDiaEMes, formatarMoeda } from './formatadores';
 
 // O Intl usa espaço não separável (código U+00A0) entre "R$" e o número.
 describe('formatarMoeda', () => {
@@ -22,5 +22,19 @@ describe('formatarMoeda', () => {
 describe('formatarData', () => {
   it('formata em pt-BR sem voltar um dia por causa do fuso', () => {
     expect(formatarData('2026-12-01')).toBe('01/12/2026');
+  });
+});
+
+describe('formatarDiaEMes', () => {
+  it('mostra dia e mês com dois dígitos, sem voltar um dia por causa do fuso', () => {
+    expect(formatarDiaEMes('2026-12-31')).toBe('31/12');
+    expect(formatarDiaEMes('2027-01-02')).toBe('02/01');
+  });
+});
+
+describe('formatarDiaDaSemana', () => {
+  it('não volta um dia por causa do fuso', () => {
+    expect(formatarDiaDaSemana('2026-12-28')).toBe('segunda-feira');
+    expect(formatarDiaDaSemana('2026-12-27')).toBe('domingo');
   });
 });
