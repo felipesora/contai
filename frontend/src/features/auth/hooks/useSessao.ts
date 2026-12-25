@@ -3,8 +3,13 @@ import { buscarSessao } from '@/features/auth/api/auth';
 
 export const CHAVE_SESSAO = ['sessao'] as const;
 
-export function useSessao() {
-  return useQuery({ queryKey: CHAVE_SESSAO, queryFn: buscarSessao });
+/** `buscarAoMontar: false` usa a sessão que o app já tem, sem conferir de novo na API a cada vez que a tela abre. */
+export function useSessao({ buscarAoMontar = true } = {}) {
+  return useQuery({
+    queryKey: CHAVE_SESSAO,
+    queryFn: buscarSessao,
+    refetchOnMount: buscarAoMontar,
+  });
 }
 
 export function encerrarSessaoNoCache(queryClient: QueryClient) {
