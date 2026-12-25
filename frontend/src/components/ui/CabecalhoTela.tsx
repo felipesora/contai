@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { SeletorMes } from '@/components/layout/SeletorMes';
 import { BotaoOcultarValores } from '@/components/ui/BotaoOcultarValores';
 import { LinkTexto } from '@/components/ui/LinkTexto';
@@ -13,6 +13,8 @@ type Props = {
   comMes?: boolean;
   /** Telas que mostram dinheiro ganham o botão de ocultar os valores. As com mês sempre mostram. */
   comValores?: boolean;
+  /** Para mandar o foco ao título quando o botão que a pessoa usou some da tela. */
+  refDoTitulo?: Ref<HTMLHeadingElement>;
 };
 
 export function CabecalhoTela({
@@ -22,6 +24,7 @@ export function CabecalhoTela({
   acoes,
   comMes = false,
   comValores = comMes,
+  refDoTitulo,
 }: Props) {
   return (
     <header className="space-y-3">
@@ -33,7 +36,13 @@ export function CabecalhoTela({
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-bold break-words">{titulo}</h1>
+          <h1
+            ref={refDoTitulo}
+            tabIndex={refDoTitulo ? -1 : undefined}
+            className="text-2xl font-bold break-words"
+          >
+            {titulo}
+          </h1>
           {subtitulo && <p className="text-texto-suave">{subtitulo}</p>}
         </div>
         {(comMes || comValores || acoes) && (

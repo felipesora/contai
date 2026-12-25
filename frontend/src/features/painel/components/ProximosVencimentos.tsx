@@ -1,7 +1,4 @@
 import { useState } from 'react';
-import { DialogoConfirmar } from '@/components/dialogos/DialogoConfirmar';
-import { DialogoConfirmarNoCartao } from '@/components/dialogos/DialogoConfirmarNoCartao';
-import { DialogoPagarFatura } from '@/components/dialogos/DialogoPagarFatura';
 import { ErroAoCarregar } from '@/components/ui/ErroAoCarregar';
 import { LinhaDeLista } from '@/components/ui/LinhaDeLista';
 import { LinkTexto } from '@/components/ui/LinkTexto';
@@ -10,19 +7,16 @@ import { Valor } from '@/components/ui/Valor';
 import { Vazio } from '@/components/ui/Vazio';
 import type { Vencimento } from '@/features/painel/api/painel';
 import { Bloco } from '@/features/painel/components/Bloco';
+import { DialogoDoVencimento } from '@/features/painel/components/DialogoDoVencimento';
 import { AreaCarregando, EsqueletoDeLinhas } from '@/features/painel/components/Esqueletos';
 import { IconeVencimento } from '@/features/painel/components/IconeVencimento';
 import { useVencimentos } from '@/features/painel/hooks/usePainel';
 import {
   chaveDoVencimento,
-  dataSugerida,
   linkDaFatura,
   ondeCai,
-  previstoDoVencimento,
-  textoDoAviso,
   textoDoBotao,
 } from '@/features/painel/lib/vencimentos';
-import { useAviso } from '@/hooks/useAviso';
 import { mensagemErro } from '@/lib/errosApi';
 import { dicaConfirmar } from '@/lib/confirmarPrevisto';
 import { LINK_SECUNDARIO } from '@/lib/estilos';
@@ -31,9 +25,13 @@ import { formatarData } from '@/lib/formatadores';
 
 /**
  * O que vence até daqui a 30 dias, com os atrasados no topo, na ordem da API. Sempre de hoje: não segue o mês do topo.
- * Confirmar e pagar usam os mesmos diálogos de Recorrências e Cartões, que recarregam o painel ao terminar.
+ * `aoConcluir` recebe o vencimento que a pessoa acabou de confirmar ou pagar.
  */
-export function ProximosVencimentos() {
+export function ProximosVencimentos({
+  aoConcluir,
+}: {
+  aoConcluir: (vencimento: Vencimento) => void;
+}) {
   const vencimentos = useVencimentos();
   const [aberto, setAberto] = useState<Vencimento | null>(null);
 
@@ -67,9 +65,13 @@ export function ProximosVencimentos() {
         </ul>
       )}
       {aberto && (
-        <Dialogo
+        <DialogoDoVencimento
           key={chaveDoVencimento(aberto)}
           vencimento={aberto}
+          aoConcluir={() => {
+            setAberto(null);
+            aoConcluir(aberto);
+          }}
           aoFechar={() => setAberto(null)}
         />
       )}
@@ -144,38 +146,5 @@ function Detalhe({ vencimento }: { vencimento: Vencimento }) {
       )}
       {onde && <span className="min-w-0 break-words">{onde}</span>}
     </span>
-  );
-}
-
-function Dialogo({ vencimento, aoFechar }: { vencimento: Vencimento; aoFechar: () => void }) {
-  const avisar = useAviso();
-  const aoConcluir = () => {
-    aoFechar();
-    avisar(textoDoAviso(vencimento));
-  };
-  if (vencimento.acao === 'PAGAR' && vencimento.cartao) {
-    return (
-      <DialogoPagarFatura
-        cartao={{ ...vencimento.cartao, conta: vencimento.conta }}
-        fatura={{
-          mesReferencia: vencimento.mesReferencia,
-          vencimento: vencimento.data,
-          total: vencimento.valor,
-        }}
-        aoConcluir={aoConcluir}
-        aoFechar={aoFechar}
-      />
-    );
-  }
-  if (vencimento.acao !== 'CONFIRMAR' || !vencimento.recorrenciaId) return null;
-  const previsto = previstoDoVencimento({ ...vencimento, recorrenciaId: vencimento.recorrenciaId });
-  const DialogoDeConfirmar = previsto.cartao ? DialogoConfirmarNoCartao : DialogoConfirmar;
-  return (
-    <DialogoDeConfirmar
-      previsto={previsto}
-      dataSugerida={dataSugerida(vencimento)}
-      aoConcluir={aoConcluir}
-      aoCancelar={aoFechar}
-    />
   );
 }
