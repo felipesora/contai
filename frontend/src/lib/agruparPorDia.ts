@@ -1,3 +1,5 @@
+import { formatarDiaDaSemana } from '@/lib/formatadores';
+
 export type GrupoDoDia<T> = { data: string; itens: T[] };
 
 /** Junta os itens seguidos da mesma data, sem mudar a ordem: a lista já chega do mais novo para o mais antigo. */
@@ -13,7 +15,6 @@ export function agruparPorDia<T>(itens: T[], dataDe: (item: T) => string): Grupo
 }
 
 // UTC porque a data não tem hora: em outro fuso, viraria o dia anterior
-const diaDaSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' });
 const diaEMes = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
   month: 'long',
@@ -31,7 +32,7 @@ export function tituloDoDia(iso: string, hoje: string): string {
   if (iso === hoje) return 'Hoje';
   if (iso === vespera(hoje)) return 'Ontem';
   const data = new Date(iso);
-  const semana = diaDaSemana.format(data).replace('-feira', '');
+  const semana = formatarDiaDaSemana(iso).replace('-feira', '');
   const ano = iso.slice(0, 4);
   return [
     `${semana[0].toUpperCase()}${semana.slice(1)}, ${diaEMes.format(data)}`,
