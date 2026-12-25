@@ -1,52 +1,35 @@
 import { useCallback, useState } from 'react';
 import type { Vencimento } from '@/features/painel/api/painel';
-import {
-  ehContaAPagar,
-  ehMaisUrgente,
-  type SituacaoDaCarteira,
-} from '@/features/painel/lib/carteira';
-import {
-  lerFechamento,
-  marcarBoasVindas,
-  salvarFechamento,
-  viuBoasVindas,
-} from '@/features/painel/lib/memoriaDaCarteira';
+import { ehContaAPagar } from '@/features/painel/lib/carteira';
+import { marcarBoasVindas, viuBoasVindas } from '@/features/painel/lib/memoriaDaCarteira';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 
-/**
- * O que a carteira lembra. A conta recém-paga e a primeira vez duram até a pessoa sair do painel; o fechamento, até o
- * fim do dia.
- */
+/** O que a carteira lembra. Tudo dura até a pessoa sair do painel; só a primeira vez fica salva no navegador. */
 export function useCarteira(usuarioId: string) {
   const hoje = hojeEmSaoPaulo();
-  const [fechamento, setFechamento] = useState(() => lerFechamento(usuarioId));
+  // O dia, e não só um "sim": com o painel aberto de um dia para o outro, a carteira volta
+  const [fechadaEm, setFechadaEm] = useState<string | null>(null);
   const [primeiraVez] = useState(() => !viuBoasVindas(usuarioId));
   const [recemPago, setRecemPago] = useState<Vencimento | null>(null);
 
   /** Na próxima vez que a pessoa abrir o painel, as boas-vindas não aparecem mais. */
   const mostrouBoasVindas = useCallback(() => marcarBoasVindas(usuarioId), [usuarioId]);
 
-  const fechadaEm = fechamento?.dia === hoje ? fechamento.situacao : null;
+  const fechada = fechadaEm === hoje;
 
   return {
     hoje,
     primeiraVez,
     recemPago,
-    fechadaHoje: fechadaEm !== null,
-    /** Fechada, só volta no mesmo dia por algo mais urgente. */
-    visivel: (situacao: SituacaoDaCarteira) =>
-      recemPago !== null || fechadaEm === null || ehMaisUrgente(situacao, fechadaEm),
-    fechar: (situacao: SituacaoDaCarteira) => {
-      const novo = { dia: hoje, situacao };
-      salvarFechamento(usuarioId, novo);
-      setFechamento(novo);
+    fechada,
+    fechar: () => {
+      setFechadaEm(hoje);
       setRecemPago(null);
     },
     pagouPelaCarteira: setRecemPago,
     /** Pagar pela lista não reabre a carteira fechada: o aviso já confirma o pagamento. */
     pagouPelaLista: (vencimento: Vencimento) => {
-      if (!ehContaAPagar(vencimento)) return;
-      if (fechadaEm === null || recemPago !== null) setRecemPago(vencimento);
+      if (!fechada && ehContaAPagar(vencimento)) setRecemPago(vencimento);
     },
     mostrouBoasVindas,
   };

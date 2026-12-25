@@ -139,7 +139,7 @@ const CENARIOS={
  'Vai faltar dinheiro':{saldo:208,lista:[condominio,aluguel]},
  'Nada para pagar':{saldo:15748.27,lista:[salario]}
 };
-let S;const iniciar=c=>{S={cenario:c,saldo:CENARIOS[c].saldo,lista:[...CENARIOS[c].lista],primeiraVez:!!CENARIOS[c].primeiraVez,pago:null,fechada:null,vez:0,oculto:S?.oculto??false,escuro:S?.escuro??false}};
+let S;const iniciar=c=>{S={cenario:c,saldo:CENARIOS[c].saldo,lista:[...CENARIOS[c].lista],primeiraVez:!!CENARIOS[c].primeiraVez,pago:null,fechada:false,vez:0,oculto:S?.oculto??false,escuro:S?.escuro??false}};
 
 const moeda=x=>S.oculto?'R$ ••••':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(x);
 const dia=iso=>iso.slice(8)+'/'+iso.slice(5,7);
@@ -162,7 +162,6 @@ function situacaoDaCarteira(){
  if(S.primeiraVez)return'BOAS_VINDAS';
  return'EM_DIA';
 }
-const ORDEM=['PAGA','ATRASADA','VENCENDO','FALTANDO','BOAS_VINDAS','EM_DIA'];
 const APARENCIA={PAGA:'paga',ATRASADA:'conta',VENCENDO:'conta',FALTANDO:'vazia',BOAS_VINDAS:'cheia',EM_DIA:'cheia'};
 
 function conteudoDaCarteira(sit){
@@ -178,8 +177,8 @@ function conteudoDaCarteira(sit){
  const p=dia(contas[0].data);return{texto:umDe([`Próxima conta em ${p}. Nada vence até lá.`,`Contas em dia. A próxima vence em ${p}.`])};
 }
 
-/* Fechada, só volta no mesmo dia se aparecer algo mais urgente. O pagamento não reabre */
-const visivel=sit=>!S.fechada||(sit!=='PAGA'&&ORDEM.indexOf(sit)<ORDEM.indexOf(S.fechada));
+/* Fechada, só volta quando a pessoa sai do painel e entra de novo. O pagamento não reabre */
+const visivel=()=>!S.fechada;
 
 const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const X='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -189,10 +188,10 @@ function desenhar(){
  const op=(t,on,a)=>`<button type="button" aria-pressed="${on}" data-a="${a}">${t}</button>`;
  document.getElementById('teste').innerHTML=`<fieldset><legend>Situação (só no protótipo)</legend>${Object.keys(CENARIOS).map(k=>op(k,k===S.cenario,'cenario:'+k)).join('')}</fieldset><fieldset><legend>Testar</legend>${op('Tema escuro',S.escuro,'escuro')}${op('Ocultar valores',S.oculto,'oculto')}<button type="button" data-a="fala">Outra fala</button><button type="button" data-a="reabrir">Reabrir</button></fieldset>`;
  document.getElementById('painel').innerHTML=`<header class="cab"><h1>Painel</h1><span>Dezembro de 2026</span></header>
-${visivel(sit)?`<section class="carteira-card" aria-label="Resumo das contas" data-situacao="${sit}">
+${visivel()?`<section class="carteira-card" aria-label="Resumo das contas" data-situacao="${sit}">
  <button type="button" class="carteira" data-aparencia="${APARENCIA[sit]}" data-a="balancar" aria-label="Balançar a carteira">${document.getElementById('desenho').innerHTML}</button>
  <div class="conteudo"><p>${E(c.texto)}</p>${c.acao?`<button type="button" class="bt pri" data-a="pagar:${S.lista.indexOf(c.alvo)}">${c.acao}</button>`:''}</div>
- <button type="button" class="fechar" data-a="fechar" aria-label="Fechar por hoje">${X}</button></section>`:''}
+ <button type="button" class="fechar" data-a="fechar" aria-label="Fechar">${X}</button></section>`:''}
 <div class="saldos"><section class="card hoje"><h2>Saldo atual</h2><p class="v n">${moeda(S.saldo)}</p><p class="suave">Hoje, sem contar investimentos</p></section>
 <section class="card"><h2>Saldo previsto</h2><p class="v n ${p<0&&!S.oculto?'neg':''}">${moeda(p)}</p><p class="suave">Em 31/12/2026</p></section>
 <section class="card"><h2>Total investido</h2><p class="v n">${moeda(13734.05)}</p><p class="suave">Hoje, pelo valor atual dos produtos</p></section></div>
@@ -200,10 +199,10 @@ ${visivel(sit)?`<section class="carteira-card" aria-label="Resumo das contas" da
 }
 
 const acoes={
- cenario(k){iniciar(k)},escuro(){S.escuro=!S.escuro},oculto(){S.oculto=!S.oculto},fala(){S.vez++},reabrir(){S.fechada=null},
- fechar(){S.fechada=situacaoDaCarteira()},
+ cenario(k){iniciar(k)},escuro(){S.escuro=!S.escuro},oculto(){S.oculto=!S.oculto},fala(){S.vez++},reabrir(){S.fechada=false},
+ fechar(){S.fechada=true;S.pago=null},
  /* No app, este botão abre o mesmo diálogo de "Próximos vencimentos". Aqui ele paga direto */
- pagar(i){const x=S.lista[i];S.lista.splice(i,1);if(!(x.tipo==='RECORRENCIA'&&x.cartao))S.saldo+=x.valor;S.pago=contasAPagar([x]).length?x:null}
+ pagar(i){const x=S.lista[i];S.lista.splice(i,1);if(!(x.tipo==='RECORRENCIA'&&x.cartao))S.saldo+=x.valor;S.pago=!S.fechada&&contasAPagar([x]).length?x:null}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
