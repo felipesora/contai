@@ -13,16 +13,8 @@ import { nomeDoMesDe } from '@/lib/mes';
 /** Quantos dias antes de vencer a conta vira aviso. O próprio dia conta. */
 export const DIAS_DE_AVISO = 3;
 
-/** Da mais urgente para a menos. */
-export const SITUACOES_DA_CARTEIRA = [
-  'PAGA',
-  'ATRASADA',
-  'VENCENDO',
-  'FALTANDO',
-  'BOAS_VINDAS',
-  'EM_DIA',
-] as const;
-export type SituacaoDaCarteira = (typeof SITUACOES_DA_CARTEIRA)[number];
+export type SituacaoDaCarteira =
+  'PAGA' | 'ATRASADA' | 'VENCENDO' | 'FALTANDO' | 'BOAS_VINDAS' | 'EM_DIA';
 
 export type AparenciaDaCarteira = 'cheia' | 'paga' | 'conta' | 'vazia';
 
@@ -56,10 +48,6 @@ const APARENCIAS: Record<SituacaoDaCarteira, AparenciaDaCarteira> = {
   BOAS_VINDAS: 'cheia',
   EM_DIA: 'cheia',
 };
-
-export function ehMaisUrgente(situacao: SituacaoDaCarteira, que: SituacaoDaCarteira): boolean {
-  return SITUACOES_DA_CARTEIRA.indexOf(situacao) < SITUACOES_DA_CARTEIRA.indexOf(que);
-}
 
 export function conteudoDaCarteira(dados: DadosDaCarteira): ConteudoDaCarteira {
   const { situacao, texto, vencimentoDoBotao = null } = escolher(dados);

@@ -46,7 +46,7 @@ function PainelDoUsuario({ usuario }: { usuario: Usuario }) {
       {contas.isPending || (semContas && investimentos.isPending) ? (
         <EsqueletoDoPainel
           comPrevisto={temPrevisto(mes)}
-          comCarteira={mes === mesDaData(carteira.hoje) && !carteira.fechadaHoje}
+          comCarteira={mes === mesDaData(carteira.hoje) && !carteira.fechada}
         />
       ) : semNada ? (
         <SemConta />

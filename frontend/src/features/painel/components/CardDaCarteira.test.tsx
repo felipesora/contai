@@ -29,10 +29,7 @@ describe('CardDaCarteira', () => {
 
   it('sem texto de botão, só ficam a carteira e o fechar', () => {
     montar(null);
-    expect(screen.getAllByRole('button')).toEqual([
-      botao('Balançar a carteira'),
-      botao('Fechar por hoje'),
-    ]);
+    expect(screen.getAllByRole('button')).toEqual([botao('Balançar a carteira'), botao('Fechar')]);
   });
 
   it('age e fecha pelo mouse', async () => {
@@ -41,7 +38,7 @@ describe('CardDaCarteira', () => {
     expect(aoAgir).toHaveBeenCalledOnce();
     expect(aoFechar).not.toHaveBeenCalled();
 
-    await userEvent.click(botao('Fechar por hoje'));
+    await userEvent.click(botao('Fechar'));
     expect(aoFechar).toHaveBeenCalledOnce();
     expect(aoAgir).toHaveBeenCalledOnce();
   });

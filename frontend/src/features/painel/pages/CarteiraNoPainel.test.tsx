@@ -20,7 +20,6 @@ import type { Mes } from '@/lib/mes';
 import { ocultarValores } from '@/lib/valoresOcultos';
 import { erroJson } from '@/test/backendFalso';
 import { renderComApp } from '@/test/renderComApp';
-import { usuarioFalso } from '@/test/usuarios';
 
 const MES = '2026-12' as Mes;
 const irPara = (instante: string) => vi.setSystemTime(new Date(instante));
@@ -103,7 +102,13 @@ const carregou = async () => {
 };
 const titulo = () => screen.getByRole('heading', { name: 'Painel', level: 1 });
 const fechar = async () =>
-  userEvent.click(within(await carteira()).getByRole('button', { name: 'Fechar por hoje' }));
+  userEvent.click(within(await carteira()).getByRole('button', { name: 'Fechar' }));
+
+async function irParaContasEVoltar() {
+  await userEvent.click(screen.getAllByRole('link', { name: 'Contas' })[0]);
+  await screen.findByRole('heading', { name: 'Contas', level: 1 });
+  await userEvent.click(screen.getAllByRole('link', { name: 'Painel' })[0]);
+}
 
 async function agir(onde: HTMLElement, botao: string, noDialogo = botao) {
   await userEvent.click(within(onde).getByRole('button', { name: botao }));
@@ -154,9 +159,7 @@ describe('lugar e dados', () => {
     // O segundo é o da troca de mês, que o card de saldos já fazia
     expect(buscas(fetchMock, ROTAS_PAINEL.saldos(MES))).toBe(2);
 
-    await userEvent.click(screen.getAllByRole('link', { name: 'Contas' })[0]);
-    await screen.findByRole('heading', { name: 'Contas', level: 1 });
-    await userEvent.click(screen.getAllByRole('link', { name: 'Painel' })[0]);
+    await irParaContasEVoltar();
     await carteira();
     expect(buscas(fetchMock, ROTAS_AUTH.me)).toBe(sessoes);
   });
@@ -272,9 +275,7 @@ describe('pagar', () => {
     await agir(await linha('Condomínio'), 'Paguei');
     expect(await carteira()).toHaveTextContent('Condomínio: pagamento confirmado.');
 
-    await userEvent.click(screen.getAllByRole('link', { name: 'Contas' })[0]);
-    await screen.findByRole('heading', { name: 'Contas', level: 1 });
-    await userEvent.click(screen.getAllByRole('link', { name: 'Painel' })[0]);
+    await irParaContasEVoltar();
     expect(await carteira()).toHaveTextContent('Academia vence');
   });
 
@@ -320,62 +321,49 @@ describe('pagar', () => {
 });
 
 describe('fechar', () => {
-  it('esconde pelo resto do dia, sem skeleton, e volta no dia seguinte', async () => {
-    const primeira = abrir([academia]);
+  it('esconde enquanto a pessoa está no painel, mesmo trocando de mês', async () => {
+    abrir([academia]);
     await fechar();
     semCarteira();
     expect(titulo()).toHaveFocus();
-    primeira.unmount();
 
-    const segunda = abrir([academia]);
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
     await carregou();
     semCarteira();
-    segunda.unmount();
+  });
 
-    irPara('2026-12-26T15:00:00Z');
+  it('volta ao sair do painel e entrar de novo', async () => {
+    abrir([academia]);
+    await fechar();
+    await irParaContasEVoltar();
+    expect(await carteira()).toHaveTextContent('Academia');
+  });
+
+  it('volta ao recarregar, sem guardar nada no navegador', async () => {
+    const antes = { ...localStorage };
+    const primeira = abrir([academia]);
+    await fechar();
+    expect({ ...localStorage }).toEqual(antes);
+    primeira.unmount();
     abrir([academia]);
     expect(await carteira()).toHaveTextContent('Academia');
   });
 
-  it('enquanto carrega, reserva o lugar do card só se ele não foi fechado hoje', async () => {
+  it('com o painel aberto de um dia para o outro, volta', async () => {
+    abrir([condominio]);
+    await fechar();
+    irPara('2026-12-26T15:00:00Z');
+    act(() => ocultarValores(true)); // Só para a tela redesenhar
+    expect(await carteira()).toHaveTextContent('Próxima conta em 31/12.');
+  });
+
+  it('enquanto carrega, reserva o lugar do card', async () => {
     const semResposta = () => new Promise<Response>(() => {}) as unknown as Response;
     const esqueleto = () => document.querySelector('.animate-pulse.h-20');
-    const primeira = abrir([], { vencimentos: semResposta });
-    expect(esqueleto()).toBeNull();
-    await screen.findByRole('region', { name: 'Saldo atual' });
-    expect(esqueleto()).toBeInTheDocument();
-    primeira.unmount();
-
-    localStorage.setItem(
-      'contai.carteira-fechada.1',
-      JSON.stringify({ dia: '2026-12-25', situacao: 'EM_DIA' }),
-    );
     abrir([], { vencimentos: semResposta });
     await screen.findByRole('region', { name: 'Saldo atual' });
-    expect(esqueleto()).toBeNull();
-  });
-
-  it('guarda só o dia e a situação', async () => {
-    abrir([academia]);
-    await fechar();
-    expect(JSON.parse(localStorage.getItem('contai.carteira-fechada.1')!)).toEqual({
-      dia: '2026-12-25',
-      situacao: 'VENCENDO',
-    });
-  });
-
-  it.each([
-    ['mais urgente volta', [condominio], [academia, condominio], true],
-    ['menos urgente não volta', [academia], [condominio], false],
-    ['a mesma não volta', [academia], [academia, fatura], false],
-  ])('%s', async (_, antes, depois, volta) => {
-    const primeira = abrir(antes);
-    await fechar();
-    primeira.unmount();
-    abrir(depois);
-    await carregou();
-    if (volta) await carteira();
-    else semCarteira();
+    expect(esqueleto()).toBeInTheDocument();
   });
 
   it('pagar pela lista não reabre', async () => {
@@ -386,26 +374,12 @@ describe('fechar', () => {
     semCarteira();
   });
 
-  it('a que voltou por algo mais urgente mostra PAGA ao pagar por ela, e fecha de novo', async () => {
-    const primeira = abrir([condominio]);
-    await fechar();
-    primeira.unmount();
+  it('fecha também a mensagem de conta paga', async () => {
     abrir([luz, condominio]);
     await agir(await carteira(), 'Paguei');
     expect(await carteira()).toHaveTextContent('Luz: pagamento confirmado.');
     await fechar();
     semCarteira();
-  });
-
-  it('o usuário A fecha, e o B continua vendo a dele', async () => {
-    jaViuBoasVindas('2');
-    const deA = abrir([academia]);
-    await fechar();
-    deA.unmount();
-    abrir([academia], {
-      extras: { [ROTAS_AUTH.me]: () => Response.json(usuarioFalso({ id: '2', nome: 'Bia' })) },
-    });
-    expect(await carteira()).toHaveTextContent('Academia');
   });
 });
 
@@ -433,37 +407,17 @@ describe('boas-vindas', () => {
   });
 });
 
-describe('localStorage com problema', () => {
-  const recusar = () => {
-    throw new DOMException('Bloqueado', 'SecurityError');
-  };
-
-  it('bloqueado: sem boas-vindas, e fechar vale mesmo saindo do painel e voltando', async () => {
+describe('localStorage bloqueado', () => {
+  it('sem boas-vindas, e ainda dá para fechar', async () => {
     localStorage.clear();
+    const recusar = () => {
+      throw new DOMException('Bloqueado', 'SecurityError');
+    };
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(recusar);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(recusar);
-    // Outro usuário: o que não foi salvo fica na memória até recarregar, e valeria para os outros testes
-    abrir([condominio, aluguel], {
-      extras: { [ROTAS_AUTH.me]: () => Response.json(usuarioFalso({ id: 'bloqueado' })) },
-    });
+    abrir([condominio, aluguel]);
     expect(await carteira()).toHaveTextContent('Contas em dia.');
     await fechar();
     semCarteira();
-    await userEvent.click(screen.getAllByRole('link', { name: 'Contas' })[0]);
-    await screen.findByRole('heading', { name: 'Contas', level: 1 });
-    await userEvent.click(screen.getAllByRole('link', { name: 'Painel' })[0]);
-    await carregou();
-    semCarteira();
-  });
-
-  it.each([
-    'nada disso',
-    'null',
-    '{"dia":"2026-12-25"}',
-    '{"dia":"2026-12-25","situacao":"OUTRA"}',
-  ])('valor inválido (%s) conta como não fechada', async (valor) => {
-    localStorage.setItem('contai.carteira-fechada.1', valor);
-    abrir([academia]);
-    expect(await carteira()).toHaveTextContent('Academia');
   });
 });

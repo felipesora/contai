@@ -35,7 +35,7 @@ export function CardDaCarteira({ aparencia, texto, textoDoBotao, aoAgir, aoFecha
       </div>
       <button
         type="button"
-        aria-label="Fechar por hoje"
+        aria-label="Fechar"
         onClick={aoFechar}
         className="grid size-11 shrink-0 place-items-center self-start rounded-campo text-texto-suave hover:bg-borda hover:text-texto sm:self-center"
       >
