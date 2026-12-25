@@ -26,8 +26,8 @@ const claro = { ...cores('@theme'), branco: '#ffffff' };
 const escuro = { ...claro, ...cores(':root.escuro') };
 
 const TEXTO_E_FUNDOS: Record<string, string[]> = {
-  texto: ['fundo', 'superficie', 'borda', 'trilho'],
-  'texto-suave': ['fundo', 'superficie', 'erro-fundo', 'alerta-fundo'],
+  texto: ['fundo', 'superficie', 'marca-fundo', 'borda', 'trilho'],
+  'texto-suave': ['fundo', 'superficie', 'marca-fundo', 'erro-fundo', 'alerta-fundo'],
   marca: ['fundo', 'superficie', 'marca-fundo', 'borda'],
   erro: ['fundo', 'superficie', 'erro-fundo'],
   sucesso: ['fundo', 'superficie', 'sucesso-fundo'],
