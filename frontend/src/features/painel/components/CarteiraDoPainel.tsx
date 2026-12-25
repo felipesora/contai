@@ -76,7 +76,7 @@ function Card({ nome, carteira, aoAgir, aoFechar }: PropsCard) {
           valoresOcultos,
         })
       : null;
-  const visivel = conteudo !== null && carteira.visivel(conteudo.situacao);
+  const visivel = conteudo !== null && !carteira.fechada;
 
   const deuBoasVindas = visivel && conteudo.situacao === 'BOAS_VINDAS';
   useEffect(() => {
@@ -84,11 +84,11 @@ function Card({ nome, carteira, aoAgir, aoFechar }: PropsCard) {
   }, [deuBoasVindas, mostrouBoasVindas]);
 
   // O erro aparece nos blocos de baixo, com o "tentar de novo"
-  if (!noMesAtual || falhou) return null;
-  if (carregando) return carteira.fechadaHoje ? null : <EsqueletoDaCarteira />;
+  if (!noMesAtual || falhou || carteira.fechada) return null;
+  if (carregando) return <EsqueletoDaCarteira />;
   if (!visivel) return null;
 
-  const { situacao, aparencia, texto, vencimentoDoBotao } = conteudo;
+  const { aparencia, texto, vencimentoDoBotao } = conteudo;
   return (
     <CardDaCarteira
       aparencia={aparencia}
@@ -96,7 +96,7 @@ function Card({ nome, carteira, aoAgir, aoFechar }: PropsCard) {
       textoDoBotao={vencimentoDoBotao && textoDoBotao(vencimentoDoBotao)}
       aoAgir={() => vencimentoDoBotao && aoAgir(vencimentoDoBotao)}
       aoFechar={() => {
-        carteira.fechar(situacao);
+        carteira.fechar();
         aoFechar();
       }}
     />

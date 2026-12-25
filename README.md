@@ -28,7 +28,7 @@ lugar só, com um painel que mostra quanto você tem hoje e quanto deve ter no f
 
 | Módulo | O que faz |
 | --- | --- |
-| **Painel** | A carteira, no topo, mostra o que é mais urgente (conta atrasada, vencendo ou dinheiro que vai faltar), deixa pagar por ali e pode ser fechada por hoje. Saldo atual, saldo previsto no fim do mês e total investido. Próximos vencimentos, gastos por categoria (pago e previsto) e gráficos do mês e do ano. |
+| **Painel** | A carteira, no topo, mostra o que é mais urgente (conta atrasada, vencendo ou dinheiro que vai faltar), deixa pagar por ali e pode ser fechada até a próxima visita. Saldo atual, saldo previsto no fim do mês e total investido. Próximos vencimentos, gastos por categoria (pago e previsto) e gráficos do mês e do ano. |
 | **Contas** | Conta corrente, poupança e dinheiro. Você informa quanto tem hoje, e o app calcula o saldo inicial. Extrato por mês, correção de saldo e arquivamento. |
 | **Lançamentos** | Receitas, despesas e transferências entre contas. Busca e filtros por tipo, conta e categoria. |
 | **Categorias** | Lista própria de cada pessoa, com 14 categorias iniciais. Mostra o total do mês em cada uma. |
