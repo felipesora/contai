@@ -13,6 +13,11 @@ export function AreaCarregando({ texto, children }: { texto: string; children: R
   );
 }
 
+/** Sem texto para o leitor de tela: os saldos e os vencimentos já dizem que estão carregando. */
+export function EsqueletoDaCarteira() {
+  return <Skeleton className="h-20 rounded-card" />;
+}
+
 export function EsqueletoDosSaldos({ comPrevisto }: { comPrevisto: boolean }) {
   return (
     <div className={gradeDosSaldos(comPrevisto)}>
@@ -63,10 +68,17 @@ export function EsqueletoDeLinhasDoAno() {
 }
 
 /** A tela toda, enquanto não se sabe se a pessoa já tem conta: os blocos ainda não começaram a carregar. */
-export function EsqueletoDoPainel({ comPrevisto }: { comPrevisto: boolean }) {
+export function EsqueletoDoPainel({
+  comPrevisto,
+  comCarteira,
+}: {
+  comPrevisto: boolean;
+  comCarteira: boolean;
+}) {
   return (
     <AreaCarregando texto="Carregando o painel…">
       <div className="space-y-5">
+        {comCarteira && <EsqueletoDaCarteira />}
         <EsqueletoDosSaldos comPrevisto={comPrevisto} />
         <div className={GRADE_DOS_BLOCOS}>
           <CardVazio>
