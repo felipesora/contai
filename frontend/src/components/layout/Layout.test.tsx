@@ -31,6 +31,7 @@ const TELAS_DO_APP = [
   '/investimentos',
   '/lancamentos',
   '/lancamentos/novo',
+  '/posso-comprar',
   '/recorrencias',
 ];
 
@@ -47,7 +48,7 @@ describe('menu lateral', () => {
       within(menu.getByRole('list', { name: grupo }))
         .getAllByRole('link')
         .map((link) => link.textContent);
-    expect(nomes('Dia a dia')).toEqual(['Painel', 'Lançamentos', 'Recorrências']);
+    expect(nomes('Dia a dia')).toEqual(['Painel', 'Lançamentos', 'Recorrências', 'Posso comprar?']);
     expect(nomes('Meu dinheiro')).toEqual(['Contas', 'Cartões', 'Investimentos']);
     expect(nomes('Organização')).toEqual(['Categorias']);
   });
@@ -124,6 +125,7 @@ describe('navegação do celular', () => {
   it.each([
     { rota: '/mais', atual: 'page' },
     { rota: '/contas/nova', atual: 'true' },
+    { rota: '/posso-comprar', atual: 'true' },
     { rota: '/configuracoes', atual: 'true' },
     { rota: '/cartoes', atual: null },
   ])('"Mais" marcado em $rota: $atual', async ({ rota, atual }) => {

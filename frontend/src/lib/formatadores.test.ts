@@ -1,4 +1,11 @@
-import { formatarData, formatarDiaDaSemana, formatarDiaEMes, formatarMoeda } from './formatadores';
+import {
+  formatarData,
+  formatarDiaDaSemana,
+  formatarDiaEMes,
+  formatarDiaPorExtenso,
+  formatarMoeda,
+  formatarMoedaSemCentavos,
+} from './formatadores';
 
 // O Intl usa espaço não separável (código U+00A0) entre "R$" e o número.
 describe('formatarMoeda', () => {
@@ -36,5 +43,24 @@ describe('formatarDiaDaSemana', () => {
   it('não volta um dia por causa do fuso', () => {
     expect(formatarDiaDaSemana('2026-12-28')).toBe('segunda-feira');
     expect(formatarDiaDaSemana('2026-12-27')).toBe('domingo');
+  });
+});
+
+describe('formatarMoedaSemCentavos', () => {
+  it.each([
+    ['1750.99', 'R$ 1.750'],
+    ['0.00', 'R$ 0'],
+    ['-12.00', '-R$ 12'],
+    ['-12.01', '-R$ 13'],
+    ['-0.40', '-R$ 1'],
+  ])('%s vira %s, sempre para baixo', (valor, texto) => {
+    expect(formatarMoedaSemCentavos(valor).replace(/\s/g, ' ')).toBe(texto);
+  });
+});
+
+describe('formatarDiaPorExtenso', () => {
+  it('só mostra o ano quando não é o atual', () => {
+    expect(formatarDiaPorExtenso('2027-01-06', '2027-03-01')).toBe('6 de janeiro');
+    expect(formatarDiaPorExtenso('2027-01-06', '2026-12-30')).toBe('6 de janeiro de 2027');
   });
 });
