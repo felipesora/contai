@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import br.com.contai.domain.painel.model.FormaNoCartao.Parcela;
+import br.com.contai.domain.painel.model.Movimento.Tipo;
 import br.com.contai.domain.painel.model.OpcaoDePagamento.Impedimento;
-import br.com.contai.domain.painel.model.ProjecaoDeSaldo.SaldoNoDia;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Aviso;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Situacao;
 import java.math.BigDecimal;
@@ -245,8 +245,6 @@ class AvaliadorDeCompraTest {
         RespostaDaCompra resposta = cenario.comprar("300.00");
 
         assertThat(resposta.opcoes()).extracting(OpcaoDePagamento::parcelas).containsExactly(0);
-        // Horizonte de 90 dias, até 05/04: abril não termina nele
-        assertThat(resposta.opcoes().getFirst().meses()).hasSize(3);
     }
 
     // ---------- esperar ----------
@@ -302,17 +300,77 @@ class AvaliadorDeCompraTest {
         assertThat(cenario.comprar("300.00").avisos()).contains(Aviso.RECEITA_ATRASADA);
     }
 
-    // ---------- gráfico ----------
+    // ---------- conta ----------
 
     @Test
-    void mesesTemOMenorSaldoDeSeisMesesInteiros() {
-        List<SaldoNoDia> meses = cenario.comprar("2000.00").recomendada().meses();
+    void comOGastoConhecidoAContaVaiAteOMenorSaldo() {
+        ContaDaCompra conta = cenario.comprar("2000.00").opcoes().get(1).conta();
 
-        assertThat(meses)
-                .extracting(m -> YearMonth.from(m.data()).toString())
-                .containsExactly("2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06");
-        assertThat(reais(meses.getFirst().valor())).isEqualTo("1750.68");
-        assertThat(meses.getFirst().data()).isEqualTo("2027-01-06");
+        // 1.800 + 8.000 − 3.000 − 600 − 2.000 = 4.200, menos 60 dias de gasto
+        assertThat(conta.ate()).isEqualTo("2027-03-06");
+        assertThat(conta.dias()).isEqualTo(60);
+        assertThat(conta.vesperaDeReceber()).isTrue();
+        assertThat(conta.receitas()).isEqualByComparingTo("8000.00");
+        assertThat(conta.despesas()).isEqualByComparingTo("3000.00");
+        assertThat(conta.faturas()).isEqualByComparingTo("600.00");
+        assertThat(conta.compra()).isEqualByComparingTo("2000.00");
+        assertThat(conta.gastoDoDiaADia()).isEqualByComparingTo("2958.90");
+        assertThat(conta.sobra()).isEqualByComparingTo("1241.10");
+    }
+
+    @Test
+    void comImpedimentoDeSaldoAContaVaiAteOMenorSaldoMesmoComPoucoUso() {
+        cenario.diasDeUso = 10;
+
+        OpcaoDePagamento aVista = cenario.comprar("2000.00").opcoes().getFirst();
+
+        assertThat(aVista.impedimento()).isEqualTo(Impedimento.SALDO);
+        assertThat(aVista.conta().ate()).isEqualTo(aVista.menorSaldo().data()).isEqualTo("2027-01-06");
+        assertThat(aVista.conta().sobra()).isEqualByComparingTo("-200.00");
+        assertThat(aVista.conta().gastoDoDiaADia()).isNull();
+    }
+
+    @Test
+    void aContaFechaNosCentavosEDaUmNumeroQueATelaJaUsa() {
+        Random sorteio = new Random(335);
+        for (int i = 0; i < 1000; i++) {
+            Cenario sorteado = Cenario.sorteado(sorteio);
+            boolean conheceOGasto = i % 2 == 0;
+            sorteado.diasDeUso = conheceOGasto ? 60 : 10;
+            BigDecimal valor = BigDecimal.valueOf(1 + sorteio.nextInt(1_000_000), 2);
+            for (OpcaoDePagamento opcao : sorteado.comprar(valor.toString()).opcoes()) {
+                ContaDaCompra conta = opcao.conta();
+                String caso = "cenário %d, %dx".formatted(i, opcao.parcelas());
+                BigDecimal gasto = conheceOGasto ? conta.gastoDoDiaADia() : BigDecimal.ZERO;
+                assertThat(sorteado.saldo
+                                .add(conta.receitas())
+                                .subtract(conta.despesas())
+                                .subtract(conta.faturas())
+                                .subtract(conta.compra())
+                                .subtract(gasto))
+                        .as(caso)
+                        .isEqualByComparingTo(conta.sobra());
+                assertThat(gasto).as(caso).isNotNegative();
+                assertThat(conta.sobra().scale()).as(caso).isEqualTo(2);
+
+                if (conheceOGasto || opcao.impedimento() == Impedimento.SALDO) {
+                    assertThat(conta.ate())
+                            .as(caso)
+                            .isEqualTo(opcao.menorSaldo().data());
+                    assertThat(conta.sobra().toString())
+                            .as(caso)
+                            .isEqualTo(reais(opcao.menorSaldo().valor()));
+                } else {
+                    assertThat(conta.gastoDoDiaADia()).as(caso).isNull();
+                    assertThat(conta.ate())
+                            .as(caso)
+                            .isEqualTo(opcao.sobraPorDia().ate());
+                    assertThat(conta.sobra().divide(BigDecimal.valueOf(conta.dias()), 30, RoundingMode.FLOOR))
+                            .as(caso)
+                            .isEqualByComparingTo(opcao.sobraPorDia().valor());
+                }
+            }
+        }
     }
 
     @Test
@@ -324,7 +382,6 @@ class AvaliadorDeCompraTest {
         OpcaoDePagamento aVista = cenario.comprar("300.00").opcoes().getFirst();
 
         assertThat(aVista.menorSaldo().data()).isEqualTo(HOJE.plusDays(90));
-        assertThat(aVista.meses().getFirst().data()).isEqualTo("2027-01-31");
     }
 
     // ---------- rendimento ----------
@@ -442,12 +499,12 @@ class AvaliadorDeCompraTest {
             movimentos = new ArrayList<>();
             for (LocalDate dia = HOJE; !dia.isAfter(FIM_DOS_MOVIMENTOS); dia = dia.plusDays(1)) {
                 switch (dia.getDayOfMonth()) {
-                    case 7 -> movimentos.add(new Movimento(dia, renda));
-                    case 10 -> movimentos.add(new Movimento(dia, new BigDecimal(aluguel).negate()));
-                    case 15 -> movimentos.add(new Movimento(dia, new BigDecimal(outra).negate()));
+                    case 7 -> movimentos.add(new Movimento(dia, renda, Tipo.RECEITA));
+                    case 10 -> movimentos.add(new Movimento(dia, new BigDecimal(aluguel).negate(), Tipo.DESPESA));
+                    case 15 -> movimentos.add(new Movimento(dia, new BigDecimal(outra).negate(), Tipo.DESPESA));
                     case 11 -> {
                         if (ChronoUnit.MONTHS.between(HOJE, dia) < mesesDeParcela) {
-                            movimentos.add(new Movimento(dia, new BigDecimal(parcela).negate()));
+                            movimentos.add(new Movimento(dia, new BigDecimal(parcela).negate(), Tipo.FATURA));
                             existentes.put(YearMonth.from(dia), new BigDecimal(parcela));
                         }
                     }
@@ -491,7 +548,7 @@ class AvaliadorDeCompraTest {
                 List<Parcela> parcelas = parcelas(total, n);
                 List<Movimento> comACompra = new ArrayList<>(movimentos);
                 parcelas.forEach(p ->
-                        comACompra.add(new Movimento(p.vencimento(), p.valor().negate())));
+                        comACompra.add(new Movimento(p.vencimento(), p.valor().negate(), Tipo.FATURA)));
                 formas.add(new FormaNoCartao(parcelas, comACompra));
             }
             return AvaliadorDeCompra.avaliar(new PedidoDeCompra(

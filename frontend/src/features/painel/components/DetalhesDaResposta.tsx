@@ -2,11 +2,11 @@ import { Link } from 'react-router-dom';
 import { AvisoReferencia } from '@/components/ui/AvisoReferencia';
 import { LinkTexto } from '@/components/ui/LinkTexto';
 import type { RespostaDaCompra } from '@/features/painel/api/possoComprar';
+import { ContaDaCompra } from '@/features/painel/components/ContaDaCompra';
 import { FormasDePagar } from '@/features/painel/components/FormasDePagar';
-import { MenorSaldoPorMes } from '@/features/painel/components/MenorSaldoPorMes';
 import { OQueConsiderei } from '@/features/painel/components/OQueConsiderei';
 import { GRADE_DA_COMPRA } from '@/features/painel/lib/grades';
-import { avisosDaCompra, conheceOGasto } from '@/features/painel/lib/textosPossoComprar';
+import { avisosDaCompra } from '@/features/painel/lib/textosPossoComprar';
 import { LINK_PRIMARIO } from '@/lib/estilos';
 
 type Props = {
@@ -54,11 +54,7 @@ export function DetalhesDaResposta({ resposta, comparada, hoje, aoComparar }: Pr
           aoSelecionar={aoComparar}
         />
         <div className="min-w-0 space-y-5">
-          <MenorSaldoPorMes
-            opcao={opcao}
-            temOutras={opcoes.length > 1}
-            comGasto={conheceOGasto(resposta)}
-          />
+          <ContaDaCompra opcao={opcao} saldoAtual={considerado.saldoAtual} hoje={hoje} />
           <OQueConsiderei considerado={considerado} />
         </div>
       </div>

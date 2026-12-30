@@ -30,8 +30,6 @@ public final class LimitesDaCompra {
 
     public static final int MAXIMO_DE_PARCELAS = 12;
 
-    public static final int MESES_DO_GRAFICO = 6;
-
     public static final BigDecimal MENOR_RENDIMENTO = new BigDecimal("1.00");
 
     private LimitesDaCompra() {}

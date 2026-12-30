@@ -3,7 +3,6 @@ package br.com.contai.domain.painel.model;
 import br.com.contai.domain.painel.model.ProjecaoDeSaldo.SaldoNoDia;
 import br.com.contai.domain.painel.model.ProjecaoDeSaldo.Sobra;
 import java.math.BigDecimal;
-import java.util.List;
 
 /**
  * Uma forma de pagar já avaliada. Saldos e sobra vêm sem arredondar.
@@ -14,6 +13,8 @@ import java.util.List;
  * @param percentualDaRenda no mês mais pesado, com as parcelas que já existem; nulo à vista
  * @param impedimento o primeiro que falhou; nulo se a compra cabe
  * @param apertada cabe, mas com pouca folga no pior dia
+ * @param conta até o dia do menor saldo. Sem conhecer o gasto do dia a dia, até o dia da sobra, menos com o impedimento
+ *     {@code SALDO}
  */
 public record OpcaoDePagamento(
         int parcelas,
@@ -25,7 +26,7 @@ public record OpcaoDePagamento(
         BigDecimal percentualDaRenda,
         Impedimento impedimento,
         boolean apertada,
-        List<SaldoNoDia> meses) {
+        ContaDaCompra conta) {
 
     /** Na ordem em que são testados. */
     public enum Impedimento {

@@ -2,9 +2,9 @@ package br.com.contai.api.painel.dto;
 
 import br.com.contai.api.shared.dto.ValorMonetario;
 import br.com.contai.application.painel.dto.PossoComprarDto;
+import br.com.contai.domain.painel.model.ContaDaCompra;
 import br.com.contai.domain.painel.model.OpcaoDePagamento;
 import br.com.contai.domain.painel.model.OpcaoDePagamento.Impedimento;
-import br.com.contai.domain.painel.model.ProjecaoDeSaldo.SaldoNoDia;
 import br.com.contai.domain.painel.model.RespostaDaCompra;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Aviso;
 import br.com.contai.domain.painel.model.RespostaDaCompra.RendimentoParcelando;
@@ -12,11 +12,10 @@ import br.com.contai.domain.painel.model.RespostaDaCompra.Situacao;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.List;
 
 /**
- * Só aqui os valores calculados são arredondados. Despesas, parcelas e gastos vão positivos, porque a tela os mostra como
+ * Só aqui os valores calculados são arredondados, menos os da conta, que já vêm em centavos. Despesas, parcelas e gastos vão positivos, porque a tela os mostra como
  * tamanho; o saldo pode ser negativo. {@code recomendada} é o número de parcelas da opção: 0 é à vista.
  */
 public record PossoComprarResponse(
@@ -50,7 +49,7 @@ public record PossoComprarResponse(
             BigDecimal percentualDaRenda,
             Impedimento impedimento,
             boolean apertada,
-            List<MenorSaldoDoMes> meses) {
+            Conta conta) {
 
         static Opcao de(OpcaoDePagamento opcao) {
             return new Opcao(
@@ -65,7 +64,7 @@ public record PossoComprarResponse(
                     opcao.percentualDaRenda(),
                     opcao.impedimento(),
                     opcao.apertada(),
-                    opcao.meses().stream().map(MenorSaldoDoMes::de).toList());
+                    Conta.de(opcao.conta()));
         }
 
         /** Para baixo: gastar um centavo a mais por dia já poderia deixar a conta negativa. */
@@ -74,20 +73,55 @@ public record PossoComprarResponse(
         }
     }
 
-    public record MenorSaldoDoMes(String mes, String menorSaldo, LocalDate data) {
+    /** Já em centavos, para a conta fechar: ver {@link ContaDaCompra}. O saldo atual está em {@link Considerado}. */
+    public record Conta(
+            LocalDate ate,
+            int dias,
+            boolean vesperaDeReceber,
+            String receitas,
+            String despesas,
+            String faturas,
+            String compra,
+            Integer parcelasPagas,
+            LocalDate vencimentoDaPrimeiraParcela,
+            String gastoDoDiaADia,
+            String sobra) {
 
-        static MenorSaldoDoMes de(SaldoNoDia menor) {
-            return new MenorSaldoDoMes(
-                    YearMonth.from(menor.data()).toString(), arredondar(menor.valor()), menor.data());
+        static Conta de(ContaDaCompra conta) {
+            return new Conta(
+                    conta.ate(),
+                    conta.dias(),
+                    conta.vesperaDeReceber(),
+                    ValorMonetario.escrever(conta.receitas()),
+                    ValorMonetario.escrever(conta.despesas()),
+                    ValorMonetario.escrever(conta.faturas()),
+                    ValorMonetario.escrever(conta.compra()),
+                    conta.parcelasPagas(),
+                    conta.vencimentoDaPrimeiraParcela(),
+                    ValorMonetario.escrever(conta.gastoDoDiaADia()),
+                    ValorMonetario.escrever(conta.sobra()));
         }
     }
 
-    /** {@code diasConsiderados} é zero quando o gasto do dia a dia não foi calculado. */
+    /** {@code mes} é o da primeira fatura em que a compra entraria, como {@code "2027-01"}. */
+    public record ParcelasExistentes(String mes, String valor) {
+
+        static ParcelasExistentes de(PossoComprarDto.ParcelasExistentes parcelas) {
+            return parcelas == null
+                    ? null
+                    : new ParcelasExistentes(parcelas.mes().toString(), ValorMonetario.escrever(parcelas.valor()));
+        }
+    }
+
+    /**
+     * {@code parcelasExistentes} é nulo sem cartão. {@code diasConsiderados} é zero quando o gasto do dia a dia não foi
+     * calculado.
+     */
     public record Considerado(
             String saldoAtual,
             String rendaMensal,
             String despesasFixasMensais,
-            String parcelasDoMesAtual,
+            ParcelasExistentes parcelasExistentes,
             String limiteDisponivel,
             String gastoDoDiaADiaMensal,
             int diasDeUso,
@@ -99,7 +133,7 @@ public record PossoComprarResponse(
                     ValorMonetario.escrever(considerado.saldoAtual()),
                     ValorMonetario.escrever(considerado.fixas().renda()),
                     ValorMonetario.escrever(considerado.fixas().despesas()),
-                    ValorMonetario.escrever(considerado.parcelasDoMesAtual()),
+                    ParcelasExistentes.de(considerado.parcelasExistentes()),
                     ValorMonetario.escrever(considerado.limiteDisponivel()),
                     temGasto ? ValorMonetario.escrever(considerado.gasto().porMes()) : null,
                     considerado.diasDeUso(),

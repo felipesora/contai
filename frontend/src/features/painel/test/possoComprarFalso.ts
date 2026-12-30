@@ -1,6 +1,26 @@
 import type { OpcaoDePagamento, RespostaDaCompra } from '@/features/painel/api/possoComprar';
 import type { Mes } from '@/lib/mes';
 
+type Conta = OpcaoDePagamento['conta'];
+
+/** Por padrão, um dia, até a véspera do salário: só o gasto do dia a dia sai dos R$ 1.800,00. */
+export function contaFalsa(dados: Partial<Conta> = {}): Conta {
+  return {
+    ate: '2027-01-06',
+    dias: 1,
+    vesperaDeReceber: true,
+    receitas: '0.00',
+    despesas: '0.00',
+    faturas: '0.00',
+    compra: '0.00',
+    parcelasPagas: 0,
+    vencimentoDaPrimeiraParcela: '2027-02-11',
+    gastoDoDiaADia: '49.32',
+    sobra: '1750.68',
+    ...dados,
+  };
+}
+
 /** Por padrão, em 3x de R$ 666,68, cabendo com folga, com o menor saldo em 6 de janeiro de 2027. */
 export function opcaoFalsa(dados: Partial<OpcaoDePagamento> = {}): OpcaoDePagamento {
   return {
@@ -14,10 +34,7 @@ export function opcaoFalsa(dados: Partial<OpcaoDePagamento> = {}): OpcaoDePagame
     percentualDaRenda: 24,
     impedimento: null,
     apertada: false,
-    meses: [
-      { mes: '2027-01' as Mes, menorSaldo: '1750.68', data: '2027-01-06' },
-      { mes: '2027-02' as Mes, menorSaldo: '3501.36', data: '2027-02-05' },
-    ],
+    conta: contaFalsa(),
     ...dados,
   };
 }
@@ -29,10 +46,12 @@ export const aVista = (dados: Partial<OpcaoDePagamento> = {}) =>
     percentualDaRenda: null,
     menorSaldo: '-249.32',
     impedimento: 'SALDO',
-    meses: [
-      { mes: '2027-01' as Mes, menorSaldo: '-249.32', data: '2027-01-06' },
-      { mes: '2027-02' as Mes, menorSaldo: '900.00', data: '2027-02-05' },
-    ],
+    conta: contaFalsa({
+      compra: '2000.00',
+      parcelasPagas: null,
+      vencimentoDaPrimeiraParcela: null,
+      sobra: '-249.32',
+    }),
     ...dados,
   });
 
@@ -65,7 +84,7 @@ export function respostaFalsa(dados: Partial<RespostaDaCompra> = {}): RespostaDa
       saldoAtual: '1800.00',
       rendaMensal: '4000.00',
       despesasFixasMensais: '1500.00',
-      parcelasDoMesAtual: '300.00',
+      parcelasExistentes: { mes: '2027-02' as Mes, valor: '300.00' },
       limiteDisponivel: '7100.00',
       gastoDoDiaADiaMensal: '1350.00',
       diasDeUso: 180,
@@ -75,11 +94,26 @@ export function respostaFalsa(dados: Partial<RespostaDaCompra> = {}): RespostaDa
   };
 }
 
+const SEM_SALDO: Partial<Conta> = { gastoDoDiaADia: null, sobra: '-200.00' };
+const ATE_A_SOBRA: Partial<Conta> = {
+  ate: '2027-02-06',
+  dias: 32,
+  receitas: '4000.00',
+  despesas: '1500.00',
+  faturas: '1935.20',
+  gastoDoDiaADia: null,
+  sobra: '2364.80',
+};
+
 /** Com 10 dias de uso: o gasto do dia a dia ainda não é conhecido. */
 export function comPoucoUso(dados: Partial<RespostaDaCompra> = {}): RespostaDaCompra {
   const resposta = respostaFalsa({ situacao: 'SO_MOSTRA', ...dados });
   return {
     ...resposta,
+    opcoes: resposta.opcoes.map((opcao) => ({
+      ...opcao,
+      conta: { ...opcao.conta, ...(opcao.impedimento === 'SALDO' ? SEM_SALDO : ATE_A_SOBRA) },
+    })),
     considerado: {
       ...resposta.considerado,
       gastoDoDiaADiaMensal: null,

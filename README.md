@@ -35,7 +35,7 @@ lugar só, com um painel que mostra quanto você tem hoje e quanto deve ter no f
 | **Cartões** | Limite disponível, datas de fechamento e vencimento, compras à vista ou em até 48 parcelas, parceladas já em andamento e estornos. |
 | **Faturas** | Calculadas a partir das compras. Mostram o valor previsto até fechar, aceitam ajuste de datas e são pagas por uma das contas. O crédito de uma fatura abate a próxima. |
 | **Recorrências** | Receitas e despesas mensais ou anuais, em conta ou cartão, por dia fixo, dia útil ou último dia do mês. A cada mês, você confirma, pula ou ajusta a data. |
-| **Posso comprar?** | Diz se uma compra cabe e qual a melhor forma de pagar, à vista ou em até 12 parcelas, a partir do saldo, das contas previstas, das faturas e dos gastos do dia a dia. Compara o menor saldo de cada mês em cada opção. |
+| **Posso comprar?** | Diz se uma compra cabe e qual a melhor forma de pagar, à vista ou em até 12 parcelas, a partir do saldo, das contas previstas, das faturas e dos gastos do dia a dia. Mostra a conta de quanto sobra em cada opção. |
 | **Investimentos** | Produtos como CDB, Tesouro e fundos, com aplicações e resgates. Você informa quanto o produto vale, e o app calcula o rendimento. |
 | **Usuários** | Cadastro com aprovação de um ADMIN, que também recusa, bloqueia, promove e gera senhas temporárias. |
 

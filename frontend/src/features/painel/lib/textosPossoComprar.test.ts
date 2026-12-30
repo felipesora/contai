@@ -1,15 +1,20 @@
 import type { RespostaDaCompra } from '@/features/painel/api/possoComprar';
 import {
   avisosDaCompra,
+  destaqueDaConta,
   formaDePagar,
+  pesoNaRenda,
   precoDaOpcao,
   respostaPrincipal,
+  rotuloDaCompra,
+  rotuloDaSobra,
   saldoDaOpcao,
   seloDaOpcao,
 } from '@/features/painel/lib/textosPossoComprar';
 import {
   aVista,
   comPoucoUso,
+  contaFalsa,
   opcaoFalsa,
   respostaFalsa,
 } from '@/features/painel/test/possoComprarFalso';
@@ -241,14 +246,21 @@ describe('linha da forma de pagar', () => {
     expect(seloDaOpcao(opcao, resposta)).toEqual({ texto, tom });
   });
 
-  it('preço e peso na renda', () => {
+  it('preço', () => {
     const preco = (...args: Parameters<typeof precoDaOpcao>) => limpo(precoDaOpcao(...args));
-    expect(preco(opcaoFalsa(), false)).toBe('R$ 666,68 por mês, 24% da renda');
-    expect(preco(opcaoFalsa({ parcelas: 1 }), false)).toBe('R$ 666,68, 24% da renda');
-    expect(preco(aVista({ total: '1900.00' }), false)).toBe('R$ 1.900,00');
+    expect(preco(opcaoFalsa())).toBe('R$ 666,68 por mês');
+    expect(preco(opcaoFalsa({ parcelas: 1 }))).toBe('R$ 666,68');
+    expect(preco(aVista({ total: '1900.00' }))).toBe('R$ 1.900,00');
+  });
+
+  it('peso na renda', () => {
+    const TEXTO = 'Somando todas as parcelas, 24% da renda';
+    expect(pesoNaRenda(opcaoFalsa(), false)).toBe(TEXTO);
+    expect(pesoNaRenda(opcaoFalsa({ parcelas: 1 }), false)).toBe(TEXTO);
     // Impedida por passar de 30%: "30%" pareceria erro
-    expect(preco(opcaoFalsa({ percentualDaRenda: 30.1 }), false)).toContain('31% da renda');
-    expect(preco(opcaoFalsa(), true)).not.toContain('%');
+    expect(pesoNaRenda(opcaoFalsa({ percentualDaRenda: 30.1 }), false)).toContain('31% da renda');
+    expect(pesoNaRenda(aVista(), false)).toBeNull();
+    expect(pesoNaRenda(opcaoFalsa(), true)).toBeNull();
   });
 
   it('menor saldo com a data, ou quanto sobra quando não recomenda', () => {
@@ -266,5 +278,57 @@ describe('linha da forma de pagar', () => {
     expect(formaDePagar(aVista())).toBe('à vista');
     expect(formaDePagar(opcaoFalsa({ parcelas: 1 }))).toBe('em 1x no cartão');
     expect(limpo(formaDePagar(opcaoFalsa()))).toBe('em 3x de R$ 666,68');
+  });
+});
+
+describe('conta', () => {
+  it.each([
+    ['à vista', 0, null, 'Esta compra'],
+    ['todas as parcelas', 2, 2, 'Esta compra'],
+    ['1x já paga', 1, 1, 'Esta compra'],
+    ['parte das parcelas', 2, 1, 'Esta compra (1 de 2 parcelas)'],
+    ['nenhuma parcela', 2, 0, 'Esta compra (a 1ª parcela sai em 11 de fevereiro)'],
+  ])('rótulo da compra: %s', (_, parcelas, parcelasPagas, rotulo) => {
+    expect(rotuloDaCompra({ parcelas, conta: contaFalsa({ parcelasPagas }) }, HOJE)).toBe(rotulo);
+  });
+
+  it('rótulo da sobra', () => {
+    expect(rotuloDaSobra(contaFalsa(), HOJE)).toBe('Sobra até 6 de janeiro, véspera de receber');
+    expect(rotuloDaSobra(contaFalsa({ vesperaDeReceber: false }), HOJE)).toBe(
+      'Sobra até 6 de janeiro',
+    );
+    expect(rotuloDaSobra(contaFalsa({ sobra: '-0.01' }), HOJE)).toBe('Falta em 6 de janeiro');
+  });
+
+  describe('destaque', () => {
+    const destaque = (...args: Parameters<typeof destaqueDaConta>) => {
+      const { titulo, texto } = destaqueDaConta(...args);
+      return [limpo(titulo), texto];
+    };
+
+    it('falta saldo, mesmo sem conhecer os gastos', () => {
+      const falta = (gastoDoDiaADia: string | null) =>
+        aVista({ conta: contaFalsa({ sobra: '-150.00', gastoDoDiaADia }) });
+      const esperado = ['Faltam R$ 150,00', 'A conta ficaria negativa em 6 de janeiro.'];
+      expect(destaque(falta('49.32'), HOJE)).toEqual(esperado);
+      expect(destaque(falta(null), HOJE)).toEqual(esperado);
+    });
+
+    it.each([
+      [36, 'Dá R$ 69 por dia, por 36 dias'],
+      [1, 'Dá R$ 69 por dia, por 1 dia'],
+    ])('sem conhecer os gastos, por %i dia(s)', (dias, titulo) => {
+      const opcao = opcaoFalsa({
+        sobraPorDia: '69.44',
+        conta: contaFalsa({ dias, gastoDoDiaADia: null }),
+      });
+      expect(destaque(opcao, HOJE)).toEqual([titulo, 'Para mercado, transporte, lazer e o resto']);
+    });
+
+    it('com os gastos descontados, também com outro impedimento', () => {
+      const esperado = ['Sobram R$ 1.750,68', 'Já com seus gastos do dia a dia descontados'];
+      expect(destaque(opcaoFalsa(), HOJE)).toEqual(esperado);
+      expect(destaque(opcaoFalsa({ impedimento: 'RENDA' }), HOJE)).toEqual(esperado);
+    });
   });
 });

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.contai.application.painel.dto.PossoComprarDto;
+import br.com.contai.application.painel.dto.PossoComprarDto.ParcelasExistentes;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.support.CenarioContas;
 import br.com.contai.domain.cartao.model.AjusteDeDatas;
@@ -15,6 +16,7 @@ import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.fatura.model.FaturaGravada;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
+import br.com.contai.domain.painel.model.ContaDaCompra;
 import br.com.contai.domain.painel.model.OpcaoDePagamento;
 import br.com.contai.domain.painel.model.RespostaDaCompra;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Aviso;
@@ -97,6 +99,33 @@ class PossoComprarUseCaseTest {
         // Só 920 saem do saldo, mas a parcela pesa inteira na renda
         assertThat(em1x.menorSaldo().valor()).isEqualByComparingTo("80.00");
         assertThat(em1x.percentualDaRenda()).isEqualByComparingTo("25");
+        // A conta mostra o que sai de verdade, e por isso fecha: 1.000 − 920 = 80
+        ContaDaCompra conta = em1x.conta();
+        assertThat(conta.compra()).isEqualByComparingTo("920.00");
+        assertThat(conta.parcelasPagas()).isEqualTo(1);
+        assertThat(conta.faturas()).isEqualByComparingTo("0.00");
+        assertThat(conta.sobra()).isEqualByComparingTo("80.00");
+    }
+
+    @Test
+    void oUltimoVencimentoPodeSerVesperaDeReceber() {
+        salario();
+        // Em 12x a última fatura vence em 11/01/2028, e o salário novo começa no dia seguinte
+        recorrencia(
+                "Emprego novo",
+                TipoMovimento.RECEITA,
+                "4000.00",
+                conta,
+                null,
+                12,
+                YearMonth.of(2028, 1),
+                YearMonth.of(2028, 1));
+
+        ContaDaCompra em12x = comprar("999.00", nubank).opcoes().get(12).conta();
+
+        assertThat(em12x.ate()).isEqualTo("2028-01-11");
+        assertThat(em12x.parcelasPagas()).isEqualTo(12);
+        assertThat(em12x.vesperaDeReceber()).isTrue();
     }
 
     // ---------- atrasados ----------
@@ -110,6 +139,8 @@ class PossoComprarUseCaseTest {
         OpcaoDePagamento aVista = comprar("650.00", null).opcoes().getFirst();
         assertThat(aVista.menorSaldo().valor()).isEqualByComparingTo("0.00");
         assertThat(aVista.cabe()).isTrue();
+        assertThat(aVista.conta().despesas()).isEqualByComparingTo("150.00");
+        assertThat(aVista.conta().faturas()).isEqualByComparingTo("200.00");
         assertThat(comprar("650.01", null).situacao()).isEqualTo(Situacao.ESPERAR);
     }
 
@@ -122,6 +153,7 @@ class PossoComprarUseCaseTest {
 
         assertThat(resposta.situacao()).isEqualTo(Situacao.ESPERAR);
         assertThat(resposta.avisos()).containsExactly(Aviso.RECEITA_ATRASADA);
+        assertThat(resposta.opcoes().getFirst().conta().receitas()).isEqualByComparingTo("0.00");
     }
 
     @Test
@@ -176,22 +208,51 @@ class PossoComprarUseCaseTest {
 
         PossoComprarDto dto = caso().executar(new BigDecimal("400.00"), null, 12, nubank);
 
-        assertThat(dto.considerado().parcelasDoMesAtual()).isEqualByComparingTo("600.00");
+        assertThat(dto.considerado().parcelasExistentes())
+                .isEqualTo(new ParcelasExistentes(FEVEREIRO, new BigDecimal("600.00")));
         assertThat(dto.considerado().limiteDisponivel()).isEqualByComparingTo("4400.00");
-        // Fevereiro: 300 + 300 + 400 = 1.000 de 4.000
+        // Fevereiro: 600 + 400 = 1.000 de 4.000
         assertThat(dto.resposta().opcoes().get(1).percentualDaRenda()).isEqualByComparingTo("25");
+    }
+
+    @Test
+    void comAFaturaDoMesPagaAsParcelasSaoAsDaFaturaEmQueACompraEntraria() {
+        salario();
+        UUID fechaAmanha = cartao(cenario.ana, 6, "5000.00", false);
+        compra(fechaAmanha, "-600.00", 2, JANEIRO);
+        cenario.pagarFatura(fechaAmanha, JANEIRO);
+
+        PossoComprarDto dto = caso().executar(new BigDecimal("400.00"), null, 12, fechaAmanha);
+
+        assertThat(dto.considerado().parcelasExistentes())
+                .isEqualTo(new ParcelasExistentes(FEVEREIRO, new BigDecimal("300.00")));
+        assertThat(dto.considerado().limiteDisponivel()).isEqualByComparingTo("4700.00");
+        // 300 + 400 = 700 de 4.000
+        assertThat(dto.resposta().opcoes().get(1).percentualDaRenda()).isEqualByComparingTo("17.5");
     }
 
     @Test
     void parcelaDeFaturaPagaNaoPesaMais() {
         salario();
-        compra(nubank, "-600.00", 2, JANEIRO);
-        cenario.pagarFatura(nubank, JANEIRO);
+        UUID itau = cartao(cenario.ana, 4, null, false);
+        compra(itau, "-600.00", 2, FEVEREIRO);
+        cenario.pagarFatura(itau, FEVEREIRO);
 
-        PossoComprarDto dto = caso().executar(new BigDecimal("400.00"), null, 12, nubank);
+        PossoComprarDto dto = caso().executar(new BigDecimal("400.00"), null, 1, nubank);
 
-        assertThat(dto.considerado().parcelasDoMesAtual()).isEqualByComparingTo("0");
-        assertThat(dto.considerado().limiteDisponivel()).isEqualByComparingTo("4700.00");
+        assertThat(dto.considerado().parcelasExistentes())
+                .isEqualTo(new ParcelasExistentes(FEVEREIRO, new BigDecimal("0.00")));
+        assertThat(dto.resposta().opcoes().get(1).percentualDaRenda()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void semCartaoNaoHaParcelasParaExplicar() {
+        salario();
+        compra(nubank, "-600.00", 2, FEVEREIRO);
+
+        PossoComprarDto dto = caso().executar(new BigDecimal("400.00"), null, 12, null);
+
+        assertThat(dto.considerado().parcelasExistentes()).isNull();
     }
 
     @Test
