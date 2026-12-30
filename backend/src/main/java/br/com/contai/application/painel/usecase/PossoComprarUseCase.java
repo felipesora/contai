@@ -140,9 +140,11 @@ public class PossoComprarUseCase {
             parcelasExistentes = new ParcelasExistentes(
                     primeiraFatura, parcelasPorMes.getOrDefault(primeiraFatura, BigDecimal.ZERO.setScale(2)));
             hipoteticas = hipoteticas(cartao, total, parcelasMaximas, primeiraFatura, hoje);
-            LocalDate ultimoVencimento =
-                    ciclo.datasDe(hipoteticas.getLast().getUltimaFatura()).vencimento();
-            ate = ultimoVencimento.isAfter(ate) ? ultimoVencimento : ate;
+            // Um dia a mais, para saber se o último vencimento é véspera de receber
+            LocalDate depoisDaUltima = ciclo.datasDe(hipoteticas.getLast().getUltimaFatura())
+                    .vencimento()
+                    .plusDays(1);
+            ate = depoisDaUltima.isAfter(ate) ? depoisDaUltima : ate;
         }
 
         MovimentosPrevistos semACompra = MovimentosPrevistos.de(dados.ate(ate, hoje), contasDoSaldo, hoje);

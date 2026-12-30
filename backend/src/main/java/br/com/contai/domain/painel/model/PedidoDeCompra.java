@@ -13,8 +13,8 @@ import java.util.Map;
  * @param valorAVista igual a {@code valor} se não há desconto
  * @param rendaMensal zero se não há receita mensal cadastrada
  * @param gasto o do dia a dia, usado só com dias de uso suficientes; pode ser nulo com menos
- * @param movimentos sem a compra. Precisam chegar até {@link LimitesDaCompra#DIAS_DE_PROJECAO_DA_DATA} e até o
- *     vencimento da última parcela
+ * @param movimentos sem a compra. Precisam chegar até {@link LimitesDaCompra#DIAS_DE_PROJECAO_DA_DATA} e até o dia
+ *     seguinte ao vencimento da última parcela, para saber se ele é véspera de receber
  * @param formasNoCartao de 1x em diante, em ordem; vazia sem cartão
  * @param parcelasExistentes as das compras parceladas ainda não pagas, de todos os cartões, por mês de referência
  * @param limiteDisponivel nulo sem cartão ou sem limite cadastrado

@@ -3,9 +3,7 @@ package br.com.contai.domain.painel.model;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -54,7 +52,13 @@ public final class ProjecaoDeSaldo {
 
     /** O menor de todo o horizonte. No empate, o dia mais tarde. */
     public SaldoNoDia menorSaldo() {
-        return menorEntre(0, saldos.length - 1);
+        int menor = 0;
+        for (int dia = 1; dia < saldos.length; dia++) {
+            if (saldoEm(dia).compareTo(saldoEm(menor)) <= 0) {
+                menor = dia;
+            }
+        }
+        return new SaldoNoDia(hoje.plusDays(menor), saldoEm(menor));
     }
 
     /**
@@ -87,31 +91,6 @@ public final class ProjecaoDeSaldo {
             }
         }
         return primeiro;
-    }
-
-    /** O menor saldo de cada mês, a partir do atual, só dos meses que terminam dentro do horizonte. */
-    public List<SaldoNoDia> menorDeCadaMes(int meses) {
-        List<SaldoNoDia> menores = new ArrayList<>();
-        YearMonth atual = YearMonth.from(hoje);
-        for (int i = 0; i < meses; i++) {
-            YearMonth mes = atual.plusMonths(i);
-            int ultimo = dias(mes.atEndOfMonth());
-            if (ultimo >= saldos.length) {
-                break;
-            }
-            menores.add(menorEntre(Math.max(0, dias(mes.atDay(1))), ultimo));
-        }
-        return menores;
-    }
-
-    private SaldoNoDia menorEntre(int primeiro, int ultimo) {
-        int menor = primeiro;
-        for (int dia = primeiro + 1; dia <= ultimo; dia++) {
-            if (saldoEm(dia).compareTo(saldoEm(menor)) <= 0) {
-                menor = dia;
-            }
-        }
-        return new SaldoNoDia(hoje.plusDays(menor), saldoEm(menor));
     }
 
     private BigDecimal saldoEm(int dia) {
