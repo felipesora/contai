@@ -111,8 +111,7 @@ class ContaDaCompraTest {
         "2027-02-10, 1, 200.00, 1, 200.00",
         "2027-02-11, 2, 400.00, 0, 0.00"
     })
-    void contaSoAsParcelasQueVencemAteAData(
-            LocalDate ate, int pagas, BigDecimal compra, int aPagar, BigDecimal falta) {
+    void contaSoAsParcelasQueVencemAteAData(LocalDate ate, int pagas, BigDecimal compra, int aPagar, BigDecimal falta) {
         ContaDaCompra conta = ContaDaCompra.calcular(pedido(), em(2), datas(ate), null);
 
         assertThat(conta.etapas().getFirst().parcelasPagas()).isEqualTo(pagas);

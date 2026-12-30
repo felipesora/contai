@@ -74,8 +74,7 @@ public record ContaDaCompra(
                 depois.stream().map(Parcela::valor).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add));
     }
 
-    private static Etapa desdeHoje(
-            PedidoDeCompra pedido, FormaNoCartao forma, LocalDate ate, BigDecimal gastoPorDia) {
+    private static Etapa desdeHoje(PedidoDeCompra pedido, FormaNoCartao forma, LocalDate ate, BigDecimal gastoPorDia) {
         BigDecimal receitas = somar(pedido.movimentos(), Tipo.RECEITA, ate);
         BigDecimal despesas = somar(pedido.movimentos(), Tipo.DESPESA, ate).negate();
         BigDecimal faturas = somar(pedido.movimentos(), Tipo.FATURA, ate).negate();
@@ -115,9 +114,7 @@ public record ContaDaCompra(
                 etapa.faturas().subtract(anterior.faturas()),
                 etapa.compra().subtract(anterior.compra()),
                 etapa.parcelasPagas(),
-                etapa.gastoDoDiaADia() == null
-                        ? null
-                        : etapa.gastoDoDiaADia().subtract(anterior.gastoDoDiaADia()),
+                etapa.gastoDoDiaADia() == null ? null : etapa.gastoDoDiaADia().subtract(anterior.gastoDoDiaADia()),
                 etapa.sobra());
     }
 

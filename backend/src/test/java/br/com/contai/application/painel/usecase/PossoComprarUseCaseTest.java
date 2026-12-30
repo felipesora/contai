@@ -121,7 +121,8 @@ class PossoComprarUseCaseTest {
                 YearMonth.of(2028, 1),
                 YearMonth.of(2028, 1));
 
-        Etapa em12x = comprar("999.00", nubank).opcoes().get(12).conta().etapas().getLast();
+        Etapa em12x =
+                comprar("999.00", nubank).opcoes().get(12).conta().etapas().getLast();
 
         assertThat(em12x.ate()).isEqualTo("2028-01-11");
         assertThat(em12x.parcelasPagas()).isEqualTo(12);
@@ -153,7 +154,8 @@ class PossoComprarUseCaseTest {
 
         assertThat(resposta.situacao()).isEqualTo(Situacao.ESPERAR);
         assertThat(resposta.avisos()).containsExactly(Aviso.RECEITA_ATRASADA);
-        assertThat(resposta.opcoes().getFirst().conta().etapas().getFirst().receitas()).isEqualByComparingTo("0.00");
+        assertThat(resposta.opcoes().getFirst().conta().etapas().getFirst().receitas())
+                .isEqualByComparingTo("0.00");
     }
 
     @Test
