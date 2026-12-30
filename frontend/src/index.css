@@ -19,6 +19,9 @@
   --color-erro-no-petroleo: #ff9f92;
   /* O rendimento positivo, pelo mesmo motivo. */
   --color-sucesso-no-petroleo: #7fe3c0;
+  /* O card que diz para não comprar agora, e o texto dele. */
+  --color-erro-escuro: #7d2219;
+  --color-erro-escuro-texto: #fbdcd8;
   --color-destaque: #ff6b4a;
   --color-destaque-claro: #ff8466;
   --color-destaque-texto: #2b0f08;

@@ -99,6 +99,10 @@ export function IconeRecorrencias() {
   );
 }
 
+export function IconePossoComprar() {
+  return <IconeDeTraco d="M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1M9.5 14l2 2 3.5-3.5" />;
+}
+
 export function IconeContas() {
   return <IconeDeTraco d="M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18" />;
 }

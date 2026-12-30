@@ -19,3 +19,6 @@ export const GRADE_DOS_BLOCOS =
 
 export const GRADE_DOS_GRAFICOS =
   'grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]';
+
+export const GRADE_DA_COMPRA =
+  'grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';

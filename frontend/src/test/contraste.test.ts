@@ -37,6 +37,7 @@ const TEXTO_E_FUNDOS: Record<string, string[]> = {
     'botao-escuro',
     'perigo',
     'petroleo',
+    'erro-escuro',
     'menu',
     'aviso',
     ...Object.keys(claro).filter((nome) => nome.startsWith('cat-')),
@@ -47,6 +48,7 @@ const TEXTO_E_FUNDOS: Record<string, string[]> = {
   'marca-suave': ['petroleo'],
   'erro-no-petroleo': ['petroleo'],
   'sucesso-no-petroleo': ['petroleo'],
+  'erro-escuro-texto': ['erro-escuro'],
 };
 const PARES = Object.entries(TEXTO_E_FUNDOS).flatMap(([texto, fundos]) =>
   fundos.map((fundo) => [texto, fundo] as const),

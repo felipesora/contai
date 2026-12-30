@@ -96,6 +96,8 @@ export const ROTAS_PAINEL = {
     `/api/painel/gastos-por-categoria?${new URLSearchParams({ mes })}`,
   vencimentos: '/api/painel/vencimentos',
   faturasPrevistas: '/api/painel/faturas-previstas',
+  possoComprar: (parametros: Record<string, string>) =>
+    `/api/painel/posso-comprar?${new URLSearchParams(parametros)}`,
 } as const;
 
 export const ROTAS_ADMIN = {
