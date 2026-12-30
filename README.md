@@ -61,6 +61,8 @@ Também há tema claro, escuro, do sistema ou por horário, um botão para ocult
 | ![Cartões com fatura atual e fatura a pagar](docs/imagens/cartoes.png) | ![Fatura aberta com as compras](docs/imagens/fatura.png) |
 | **Recorrências** | **Compras parceladas** |
 | ![Previstos do mês com ações de pagar, pular e ajustar](docs/imagens/recorrencias.png) | ![Compras parceladas e quanto falta pagar](docs/imagens/parceladas.png) |
+| **Posso comprar?** | **Formas de pagar** |
+| ![Resposta da avaliação de uma compra, com a melhor forma de pagar](docs/imagens/posso-comprar.png) | ![Comparação de cada parcelamento com o menor saldo de cada mês](docs/imagens/posso-comprar-formas.png) |
 | **Investimentos** | **Detalhe do investimento** |
 | ![Total investido e rendimento por produto](docs/imagens/investimentos.png) | ![Histórico de aplicações e valores de um produto](docs/imagens/investimento-detalhe.png) |
 
@@ -81,9 +83,9 @@ Também há tema claro, escuro, do sistema ou por horário, um botão para ocult
 
 ### No celular
 
-| Painel | Lançamentos | Fatura | Investimentos |
-| --- | --- | --- | --- |
-| ![Painel no celular](docs/imagens/celular-painel.png) | ![Lançamentos no celular](docs/imagens/celular-lancamentos.png) | ![Fatura no celular](docs/imagens/celular-fatura.png) | ![Investimentos no celular](docs/imagens/celular-investimentos.png) |
+| Painel | Lançamentos | Fatura | Posso comprar? | Investimentos |
+| --- | --- | --- | --- | --- |
+| ![Painel no celular](docs/imagens/celular-painel.png) | ![Lançamentos no celular](docs/imagens/celular-lancamentos.png) | ![Fatura no celular](docs/imagens/celular-fatura.png) | ![Posso comprar? no celular](docs/imagens/celular-posso-comprar.png) | ![Investimentos no celular](docs/imagens/celular-investimentos.png) |
 
 ## Como os módulos se conectam
 
