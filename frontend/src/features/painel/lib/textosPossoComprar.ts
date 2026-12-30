@@ -1,5 +1,9 @@
 import type { TomDoSelo } from '@/components/ui/Selo';
-import type { OpcaoDePagamento, RespostaDaCompra } from '@/features/painel/api/possoComprar';
+import type {
+  EtapaDaConta,
+  OpcaoDePagamento,
+  RespostaDaCompra,
+} from '@/features/painel/api/possoComprar';
 import { diasEntre } from '@/lib/datas';
 import { deCentavos, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarDiaPorExtenso, formatarMoeda, formatarMoedaSemCentavos } from '@/lib/formatadores';
@@ -221,22 +225,29 @@ export function pesoNaRenda(opcao: OpcaoDePagamento, ocultos: boolean): string |
     : `Somando todas as parcelas, ${Math.ceil(opcao.percentualDaRenda)}% da renda`;
 }
 
-/** "Esta compra", com quantas parcelas já saíram até a data da conta, quando não são todas. */
+/** O que esta compra tira numa etapa. Null se ela não muda nada ali, como à vista depois da primeira etapa. */
 export function rotuloDaCompra(
   { parcelas, conta }: Pick<OpcaoDePagamento, 'parcelas' | 'conta'>,
+  indice: number,
   hoje: string,
-): string {
-  const { parcelasPagas, vencimentoDaPrimeiraParcela } = conta;
-  if (parcelasPagas === 0 && vencimentoDaPrimeiraParcela) {
-    return `Esta compra (a 1ª parcela sai em ${formatarDiaPorExtenso(vencimentoDaPrimeiraParcela, hoje)})`;
+): string | null {
+  const primeira = indice === 0;
+  const pagas = conta.etapas[indice].parcelasPagas;
+  if (pagas === null) return primeira ? 'Esta compra' : null;
+
+  const antes = primeira ? 0 : (conta.etapas[indice - 1].parcelasPagas ?? 0);
+  if (pagas === antes) {
+    return primeira && conta.vencimentoDaPrimeiraParcela
+      ? `Esta compra (a 1ª parcela sai em ${formatarDiaPorExtenso(conta.vencimentoDaPrimeiraParcela, hoje)})`
+      : null;
   }
-  return parcelasPagas === null || parcelasPagas === parcelas
-    ? 'Esta compra'
-    : `Esta compra (${parcelasPagas} de ${parcelas} parcelas)`;
+  if (pagas - antes === parcelas) return 'Esta compra';
+  const quais = pagas - antes === 1 ? `${pagas}ª` : `${antes + 1}ª a ${pagas}ª`;
+  return `Esta compra (${quais} de ${parcelas} parcelas)`;
 }
 
 export function rotuloDaSobra(
-  { sobra, ate, vesperaDeReceber }: OpcaoDePagamento['conta'],
+  { sobra, ate, vesperaDeReceber }: EtapaDaConta,
   hoje: string,
 ): string {
   const data = formatarDiaPorExtenso(ate, hoje);
@@ -244,27 +255,33 @@ export function rotuloDaSobra(
   return `Sobra até ${data}${vesperaDeReceber ? ', véspera de receber' : ''}`;
 }
 
-/** O resultado da conta em uma frase. */
+export function rotuloDoQueFalta({ parcelasAPagar }: OpcaoDePagamento['conta']): string {
+  return `Depois disso, ainda falta pagar ${parcelasAPagar} ${parcelasAPagar === 1 ? 'parcela' : 'parcelas'}`;
+}
+
+/** O dia mais apertado da opção, em uma frase. É sempre uma das datas da conta. */
 export function destaqueDaConta(
-  { impedimento, conta, sobraPorDia }: OpcaoDePagamento,
+  opcao: OpcaoDePagamento,
   hoje: string,
 ): { titulo: string; texto: string } {
+  const { impedimento, conta, menorSaldo, sobraPorDia, sobraAte } = opcao;
+  const menorEm = formatarDiaPorExtenso(opcao.dataDoMenorSaldo, hoje);
   if (impedimento === 'SALDO') {
-    const falta = ehNegativo(conta.sobra) ? negar(conta.sobra) : conta.sobra;
     return {
-      titulo: `Faltam ${formatarMoeda(falta)}`,
-      texto: `A conta ficaria negativa em ${formatarDiaPorExtenso(conta.ate, hoje)}.`,
+      titulo: `Faltam ${formatarMoeda(ehNegativo(menorSaldo) ? negar(menorSaldo) : menorSaldo)}`,
+      texto: `A conta ficaria negativa em ${menorEm}.`,
     };
   }
-  if (conta.gastoDoDiaADia === null) {
+  if (conta.etapas[0].gastoDoDiaADia === null) {
+    const dias = diasEntre(hoje, sobraAte);
     return {
-      titulo: `Dá ${formatarMoedaSemCentavos(sobraPorDia)} por dia, por ${conta.dias} ${conta.dias === 1 ? 'dia' : 'dias'}`,
-      texto: 'Para mercado, transporte, lazer e o resto',
+      titulo: `Dá ${formatarMoedaSemCentavos(sobraPorDia)} por dia, por ${dias} ${dias === 1 ? 'dia' : 'dias'}`,
+      texto: `Para mercado, transporte, lazer e o resto, até ${formatarDiaPorExtenso(sobraAte, hoje)}.`,
     };
   }
   return {
-    titulo: `Sobram ${formatarMoeda(conta.sobra)}`,
-    texto: 'Já com seus gastos do dia a dia descontados',
+    titulo: `Sobram ${formatarMoeda(menorSaldo)}`,
+    texto: `Em ${menorEm}, já com seus gastos do dia a dia descontados.`,
   };
 }
 

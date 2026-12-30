@@ -1,25 +1,70 @@
-import type { OpcaoDePagamento, RespostaDaCompra } from '@/features/painel/api/possoComprar';
+import type {
+  EtapaDaConta,
+  OpcaoDePagamento,
+  RespostaDaCompra,
+} from '@/features/painel/api/possoComprar';
+import { deCentavos, paraCentavos } from '@/lib/dinheiro';
 import type { Mes } from '@/lib/mes';
 
 type Conta = OpcaoDePagamento['conta'];
 
 /** Por padrão, um dia, até a véspera do salário: só o gasto do dia a dia sai dos R$ 1.800,00. */
-export function contaFalsa(dados: Partial<Conta> = {}): Conta {
+export function etapaFalsa(dados: Partial<EtapaDaConta> = {}): EtapaDaConta {
   return {
     ate: '2027-01-06',
-    dias: 1,
     vesperaDeReceber: true,
     receitas: '0.00',
     despesas: '0.00',
     faturas: '0.00',
     compra: '0.00',
     parcelasPagas: 0,
-    vencimentoDaPrimeiraParcela: '2027-02-11',
     gastoDoDiaADia: '49.32',
     sobra: '1750.68',
     ...dados,
   };
 }
+
+/** Por padrão, em 3x: a primeira parcela sai na segunda etapa, e faltam duas. */
+export function contaFalsa(dados: Partial<Conta> = {}): Conta {
+  return {
+    etapas: [
+      etapaFalsa(),
+      etapaFalsa({
+        ate: '2027-03-06',
+        receitas: '8000.00',
+        despesas: '3000.00',
+        faturas: '600.00',
+        compra: '666.68',
+        parcelasPagas: 1,
+        gastoDoDiaADia: '2909.58',
+        sobra: '2574.42',
+      }),
+    ],
+    vencimentoDaPrimeiraParcela: '2027-02-11',
+    parcelasAPagar: 2,
+    faltaPagar: '1333.32',
+    ...dados,
+  };
+}
+
+/** À vista, tudo sai na primeira etapa. */
+const CONTA_A_VISTA: Conta = {
+  etapas: [
+    etapaFalsa({ compra: '2000.00', parcelasPagas: null, sobra: '-249.32' }),
+    etapaFalsa({
+      ate: '2027-03-06',
+      receitas: '8000.00',
+      despesas: '3000.00',
+      faturas: '600.00',
+      parcelasPagas: null,
+      gastoDoDiaADia: '2909.58',
+      sobra: '1241.10',
+    }),
+  ],
+  vencimentoDaPrimeiraParcela: null,
+  parcelasAPagar: 0,
+  faltaPagar: '0.00',
+};
 
 /** Por padrão, em 3x de R$ 666,68, cabendo com folga, com o menor saldo em 6 de janeiro de 2027. */
 export function opcaoFalsa(dados: Partial<OpcaoDePagamento> = {}): OpcaoDePagamento {
@@ -46,12 +91,7 @@ export const aVista = (dados: Partial<OpcaoDePagamento> = {}) =>
     percentualDaRenda: null,
     menorSaldo: '-249.32',
     impedimento: 'SALDO',
-    conta: contaFalsa({
-      compra: '2000.00',
-      parcelasPagas: null,
-      vencimentoDaPrimeiraParcela: null,
-      sobra: '-249.32',
-    }),
+    conta: CONTA_A_VISTA,
     ...dados,
   });
 
@@ -94,16 +134,18 @@ export function respostaFalsa(dados: Partial<RespostaDaCompra> = {}): RespostaDa
   };
 }
 
-const SEM_SALDO: Partial<Conta> = { gastoDoDiaADia: null, sobra: '-200.00' };
-const ATE_A_SOBRA: Partial<Conta> = {
-  ate: '2027-02-06',
-  dias: 32,
-  receitas: '4000.00',
-  despesas: '1500.00',
-  faturas: '1935.20',
-  gastoDoDiaADia: null,
-  sobra: '2364.80',
-};
+/** As sobras voltam a ter o gasto que saiu. */
+function semGasto(etapas: EtapaDaConta[]): EtapaDaConta[] {
+  let gasto = 0n;
+  return etapas.map((etapa) => {
+    gasto += paraCentavos(etapa.gastoDoDiaADia ?? '0.00');
+    return {
+      ...etapa,
+      gastoDoDiaADia: null,
+      sobra: deCentavos(paraCentavos(etapa.sobra) + gasto),
+    };
+  });
+}
 
 /** Com 10 dias de uso: o gasto do dia a dia ainda não é conhecido. */
 export function comPoucoUso(dados: Partial<RespostaDaCompra> = {}): RespostaDaCompra {
@@ -112,7 +154,7 @@ export function comPoucoUso(dados: Partial<RespostaDaCompra> = {}): RespostaDaCo
     ...resposta,
     opcoes: resposta.opcoes.map((opcao) => ({
       ...opcao,
-      conta: { ...opcao.conta, ...(opcao.impedimento === 'SALDO' ? SEM_SALDO : ATE_A_SOBRA) },
+      conta: { ...opcao.conta, etapas: semGasto(opcao.conta.etapas) },
     })),
     considerado: {
       ...resposta.considerado,

@@ -8,6 +8,7 @@ import {
   respostaPrincipal,
   rotuloDaCompra,
   rotuloDaSobra,
+  rotuloDoQueFalta,
   saldoDaOpcao,
   seloDaOpcao,
 } from '@/features/painel/lib/textosPossoComprar';
@@ -15,6 +16,7 @@ import {
   aVista,
   comPoucoUso,
   contaFalsa,
+  etapaFalsa,
   opcaoFalsa,
   respostaFalsa,
 } from '@/features/painel/test/possoComprarFalso';
@@ -283,21 +285,43 @@ describe('linha da forma de pagar', () => {
 
 describe('conta', () => {
   it.each([
-    ['à vista', 0, null, 'Esta compra'],
-    ['todas as parcelas', 2, 2, 'Esta compra'],
-    ['1x já paga', 1, 1, 'Esta compra'],
-    ['parte das parcelas', 2, 1, 'Esta compra (1 de 2 parcelas)'],
-    ['nenhuma parcela', 2, 0, 'Esta compra (a 1ª parcela sai em 11 de fevereiro)'],
-  ])('rótulo da compra: %s', (_, parcelas, parcelasPagas, rotulo) => {
-    expect(rotuloDaCompra({ parcelas, conta: contaFalsa({ parcelasPagas }) }, HOJE)).toBe(rotulo);
+    ['à vista', 0, [null, null], ['Esta compra', null]],
+    ['1x', 1, [0, 1], ['Esta compra (a 1ª parcela sai em 11 de fevereiro)', 'Esta compra']],
+    [
+      'uma parcela por etapa',
+      3,
+      [1, 2],
+      ['Esta compra (1ª de 3 parcelas)', 'Esta compra (2ª de 3 parcelas)'],
+    ],
+    [
+      'várias numa etapa',
+      12,
+      [1, 4],
+      ['Esta compra (1ª de 12 parcelas)', 'Esta compra (2ª a 4ª de 12 parcelas)'],
+    ],
+    ['todas na primeira etapa', 2, [2, 2], ['Esta compra', null]],
+    ['nenhuma nova depois', 3, [1, 1], ['Esta compra (1ª de 3 parcelas)', null]],
+  ])('rótulo da compra: %s', (_, parcelas, pagas, rotulos) => {
+    const etapas = pagas.map((parcelasPagas) => etapaFalsa({ parcelasPagas }));
+    const conta = contaFalsa({ etapas });
+    expect(etapas.map((_, indice) => rotuloDaCompra({ parcelas, conta }, indice, HOJE))).toEqual(
+      rotulos,
+    );
   });
 
   it('rótulo da sobra', () => {
-    expect(rotuloDaSobra(contaFalsa(), HOJE)).toBe('Sobra até 6 de janeiro, véspera de receber');
-    expect(rotuloDaSobra(contaFalsa({ vesperaDeReceber: false }), HOJE)).toBe(
+    expect(rotuloDaSobra(etapaFalsa(), HOJE)).toBe('Sobra até 6 de janeiro, véspera de receber');
+    expect(rotuloDaSobra(etapaFalsa({ vesperaDeReceber: false }), HOJE)).toBe(
       'Sobra até 6 de janeiro',
     );
-    expect(rotuloDaSobra(contaFalsa({ sobra: '-0.01' }), HOJE)).toBe('Falta em 6 de janeiro');
+    expect(rotuloDaSobra(etapaFalsa({ sobra: '-0.01' }), HOJE)).toBe('Falta em 6 de janeiro');
+  });
+
+  it('rótulo do que falta pagar', () => {
+    expect(rotuloDoQueFalta(contaFalsa())).toBe('Depois disso, ainda falta pagar 2 parcelas');
+    expect(rotuloDoQueFalta(contaFalsa({ parcelasAPagar: 1 }))).toBe(
+      'Depois disso, ainda falta pagar 1 parcela',
+    );
   });
 
   describe('destaque', () => {
@@ -305,28 +329,31 @@ describe('conta', () => {
       const { titulo, texto } = destaqueDaConta(...args);
       return [limpo(titulo), texto];
     };
+    const semGasto = contaFalsa({ etapas: [etapaFalsa({ gastoDoDiaADia: null })] });
 
     it('falta saldo, mesmo sem conhecer os gastos', () => {
-      const falta = (gastoDoDiaADia: string | null) =>
-        aVista({ conta: contaFalsa({ sobra: '-150.00', gastoDoDiaADia }) });
+      const falta = { menorSaldo: '-150.00' };
       const esperado = ['Faltam R$ 150,00', 'A conta ficaria negativa em 6 de janeiro.'];
-      expect(destaque(falta('49.32'), HOJE)).toEqual(esperado);
-      expect(destaque(falta(null), HOJE)).toEqual(esperado);
+      expect(destaque(aVista(falta), HOJE)).toEqual(esperado);
+      expect(destaque(aVista({ ...falta, conta: semGasto }), HOJE)).toEqual(esperado);
     });
 
     it.each([
-      [36, 'Dá R$ 69 por dia, por 36 dias'],
-      [1, 'Dá R$ 69 por dia, por 1 dia'],
-    ])('sem conhecer os gastos, por %i dia(s)', (dias, titulo) => {
-      const opcao = opcaoFalsa({
-        sobraPorDia: '69.44',
-        conta: contaFalsa({ dias, gastoDoDiaADia: null }),
-      });
-      expect(destaque(opcao, HOJE)).toEqual([titulo, 'Para mercado, transporte, lazer e o resto']);
+      ['2027-02-10', 'Dá R$ 69 por dia, por 36 dias', '10 de fevereiro'],
+      ['2027-01-06', 'Dá R$ 69 por dia, por 1 dia', '6 de janeiro'],
+    ])('sem conhecer os gastos, até %s', (sobraAte, titulo, data) => {
+      const opcao = opcaoFalsa({ sobraPorDia: '69.44', sobraAte, conta: semGasto });
+      expect(destaque(opcao, HOJE)).toEqual([
+        titulo,
+        `Para mercado, transporte, lazer e o resto, até ${data}.`,
+      ]);
     });
 
     it('com os gastos descontados, também com outro impedimento', () => {
-      const esperado = ['Sobram R$ 1.750,68', 'Já com seus gastos do dia a dia descontados'];
+      const esperado = [
+        'Sobram R$ 1.750,68',
+        'Em 6 de janeiro, já com seus gastos do dia a dia descontados.',
+      ];
       expect(destaque(opcaoFalsa(), HOJE)).toEqual(esperado);
       expect(destaque(opcaoFalsa({ impedimento: 'RENDA' }), HOJE)).toEqual(esperado);
     });

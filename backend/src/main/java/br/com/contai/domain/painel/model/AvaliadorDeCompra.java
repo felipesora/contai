@@ -13,6 +13,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 /**
  * A regra de "Posso comprar?" (ADR 0031): fixa, sem IA, e os mesmos dados dão sempre a mesma resposta. Java puro e sem
@@ -26,12 +28,14 @@ public final class AvaliadorDeCompra {
     private final boolean conheceOGasto;
     private final BigDecimal gastoPorDia;
     private final LocalDate fim;
+    private final SortedSet<LocalDate> datasEmComum;
 
     private AvaliadorDeCompra(PedidoDeCompra pedido) {
         this.pedido = pedido;
         this.conheceOGasto = pedido.diasDeUso() >= LimitesDaCompra.DIAS_PARA_RECOMENDAR;
         this.gastoPorDia = conheceOGasto ? pedido.gasto().porDia() : BigDecimal.ZERO;
         this.fim = fimDoHorizonte(pedido);
+        this.datasEmComum = datasEmComum();
     }
 
     public static RespostaDaCompra avaliar(PedidoDeCompra pedido) {
@@ -67,6 +71,36 @@ public final class AvaliadorDeCompra {
         return pedido.formasNoCartao().stream()
                 .map(FormaNoCartao::ultimoVencimento)
                 .reduce(pedido.hoje().plusDays(LimitesDaCompra.DIAS_DE_PROJECAO), AvaliadorDeCompra::maisTarde);
+    }
+
+    /**
+     * Onde a conta de todas as opções para, para dar para comparar: a véspera do próximo dinheiro a entrar e a véspera do
+     * primeiro que entra depois da primeira parcela. Só com a primeira data, 2x e 12x dariam o mesmo resultado, porque
+     * nenhuma parcela venceu ainda.
+     */
+    private SortedSet<LocalDate> datasEmComum() {
+        SortedSet<LocalDate> datas = new TreeSet<>();
+        LocalDate proxima = vesperaDeReceberDepoisDe(pedido.hoje());
+        if (proxima != null) {
+            datas.add(proxima);
+        }
+        if (!pedido.formasNoCartao().isEmpty()) {
+            LocalDate vencimento =
+                    pedido.formasNoCartao().getFirst().parcelas().getFirst().vencimento();
+            LocalDate depois = vesperaDeReceberDepoisDe(vencimento);
+            datas.add(depois == null ? vencimento : depois);
+        }
+        return datas;
+    }
+
+    /** Nula se nada entra até o fim do horizonte. */
+    private LocalDate vesperaDeReceberDepoisDe(LocalDate dia) {
+        return pedido.movimentos().stream()
+                .filter(m -> m.tipo() == Movimento.Tipo.RECEITA && m.data().isAfter(dia))
+                .map(m -> m.data().minusDays(1))
+                .filter(vespera -> !vespera.isAfter(fim))
+                .min(Comparator.naturalOrder())
+                .orElse(null);
     }
 
     private static LocalDate maisTarde(LocalDate a, LocalDate b) {
@@ -136,7 +170,9 @@ public final class AvaliadorDeCompra {
         List<Parcela> parcelas = forma == null ? List.of() : forma.parcelas();
         SaldoNoDia menor = projecao.menorSaldo();
         Sobra sobra = projecao.sobraPorDia();
-        LocalDate ate = conheceOGasto || impedimento == Impedimento.SALDO ? menor.data() : sobra.ate();
+        // O dia mais apertado desta opção pode ser outro, e a conta precisa mostrar de onde ele sai
+        SortedSet<LocalDate> datas = new TreeSet<>(datasEmComum);
+        datas.add(conheceOGasto || impedimento == Impedimento.SALDO ? menor.data() : sobra.ate());
         BigDecimal folga = gastoPorDia.multiply(BigDecimal.valueOf(LimitesDaCompra.DIAS_DE_FOLGA));
         boolean apertada = impedimento == null && menor.valor().compareTo(folga) < 0;
         return new OpcaoDePagamento(
@@ -149,7 +185,7 @@ public final class AvaliadorDeCompra {
                 percentualDaRenda,
                 impedimento,
                 apertada,
-                ContaDaCompra.calcular(pedido, forma, ate, conheceOGasto ? menor.valor() : null));
+                ContaDaCompra.calcular(pedido, forma, datas, conheceOGasto ? gastoPorDia : null));
     }
 
     /**

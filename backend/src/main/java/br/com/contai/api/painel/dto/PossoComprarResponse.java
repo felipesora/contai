@@ -75,31 +75,39 @@ public record PossoComprarResponse(
 
     /** Já em centavos, para a conta fechar: ver {@link ContaDaCompra}. O saldo atual está em {@link Considerado}. */
     public record Conta(
+            List<Etapa> etapas, LocalDate vencimentoDaPrimeiraParcela, int parcelasAPagar, String faltaPagar) {
+
+        static Conta de(ContaDaCompra conta) {
+            return new Conta(
+                    conta.etapas().stream().map(Etapa::de).toList(),
+                    conta.vencimentoDaPrimeiraParcela(),
+                    conta.parcelasAPagar(),
+                    ValorMonetario.escrever(conta.faltaPagar()));
+        }
+    }
+
+    public record Etapa(
             LocalDate ate,
-            int dias,
             boolean vesperaDeReceber,
             String receitas,
             String despesas,
             String faturas,
             String compra,
             Integer parcelasPagas,
-            LocalDate vencimentoDaPrimeiraParcela,
             String gastoDoDiaADia,
             String sobra) {
 
-        static Conta de(ContaDaCompra conta) {
-            return new Conta(
-                    conta.ate(),
-                    conta.dias(),
-                    conta.vesperaDeReceber(),
-                    ValorMonetario.escrever(conta.receitas()),
-                    ValorMonetario.escrever(conta.despesas()),
-                    ValorMonetario.escrever(conta.faturas()),
-                    ValorMonetario.escrever(conta.compra()),
-                    conta.parcelasPagas(),
-                    conta.vencimentoDaPrimeiraParcela(),
-                    ValorMonetario.escrever(conta.gastoDoDiaADia()),
-                    ValorMonetario.escrever(conta.sobra()));
+        static Etapa de(ContaDaCompra.Etapa etapa) {
+            return new Etapa(
+                    etapa.ate(),
+                    etapa.vesperaDeReceber(),
+                    ValorMonetario.escrever(etapa.receitas()),
+                    ValorMonetario.escrever(etapa.despesas()),
+                    ValorMonetario.escrever(etapa.faturas()),
+                    ValorMonetario.escrever(etapa.compra()),
+                    etapa.parcelasPagas(),
+                    ValorMonetario.escrever(etapa.gastoDoDiaADia()),
+                    ValorMonetario.escrever(etapa.sobra()));
         }
     }
 

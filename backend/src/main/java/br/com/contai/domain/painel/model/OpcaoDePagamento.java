@@ -13,8 +13,8 @@ import java.math.BigDecimal;
  * @param percentualDaRenda no mês mais pesado, com as parcelas que já existem; nulo à vista
  * @param impedimento o primeiro que falhou; nulo se a compra cabe
  * @param apertada cabe, mas com pouca folga no pior dia
- * @param conta até o dia do menor saldo. Sem conhecer o gasto do dia a dia, até o dia da sobra, menos com o impedimento
- *     {@code SALDO}
+ * @param conta para nas mesmas datas em todas as opções e também no dia mais apertado desta: o do menor saldo ou, sem
+ *     conhecer o gasto do dia a dia e sem o impedimento {@code SALDO}, o da sobra
  */
 public record OpcaoDePagamento(
         int parcelas,
