@@ -65,7 +65,7 @@ export function respostaFalsa(dados: Partial<RespostaDaCompra> = {}): RespostaDa
       saldoAtual: '1800.00',
       rendaMensal: '4000.00',
       despesasFixasMensais: '1500.00',
-      parcelasDoMesAtual: '300.00',
+      parcelasExistentes: { mes: '2027-02' as Mes, valor: '300.00' },
       limiteDisponivel: '7100.00',
       gastoDoDiaADiaMensal: '1350.00',
       diasDeUso: 180,

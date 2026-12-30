@@ -204,16 +204,21 @@ export function seloDaOpcao(
   return opcao.apertada ? { texto: 'Apertado', tom: 'alerta' } : { texto: 'Cabe', tom: 'sucesso' };
 }
 
-/**
- * "R$ 666,68 por mês, 24% da renda". Com os valores ocultos, sem o percentual: com o valor que a pessoa digitou, ele
- * diria quanto ela ganha. Arredonda para cima, para 30,1% não aparecer como 30% e estar impedido.
- */
-export function precoDaOpcao(opcao: OpcaoDePagamento, ocultos: boolean): string {
+/** "R$ 666,68 por mês"; em 1x e à vista, só o valor. */
+export function precoDaOpcao(opcao: OpcaoDePagamento): string {
   if (opcao.parcelas === 0 || !opcao.valorDaPrimeiraParcela) return formatarMoeda(opcao.total);
-  const preco = `${formatarMoeda(opcao.valorDaPrimeiraParcela)}${opcao.parcelas > 1 ? ' por mês' : ''}`;
+  return `${formatarMoeda(opcao.valorDaPrimeiraParcela)}${opcao.parcelas > 1 ? ' por mês' : ''}`;
+}
+
+/**
+ * "Somando todas as parcelas, 24% da renda": o percentual inclui as que a pessoa já tem. Null à vista e com os valores
+ * ocultos: com o valor que a pessoa digitou, ele diria quanto ela ganha. Arredonda para cima, para 30,1% não aparecer
+ * como 30% e estar impedido.
+ */
+export function pesoNaRenda(opcao: OpcaoDePagamento, ocultos: boolean): string | null {
   return ocultos || opcao.percentualDaRenda === null
-    ? preco
-    : `${preco}, ${Math.ceil(opcao.percentualDaRenda)}% da renda`;
+    ? null
+    : `Somando todas as parcelas, ${Math.ceil(opcao.percentualDaRenda)}% da renda`;
 }
 
 /** O que a linha mostra em destaque e, quando há, a data embaixo. */

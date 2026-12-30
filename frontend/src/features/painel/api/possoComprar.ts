@@ -55,7 +55,8 @@ const esquemaPossoComprar = z.object({
     saldoAtual: esquemaValor,
     rendaMensal: esquemaValor,
     despesasFixasMensais: esquemaValor,
-    parcelasDoMesAtual: esquemaValor,
+    /** As de todos os cartões, no mês da primeira fatura em que a compra entraria. Null sem cartão. */
+    parcelasExistentes: z.object({ mes: esquemaMes, valor: esquemaValor }).nullable(),
     /** Null sem cartão ou sem limite cadastrado. */
     limiteDisponivel: esquemaValor.nullable(),
     /** Null com menos de 30 dias de uso, em qualquer situação: aí as projeções não descontam esse gasto. */

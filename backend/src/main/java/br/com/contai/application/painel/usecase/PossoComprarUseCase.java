@@ -3,6 +3,7 @@ package br.com.contai.application.painel.usecase;
 import br.com.contai.application.cartao.usecase.CartoesDoUsuario;
 import br.com.contai.application.painel.dto.PossoComprarDto;
 import br.com.contai.application.painel.dto.PossoComprarDto.Considerado;
+import br.com.contai.application.painel.dto.PossoComprarDto.ParcelasExistentes;
 import br.com.contai.application.shared.Calendario;
 import br.com.contai.application.shared.port.CurrentUser;
 import br.com.contai.domain.cartao.model.Cartao;
@@ -122,12 +123,13 @@ public class PossoComprarUseCase {
                         primeiraConta,
                         hoje);
         ContasFixas fixas = ContasFixas.calcular(dados.recorrencias(), contasDoSaldo, YearMonth.from(hoje));
-        Map<YearMonth, BigDecimal> parcelasExistentes = parcelasExistentes(dados, hoje);
+        Map<YearMonth, BigDecimal> parcelasPorMes = parcelasPorMes(dados, hoje);
 
         List<Compra> hipoteticas = List.of();
         BigDecimal limiteDisponivel = null;
         LocalDate ate = hoje.plusDays(LimitesDaCompra.DIAS_DE_PROJECAO_DA_DATA);
         CicloDoCartao ciclo = null;
+        ParcelasExistentes parcelasExistentes = null;
         if (cartao != null) {
             FaturasDoCartao faturas = dados.faturasDe(cartao);
             List<Compra> doCartao = dados.comprasDe(cartao.getId());
@@ -135,6 +137,8 @@ public class PossoComprarUseCase {
             limiteDisponivel = FaturasDoCartao.limiteDisponivel(cartao.getLimite(), faturas.calcular(doCartao, hoje));
             // Quando a fatura de hoje já foi paga, a compra recusaria essa fatura, e a pessoa escolheria a seguinte
             YearMonth primeiraFatura = faturas.primeiraQueAceita(faturas.naoMudam(doCartao), hoje);
+            parcelasExistentes = new ParcelasExistentes(
+                    primeiraFatura, parcelasPorMes.getOrDefault(primeiraFatura, BigDecimal.ZERO.setScale(2)));
             hipoteticas = hipoteticas(cartao, total, parcelasMaximas, primeiraFatura, hoje);
             LocalDate ultimoVencimento =
                     ciclo.datasDe(hipoteticas.getLast().getUltimaFatura()).vencimento();
@@ -161,12 +165,11 @@ public class PossoComprarUseCase {
                 semACompra.movimentos(),
                 semACompra.temReceitaAtrasada(),
                 formas,
-                parcelasExistentes,
+                parcelasPorMes,
                 limiteDisponivel,
                 cdiAnual));
-        BigDecimal parcelasDoMes = parcelasExistentes.getOrDefault(YearMonth.from(hoje), BigDecimal.ZERO.setScale(2));
         return new PossoComprarDto(
-                resposta, new Considerado(saldoAtual, fixas, parcelasDoMes, limiteDisponivel, gasto, diasDeUso));
+                resposta, new Considerado(saldoAtual, fixas, parcelasExistentes, limiteDisponivel, gasto, diasDeUso));
     }
 
     private static BigDecimal validarPositivo(BigDecimal valor, String mensagem) {
@@ -210,7 +213,7 @@ public class PossoComprarUseCase {
      * Quanto as compras parceladas ainda pesam em cada mês, em valor positivo e somando todos os cartões. O resto das
      * faturas não entra: já está no gasto do dia a dia.
      */
-    private static Map<YearMonth, BigDecimal> parcelasExistentes(DadosDosCompromissos dados, LocalDate hoje) {
+    private static Map<YearMonth, BigDecimal> parcelasPorMes(DadosDosCompromissos dados, LocalDate hoje) {
         Map<YearMonth, BigDecimal> porMes = new HashMap<>();
         for (Cartao cartao : dados.cartoes()) {
             for (Fatura fatura : dados.faturasDe(cartao).calcular(dados.comprasDe(cartao.getId()), hoje)) {

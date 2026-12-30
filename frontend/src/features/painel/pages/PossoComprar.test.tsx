@@ -269,10 +269,31 @@ describe('resposta', () => {
       'Saldo hoje, sem investimentosR$ 1.800,00',
       'Renda por mêsR$ 4.000,00',
       'Contas fixas por mêsR$ 1.500,00',
-      'Parcelas deste mês a pagarR$ 300,00',
+      'Parcelas que você já tem em fevereiroR$ 300,00',
       'Limite livre no cartãoR$ 7.100,00',
       'Gastos do dia a dia por mêsmédia dos últimos 90 diasR$ 1.350,00',
     ]);
+  });
+
+  it('as parcelas aparecem com zero, e somem quando não vêm', async () => {
+    const com = (
+      parcelasExistentes: RespostaDaCompra['considerado']['parcelasExistentes'],
+    ): RespostaDaCompra => {
+      const resposta = respostaFalsa();
+      return { ...resposta, considerado: { ...resposta.considerado, parcelasExistentes } };
+    };
+    let resposta = com({ mes: '2027-01', valor: '0.00' });
+    await abrir({ resposta: () => Response.json(resposta) });
+    await avaliar();
+    const rotulo = await screen.findByText('Parcelas que você já tem em janeiro');
+    expect(rotulo.parentElement).toHaveTextContent(/R\$\s0,00$/);
+
+    resposta = com(null);
+    await userEvent.click(botao());
+    await waitFor(() =>
+      expect(screen.queryByText(/Parcelas que você já tem/)).not.toBeInTheDocument(),
+    );
+    expect(await titulo('O que eu considerei')).toBeInTheDocument();
   });
 
   it.each(['SO_MOSTRA', 'ESPERAR', 'CONTA_NEGATIVA'] as const)(
@@ -306,6 +327,17 @@ describe('formas de pagar e gráfico', () => {
     ]);
     expect(document.querySelectorAll('.bg-destaque[style]')).toHaveLength(1);
     expect(grafico().getByText(/já estão descontados/)).toBeInTheDocument();
+  });
+
+  it('o peso na renda fica em outra linha, e à vista não tem', async () => {
+    await abrir();
+    await avaliar();
+    await titulo(TITULO_3X);
+    const peso = 'Somando todas as parcelas, 24% da renda';
+    expect(within(forma(/^3x/)).getByText(peso)).toBeInTheDocument();
+    expect(within(forma(/^3x/)).getByText(/^R\$\s666,68 por mês$/)).toBeInTheDocument();
+    expect(within(forma(/^1x/)).getByText(/^R\$\s2\.000,00$/)).toBeInTheDocument();
+    expect(forma(/^À vista/)).not.toHaveTextContent(/da renda/);
   });
 
   it('escolher outra muda o gráfico, sem consulta nova, e mantém o foco e o anúncio', async () => {
