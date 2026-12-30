@@ -136,7 +136,8 @@ jobs:
           cd /opt/contai
           # Compose e arquivos de infra na mesma versão das imagens
           git fetch --quiet origin
-          git checkout --quiet --detach "$SHA"
+          # --force: uma diferença só de fim de linha na cópia da VPS já travou o deploy. O .env não é versionado e fica
+          git checkout --quiet --force --detach "$SHA"
           export IMAGE_TAG="$SHA"
           COMPOSE="docker compose -f infra/docker-compose.prod.yml --env-file .env"
           $COMPOSE pull
