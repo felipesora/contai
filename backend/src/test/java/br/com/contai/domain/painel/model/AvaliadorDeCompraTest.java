@@ -3,6 +3,7 @@ package br.com.contai.domain.painel.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import br.com.contai.domain.painel.model.ContaDaCompra.Etapa;
 import br.com.contai.domain.painel.model.FormaNoCartao.Parcela;
 import br.com.contai.domain.painel.model.Movimento.Tipo;
 import br.com.contai.domain.painel.model.OpcaoDePagamento.Impedimento;
@@ -303,35 +304,74 @@ class AvaliadorDeCompraTest {
     // ---------- conta ----------
 
     @Test
-    void comOGastoConhecidoAContaVaiAteOMenorSaldo() {
-        ContaDaCompra conta = cenario.comprar("2000.00").opcoes().get(1).conta();
+    void oDiaMaisApertadoEntraNaContaQuandoNaoEUmaDasDatasEmComum() {
+        ContaDaCompra em1x = cenario.comprar("2000.00").opcoes().get(1).conta();
+        ContaDaCompra em3x = cenario.comprar("2000.00").opcoes().get(3).conta();
 
-        // 1.800 + 8.000 − 3.000 − 600 − 2.000 = 4.200, menos 60 dias de gasto
-        assertThat(conta.ate()).isEqualTo("2027-03-06");
-        assertThat(conta.dias()).isEqualTo(60);
-        assertThat(conta.vesperaDeReceber()).isTrue();
-        assertThat(conta.receitas()).isEqualByComparingTo("8000.00");
-        assertThat(conta.despesas()).isEqualByComparingTo("3000.00");
-        assertThat(conta.faturas()).isEqualByComparingTo("600.00");
-        assertThat(conta.compra()).isEqualByComparingTo("2000.00");
-        assertThat(conta.gastoDoDiaADia()).isEqualByComparingTo("2958.90");
-        assertThat(conta.sobra()).isEqualByComparingTo("1241.10");
+        // A primeira parcela vence em 11/02, e o salário seguinte cai em 07/03
+        assertThat(em3x.etapas()).extracting(Etapa::ate).containsExactly(dia(1, 6), dia(3, 6));
+        assertThat(em1x.etapas()).extracting(Etapa::ate).containsExactly(dia(1, 6), dia(3, 6));
+
+        cenario.movimentos.add(new Movimento(dia(4, 6), new BigDecimal("-5000.00"), Tipo.DESPESA));
+        OpcaoDePagamento comIpva = cenario.comprar("300.00").opcoes().get(1);
+        assertThat(comIpva.menorSaldo().data()).isEqualTo(dia(4, 6));
+        assertThat(comIpva.conta().etapas()).extracting(Etapa::ate).containsExactly(dia(1, 6), dia(3, 6), dia(4, 6));
+        assertThat(reais(comIpva.menorSaldo().valor()))
+                .isEqualTo(comIpva.conta().etapas().getLast().sobra().toString());
     }
 
     @Test
-    void comImpedimentoDeSaldoAContaVaiAteOMenorSaldoMesmoComPoucoUso() {
+    void comOGastoConhecidoCadaEtapaDescontaODela() {
+        List<Etapa> etapas = cenario.comprar("2000.00").opcoes().get(1).conta().etapas();
+
+        // Um dia de gasto, e depois mais 59
+        assertThat(etapas.getFirst().gastoDoDiaADia()).isEqualByComparingTo("49.32");
+        assertThat(etapas.getFirst().sobra()).isEqualByComparingTo("1750.68");
+        Etapa segunda = etapas.getLast();
+        assertThat(segunda.receitas()).isEqualByComparingTo("8000.00");
+        assertThat(segunda.despesas()).isEqualByComparingTo("3000.00");
+        assertThat(segunda.faturas()).isEqualByComparingTo("600.00");
+        assertThat(segunda.compra()).isEqualByComparingTo("2000.00");
+        assertThat(segunda.gastoDoDiaADia()).isEqualByComparingTo("2909.58");
+        assertThat(segunda.sobra()).isEqualByComparingTo("1241.10");
+    }
+
+    @Test
+    void comImpedimentoDeSaldoAContaPassaPeloMenorSaldoMesmoComPoucoUso() {
         cenario.diasDeUso = 10;
 
         OpcaoDePagamento aVista = cenario.comprar("2000.00").opcoes().getFirst();
 
         assertThat(aVista.impedimento()).isEqualTo(Impedimento.SALDO);
-        assertThat(aVista.conta().ate()).isEqualTo(aVista.menorSaldo().data()).isEqualTo("2027-01-06");
-        assertThat(aVista.conta().sobra()).isEqualByComparingTo("-200.00");
-        assertThat(aVista.conta().gastoDoDiaADia()).isNull();
+        Etapa primeira = aVista.conta().etapas().getFirst();
+        assertThat(primeira.ate()).isEqualTo(aVista.menorSaldo().data()).isEqualTo(dia(1, 6));
+        assertThat(primeira.sobra()).isEqualByComparingTo("-200.00");
+        assertThat(primeira.gastoDoDiaADia()).isNull();
     }
 
     @Test
-    void aContaFechaNosCentavosEDaUmNumeroQueATelaJaUsa() {
+    void semCartaoAContaParaNaVesperaDeReceber() {
+        cenario.maximoDeParcelas = 0;
+
+        assertThat(cenario.comprar("300.00").opcoes().getFirst().conta().etapas())
+                .extracting(Etapa::ate)
+                .containsExactly(dia(1, 6));
+    }
+
+    @Test
+    void semReceitaPrevistaASegundaDataEOVencimentoDaPrimeiraParcela() {
+        cenario.semGasto();
+        cenario.movimentos = List.of();
+        cenario.maximoDeParcelas = 1;
+
+        // 90 dias depois, sem nada para entrar, é o menor saldo
+        assertThat(cenario.comprar("300.00").opcoes().get(1).conta().etapas())
+                .extracting(Etapa::ate)
+                .containsExactly(dia(2, 11), HOJE.plusDays(90));
+    }
+
+    @Test
+    void aContaFechaNosCentavosENasMesmasDatasEmTodasAsOpcoes() {
         Random sorteio = new Random(335);
         for (int i = 0; i < 1000; i++) {
             Cenario sorteado = Cenario.sorteado(sorteio);
@@ -341,31 +381,41 @@ class AvaliadorDeCompraTest {
             for (OpcaoDePagamento opcao : sorteado.comprar(valor.toString()).opcoes()) {
                 ContaDaCompra conta = opcao.conta();
                 String caso = "cenário %d, %dx".formatted(i, opcao.parcelas());
-                BigDecimal gasto = conheceOGasto ? conta.gastoDoDiaADia() : BigDecimal.ZERO;
-                assertThat(sorteado.saldo
-                                .add(conta.receitas())
-                                .subtract(conta.despesas())
-                                .subtract(conta.faturas())
-                                .subtract(conta.compra())
-                                .subtract(gasto))
-                        .as(caso)
-                        .isEqualByComparingTo(conta.sobra());
-                assertThat(gasto).as(caso).isNotNegative();
-                assertThat(conta.sobra().scale()).as(caso).isEqualTo(2);
+                assertThat(conta.etapas()).as(caso).extracting(Etapa::ate).contains(dia(1, 6), dia(3, 6));
 
-                if (conheceOGasto || opcao.impedimento() == Impedimento.SALDO) {
-                    assertThat(conta.ate())
-                            .as(caso)
-                            .isEqualTo(opcao.menorSaldo().data());
-                    assertThat(conta.sobra().toString())
+                BigDecimal saldo = sorteado.saldo;
+                BigDecimal compra = BigDecimal.ZERO;
+                for (Etapa etapa : conta.etapas()) {
+                    BigDecimal gasto = conheceOGasto ? etapa.gastoDoDiaADia() : BigDecimal.ZERO;
+                    saldo = saldo.add(etapa.receitas())
+                            .subtract(etapa.despesas())
+                            .subtract(etapa.faturas())
+                            .subtract(etapa.compra())
+                            .subtract(gasto);
+                    compra = compra.add(etapa.compra());
+                    assertThat(etapa.sobra()).as(caso).isEqualByComparingTo(saldo);
+                    assertThat(etapa.sobra().scale()).as(caso).isEqualTo(2);
+                    assertThat(gasto).as(caso).isNotNegative();
+                    assertThat(etapa.gastoDoDiaADia() == null).as(caso).isEqualTo(!conheceOGasto);
+                }
+                assertThat(compra.add(conta.faltaPagar())).as(caso).isEqualByComparingTo(valor);
+
+                boolean noMenorSaldo = conheceOGasto || opcao.impedimento() == Impedimento.SALDO;
+                LocalDate aperto = noMenorSaldo
+                        ? opcao.menorSaldo().data()
+                        : opcao.sobraPorDia().ate();
+                BigDecimal sobra = conta.etapas().stream()
+                        .filter(e -> e.ate().equals(aperto))
+                        .findFirst()
+                        .orElseThrow()
+                        .sobra();
+                if (noMenorSaldo) {
+                    assertThat(sobra.toString())
                             .as(caso)
                             .isEqualTo(reais(opcao.menorSaldo().valor()));
                 } else {
-                    assertThat(conta.gastoDoDiaADia()).as(caso).isNull();
-                    assertThat(conta.ate())
-                            .as(caso)
-                            .isEqualTo(opcao.sobraPorDia().ate());
-                    assertThat(conta.sobra().divide(BigDecimal.valueOf(conta.dias()), 30, RoundingMode.FLOOR))
+                    long dias = ChronoUnit.DAYS.between(HOJE, aperto);
+                    assertThat(sobra.divide(BigDecimal.valueOf(dias), 30, RoundingMode.FLOOR))
                             .as(caso)
                             .isEqualByComparingTo(opcao.sobraPorDia().valor());
                 }
@@ -469,6 +519,10 @@ class AvaliadorDeCompraTest {
     }
 
     // ---------- montagem ----------
+
+    private static LocalDate dia(int mes, int dia) {
+        return LocalDate.of(2027, mes, dia);
+    }
 
     private static String reais(BigDecimal valor) {
         return valor.setScale(2, RoundingMode.HALF_UP).toString();

@@ -2,6 +2,7 @@ package br.com.contai.domain.painel.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.contai.domain.painel.model.ContaDaCompra.Etapa;
 import br.com.contai.domain.painel.model.FormaNoCartao.Parcela;
 import br.com.contai.domain.painel.model.Movimento.Tipo;
 import java.math.BigDecimal;
@@ -11,6 +12,8 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -29,67 +32,107 @@ class ContaDaCompraTest {
             new Movimento(LocalDate.of(2027, 1, 11), new BigDecimal("-900.00"), Tipo.FATURA),
             new Movimento(LocalDate.of(2027, 2, 5), new BigDecimal("4000.00"), Tipo.RECEITA));
 
+    private static final LocalDate VESPERA_DE_JANEIRO = LocalDate.of(2027, 1, 7);
+    private static final LocalDate VESPERA_DE_FEVEREIRO = LocalDate.of(2027, 2, 4);
+
     @ParameterizedTest
     @CsvSource({
-        "0, 2027-01-07, 8,  400.00,  50.00",
-        "1, 2027-02-04, 36, 2300.00, 63.88",
-        "2, 2027-02-04, 36, 2500.00, 69.44"
+        "0, 400.00, 2300.00, 0, 0.00,   50.00, 2027-01-07",
+        "1, 800.00, 2300.00, 0, 0.00,   63.88, 2027-02-04",
+        "2, 800.00, 2500.00, 1, 200.00, 69.44, 2027-02-04"
     })
-    void tabelaDoExemplo(int parcelas, LocalDate ate, int dias, BigDecimal sobra, BigDecimal porDia) {
+    void asOpcoesParamNasMesmasDuasDatas(
+            int parcelas,
+            BigDecimal emJaneiro,
+            BigDecimal emFevereiro,
+            int aPagar,
+            BigDecimal falta,
+            BigDecimal porDia,
+            LocalDate sobraAte) {
         OpcaoDePagamento opcao = opcoes().get(parcelas);
 
-        assertThat(opcao.conta().ate()).isEqualTo(ate);
-        assertThat(opcao.conta().dias()).isEqualTo(dias);
-        assertThat(opcao.conta().sobra()).isEqualTo(sobra);
-        assertThat(opcao.conta().vesperaDeReceber()).isTrue();
+        assertThat(opcao.conta().etapas())
+                .extracting(Etapa::ate)
+                .containsExactly(VESPERA_DE_JANEIRO, VESPERA_DE_FEVEREIRO);
+        assertThat(opcao.conta().etapas()).extracting(Etapa::sobra).containsExactly(emJaneiro, emFevereiro);
+        assertThat(opcao.conta().etapas()).allMatch(Etapa::vesperaDeReceber);
+        assertThat(opcao.conta().parcelasAPagar()).isEqualTo(aPagar);
+        assertThat(opcao.conta().faltaPagar()).isEqualTo(falta);
         assertThat(opcao.sobraPorDia().valor().setScale(2, RoundingMode.DOWN)).isEqualTo(porDia);
+        assertThat(opcao.sobraPorDia().ate()).isEqualTo(sobraAte);
     }
 
     @Test
-    void aContaDe2xDoExemplo() {
+    void aSegundaEtapaSoTemOQueAconteceDepoisDaPrimeira() {
+        BigDecimal zero = new BigDecimal("0.00");
         assertThat(opcoes().get(2).conta())
                 .isEqualTo(new ContaDaCompra(
-                        LocalDate.of(2027, 2, 4),
-                        36,
-                        true,
-                        new BigDecimal("4000.00"),
-                        new BigDecimal("1200.00"),
-                        new BigDecimal("900.00"),
-                        new BigDecimal("200.00"),
-                        1,
+                        List.of(
+                                new Etapa(
+                                        VESPERA_DE_JANEIRO,
+                                        true,
+                                        zero,
+                                        zero,
+                                        zero,
+                                        zero,
+                                        0,
+                                        null,
+                                        new BigDecimal("800.00")),
+                                new Etapa(
+                                        VESPERA_DE_FEVEREIRO,
+                                        true,
+                                        new BigDecimal("4000.00"),
+                                        new BigDecimal("1200.00"),
+                                        new BigDecimal("900.00"),
+                                        new BigDecimal("200.00"),
+                                        1,
+                                        null,
+                                        new BigDecimal("2500.00"))),
                         LocalDate.of(2027, 1, 11),
-                        null,
-                        new BigDecimal("2500.00")));
+                        1,
+                        new BigDecimal("200.00")));
     }
 
     @Test
-    void aVistaNaoTemParcelas() {
+    void aVistaSaiTudoNaPrimeiraEtapaENaoTemParcelas() {
         ContaDaCompra conta = opcoes().getFirst().conta();
 
-        assertThat(conta.compra()).isEqualTo("400.00");
-        assertThat(conta.parcelasPagas()).isNull();
+        assertThat(conta.etapas())
+                .extracting(Etapa::compra)
+                .containsExactly(new BigDecimal("400.00"), new BigDecimal("0.00"));
+        assertThat(conta.etapas()).allMatch(e -> e.parcelasPagas() == null);
         assertThat(conta.vencimentoDaPrimeiraParcela()).isNull();
     }
 
     @ParameterizedTest
-    @CsvSource({"2027-01-10, 0, 0.00", "2027-01-11, 1, 200.00", "2027-02-10, 1, 200.00", "2027-02-11, 2, 400.00"})
-    void contaSoAsParcelasQueVencemAteAData(LocalDate ate, int pagas, BigDecimal compra) {
-        ContaDaCompra conta = ContaDaCompra.calcular(pedido(), em(2), ate, null);
+    @CsvSource({
+        "2027-01-10, 0, 0.00,   2, 400.00",
+        "2027-01-11, 1, 200.00, 1, 200.00",
+        "2027-02-10, 1, 200.00, 1, 200.00",
+        "2027-02-11, 2, 400.00, 0, 0.00"
+    })
+    void contaSoAsParcelasQueVencemAteAData(
+            LocalDate ate, int pagas, BigDecimal compra, int aPagar, BigDecimal falta) {
+        ContaDaCompra conta = ContaDaCompra.calcular(pedido(), em(2), datas(ate), null);
 
-        assertThat(conta.parcelasPagas()).isEqualTo(pagas);
-        assertThat(conta.compra()).isEqualTo(compra);
+        assertThat(conta.etapas().getFirst().parcelasPagas()).isEqualTo(pagas);
+        assertThat(conta.etapas().getFirst().compra()).isEqualTo(compra);
+        assertThat(conta.parcelasAPagar()).isEqualTo(aPagar);
+        assertThat(conta.faltaPagar()).isEqualTo(falta);
         assertThat(conta.vencimentoDaPrimeiraParcela()).isEqualTo("2027-01-11");
     }
 
     @Test
     void soEVesperaDeReceberComReceitaNoDiaSeguinte() {
-        assertThat(ContaDaCompra.calcular(pedido(), null, LocalDate.of(2027, 1, 7), null)
-                        .vesperaDeReceber())
-                .isTrue();
         // Em 10/01 vence uma despesa, e não uma receita
-        assertThat(ContaDaCompra.calcular(pedido(), null, LocalDate.of(2027, 1, 9), null)
-                        .vesperaDeReceber())
-                .isFalse();
+        assertThat(ContaDaCompra.calcular(pedido(), null, datas(VESPERA_DE_JANEIRO, LocalDate.of(2027, 1, 9)), null)
+                        .etapas())
+                .extracting(Etapa::vesperaDeReceber)
+                .containsExactly(true, false);
+    }
+
+    private static SortedSet<LocalDate> datas(LocalDate... datas) {
+        return new TreeSet<>(List.of(datas));
     }
 
     private static List<OpcaoDePagamento> opcoes() {

@@ -16,7 +16,7 @@ import br.com.contai.domain.conta.model.Conta;
 import br.com.contai.domain.fatura.model.FaturaGravada;
 import br.com.contai.domain.lancamento.model.Lancamento;
 import br.com.contai.domain.lancamento.model.TipoLancamento;
-import br.com.contai.domain.painel.model.ContaDaCompra;
+import br.com.contai.domain.painel.model.ContaDaCompra.Etapa;
 import br.com.contai.domain.painel.model.OpcaoDePagamento;
 import br.com.contai.domain.painel.model.RespostaDaCompra;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Aviso;
@@ -100,7 +100,7 @@ class PossoComprarUseCaseTest {
         assertThat(em1x.menorSaldo().valor()).isEqualByComparingTo("80.00");
         assertThat(em1x.percentualDaRenda()).isEqualByComparingTo("25");
         // A conta mostra o que sai de verdade, e por isso fecha: 1.000 − 920 = 80
-        ContaDaCompra conta = em1x.conta();
+        Etapa conta = em1x.conta().etapas().getFirst();
         assertThat(conta.compra()).isEqualByComparingTo("920.00");
         assertThat(conta.parcelasPagas()).isEqualTo(1);
         assertThat(conta.faturas()).isEqualByComparingTo("0.00");
@@ -121,7 +121,7 @@ class PossoComprarUseCaseTest {
                 YearMonth.of(2028, 1),
                 YearMonth.of(2028, 1));
 
-        ContaDaCompra em12x = comprar("999.00", nubank).opcoes().get(12).conta();
+        Etapa em12x = comprar("999.00", nubank).opcoes().get(12).conta().etapas().getLast();
 
         assertThat(em12x.ate()).isEqualTo("2028-01-11");
         assertThat(em12x.parcelasPagas()).isEqualTo(12);
@@ -139,8 +139,8 @@ class PossoComprarUseCaseTest {
         OpcaoDePagamento aVista = comprar("650.00", null).opcoes().getFirst();
         assertThat(aVista.menorSaldo().valor()).isEqualByComparingTo("0.00");
         assertThat(aVista.cabe()).isTrue();
-        assertThat(aVista.conta().despesas()).isEqualByComparingTo("150.00");
-        assertThat(aVista.conta().faturas()).isEqualByComparingTo("200.00");
+        assertThat(aVista.conta().etapas().getFirst().despesas()).isEqualByComparingTo("150.00");
+        assertThat(aVista.conta().etapas().getFirst().faturas()).isEqualByComparingTo("200.00");
         assertThat(comprar("650.01", null).situacao()).isEqualTo(Situacao.ESPERAR);
     }
 
@@ -153,7 +153,7 @@ class PossoComprarUseCaseTest {
 
         assertThat(resposta.situacao()).isEqualTo(Situacao.ESPERAR);
         assertThat(resposta.avisos()).containsExactly(Aviso.RECEITA_ATRASADA);
-        assertThat(resposta.opcoes().getFirst().conta().receitas()).isEqualByComparingTo("0.00");
+        assertThat(resposta.opcoes().getFirst().conta().etapas().getFirst().receitas()).isEqualByComparingTo("0.00");
     }
 
     @Test

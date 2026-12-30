@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Valor } from '@/components/ui/Valor';
 import type { OpcaoDePagamento } from '@/features/painel/api/possoComprar';
 import { Bloco } from '@/features/painel/components/Bloco';
@@ -7,6 +7,7 @@ import {
   formaDePagar,
   rotuloDaCompra,
   rotuloDaSobra,
+  rotuloDoQueFalta,
 } from '@/features/painel/lib/textosPossoComprar';
 import { paraCentavos, type ValorApi } from '@/lib/dinheiro';
 
@@ -16,7 +17,10 @@ type Props = {
   hoje: string;
 };
 
-/** De onde sai o quanto sobra, como num extrato. Já foi um gráfico, e as pessoas não entenderam os meses. */
+/**
+ * De onde sai o quanto sobra, como num extrato. Já foi um gráfico, e as pessoas não entenderam os meses; e já parou só no
+ * dia mais apertado, e de 2x em diante todas as opções davam o mesmo valor.
+ */
 export function ContaDaCompra({ opcao, saldoAtual, hoje }: Props) {
   const { conta } = opcao;
   const destaque = destaqueDaConta(opcao, hoje);
@@ -26,22 +30,38 @@ export function ContaDaCompra({ opcao, saldoAtual, hoje }: Props) {
         <Linha rotulo="Você tem hoje">
           <Valor valor={saldoAtual} />
         </Linha>
-        <Parte rotulo="Vai receber" sinal="mais" valor={conta.receitas} />
-        <Parte rotulo="Contas a pagar" sinal="menos" valor={conta.despesas} />
-        <Parte rotulo="Faturas que já existem" sinal="menos" valor={conta.faturas} />
-        {conta.gastoDoDiaADia !== null && (
-          <Parte rotulo="Seus gastos do dia a dia" sinal="menos" valor={conta.gastoDoDiaADia} />
+        {conta.etapas.map((etapa, indice) => {
+          const compra = rotuloDaCompra(opcao, indice, hoje);
+          return (
+            <Fragment key={etapa.ate}>
+              <Parte rotulo="Vai receber" sinal="mais" valor={etapa.receitas} />
+              <Parte rotulo="Contas a pagar" sinal="menos" valor={etapa.despesas} />
+              <Parte rotulo="Faturas que já existem" sinal="menos" valor={etapa.faturas} />
+              {etapa.gastoDoDiaADia !== null && (
+                <Parte
+                  rotulo="Seus gastos do dia a dia"
+                  sinal="menos"
+                  valor={etapa.gastoDoDiaADia}
+                />
+              )}
+              {compra && <Parte rotulo={compra} sinal="menos" valor={etapa.compra} comZero />}
+              <Linha rotulo={rotuloDaSobra(etapa, hoje)} total>
+                <Valor valor={etapa.sobra} />
+              </Linha>
+            </Fragment>
+          );
+        })}
+        {conta.parcelasAPagar > 0 && (
+          <Linha rotulo={rotuloDoQueFalta(conta)}>
+            <Valor valor={conta.faltaPagar} />
+          </Linha>
         )}
-        <Parte rotulo={rotuloDaCompra(opcao, hoje)} sinal="menos" valor={conta.compra} comZero />
-        <Linha rotulo={rotuloDaSobra(conta, hoje)} total>
-          <Valor valor={conta.sobra} />
-        </Linha>
       </dl>
       <div className="rounded-campo border border-borda bg-fundo p-3">
+        <p className="text-sm text-texto-suave">No período mais apertado</p>
         <p className="text-lg font-bold">{destaque.titulo}</p>
         <p className="text-sm text-texto-suave">{destaque.texto}</p>
       </div>
-      <p className="text-sm text-texto-suave">É o período mais apertado desta forma de pagar.</p>
     </Bloco>
   );
 }
@@ -87,7 +107,7 @@ function Linha({
 }) {
   return (
     <div
-      className={`flex justify-between gap-4 py-2 ${total ? 'mt-1 border-t border-borda pt-3 font-bold' : ''}`}
+      className={`flex justify-between gap-4 py-2 ${total ? 'mt-1 mb-3 border-t border-borda pt-3 font-bold' : ''}`}
     >
       <dt className={total ? '' : 'text-texto-suave'}>{rotulo}</dt>
       <dd className={`text-right whitespace-nowrap ${total ? '' : 'font-semibold'}`}>{children}</dd>
