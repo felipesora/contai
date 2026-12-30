@@ -29,8 +29,9 @@ services:
     image: jc21/nginx-proxy-manager:latest
     restart: unless-stopped
     ports:
-      # Só no IP do Tailscale. Nunca "81:81" (abre o painel para a internet)
-      - "${TAILSCALE_IP:?}:81:81"
+      # Só no localhost da VPS; acesso por túnel SSH (infra/npm/README.md). Nunca "81:81" (abre o painel para a internet).
+      # Não usar o IP do Tailscale: no boot o Docker pode subir antes dele, o NPM não inicia e o site cai.
+      - "127.0.0.1:81:81"
     volumes:
       - npm_data:/data
       - npm_letsencrypt:/etc/letsencrypt
