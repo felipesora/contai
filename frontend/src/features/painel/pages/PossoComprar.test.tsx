@@ -269,7 +269,7 @@ describe('resposta', () => {
       'Saldo hoje, sem investimentosR$ 1.800,00',
       'Renda por mêsR$ 4.000,00',
       'Contas fixas por mêsR$ 1.500,00',
-      'Parcelas deste mêsR$ 300,00',
+      'Parcelas deste mês a pagarR$ 300,00',
       'Limite livre no cartãoR$ 7.100,00',
       'Gastos do dia a dia por mêsmédia dos últimos 90 diasR$ 1.350,00',
     ]);
