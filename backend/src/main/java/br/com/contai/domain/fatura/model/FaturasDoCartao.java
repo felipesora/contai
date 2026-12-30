@@ -68,6 +68,26 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
         return faturas;
     }
 
+    /**
+     * O limite menos o que ainda não foi pago, inclusive as parcelas futuras. Nulo sem limite, e negativo se as compras
+     * passaram dele.
+     *
+     * @param faturas as de {@link #calcular(List, LocalDate)}, até a última com parcelas
+     */
+    public static BigDecimal limiteDisponivel(BigDecimal limite, List<Fatura> faturas) {
+        if (limite == null) {
+            return null;
+        }
+        BigDecimal disponivel = limite;
+        for (Fatura fatura : faturas) {
+            if (fatura.isDevida()) {
+                disponivel = disponivel.add(fatura.total()); // o que a pessoa deve é negativo
+            }
+        }
+        // O crédito de cada fatura já está no total da seguinte: por aqui, só falta o que sobrou na última
+        return disponivel.add(faturas.getLast().creditoParaAProxima());
+    }
+
     /** As compras parceladas com alguma parcela que ainda falta pagar, sem ordem definida. Estorno não entra. */
     public List<ParceladaEmAndamento> parceladas(List<Compra> compras, LocalDate hoje) {
         Map<UUID, List<ItemDaFatura>> restantes = calcular(compras, hoje).stream()
@@ -159,6 +179,22 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
     public YearMonth atual(LocalDate hoje) {
         YearMonth aberta = ciclo.faturaDe(hoje);
         return aberta.isBefore(primeira) ? primeira : aberta;
+    }
+
+    /** As que não aceitam mais compras: as pagas e as quitadas junto com uma paga. */
+    public Set<YearMonth> naoMudam(List<Compra> compras) {
+        Set<YearMonth> naoMudam = new HashSet<>(pagas);
+        naoMudam.addAll(quitadas(compras).keySet());
+        return naoMudam;
+    }
+
+    /** A atual ou, se ela não aceita mais compras, a primeira seguinte que aceita. */
+    public YearMonth primeiraQueAceita(Set<YearMonth> naoMudam, LocalDate hoje) {
+        YearMonth mes = atual(hoje);
+        while (naoMudam.contains(mes)) {
+            mes = mes.plusMonths(1);
+        }
+        return mes;
     }
 
     /** Como ficariam com o ajuste, que precisa manter os fechamentos em ordem e não fechar depois de vencer. */
@@ -338,8 +374,7 @@ public record FaturasDoCartao(YearMonth primeira, CicloDoCartao ciclo, Set<YearM
             if (compra.isFaturaEscolhida() || nova.equals(antiga) || nova.isBefore(primeira)) {
                 continue;
             }
-            Set<YearMonth> naoMudam = new HashSet<>(pagas);
-            naoMudam.addAll(quitadas(compras).keySet());
+            Set<YearMonth> naoMudam = naoMudam(compras);
             if (temAlguma(naoMudam, meses(compra)) || temAlguma(naoMudam, meses(nova, compra.getParcelas()))) {
                 continue;
             }

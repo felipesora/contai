@@ -7,6 +7,7 @@ import br.com.contai.domain.cartao.repository.CompraRepository;
 import br.com.contai.domain.fatura.repository.FaturaRepository;
 import br.com.contai.domain.painel.model.CalculadoraDeCompromissos;
 import br.com.contai.domain.painel.model.Compromissos;
+import br.com.contai.domain.painel.model.DadosDosCompromissos;
 import br.com.contai.domain.painel.model.FaturaAPagar;
 import br.com.contai.domain.recorrencia.repository.OcorrenciaRepository;
 import br.com.contai.domain.recorrencia.repository.RecorrenciaRepository;
@@ -51,19 +52,22 @@ public class CompromissosPendentes {
      * @param hoje vem de quem chama, no fuso do usuário, para todos os números de uma resposta usarem o mesmo dia
      */
     public Compromissos ate(LocalDate limite, LocalDate hoje) {
+        return buscar().ate(limite, hoje);
+    }
+
+    /** As seis consultas de {@link #ate}, para quem precisa calcular mais de uma vez com os mesmos dados. */
+    public DadosDosCompromissos buscar() {
         UUID userId = currentUser.id();
         // Os arquivados também: um cartão arquivado não tem o que pagar, mas pode ter uma recorrência pendente
         List<Cartao> cartoes = new ArrayList<>(cartaoRepository.listarAtivos(userId));
         cartoes.addAll(cartaoRepository.listarArquivados(userId));
         List<UUID> ids = cartoes.stream().map(Cartao::getId).toList();
-        return CalculadoraDeCompromissos.ate(
+        return new DadosDosCompromissos(
                 recorrenciaRepository.listarTodas(userId),
                 ocorrenciaRepository.listarPorUsuario(userId),
                 cartoes,
                 compraRepository.listarPorCartoes(ids, userId),
-                faturaRepository.listarPorCartoes(ids, userId),
-                limite,
-                hoje);
+                faturaRepository.listarPorCartoes(ids, userId));
     }
 
     /**

@@ -454,6 +454,14 @@ public class ApiFinanceira {
                 .exchange();
     }
 
+    /** {@code parametros} como na URL, para testar cada um. */
+    public MvcTestResult possoComprar(UsuarioLogado quem, String parametros) {
+        return mvc.get()
+                .uri("/api/painel/posso-comprar?" + parametros)
+                .cookie(quem.sessao().access())
+                .exchange();
+    }
+
     public MvcTestResult mesesDoPainel(UsuarioLogado quem, String ano) {
         return mvc.get()
                 .uri("/api/painel/meses?ano={ano}", ano)
