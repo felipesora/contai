@@ -9,6 +9,7 @@ it('leva às telas que não cabem na barra do celular, na ordem', () => {
     'Contas',
     'Investimentos',
     'Recorrências',
+    'Posso comprar?',
     'Categorias',
   ]);
 });

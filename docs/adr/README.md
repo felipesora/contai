@@ -43,3 +43,4 @@ Decisões de arquitetura do ContAI. Cada arquivo registra **uma** decisão: cont
 | [0028](0028-painel-calculado-na-hora.md) | Painel calculado na hora, num módulo que só lê os outros | Aceita |
 | [0029](0029-senha-de-8-caracteres-e-lista-de-comuns.md) | Senha de 8 caracteres e bloqueio das mais comuns | Aceita |
 | [0030](0030-investimento-como-conta-com-valor-informado.md) | Investimento como conta, com valor informado e rendimento calculado | Aceita |
+| [0031](0031-posso-comprar-regra-fixa.md) | "Posso comprar?" com regra fixa e gasto do dia a dia descontado | Aceita |

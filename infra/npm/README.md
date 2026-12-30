@@ -1,7 +1,15 @@
 # Nginx Proxy Manager — configuração do painel (issue #33)
 
 O NPM guarda os proxy hosts no próprio volume (`npm_data`), não em arquivo do repositório.
-Por isso esta parte é manual, feita uma vez no painel `http://<IP-tailscale>:81`.
+Por isso esta parte é manual, feita uma vez no painel.
+
+O painel só escuta no `127.0.0.1` da VPS. Para abrir, com o Tailscale ligado, rode no seu computador:
+
+```bash
+ssh -L 8181:127.0.0.1:81 <seu-usuario>@<IP-tailscale-da-VPS>
+```
+
+Deixe o terminal aberto e acesse `http://localhost:8181`.
 
 ## 1. Primeiro acesso
 O NPM pede para criar o usuário administrador no primeiro acesso (nome, e-mail e senha). Use senha forte.
@@ -60,7 +68,7 @@ Zero Trust → Networks → Tunnels → criar túnel (tipo cloudflared) → copi
 
 ## 4. Verificação
 ```bash
-sudo ss -tulpn | grep -E ':(80|443|5432|8080|81)\b'   # só 81 no IP 100.x do Tailscale
+sudo ss -tulpn | grep -E ':(80|443|5432|8080|81)\b'   # só 81, em 127.0.0.1
 curl -m 5 http://<IP-publico-da-VPS>                  # rodar FORA da VPS: não pode conectar
 curl -s https://contai.fa-dev.com.br/actuator/health         # {"status":"UP"}
 curl -s https://contai.fa-dev.com.br/actuator/env | head -c 150   # tem que ser HTML do frontend, nunca JSON do Actuator

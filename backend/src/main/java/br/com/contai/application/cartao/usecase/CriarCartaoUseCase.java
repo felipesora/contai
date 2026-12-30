@@ -37,8 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class CriarCartaoUseCase {
 
-    private static final String DESCRICAO_DO_VALOR_INICIAL = "Valor inicial da fatura";
-
     private final ContasDoUsuario contas;
     private final CartaoRepository cartaoRepository;
     private final CompraRepository compraRepository;
@@ -94,7 +92,7 @@ public class CriarCartaoUseCase {
             if (!informados.add(mes)) {
                 throw new RegraDeNegocioException("Informe um só valor inicial para cada fatura.");
             }
-            compras.add(compra(cartao, inicial.valor(), 1, DESCRICAO_DO_VALOR_INICIAL, mes, hoje));
+            compras.add(compra(cartao, inicial.valor(), 1, Compra.DESCRICAO_DO_VALOR_INICIAL, mes, hoje));
         }
         return compras;
     }

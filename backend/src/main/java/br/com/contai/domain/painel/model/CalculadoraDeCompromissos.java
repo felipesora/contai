@@ -16,7 +16,6 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -120,8 +119,7 @@ public final class CalculadoraDeCompromissos {
             LocalDate limite,
             LocalDate hoje) {
         Map<YearMonth, List<Previsto>> recorrenciasPorFatura = new HashMap<>();
-        Set<YearMonth> naoMudam = new HashSet<>(faturas.pagas());
-        naoMudam.addAll(faturas.quitadas(compras).keySet());
+        Set<YearMonth> naoMudam = faturas.naoMudam(compras);
         for (Previsto recorrencia : recorrencias) {
             YearMonth mes = faturaDaRecorrencia(faturas, naoMudam, recorrencia.data(), hoje);
             recorrenciasPorFatura.computeIfAbsent(mes, m -> new ArrayList<>()).add(recorrencia);
@@ -157,10 +155,6 @@ public final class CalculadoraDeCompromissos {
         if (!mes.isBefore(faturas.primeira()) && !naoMudam.contains(mes)) {
             return mes;
         }
-        mes = faturas.atual(hoje);
-        while (naoMudam.contains(mes)) {
-            mes = mes.plusMonths(1);
-        }
-        return mes;
+        return faturas.primeiraQueAceita(naoMudam, hoje);
     }
 }

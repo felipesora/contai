@@ -179,6 +179,9 @@ const Configuracoes = lazy(() =>
 const Painel = lazy(() =>
   import('@/features/painel/pages/Painel').then((m) => ({ default: m.Painel })),
 );
+const PossoComprar = lazy(() =>
+  import('@/features/painel/pages/PossoComprar').then((m) => ({ default: m.PossoComprar })),
+);
 
 const ITEM_ADMIN: ItemMenu = {
   para: TELA_ADMIN,
@@ -253,6 +256,7 @@ function App() {
                 <Route path="recorrencias/nova" element={<NovaRecorrencia />} />
                 <Route path="recorrencias/encerradas" element={<RecorrenciasEncerradas />} />
                 <Route path="recorrencias/:recorrenciaId/editar" element={<EditarRecorrencia />} />
+                <Route path="posso-comprar" element={<PossoComprar />} />
                 <Route path="cartoes" element={<Cartoes />} />
                 <Route path="cartoes/novo" element={<NovoCartao />} />
                 <Route path="cartoes/arquivados" element={<CartoesArquivados />} />

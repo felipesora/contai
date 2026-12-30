@@ -35,6 +35,7 @@ lugar só, com um painel que mostra quanto você tem hoje e quanto deve ter no f
 | **Cartões** | Limite disponível, datas de fechamento e vencimento, compras à vista ou em até 48 parcelas, parceladas já em andamento e estornos. |
 | **Faturas** | Calculadas a partir das compras. Mostram o valor previsto até fechar, aceitam ajuste de datas e são pagas por uma das contas. O crédito de uma fatura abate a próxima. |
 | **Recorrências** | Receitas e despesas mensais ou anuais, em conta ou cartão, por dia fixo, dia útil ou último dia do mês. A cada mês, você confirma, pula ou ajusta a data. |
+| **Posso comprar?** | Diz se uma compra cabe e qual a melhor forma de pagar, à vista ou em até 12 parcelas, a partir do saldo, das contas previstas, das faturas e dos gastos do dia a dia. Compara o menor saldo de cada mês em cada opção. |
 | **Investimentos** | Produtos como CDB, Tesouro e fundos, com aplicações e resgates. Você informa quanto o produto vale, e o app calcula o rendimento. |
 | **Usuários** | Cadastro com aprovação de um ADMIN, que também recusa, bloqueia, promove e gera senhas temporárias. |
 
@@ -60,6 +61,8 @@ Também há tema claro, escuro, do sistema ou por horário, um botão para ocult
 | ![Cartões com fatura atual e fatura a pagar](docs/imagens/cartoes.png) | ![Fatura aberta com as compras](docs/imagens/fatura.png) |
 | **Recorrências** | **Compras parceladas** |
 | ![Previstos do mês com ações de pagar, pular e ajustar](docs/imagens/recorrencias.png) | ![Compras parceladas e quanto falta pagar](docs/imagens/parceladas.png) |
+| **Posso comprar?** | **Formas de pagar** |
+| ![Resposta da avaliação de uma compra, com a melhor forma de pagar](docs/imagens/posso-comprar.png) | ![Comparação de cada parcelamento com o menor saldo de cada mês](docs/imagens/posso-comprar-formas.png) |
 | **Investimentos** | **Detalhe do investimento** |
 | ![Total investido e rendimento por produto](docs/imagens/investimentos.png) | ![Histórico de aplicações e valores de um produto](docs/imagens/investimento-detalhe.png) |
 
@@ -80,9 +83,9 @@ Também há tema claro, escuro, do sistema ou por horário, um botão para ocult
 
 ### No celular
 
-| Painel | Lançamentos | Fatura | Investimentos |
-| --- | --- | --- | --- |
-| ![Painel no celular](docs/imagens/celular-painel.png) | ![Lançamentos no celular](docs/imagens/celular-lancamentos.png) | ![Fatura no celular](docs/imagens/celular-fatura.png) | ![Investimentos no celular](docs/imagens/celular-investimentos.png) |
+| Painel | Lançamentos | Fatura | Posso comprar? | Investimentos |
+| --- | --- | --- | --- | --- |
+| ![Painel no celular](docs/imagens/celular-painel.png) | ![Lançamentos no celular](docs/imagens/celular-lancamentos.png) | ![Fatura no celular](docs/imagens/celular-fatura.png) | ![Posso comprar? no celular](docs/imagens/celular-posso-comprar.png) | ![Investimentos no celular](docs/imagens/celular-investimentos.png) |
 
 ## Como os módulos se conectam
 

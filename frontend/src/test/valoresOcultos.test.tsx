@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '@/App';
-import { ROTAS_LANCAMENTOS } from '@/api/rotas';
+import { ROTAS_LANCAMENTOS, ROTAS_PAINEL } from '@/api/rotas';
 import { backendCartoes, cartaoFalso, faturaFalsa } from '@/features/cartao/test/backendCartoes';
 import { backendFatura, faturaCompleta, itemFalso } from '@/features/cartao/test/backendFatura';
 import { SEM_CATEGORIA } from '@/features/conta/lib/filtrosLancamentos';
@@ -18,6 +18,7 @@ import {
   mesesFalsos,
   vencimentoFalso,
 } from '@/features/painel/test/backendPainel';
+import { comPoucoUso } from '@/features/painel/test/possoComprarFalso';
 import {
   backendRecorrencias,
   recorrenciaFalsa,
@@ -62,6 +63,21 @@ const TELAS: { tela: string; rota: string; backend: () => void; pronta: () => Pr
         await screen.findByRole('region', { name: 'Saldo previsto' });
         await screen.findByRole('list', { name: 'Gastos por categoria' });
         await screen.findByRole('group', { name: 'Meses do ano' });
+      },
+    },
+    {
+      tela: 'Posso comprar?',
+      rota: '/posso-comprar',
+      backend: () =>
+        backendPainel({
+          extras: {
+            [ROTAS_PAINEL.possoComprar({ valor: '2000.00', parcelasMaximas: '12' })]: () =>
+              Response.json(comPoucoUso()),
+          },
+        }),
+      pronta: async () => {
+        await userEvent.type(await screen.findByLabelText('Valor da compra'), '2000{Enter}');
+        await screen.findByRole('region', { name: 'Formas de pagar' });
       },
     },
     {
