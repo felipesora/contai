@@ -114,7 +114,7 @@ class PainelPossoComprarIntegracaoTest {
                    "menorSaldo":"630.00","dataDoMenorSaldo":"%s","sobraPorDia":"7.00","sobraAte":"%s",
                    "percentualDaRenda":null,"impedimento":null,"apertada":false,"meses":[%s]}],
                  "considerado":{"saldoAtual":"1000.00","rendaMensal":"4000.00","despesasFixasMensais":"0.00",
-                   "parcelasDoMesAtual":"0.00","limiteDisponivel":null,"gastoDoDiaADiaMensal":null,
+                   "parcelasExistentes":null,"limiteDisponivel":null,"gastoDoDiaADiaMensal":null,
                    "diasDeUso":0,"diasConsiderados":0}}""".formatted(
                         hoje.plusDays(90), hoje.plusDays(90), meses));
     }
@@ -136,6 +136,21 @@ class PainelPossoComprarIntegracaoTest {
                    {"parcelas":2,"valorDaPrimeiraParcela":"500.00","valorDasDemais":"500.00"},
                    {"parcelas":3,"valorDaPrimeiraParcela":"333.34","valorDasDemais":"333.33"}],
                  "considerado":{"gastoDoDiaADiaMensal":"304.17","diasDeUso":100,"diasConsiderados":90}}""");
+    }
+
+    @Test
+    void asParcelasExistentesExplicamOPercentualDe1x() {
+        UUID cartao = api.cartao(a, "Nubank", montar(a, "1000.00", 0));
+        api.compra(a, cartao, 3, hoje); // 3x de 100, a partir da fatura atual
+        String faturaAtual = ApiFinanceira.ler(api.listarCartoes(a), "$[0].faturaAtual.mesReferencia");
+
+        // 100 + 400 = 500 de 4.000
+        assertThat(api.possoComprar(a, "valor=400.00&parcelasMaximas=1&cartaoId=" + cartao))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"opcoes":[{"parcelas":0},{"parcelas":1,"percentualDaRenda":12.5}],
+                         "considerado":{"parcelasExistentes":{"mes":"%s","valor":"100.00"}}}""".formatted(faturaAtual));
     }
 
     @Test

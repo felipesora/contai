@@ -2,6 +2,7 @@ import type { RespostaDaCompra } from '@/features/painel/api/possoComprar';
 import {
   avisosDaCompra,
   formaDePagar,
+  pesoNaRenda,
   precoDaOpcao,
   respostaPrincipal,
   saldoDaOpcao,
@@ -241,14 +242,21 @@ describe('linha da forma de pagar', () => {
     expect(seloDaOpcao(opcao, resposta)).toEqual({ texto, tom });
   });
 
-  it('preço e peso na renda', () => {
+  it('preço', () => {
     const preco = (...args: Parameters<typeof precoDaOpcao>) => limpo(precoDaOpcao(...args));
-    expect(preco(opcaoFalsa(), false)).toBe('R$ 666,68 por mês, 24% da renda');
-    expect(preco(opcaoFalsa({ parcelas: 1 }), false)).toBe('R$ 666,68, 24% da renda');
-    expect(preco(aVista({ total: '1900.00' }), false)).toBe('R$ 1.900,00');
+    expect(preco(opcaoFalsa())).toBe('R$ 666,68 por mês');
+    expect(preco(opcaoFalsa({ parcelas: 1 }))).toBe('R$ 666,68');
+    expect(preco(aVista({ total: '1900.00' }))).toBe('R$ 1.900,00');
+  });
+
+  it('peso na renda', () => {
+    const TEXTO = 'Somando todas as parcelas, 24% da renda';
+    expect(pesoNaRenda(opcaoFalsa(), false)).toBe(TEXTO);
+    expect(pesoNaRenda(opcaoFalsa({ parcelas: 1 }), false)).toBe(TEXTO);
     // Impedida por passar de 30%: "30%" pareceria erro
-    expect(preco(opcaoFalsa({ percentualDaRenda: 30.1 }), false)).toContain('31% da renda');
-    expect(preco(opcaoFalsa(), true)).not.toContain('%');
+    expect(pesoNaRenda(opcaoFalsa({ percentualDaRenda: 30.1 }), false)).toContain('31% da renda');
+    expect(pesoNaRenda(aVista(), false)).toBeNull();
+    expect(pesoNaRenda(opcaoFalsa(), true)).toBeNull();
   });
 
   it('menor saldo com a data, ou quanto sobra quando não recomenda', () => {

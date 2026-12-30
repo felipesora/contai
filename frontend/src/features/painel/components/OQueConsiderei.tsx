@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Valor } from '@/components/ui/Valor';
 import type { RespostaDaCompra } from '@/features/painel/api/possoComprar';
+import { nomeDoMesDe } from '@/lib/mes';
 
 /** Os números que a API usou: é onde a pessoa percebe se falta cadastrar algo. */
 export function OQueConsiderei({ considerado }: Pick<RespostaDaCompra, 'considerado'>) {
@@ -24,9 +25,13 @@ export function OQueConsiderei({ considerado }: Pick<RespostaDaCompra, 'consider
         <Linha rotulo="Contas fixas por mês">
           <Valor valor={considerado.despesasFixasMensais} />
         </Linha>
-        <Linha rotulo="Parcelas deste mês a pagar">
-          <Valor valor={considerado.parcelasDoMesAtual} />
-        </Linha>
+        {considerado.parcelasExistentes && (
+          <Linha
+            rotulo={`Parcelas que você já tem em ${nomeDoMesDe(considerado.parcelasExistentes.mes)}`}
+          >
+            <Valor valor={considerado.parcelasExistentes.valor} />
+          </Linha>
+        )}
         {considerado.limiteDisponivel !== null && (
           <Linha rotulo="Limite livre no cartão">
             <Valor valor={considerado.limiteDisponivel} />

@@ -3,6 +3,7 @@ import { Selo } from '@/components/ui/Selo';
 import type { RespostaDaCompra } from '@/features/painel/api/possoComprar';
 import {
   nomeDaOpcao,
+  pesoNaRenda,
   precoDaOpcao,
   saldoDaOpcao,
   seloDaOpcao,
@@ -28,6 +29,7 @@ export function FormasDePagar({ resposta, selecionada, hoje, aoSelecionar }: Pro
         {resposta.opcoes.map((opcao) => {
           const ativa = opcao.parcelas === selecionada;
           const saldo = saldoDaOpcao(opcao, resposta.situacao, hoje);
+          const peso = pesoNaRenda(opcao, ocultos);
           const selo = seloDaOpcao(opcao, resposta);
           return (
             <li key={opcao.parcelas}>
@@ -47,8 +49,9 @@ export function FormasDePagar({ resposta, selecionada, hoje, aoSelecionar }: Pro
                     <span className="block text-[0.8125rem] text-texto-suave">{saldo.data}</span>
                   )}
                   <span className="block text-[0.8125rem] text-texto-suave">
-                    {precoDaOpcao(opcao, ocultos)}
+                    {precoDaOpcao(opcao)}
                   </span>
+                  {peso && <span className="block text-[0.8125rem] text-texto-suave">{peso}</span>}
                 </span>
                 <Selo tom={selo.tom} className="whitespace-nowrap">
                   {selo.texto}

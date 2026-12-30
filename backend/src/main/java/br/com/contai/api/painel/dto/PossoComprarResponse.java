@@ -82,12 +82,25 @@ public record PossoComprarResponse(
         }
     }
 
-    /** {@code diasConsiderados} é zero quando o gasto do dia a dia não foi calculado. */
+    /** {@code mes} é o da primeira fatura em que a compra entraria, como {@code "2027-01"}. */
+    public record ParcelasExistentes(String mes, String valor) {
+
+        static ParcelasExistentes de(PossoComprarDto.ParcelasExistentes parcelas) {
+            return parcelas == null
+                    ? null
+                    : new ParcelasExistentes(parcelas.mes().toString(), ValorMonetario.escrever(parcelas.valor()));
+        }
+    }
+
+    /**
+     * {@code parcelasExistentes} é nulo sem cartão. {@code diasConsiderados} é zero quando o gasto do dia a dia não foi
+     * calculado.
+     */
     public record Considerado(
             String saldoAtual,
             String rendaMensal,
             String despesasFixasMensais,
-            String parcelasDoMesAtual,
+            ParcelasExistentes parcelasExistentes,
             String limiteDisponivel,
             String gastoDoDiaADiaMensal,
             int diasDeUso,
@@ -99,7 +112,7 @@ public record PossoComprarResponse(
                     ValorMonetario.escrever(considerado.saldoAtual()),
                     ValorMonetario.escrever(considerado.fixas().renda()),
                     ValorMonetario.escrever(considerado.fixas().despesas()),
-                    ValorMonetario.escrever(considerado.parcelasDoMesAtual()),
+                    ParcelasExistentes.de(considerado.parcelasExistentes()),
                     ValorMonetario.escrever(considerado.limiteDisponivel()),
                     temGasto ? ValorMonetario.escrever(considerado.gasto().porMes()) : null,
                     considerado.diasDeUso(),
