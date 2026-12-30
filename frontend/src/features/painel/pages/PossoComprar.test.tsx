@@ -328,10 +328,17 @@ describe('formas de pagar e conta', () => {
       'Seus gastos do dia a dia− R$ 49,32',
       'Esta compra (a 1ª parcela sai em 11 de fevereiro)R$ 0,00',
       'Sobra até 6 de janeiro, véspera de receberR$ 1.750,68',
+      'Vai receber+ R$ 8.000,00',
+      'Contas a pagar− R$ 3.000,00',
+      'Faturas que já existem− R$ 600,00',
+      'Seus gastos do dia a dia− R$ 2.909,58',
+      'Esta compra (1ª de 3 parcelas)− R$ 666,68',
+      'Sobra até 6 de março, véspera de receberR$ 2.574,42',
+      'Depois disso, ainda falta pagar 2 parcelasR$ 1.333,32',
     ]);
     expect(conta().getByText(/^Pagando em 3x de R\$\s666,68$/)).toBeInTheDocument();
     expect(conta().getByText(/^Sobram R\$\s1\.750,68$/)).toBeInTheDocument();
-    expect(conta().getByText(/período mais apertado/)).toBeInTheDocument();
+    expect(conta().getByText('No período mais apertado')).toBeInTheDocument();
   });
 
   it('sem conhecer os gastos, as outras linhas e quanto dá por dia', async () => {
@@ -340,11 +347,14 @@ describe('formas de pagar e conta', () => {
     await titulo('Se você comprar hoje');
     expect(linhas()).toEqual([
       'Você tem hojeR$ 1.800,00',
-      'Vai receber+ R$ 4.000,00',
-      'Contas a pagar− R$ 1.500,00',
-      'Faturas que já existem− R$ 1.935,20',
       'Esta compra (a 1ª parcela sai em 11 de fevereiro)R$ 0,00',
-      'Sobra até 6 de fevereiro, véspera de receberR$ 2.364,80',
+      'Sobra até 6 de janeiro, véspera de receberR$ 1.800,00',
+      'Vai receber+ R$ 8.000,00',
+      'Contas a pagar− R$ 3.000,00',
+      'Faturas que já existem− R$ 600,00',
+      'Esta compra (1ª de 3 parcelas)− R$ 666,68',
+      'Sobra até 6 de março, véspera de receberR$ 5.533,32',
+      'Depois disso, ainda falta pagar 2 parcelasR$ 1.333,32',
     ]);
     // O leitor de tela ouve o sinal por extenso
     expect(conta().getByText('Vai receber').parentElement).toHaveTextContent(/mais R\$/);
@@ -373,9 +383,16 @@ describe('formas de pagar e conta', () => {
     expect(forma(/^À vista/)).toHaveFocus();
     expect(forma(/^À vista/)).toHaveAttribute('aria-pressed', 'true');
     expect(forma(/^3x/)).toHaveAttribute('aria-pressed', 'false');
-    expect(linhas().slice(-2)).toEqual([
+    expect(linhas()).toEqual([
+      'Você tem hojeR$ 1.800,00',
+      'Seus gastos do dia a dia− R$ 49,32',
       'Esta compra− R$ 2.000,00',
       'Falta em 6 de janeiro-R$ 249,32',
+      'Vai receber+ R$ 8.000,00',
+      'Contas a pagar− R$ 3.000,00',
+      'Faturas que já existem− R$ 600,00',
+      'Seus gastos do dia a dia− R$ 2.909,58',
+      'Sobra até 6 de março, véspera de receberR$ 1.241,10',
     ]);
     expect(conta().getByText(/^-R\$\s249,32$/)).toHaveClass('text-erro');
     expect(conta().getByText(/^Faltam R\$\s249,32$/)).toBeInTheDocument();

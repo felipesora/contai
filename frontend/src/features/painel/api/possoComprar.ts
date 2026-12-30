@@ -21,12 +21,11 @@ export const AVISOS_DA_COMPRA = [
 ] as const;
 
 /**
- * De hoje até `ate`: saldo atual + receitas − despesas − faturas − compra − gasto do dia a dia = sobra. Só a sobra pode
- * ser negativa.
+ * Desde a etapa anterior, ou desde hoje na primeira, até `ate`: sobra anterior, ou saldo atual, + receitas − despesas −
+ * faturas − compra − gasto do dia a dia = sobra. Só a sobra pode ser negativa.
  */
-const esquemaConta = z.object({
+const esquemaEtapa = z.object({
   ate: esquemaData,
-  dias: z.number().int(),
   /** Há receita prevista para o dia seguinte. */
   vesperaDeReceber: z.boolean(),
   receitas: esquemaValor,
@@ -35,13 +34,21 @@ const esquemaConta = z.object({
   faturas: esquemaValor,
   /** Um crédito de estorno pode deixá-la menor que as parcelas pagas. */
   compra: esquemaValor,
-  /** Quantas vencem até a data. Null à vista. */
+  /** Quantas vencem de hoje até a data, contando as das etapas anteriores. Null à vista. */
   parcelasPagas: z.number().int().nullable(),
-  /** Null à vista. */
-  vencimentoDaPrimeiraParcela: esquemaData.nullable(),
   /** Null com menos de 30 dias de uso. */
   gastoDoDiaADia: esquemaValor.nullable(),
   sobra: esquemaValor,
+});
+
+const esquemaConta = z.object({
+  /** As mesmas datas em todas as opções e, se for outro, o dia mais apertado da opção. */
+  etapas: z.array(esquemaEtapa).min(1),
+  /** Null à vista. */
+  vencimentoDaPrimeiraParcela: esquemaData.nullable(),
+  /** As que vencem depois da última etapa. */
+  parcelasAPagar: z.number().int(),
+  faltaPagar: esquemaValor,
 });
 
 const esquemaOpcao = z.object({
@@ -89,6 +96,7 @@ const esquemaPossoComprar = z.object({
   }),
 });
 
+export type EtapaDaConta = z.infer<typeof esquemaEtapa>;
 export type OpcaoDePagamento = z.infer<typeof esquemaOpcao>;
 export type RespostaDaCompra = z.infer<typeof esquemaPossoComprar>;
 

@@ -108,9 +108,10 @@ class PainelPossoComprarIntegracaoTest {
                  "opcoes":[{"parcelas":0,"total":"370.00","valorDaPrimeiraParcela":null,"valorDasDemais":null,
                    "menorSaldo":"630.00","dataDoMenorSaldo":"%s","sobraPorDia":"7.00","sobraAte":"%s",
                    "percentualDaRenda":null,"impedimento":null,"apertada":false,
-                   "conta":{"ate":"%s","dias":90,"vesperaDeReceber":false,"receitas":"0.00","despesas":"0.00",
-                     "faturas":"0.00","compra":"370.00","parcelasPagas":null,"vencimentoDaPrimeiraParcela":null,
-                     "gastoDoDiaADia":null,"sobra":"630.00"}}],
+                   "conta":{"etapas":[{"ate":"%s","vesperaDeReceber":false,"receitas":"0.00","despesas":"0.00",
+                       "faturas":"0.00","compra":"370.00","parcelasPagas":null,"gastoDoDiaADia":null,
+                       "sobra":"630.00"}],
+                     "vencimentoDaPrimeiraParcela":null,"parcelasAPagar":0,"faltaPagar":"0.00"}}],
                  "considerado":{"saldoAtual":"1000.00","rendaMensal":"4000.00","despesasFixasMensais":"0.00",
                    "parcelasExistentes":null,"limiteDisponivel":null,"gastoDoDiaADiaMensal":null,
                    "diasDeUso":0,"diasConsiderados":0}}""".formatted(
@@ -133,7 +134,7 @@ class PainelPossoComprarIntegracaoTest {
                    {"parcelas":1,"valorDaPrimeiraParcela":"1000.00","valorDasDemais":null,"percentualDaRenda":25.0},
                    {"parcelas":2,"valorDaPrimeiraParcela":"500.00","valorDasDemais":"500.00"},
                    {"parcelas":3,"valorDaPrimeiraParcela":"333.34","valorDasDemais":"333.33",
-                     "conta":{"parcelasPagas":3,"compra":"1000.00"}}],
+                     "conta":{"parcelasAPagar":0,"faltaPagar":"0.00"}}],
                  "considerado":{"gastoDoDiaADiaMensal":"304.17","diasDeUso":100,"diasConsiderados":90}}""");
     }
 
