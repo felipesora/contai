@@ -18,6 +18,9 @@ import java.util.UUID;
  */
 public class Compra {
 
+    /** A do valor que o cartão já tinha na fatura quando foi cadastrado. */
+    public static final String DESCRICAO_DO_VALOR_INICIAL = "Valor inicial da fatura";
+
     static final int MAXIMO_DE_PARCELAS = 48;
     private static final int TAMANHO_MAXIMO_DESCRICAO = 255;
 
@@ -365,6 +368,14 @@ public class Compra {
     /** Contando as anteriores: a última de "3 de 3" também é de uma compra parcelada. */
     public boolean isParcelada() {
         return parcelas + parcelasAnteriores > 1;
+    }
+
+    /**
+     * Se é o valor que a fatura já tinha no cadastro do cartão: gastos de semanas, com a data de um dia só. Não há um
+     * campo para isso, então reconhece pela descrição, e deixa de reconhecer se a pessoa a mudar.
+     */
+    public boolean isValorInicialDaFatura() {
+        return faturaEscolhida && DESCRICAO_DO_VALOR_INICIAL.equals(descricao);
     }
 
     public LocalDate getData() {

@@ -55,20 +55,6 @@ public record CartaoDto(
                 cartao.getLimite(),
                 FaturaResumidaDto.de(atual),
                 aPagar,
-                limiteDisponivel(cartao, faturas));
-    }
-
-    private static BigDecimal limiteDisponivel(Cartao cartao, List<Fatura> faturas) {
-        if (cartao.getLimite() == null) {
-            return null;
-        }
-        BigDecimal disponivel = cartao.getLimite();
-        for (Fatura fatura : faturas) {
-            if (fatura.isDevida()) {
-                disponivel = disponivel.add(fatura.total()); // o que a pessoa deve é negativo
-            }
-        }
-        // O crédito de cada fatura já está no total da seguinte: por aqui, só falta o que sobrou na última
-        return disponivel.add(faturas.getLast().creditoParaAProxima());
+                FaturasDoCartao.limiteDisponivel(cartao.getLimite(), faturas));
     }
 }

@@ -3207,6 +3207,45 @@
             },
             "description": "Quanto a fatura atual de cada cartão ativo deve dar até fechar, para a tela de Cartões. mesReferencia é o da faturaAtual de /api/cartoes. totalPrevisto: compras e parcelas, mais as recorrências de cartão ainda não confirmadas que caem nela, mais o crédito que deve vir da anterior. totalDasRecorrencias e quantidadeDeRecorrencias: só as não confirmadas que entraram. Pulada não entra, e confirmada já é compra. Valores com o sinal das compras: negativo é o que a pessoa deve. O cartão com a fatura atual já paga ou quitada não tem item."
           }
+        },
+        {
+          "name": "Posso comprar?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/painel/posso-comprar?valor=2000.00&cartaoId={{cartaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "painel",
+                "posso-comprar"
+              ],
+              "query": [
+                {
+                  "key": "valor",
+                  "value": "2000.00"
+                },
+                {
+                  "key": "valorAVista",
+                  "value": "1900.00",
+                  "disabled": true
+                },
+                {
+                  "key": "parcelasMaximas",
+                  "value": "12",
+                  "disabled": true
+                },
+                {
+                  "key": "cartaoId",
+                  "value": "{{cartaoId}}"
+                }
+              ]
+            },
+            "description": "Se uma compra cabe e qual a melhor forma de pagar. Não grava nada. valor: obrigatório. valorAVista: preço com desconto, até valor; sem ele, é igual a valor. parcelasMaximas: de 1 a 12, padrão 12. cartaoId: cartão ativo; sem ele, só vem a opção à vista. situacao: SEM_RENDA (sem receita mensal cadastrada, opcoes vazia), CONTA_NEGATIVA (o saldo já fica negativo sem a compra, em contaNegativaEm), ESPERAR (nenhuma opção cabe; cabeAVistaEm, se houver data), SO_MOSTRA (menos de 30 dias de uso: recomendada é calculada sem o gasto do dia a dia) ou RECOMENDA. recomendada: o número de parcelas da opção; 0 é à vista e 1 é no cartão em uma vez. impedimento: SALDO, RENDA (parcelas acima de 30% da renda) ou LIMITE, o primeiro que falhou. apertada: cabe, mas com menos de 7 dias de gasto de folga. avisos: POUCO_USO, GASTO_BAIXO, APERTADO, RECEITA_ATRASADA. percentualDaRenda: nulo à vista, arredondado para cima. rendimentoParcelando: só com a recomendada à vista. Parcelas e despesas vêm em valor POSITIVO. Formato inválido: 400. Valor zero, valorAVista maior que valor ou cartão arquivado: 422. Cartão de outro usuário: 404."
+          }
         }
       ]
     },
