@@ -20,6 +20,30 @@ export const AVISOS_DA_COMPRA = [
   'RECEITA_ATRASADA',
 ] as const;
 
+/**
+ * De hoje até `ate`: saldo atual + receitas − despesas − faturas − compra − gasto do dia a dia = sobra. Só a sobra pode
+ * ser negativa.
+ */
+const esquemaConta = z.object({
+  ate: esquemaData,
+  dias: z.number().int(),
+  /** Há receita prevista para o dia seguinte. */
+  vesperaDeReceber: z.boolean(),
+  receitas: esquemaValor,
+  despesas: esquemaValor,
+  /** Sem esta compra. */
+  faturas: esquemaValor,
+  /** Um crédito de estorno pode deixá-la menor que as parcelas pagas. */
+  compra: esquemaValor,
+  /** Quantas vencem até a data. Null à vista. */
+  parcelasPagas: z.number().int().nullable(),
+  /** Null à vista. */
+  vencimentoDaPrimeiraParcela: esquemaData.nullable(),
+  /** Null com menos de 30 dias de uso. */
+  gastoDoDiaADia: esquemaValor.nullable(),
+  sobra: esquemaValor,
+});
+
 const esquemaOpcao = z.object({
   /** 0 é à vista; 1 é no cartão, em uma vez. */
   parcelas: z.number().int(),
@@ -36,8 +60,7 @@ const esquemaOpcao = z.object({
   /** Null se a compra cabe. */
   impedimento: z.enum(IMPEDIMENTOS).nullable(),
   apertada: z.boolean(),
-  /** Até 6, a partir do atual. O menor saldo da opção pode cair depois do último. */
-  meses: z.array(z.object({ mes: esquemaMes, menorSaldo: esquemaValor, data: esquemaData })),
+  conta: esquemaConta,
 });
 
 /** Tudo positivo, menos os saldos e o limite, que podem ser negativos (ADR 0031). */

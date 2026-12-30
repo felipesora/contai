@@ -27,14 +27,19 @@ public record MovimentosPrevistos(List<Movimento> movimentos, boolean temReceita
             if (!contasDoSaldo.contains(previsto.contaId())) {
                 continue;
             }
-            if (previsto.tipo() == TipoMovimento.RECEITA && previsto.data().isBefore(hoje)) {
+            boolean receita = previsto.tipo() == TipoMovimento.RECEITA;
+            if (receita && previsto.data().isBefore(hoje)) {
                 temReceitaAtrasada = true;
                 continue;
             }
-            movimentos.add(new Movimento(hojeOuDepois(previsto.data(), hoje), previsto.valor()));
+            movimentos.add(new Movimento(
+                    hojeOuDepois(previsto.data(), hoje),
+                    previsto.valor(),
+                    receita ? Movimento.Tipo.RECEITA : Movimento.Tipo.DESPESA));
         }
         for (FaturaAPagar fatura : compromissos.faturas()) {
-            movimentos.add(new Movimento(hojeOuDepois(fatura.vencimento(), hoje), fatura.aPagar()));
+            movimentos.add(
+                    new Movimento(hojeOuDepois(fatura.vencimento(), hoje), fatura.aPagar(), Movimento.Tipo.FATURA));
         }
         return new MovimentosPrevistos(movimentos, temReceitaAtrasada);
     }

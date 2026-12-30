@@ -1,7 +1,7 @@
 import type { TomDoSelo } from '@/components/ui/Selo';
 import type { OpcaoDePagamento, RespostaDaCompra } from '@/features/painel/api/possoComprar';
 import { diasEntre } from '@/lib/datas';
-import { deCentavos, paraCentavos, type ValorApi } from '@/lib/dinheiro';
+import { deCentavos, ehNegativo, negar, paraCentavos, type ValorApi } from '@/lib/dinheiro';
 import { formatarDiaPorExtenso, formatarMoeda, formatarMoedaSemCentavos } from '@/lib/formatadores';
 
 /*
@@ -36,7 +36,7 @@ export function opcaoEscolhida({ opcoes, recomendada }: RespostaDaCompra) {
 }
 
 /** Com pouco tempo de uso, as projeções não descontam o gasto do dia a dia. Vale para qualquer situação. */
-export function conheceOGasto({ considerado }: RespostaDaCompra): boolean {
+function conheceOGasto({ considerado }: RespostaDaCompra): boolean {
   return considerado.gastoDoDiaADiaMensal !== null;
 }
 
@@ -219,6 +219,53 @@ export function pesoNaRenda(opcao: OpcaoDePagamento, ocultos: boolean): string |
   return ocultos || opcao.percentualDaRenda === null
     ? null
     : `Somando todas as parcelas, ${Math.ceil(opcao.percentualDaRenda)}% da renda`;
+}
+
+/** "Esta compra", com quantas parcelas já saíram até a data da conta, quando não são todas. */
+export function rotuloDaCompra(
+  { parcelas, conta }: Pick<OpcaoDePagamento, 'parcelas' | 'conta'>,
+  hoje: string,
+): string {
+  const { parcelasPagas, vencimentoDaPrimeiraParcela } = conta;
+  if (parcelasPagas === 0 && vencimentoDaPrimeiraParcela) {
+    return `Esta compra (a 1ª parcela sai em ${formatarDiaPorExtenso(vencimentoDaPrimeiraParcela, hoje)})`;
+  }
+  return parcelasPagas === null || parcelasPagas === parcelas
+    ? 'Esta compra'
+    : `Esta compra (${parcelasPagas} de ${parcelas} parcelas)`;
+}
+
+export function rotuloDaSobra(
+  { sobra, ate, vesperaDeReceber }: OpcaoDePagamento['conta'],
+  hoje: string,
+): string {
+  const data = formatarDiaPorExtenso(ate, hoje);
+  if (ehNegativo(sobra)) return `Falta em ${data}`;
+  return `Sobra até ${data}${vesperaDeReceber ? ', véspera de receber' : ''}`;
+}
+
+/** O resultado da conta em uma frase. */
+export function destaqueDaConta(
+  { impedimento, conta, sobraPorDia }: OpcaoDePagamento,
+  hoje: string,
+): { titulo: string; texto: string } {
+  if (impedimento === 'SALDO') {
+    const falta = ehNegativo(conta.sobra) ? negar(conta.sobra) : conta.sobra;
+    return {
+      titulo: `Faltam ${formatarMoeda(falta)}`,
+      texto: `A conta ficaria negativa em ${formatarDiaPorExtenso(conta.ate, hoje)}.`,
+    };
+  }
+  if (conta.gastoDoDiaADia === null) {
+    return {
+      titulo: `Dá ${formatarMoedaSemCentavos(sobraPorDia)} por dia, por ${conta.dias} ${conta.dias === 1 ? 'dia' : 'dias'}`,
+      texto: 'Para mercado, transporte, lazer e o resto',
+    };
+  }
+  return {
+    titulo: `Sobram ${formatarMoeda(conta.sobra)}`,
+    texto: 'Já com seus gastos do dia a dia descontados',
+  };
 }
 
 /** O que a linha mostra em destaque e, quando há, a data embaixo. */

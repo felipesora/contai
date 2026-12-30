@@ -3,6 +3,7 @@ package br.com.contai.domain.painel.model;
 import br.com.contai.domain.painel.model.FormaNoCartao.Parcela;
 import br.com.contai.domain.painel.model.OpcaoDePagamento.Impedimento;
 import br.com.contai.domain.painel.model.ProjecaoDeSaldo.SaldoNoDia;
+import br.com.contai.domain.painel.model.ProjecaoDeSaldo.Sobra;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Aviso;
 import br.com.contai.domain.painel.model.RespostaDaCompra.RendimentoParcelando;
 import br.com.contai.domain.painel.model.RespostaDaCompra.Situacao;
@@ -87,10 +88,10 @@ public final class AvaliadorDeCompra {
 
     private OpcaoDePagamento aVista() {
         List<Movimento> movimentos = new ArrayList<>(pedido.movimentos());
-        movimentos.add(new Movimento(pedido.hoje(), pedido.valorAVista().negate()));
+        movimentos.add(new Movimento(pedido.hoje(), pedido.valorAVista().negate(), Movimento.Tipo.DESPESA));
         ProjecaoDeSaldo projecao = projetar(movimentos, fim);
         Impedimento impedimento = projecao.menorSaldo().valor().signum() < 0 ? Impedimento.SALDO : null;
-        return opcao(0, pedido.valorAVista(), null, null, projecao, null, impedimento);
+        return opcao(null, pedido.valorAVista(), projecao, null, impedimento);
     }
 
     private OpcaoDePagamento noCartao(FormaNoCartao forma) {
@@ -110,10 +111,8 @@ public final class AvaliadorDeCompra {
             impedimento = Impedimento.LIMITE;
         }
         return opcao(
-                parcelas.size(),
+                forma,
                 pedido.valor(),
-                parcelas.getFirst().valor(),
-                parcelas.size() > 1 ? parcelas.getLast().valor() : null,
                 projecao,
                 // Para cima: um centavo acima do limite não pode aparecer como 30,0% e estar impedido
                 mesMaisPesado.multiply(CEM).divide(pedido.rendaMensal(), 1, RoundingMode.CEILING),
@@ -127,28 +126,30 @@ public final class AvaliadorDeCompra {
                 > 0;
     }
 
+    /** @param forma nula à vista */
     private OpcaoDePagamento opcao(
-            int parcelas,
+            FormaNoCartao forma,
             BigDecimal total,
-            BigDecimal primeira,
-            BigDecimal demais,
             ProjecaoDeSaldo projecao,
             BigDecimal percentualDaRenda,
             Impedimento impedimento) {
+        List<Parcela> parcelas = forma == null ? List.of() : forma.parcelas();
         SaldoNoDia menor = projecao.menorSaldo();
+        Sobra sobra = projecao.sobraPorDia();
+        LocalDate ate = conheceOGasto || impedimento == Impedimento.SALDO ? menor.data() : sobra.ate();
         BigDecimal folga = gastoPorDia.multiply(BigDecimal.valueOf(LimitesDaCompra.DIAS_DE_FOLGA));
         boolean apertada = impedimento == null && menor.valor().compareTo(folga) < 0;
         return new OpcaoDePagamento(
-                parcelas,
+                parcelas.size(),
                 total,
-                primeira,
-                demais,
+                parcelas.isEmpty() ? null : parcelas.getFirst().valor(),
+                parcelas.size() > 1 ? parcelas.getLast().valor() : null,
                 menor,
-                projecao.sobraPorDia(),
+                sobra,
                 percentualDaRenda,
                 impedimento,
                 apertada,
-                projecao.menorDeCadaMes(LimitesDaCompra.MESES_DO_GRAFICO));
+                ContaDaCompra.calcular(pedido, forma, ate, conheceOGasto ? menor.valor() : null));
     }
 
     /**

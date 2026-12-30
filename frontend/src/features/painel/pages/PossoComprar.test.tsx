@@ -83,12 +83,16 @@ const formas = () => within(screen.getByRole('list', { name: 'Formas de pagar' }
 const forma = (nome: RegExp) => formas().getByRole('button', { name: nome });
 /** Só as da tela: o aviso que some sozinho tem a dele, fora do `main`. */
 const regioes = () => within(screen.getByRole('main')).getAllByRole('status');
-const grafico = () => within(screen.getByRole('region', { name: 'Menor saldo de cada mês' }));
+const conta = () => within(screen.getByRole('region', { name: 'Se você comprar hoje' }));
+/** Como a pessoa vê: sem o "mais" e o "menos" que só o leitor de tela lê. */
 const linhas = () =>
-  grafico()
-    .getAllByRole('row')
-    .slice(1)
-    .map((linha) => linha.textContent!.replace(/\u00a0/g, ' '));
+  conta()
+    .getAllByRole('term')
+    .map((rotulo) => {
+      const linha = rotulo.parentElement!.cloneNode(true) as HTMLElement;
+      linha.querySelectorAll('.sr-only').forEach((escondido) => escondido.remove());
+      return linha.textContent!.replace(/\u00a0/g, ' ');
+    });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-05T15:00:00Z') });
@@ -161,8 +165,6 @@ describe('formulário', () => {
     await avaliar();
     await titulo('Pode comprar à vista');
     expect(pedidos).toEqual([{ valor: '2000.00', parcelasMaximas: '12' }]);
-    // Não há outra forma para comparar
-    expect(screen.queryByText(/Toque em outra forma/)).not.toBeInTheDocument();
   });
 
   it('com um cartão, não há campo; com dois, o primeiro vem escolhido e dá para trocar', async () => {
@@ -253,7 +255,7 @@ describe('resposta', () => {
     await avaliar();
     await titulo('Agora não');
     expect(forma(/^À vista/)).toHaveAttribute('aria-pressed', 'true');
-    expect(grafico().getByText(/Se você pagar à vista\./)).toBeInTheDocument();
+    expect(conta().getByText('Pagando à vista')).toBeInTheDocument();
     expect(await titulo('O que eu considerei')).toBeInTheDocument();
   });
 
@@ -307,26 +309,47 @@ describe('resposta', () => {
         }),
       });
       await avaliar();
-      expect(await screen.findByText(/Ainda sem descontar os gastos/)).toBeInTheDocument();
-      expect(screen.queryByText(/já estão descontados/)).not.toBeInTheDocument();
+      await titulo('Se você comprar hoje');
+      expect(conta().queryByText(/gastos do dia a dia/)).not.toBeInTheDocument();
       expect(screen.getByText('Ainda não sei')).toBeInTheDocument();
     },
   );
 });
 
-describe('formas de pagar e gráfico', () => {
-  it('começa na recomendada, com o menor saldo destacado', async () => {
+describe('formas de pagar e conta', () => {
+  it('começa na recomendada, sem as linhas zeradas', async () => {
     await abrir();
     await avaliar();
     await titulo(TITULO_3X);
     expect(forma(/^3x/)).toHaveAttribute('aria-pressed', 'true');
     expect(forma(/^3x/)).toHaveTextContent(/Melhor opção/);
     expect(linhas()).toEqual([
-      'janeiro de 20276R$ 1.750,68, o menor de todos',
-      'fevereiro de 20275R$ 3.501,36',
+      'Você tem hojeR$ 1.800,00',
+      'Seus gastos do dia a dia− R$ 49,32',
+      'Esta compra (a 1ª parcela sai em 11 de fevereiro)R$ 0,00',
+      'Sobra até 6 de janeiro, véspera de receberR$ 1.750,68',
     ]);
-    expect(document.querySelectorAll('.bg-destaque[style]')).toHaveLength(1);
-    expect(grafico().getByText(/já estão descontados/)).toBeInTheDocument();
+    expect(conta().getByText(/^Pagando em 3x de R\$\s666,68$/)).toBeInTheDocument();
+    expect(conta().getByText(/^Sobram R\$\s1\.750,68$/)).toBeInTheDocument();
+    expect(conta().getByText(/período mais apertado/)).toBeInTheDocument();
+  });
+
+  it('sem conhecer os gastos, as outras linhas e quanto dá por dia', async () => {
+    await abrir({ resposta: comPoucoUso() });
+    await avaliar();
+    await titulo('Se você comprar hoje');
+    expect(linhas()).toEqual([
+      'Você tem hojeR$ 1.800,00',
+      'Vai receber+ R$ 4.000,00',
+      'Contas a pagar− R$ 1.500,00',
+      'Faturas que já existem− R$ 1.935,20',
+      'Esta compra (a 1ª parcela sai em 11 de fevereiro)R$ 0,00',
+      'Sobra até 6 de fevereiro, véspera de receberR$ 2.364,80',
+    ]);
+    // O leitor de tela ouve o sinal por extenso
+    expect(conta().getByText('Vai receber').parentElement).toHaveTextContent(/mais R\$/);
+    expect(conta().getByText('Contas a pagar').parentElement).toHaveTextContent(/menos R\$/);
+    expect(conta().getByText(/^Dá R\$\s73 por dia, por 32 dias$/)).toBeInTheDocument();
   });
 
   it('o peso na renda fica em outra linha, e à vista não tem', async () => {
@@ -340,7 +363,7 @@ describe('formas de pagar e gráfico', () => {
     expect(forma(/^À vista/)).not.toHaveTextContent(/da renda/);
   });
 
-  it('escolher outra muda o gráfico, sem consulta nova, e mantém o foco e o anúncio', async () => {
+  it('escolher outra muda a conta, sem consulta nova, e mantém o foco e o anúncio', async () => {
     const { pedidos } = await abrir();
     await avaliar();
     await titulo(TITULO_3X);
@@ -350,10 +373,12 @@ describe('formas de pagar e gráfico', () => {
     expect(forma(/^À vista/)).toHaveFocus();
     expect(forma(/^À vista/)).toHaveAttribute('aria-pressed', 'true');
     expect(forma(/^3x/)).toHaveAttribute('aria-pressed', 'false');
-    expect(linhas()[0]).toBe('janeiro de 20276-R$ 249,32, o menor de todos');
-    expect(document.querySelectorAll('.bg-erro[style]')).toHaveLength(1);
-    // O desenho, sem centavos e para baixo
-    expect(grafico().getByText(/^-R\$\s250$/)).toBeInTheDocument();
+    expect(linhas().slice(-2)).toEqual([
+      'Esta compra− R$ 2.000,00',
+      'Falta em 6 de janeiro-R$ 249,32',
+    ]);
+    expect(conta().getByText(/^-R\$\s249,32$/)).toHaveClass('text-erro');
+    expect(conta().getByText(/^Faltam R\$\s249,32$/)).toBeInTheDocument();
     expect(regioes()[0].innerHTML).toBe(anunciado);
     expect(pedidos).toHaveLength(1);
   });
@@ -382,7 +407,8 @@ describe('valores ocultos', () => {
     await userEvent.click(forma(/^À vista/));
     const tela = screen.getByRole('main');
     expect(tela).not.toHaveTextContent(/R\$\s*\d|\d,\d{2}|\d% da renda/);
-    expect(tela.querySelectorAll('.bg-erro, table .text-erro')).toHaveLength(0);
+    expect(tela.querySelectorAll('dl .text-erro')).toHaveLength(0);
+    expect(conta().getByText('Faltam R$ ••••')).toBeInTheDocument();
     // O que a pessoa digitou continua no campo
     expect(await campoValor()).toHaveValue('2.000,00');
   });
