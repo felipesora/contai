@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>ContAI - Protótipo Posso comprar</title>
+<meta name="claude:search" content="Protótipo funcional da tela Posso comprar do ContAI, app de controle financeiro. A pessoa digita o valor da compra e vê se cabe, se é melhor à vista ou parcelado e em quantas vezes, com gráfico do menor saldo de cada mês e os dados usados. Simula usuários com mais e menos tempo de uso. Dados fictícios.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--marca:#0f4c5c;--marca-f:#e1edef;--botao:#0f4c5c;--botao-e:#0b3944;--menu:#0b3944;--fundo:#f1f5f4;--sup:#fff;--tx:#1b2428;--suave:#55626a;--borda:#dfe6e4;--trilho:#e8eeec;--erro:#b42318;--erro-f:#fdecea;--ok:#1d6b4f;--ok-f:#e7f4ee;--al:#8a5300;--al-f:#fdf1dc;--sombra:0 1px 2px rgb(15 60 72/.05),0 6px 20px rgb(15 60 72/.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--marca:#82cbd9;--marca-f:#1b3942;--botao:#1b687c;--botao-e:#155467;--menu:#081b21;--fundo:#0c1518;--sup:#142227;--tx:#e8eeee;--suave:#9fb2b7;--borda:#25383e;--trilho:#20333a;--erro:#ff9f92;--erro-f:#3b1f1d;--ok:#54d3a8;--ok-f:#15352b;--al:#f2bd6b;--al-f:#3a2c14;--sombra:none}}
+:root[data-theme=dark]{color-scheme:dark;--marca:#82cbd9;--marca-f:#1b3942;--botao:#1b687c;--botao-e:#155467;--menu:#081b21;--fundo:#0c1518;--sup:#142227;--tx:#e8eeee;--suave:#9fb2b7;--borda:#25383e;--trilho:#20333a;--erro:#ff9f92;--erro-f:#3b1f1d;--ok:#54d3a8;--ok-f:#15352b;--al:#f2bd6b;--al-f:#3a2c14;--sombra:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--tx);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--marca);outline-offset:2px;border-radius:4px}
+.app{display:flex;height:100dvh}
+main{flex:1;overflow-y:auto;padding:28px 32px 48px}.tela{max-width:1120px;margin:auto;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}.estreita{max-width:672px}
+@media(max-width:767px){main{padding:18px 16px 28px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+nav.lado{width:244px;flex:none;background:var(--menu);color:#bdd6dc;padding:16px 14px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:9px;height:40px;padding:0 4px;color:#fff;font-weight:800;font-size:23px;letter-spacing:-.03em}.logo svg{width:32px}.logo b{color:#ff6b4a}
+.lado .it,.lado .novo{display:flex;width:100%;align-items:center;gap:12px;min-height:44px;border-radius:12px;padding:0 12px;font-size:14px;font-weight:500;text-align:left}
+.lado .it:hover,.lado .it.on{background:rgb(255 255 255/.13);color:#fff}.lado .novo{background:#ff6b4a;color:#2b0f08;font-weight:700;flex:none}
+.lado p{font-size:12px;font-weight:600;padding:0 12px 4px}.lado small{margin-top:auto;border-top:1px solid rgb(255 255 255/.14);padding:12px;font-size:13px}
+nav.baixo{display:none}
+@media(max-width:767px){.app{flex-direction:column}nav.lado{display:none}nav.baixo{order:2;display:grid;grid-template-columns:repeat(2,1fr) 60px repeat(2,1fr);align-items:center;background:var(--sup);border-top:1px solid var(--borda);padding:6px 6px 8px}
+.baixo .it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font-size:11px;font-weight:600;color:var(--suave)}.baixo .on{color:var(--marca)}.baixo .novo{width:48px;height:48px;border-radius:16px;background:#ff6b4a;color:#2b0f08;display:grid;place-items:center;margin:auto}}
+</style>
+<style>
+.cab{display:grid;gap:12px}.cab>div{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}.cab h1{font-size:24px;line-height:1.3;overflow-wrap:anywhere}
+.suave{color:var(--suave)}.p{font-size:14px}.link{color:var(--marca);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.bt{display:inline-flex;align-items:center;justify-content:center;height:44px;border-radius:11px;padding:0 16px;font-size:14px;font-weight:600;background:var(--marca-f);color:var(--marca)}.bt:hover{background:var(--borda)}
+.bt.pri{background:var(--botao);color:#fff}.bt.pri:hover{background:var(--botao-e)}.bt.per{background:#b42318;color:#fff}
+.ic{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:11px;color:var(--suave)}.ic:hover{background:var(--trilho);color:var(--tx)}
+.card{background:var(--sup);border:1px solid var(--borda);border-radius:18px;box-shadow:var(--sombra)}
+.grade{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+.bl{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.n{font-variant-numeric:tabular-nums}.pos{color:var(--ok)}.neg{color:var(--erro)}
+.topo{background:#0f4c5c;color:#fff;border-radius:18px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end}.topo .g{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.2}.topo span{font-size:14px;color:#b9d3d9;display:block}.topo .m{font-size:19px;font-weight:600}.topo .pos{color:#7fe3c0}.topo .neg{color:#ff9f92}
+.prod{display:flex;flex-direction:column;gap:18px;padding:20px;height:100%}.prod:hover{border-color:var(--marca)}.ln{display:flex;align-items:center;gap:12px}.ln b{font-weight:600;overflow-wrap:anywhere}
+.val{font-size:24px;font-weight:700;letter-spacing:-.01em}.dl{display:grid;gap:4px;font-size:14px;border-top:1px solid var(--borda);padding-top:12px;margin-top:auto}.dl div{display:flex;justify-content:space-between;gap:8px}.dl dt{color:var(--suave)}.dl dd{font-weight:600}
+.selo{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--al-f);color:var(--al)}
+.resumo{padding:20px;display:grid;gap:18px}.resumo>div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}.resumo .val{font-size:32px}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;border-top:1px solid var(--borda);padding-top:16px}.tres dt{font-size:14px;color:var(--suave)}.tres dd{font-weight:600;font-size:18px}
+.lista li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:12px 16px}.lista li+li{border-top:1px solid var(--borda)}.lista .t{flex:1;min-width:120px}.lista .t b{font-weight:600;overflow-wrap:anywhere}.lista .v{font-weight:600}
+h2{font-size:18px;font-weight:600}h3{font-size:14px;font-weight:600;color:var(--suave);margin-bottom:8px}
+.nota{border-radius:11px;padding:12px;font-size:14px;background:var(--al-f);color:var(--al)}.nota.neutra{background:var(--trilho);color:var(--tx)}.nota.ruim{background:var(--erro-f);color:var(--erro)}
+form{display:grid;gap:18px}label.c,.c{display:grid;gap:8px;font-size:14px;font-weight:600}.c small{font-weight:400;font-size:14px;color:var(--suave)}
+input:not([type=radio],[type=checkbox]),select{width:100%;height:46px;border-radius:11px;border:1px solid var(--borda);background:var(--sup);color:var(--tx);padding:0 14px;font:400 16px Inter,sans-serif}input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--marca) 25%,transparent);border-color:var(--marca)}
+fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}.ops{display:flex;flex-wrap:wrap;gap:8px}.ops label{flex:1 1 180px;min-height:44px;display:grid;place-items:center;text-align:center;border:1px solid var(--borda);border-radius:11px;font-size:14px;font-weight:600;background:var(--sup);cursor:pointer;padding:6px 10px}.ops input{position:absolute;opacity:0}.ops label:has(:checked){background:var(--botao);border-color:var(--botao);color:#fff}.ops label:has(:focus-visible){outline:2px solid var(--marca);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;font-weight:600}.chk input{width:20px;height:20px;accent-color:var(--botao)}
+dialog{border:0;border-radius:18px;background:var(--sup);color:var(--tx);padding:24px;width:calc(100% - 32px);max-width:448px;max-height:92dvh;overflow:auto}dialog::backdrop{background:rgb(4 18 22/.6)}dialog h2{font-size:20px;font-weight:700;margin-bottom:12px}.pe{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+#aviso{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1b2428;color:#fff;border:1px solid #3a4b52;border-radius:12px;padding:12px 18px;font-size:14px;width:max-content;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}#aviso.on{opacity:1}
+@media(max-width:767px){.topo .g{font-size:30px}}
+</style>
+<style>
+.form{padding:20px;display:grid;gap:18px}.linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}.linha input{font-size:22px!important;font-weight:700!important;height:52px!important}.linha .bt{height:52px;padding:0 24px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--marca);font-weight:600;font-size:14px;width:max-content}details .dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;padding-top:6px}
+#res{display:grid;gap:20px}#res.velho{opacity:.45}
+.vd{background:#0f4c5c;color:#fff;border-radius:18px;padding:24px;display:grid;gap:10px}.vd.nao{background:#7d2219}.vd h2{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em}.vd p{font-size:16px;color:#d9e8eb;max-width:62ch}.vd.nao p{color:#fbdcd8}
+.duas{display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+.cx{padding:18px 20px;display:grid;gap:12px}
+.op{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:11px;border:1px solid transparent;min-height:56px}.op:hover{background:var(--trilho)}.op.on{border-color:var(--marca);background:var(--marca-f)}.op b{font-weight:700}.op small{font-size:13px;color:var(--suave);display:block}.op .m{font-size:14px}
+.tag{border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--ok-f);color:var(--ok);white-space:nowrap}.tag.x{background:var(--erro-f);color:var(--erro)}.tag.a{background:var(--al-f);color:var(--al)}.tag.r{background:var(--botao);color:#fff}
+#graf{display:grid;gap:12px}#graf li{display:grid;grid-template-columns:82px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px}#graf small{display:block;font-size:13px;color:var(--suave)}#graf i{display:block;height:26px;min-width:3px;border-radius:6px;background:var(--botao)}#graf .menor i{background:#ff6b4a}#graf li.neg{color:inherit}#graf .neg i{background:var(--erro)}#graf li>b{text-align:right;font-weight:600}#graf .menor b{font-weight:700}#graf li.neg>b{color:var(--erro)}
+.usei div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:14px}.usei div+div{border-top:1px solid var(--borda)}.usei dt{color:var(--suave)}.usei dd{font-weight:600;text-align:right}
+.demo{border:1px dashed var(--suave);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.demo .ops label{flex:1 1 130px}
+@media(max-width:900px){.duas{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){.linha{grid-template-columns:minmax(0,1fr)}.vd h2{font-size:25px}.op{grid-template-columns:72px minmax(0,1fr) auto;padding:10px 8px}}
+</style>
+<div class="app"><nav class="lado" aria-label="Menu principal" id="lado"></nav><nav class="baixo" aria-label="Menu do celular" id="baixo"></nav>
+<main><div class="tela">
+<header class="cab"><div><div><h1>Posso comprar?</h1><p class="suave">Veja se a compra cabe e qual a melhor forma de pagar.</p></div></div></header>
+<fieldset class="demo"><legend style="padding:0 6px;margin:0">Só no protótipo: quem está usando</legend><div class="ops">
+<label><input type="radio" name="fase" id="f-seis" value="seis" checked>6 meses de uso</label><label><input type="radio" name="fase" id="f-mes" value="mes">45 dias de uso</label><label><input type="radio" name="fase" id="f-novo" value="novo">10 dias de uso</label><label><input type="radio" name="fase" id="f-pouco" value="pouco">Lança poucos gastos</label><label><input type="radio" name="fase" id="f-sem" value="sem">Sem salário cadastrado</label></div>
+<p class="suave p">Dados fictícios, como se hoje fosse 5 de janeiro de 2027. Nada é salvo.</p></fieldset>
+<form class="card form" id="fm" novalidate><div class="linha"><label class="c" for="valor">Valor da compra<input id="valor" inputmode="decimal" autocomplete="off" value="2.000,00"></label><button class="bt pri">Avaliar</button></div>
+<p class="nota ruim" id="erro" role="alert" hidden></p>
+<details id="mais"><summary>Tem desconto à vista ou limite de parcelas?</summary><div class="dois"><label class="c" for="avista">Preço à vista, com desconto<input id="avista" inputmode="decimal" autocomplete="off" placeholder="Opcional"></label><label class="c" for="maxp">Parcelas sem juros, até<select id="maxp"></select></label></div></details></form>
+<div id="res" aria-live="polite"></div>
+</div></main></div>
+<script>{
+const $=i=>document.getElementById(i);
+const nf=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}),R=c=>nf.format(c/100),R0=c=>'R$ '+Math.floor(c/100).toLocaleString('pt-BR');
+const ler=t=>{t=t.trim().replace(/R\$|\s/g,'');if(!t)return null;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return /^\d+(\.\d{1,2})?$/.test(t)?Math.round(t*100):NaN};
+// ---- Dados fictícios (centavos)
+const HOJE=Date.UTC(2027,0,5),dia=(m,d)=>Math.round((Date.UTC(2027,m,d)-HOJE)/864e5),dataDe=(t,ano)=>new Date(HOJE+t*864e5).toLocaleDateString('pt-BR',{timeZone:'UTC',day:'numeric',month:'long',...(ano||t>360?{year:'numeric'}:{})});
+const P={saldo:180000,renda:400000,fixas:[[10,120000],[15,30000]],parc:30000,parcMeses:3,limite:710000,minimo:0,cdi:.1365};
+const F={seis:{gasto:150000,de:'média dos últimos 3 meses'},mes:{gasto:135000,de:'só 45 dias de uso',aviso:'Baseado em só 45 dias de gastos. Use como referência, não como certeza.'},novo:{gasto:null},pouco:{gasto:12000,de:'média dos últimos 3 meses',aviso:'Você registrou só R$ 120,00 por mês de gastos do dia a dia. Se gasta mais do que isso, esta resposta está otimista.'},sem:{}};
+// ---- Regra
+const parcela=(v,n)=>{const b=Math.floor(v/n),r=v-b*n;return Array.from({length:n},(_,i)=>b+(i<r?1:0))};
+const ir=d=>d<=180?.225:d<=360?.2:d<=720?.175:.15,vp=(v,n)=>parcela(v,n).reduce((s,x,i)=>{const d=dia(1+i,11);return s+x/(1+((1+P.cdi)**(d/365)-1)*(1-ir(d)))},0);
+function eventos(fim){const e={},p=(t,v)=>{if(t>=0&&t<=fim)e[t]=(e[t]||0)+v};for(let m=0;m<=14;m++){p(dia(m,7),P.renda);P.fixas.forEach(([d,v])=>p(dia(m,d),-v));if(m<P.parcMeses)p(dia(m,11),-P.parc)}return e}
+// n: 0 = à vista. quando: dia da compra. porDia = o maior gasto diário que mantém a conta no mínimo
+function projetar(v,n,gasto,fim,quando=0){const e=eventos(fim);if(v){if(n===0)e[quando]=(e[quando]||0)-v;else parcela(v,n).forEach((x,i)=>{const t=dia(1+i,11);e[t]=(e[t]||0)-x})}
+ let s=P.saldo,min=Infinity,dmin=0,porDia=Infinity,dpd=0;const g=(gasto||0)*12/365,serie=[];
+ for(let t=0;t<=fim;t++){s+=e[t]||0;const c=s-g*t;serie.push(c);if(c<=min){min=c;dmin=t}if(t){const q=(s-P.minimo)/t;if(q<porDia){porDia=q;dpd=t}}}
+ return{min,dmin,porDia,dpd,serie}}
+function avaliar(v,av,max,gasto){const fim=Math.max(90,dia(max,11)),base=projetar(0,0,gasto,fim),folga=(gasto||0)*12/365*7,ops=[];
+ for(let n=0;n<=max;n++){const val=n?v:av,o={n,val,...projetar(val,n,gasto,fim)};const ps=n?parcela(v,n):[];
+  o.renda=n?Math.max(...Array.from({length:Math.max(max,P.parcMeses)+1},(_,m)=>(m<P.parcMeses?P.parc:0)+(ps[m-1]||0)))/P.renda:0;
+  o.parcela=ps[0];o.motivo=o.min<P.minimo?'caixa':n&&o.renda>.3?'renda':n&&v>P.limite?'limite':null;o.aperto=!o.motivo&&o.min<P.minimo+folga;ops.push(o)}
+ let espera=null;// folga = 1 semana de gastos do dia a dia. Se nenhuma opção tem folga, a de maior "menor saldo"
+ const cabem=ops.filter(o=>!o.motivo),rec=cabem.find(o=>!o.aperto)||cabem.reduce((m,o)=>!m||o.min>m.min?o:m,undefined);
+ if(!rec&&base.min>=P.minimo)for(let t=1;t<=180&&espera===null;t++)if(projetar(av,0,gasto,Math.max(fim,t+90),t).min>=P.minimo)espera=t;
+ return{base,ops,rec,espera,fim}}
+window.regra={avaliar,projetar,vp,P,F,dataDe};
+// ---- Tela
+let R1=null,sel=0;
+const nome=o=>o.n?o.n+'x':'À vista',forma=o=>o.n?(o.n===1?'em 1x no cartão':`em ${o.n}x de ${R(o.parcela)}`):'à vista';
+const pc=x=>(x*100).toFixed(0)+'%';
+const card=(c,t,p)=>`<section class="vd ${c}"><h2>${t}</h2><p>${p}</p></section>`;
+function veredito(r,v,av,novo){const o=r.rec,avi=r.ops[0];
+ if(r.base.min<P.minimo)return card('nao','Agora não',`Mesmo sem essa compra, sua conta deve ficar negativa em ${dataDe(r.base.dmin)}.`);
+ if(!o){const lim=v>P.limite,q=novo?'Ainda não sei dizer quando vai caber, porque conheço pouco dos seus gastos.':r.espera!==null?`Pelo que está cadastrado, dá para pagar à vista a partir de ${dataDe(r.espera,1)}.`:'Também não encontrei uma data nos próximos 6 meses em que ela caiba à vista.';return card('nao','Melhor esperar',`À vista, a conta ficaria negativa. ${lim?'No cartão, a compra passa do limite disponível.':'Parcelada, ela pesa demais na sua renda ou no seu saldo.'} ${q}`)}
+ if(novo)return card('',`${o.n?`Em ${o.n}x`:'À vista'}, sobram ${R0(Math.max(0,o.porDia))} por dia`,`É o que resta para mercado, transporte, lazer e o resto${o.dpd<=60?`, até ${dataDe(o.dpd)}`:', em média, nos próximos meses'}. ${o.n?'À vista não cabe. ':''}Se for pouco para você, espere. Com 30 dias de uso, eu passo a recomendar.`);
+ if(!o.n){const m=r.ops.filter(x=>x.n>1&&!x.motivo).at(-1),g=m?av-vp(v,m.n):0;
+  const ec=v>av?`Você economiza ${R(v-av)} com o desconto. `:'';
+  return card('','Pode comprar à vista',`${ec}No dia com menor saldo, ${dataDe(o.dmin)}, ainda sobram ${R(o.min)} na conta. ${g>100?`Parcelar em ${m.n}x renderia cerca de ${R0(g)} a mais, só se o dinheiro ficar aplicado.`:''}`)}
+ const por=avi.motivo?'À vista, a conta ficaria negativa. ':`À vista até cabe, mas sobrariam só ${R(avi.min)} em ${dataDe(avi.dmin)}. `,ant=o.n>1&&r.ops[o.n-1].motivo==='renda'?`Em ${o.n-1}x, ${o.n===2?'a fatura pesaria':'as parcelas pesariam'} mais de 30% da sua renda. `:'';
+ return card('',`Melhor ${o.n===1?'em 1x no cartão':`em ${o.n}x de ${R(o.parcela)}`}`,`${por}${ant}${o.n<r.ops.length-1?'Mais parcelas também cabem, mas não precisa.':''}`)}
+function linha(o,r,novo){const t=o.motivo?({caixa:'Falta saldo',renda:'Pesa na renda',limite:'Passa do limite'})[o.motivo]:o===r.rec&&!novo?'Melhor opção':o.aperto?'Apertado':'Cabe';
+ const a=novo?(o.motivo==='caixa'?'Conta negativa':`Sobram ${R0(Math.max(0,o.porDia))} por dia`):`Menor saldo: ${R(o.min)}<small>em ${dataDe(o.dmin)}</small>`;
+ return `<button type="button" class="op ${o.n===sel?'on':''}" data-n="${o.n}" aria-pressed="${o.n===sel}"><span><b>${nome(o)}</b></span><span class="m n">${a}<small>${o.n?`${R(o.parcela)}${o.n>1?' por mês':''}, ${pc(o.renda)} da renda`:R(o.val)}</small></span><span class="tag ${o.motivo?'x':o===r.rec&&!novo?'r':o.aperto?'a':''}">${t}</span></button>`}
+// Uma barra por mês: o menor saldo daquele mês e o dia em que ele acontece
+const NM=['Janeiro','Fevereiro','Março','Abril','Maio','Junho'];
+function porMes(o){const m=[];o.serie.forEach((v,t)=>{const d=new Date(HOJE+t*864e5),k=d.getUTCMonth()+12*(d.getUTCFullYear()-2027);if(k<6&&dia(k+1,0)<o.serie.length&&(!m[k]||v<=m[k].v))m[k]={v,t,k,d:d.getUTCDate()}});return m}
+function barras(o){const m=porMes(o),top=Math.max(...m.map(x=>Math.abs(x.v)),1);
+ return m.map(x=>`<li class="${x.v<0?'neg':x.t===o.dmin?'menor':''}"><span>${NM[x.k]}<small>dia ${x.d}</small></span><i style="width:${(Math.abs(x.v)/top*100).toFixed(1)}%"></i><b class="n">${x.v<0?'-':''}${R0(Math.abs(x.v))}</b></li>`).join('')}
+function mostrar(){const{r,v,av,f,novo}=R1;const m=r.ops.length-1;
+ $('res').innerHTML=veredito(r,v,av,novo)+(novo?'<p class="nota">Ainda conheço pouco dos seus gastos: são só 10 dias de uso. Por isso mostro a conta, sem recomendar.</p>':f.aviso?`<p class="nota">${f.aviso}</p>`:'')+(r.rec&&r.rec.aperto?'<p class="nota">Cabe, mas fica apertado: no dia com menor saldo, sobra menos do que você costuma gastar em uma semana.</p>':'')+
+ `<div class="duas"><section class="card cx"><h2>Formas de pagar</h2><div>${r.ops.map(o=>linha(o,r,novo)).join('')}</div></section>
+ <div style="display:grid;gap:20px"><section class="card cx"><h2 id="gt"></h2><p class="suave p" id="gs"></p><ul id="graf">${barras(r.ops[sel])}</ul><p class="suave p">Cada barra é o dia do mês em que a conta fica com menos dinheiro, quase sempre a véspera do salário. ${novo?'Ainda sem descontar os gastos do dia a dia, que não conheço.':'Os gastos do dia a dia já estão descontados.'}</p></section>
+ <section class="card cx"><h2>O que eu considerei</h2><dl class="usei"><div><dt>Saldo hoje, sem investimentos</dt><dd class="n">${R(P.saldo)}</dd></div><div><dt>Salário, todo dia 7</dt><dd class="n">${R(P.renda)}</dd></div><div><dt>Contas fixas por mês</dt><dd class="n">${R(150000)}</dd></div><div><dt>Parcelas atuais, até março</dt><dd class="n">${R(P.parc)}</dd></div><div><dt>Limite livre no cartão</dt><dd class="n">${R(P.limite)}</dd></div><div><dt>Gastos do dia a dia por mês${novo?'':`<br>${f.de}`}</dt><dd class="n">${novo?'Ainda não sei':R(f.gasto)}</dd></div></dl></section></div></div>
+ <p class="suave p">É uma estimativa com base no que está cadastrado, e não uma consultoria financeira. A decisão é sua.</p>`;
+ $('gt').textContent='Menor saldo de cada mês';$('gs').textContent='Se você pagar '+forma(r.ops[sel])+'. Toque em outra forma de pagar para comparar.'}
+function rodar(){const fk=document.querySelector('[name=fase]:checked').value,f=F[fk],v=ler($('valor').value),a=ler($('avista').value);let e='';
+ if(!v)e='Digite o valor da compra, por exemplo 2.000,00.';else if(Number.isNaN(a)||a===0)e='Confira o preço à vista, ou deixe em branco.';else if(a>v)e='O preço à vista não pode ser maior que o valor da compra.';
+ $('erro').hidden=!e;$('erro').textContent=e;$('res').classList.remove('velho');if(e){$('res').innerHTML='';R1=null;return}
+ if(fk==='sem'){R1=null;$('res').innerHTML=card('','Ainda não consigo avaliar','Falta saber quanto você recebe. Cadastre seu salário em Recorrências e volte aqui.')+'<button type="button" class="bt pri" style="justify-self:start" id="irrec">Cadastrar salário</button>';return}
+ const novo=f.gasto===null,av=a??v,r=avaliar(v,av,+$('maxp').value,f.gasto);sel=r.rec?r.rec.n:0;R1={r,v,av,f,novo};mostrar()}
+// ---- Menu
+const svg=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={Painel:'M4 4h7v8H4zM13 4h7v5h-7zM13 12h7v8h-7zM4 15h7v5H4z','Lançamentos':'M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4','Recorrências':'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5','Posso comprar?':'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1M9.5 14l2 2 3.500-3.500',Contas:'M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18','Cartões':'M3 6h18v12H3zM3 10h18M7 15h3',Investimentos:'M4 17l5-5 4 3 7-8M15 7h5v5',Categorias:'M4 4h8l8 8-8 8-8-8zM8 8h.01',Mais:'M5 12h.01M12 12h.01M19 12h.01'},add='M12 5v14M5 12h14';
+const it=(k,on)=>`<span class="it ${on?'on':''}" ${on?'aria-current="page"':''}>${svg(I[k])}${k}</span>`;
+$('lado').innerHTML=`<div class="logo"><svg viewBox="0 0 64 64" fill="none" stroke-width="12.8" aria-hidden="true"><circle cx="32" cy="32" r="24" stroke="#fff" stroke-dasharray="86.7 151" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="24" stroke="#ff6b4a" stroke-dasharray="23.9 151" stroke-dashoffset="-89.2" transform="rotate(45 32 32)"/></svg><span>Cont<b>AI</b></span></div><span class="novo">${svg(add)}Novo lançamento</span>`+[['Dia a dia',['Painel','Lançamentos','Recorrências','Posso comprar?']],['Meu dinheiro',['Contas','Cartões','Investimentos']],['Organização',['Categorias']]].map(([n,l])=>`<div><p>${n}</p>${l.map(k=>it(k,k==='Posso comprar?')).join('')}</div>`).join('')+'<small>Protótipo: só esta tela funciona.</small>';
+$('baixo').innerHTML=it('Painel')+it('Lançamentos')+`<span class="novo">${svg(add)}</span>`+it('Cartões')+it('Mais',1);
+$('maxp').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}" ${i===11?'selected':''}>${i+1}x</option>`).join('');
+$('fm').addEventListener('submit',e=>{e.preventDefault();rodar()});
+for(const i of['valor','avista','maxp'])$(i).addEventListener('input',()=>$('res').classList.add('velho'));
+document.querySelectorAll('[name=fase]').forEach(x=>x.addEventListener('change',rodar));
+$('res').addEventListener('click',e=>{const b=e.target.closest('.op');if(b){sel=+b.dataset.n;mostrar();document.querySelector(`.op[data-n="${sel}"]`).focus({preventScroll:true})}else if(e.target.id==='irrec')e.target.textContent='No app, abriria Recorrências'});
+rodar();
+}</script>
+</body></html>
