@@ -24,7 +24,7 @@ export function OQueConsiderei({ considerado }: Pick<RespostaDaCompra, 'consider
         <Linha rotulo="Contas fixas por mês">
           <Valor valor={considerado.despesasFixasMensais} />
         </Linha>
-        <Linha rotulo="Parcelas deste mês">
+        <Linha rotulo="Parcelas deste mês a pagar">
           <Valor valor={considerado.parcelasDoMesAtual} />
         </Linha>
         {considerado.limiteDisponivel !== null && (
