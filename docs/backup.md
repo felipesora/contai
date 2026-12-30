@@ -84,7 +84,6 @@ Remove-Item banco.dump
 
 ### VPS nova (a antiga foi perdida)
 1. Prepare a VPS (`docs/deploy.md`). Em vez de criar um `.env`, abra o `env-....age` no PC e use-o em `/opt/contai/.env`.
-   Confira o `TAILSCALE_IP`, que muda na VPS nova.
 2. Suba só o Postgres. Ele cria o banco vazio e a role do app:
    `docker compose -f infra/docker-compose.prod.yml --env-file .env up -d postgres` (com `IMAGE_TAG` definida).
 3. Copie o `banco.dump` já aberto para a VPS e restaure **antes** de subir a API:
